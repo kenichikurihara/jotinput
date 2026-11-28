@@ -43,6 +43,50 @@ constexpr float kAdaptiveBoost = 1.20f;
 constexpr float kAdaptiveMaxBaseGap = 4.50f;
 constexpr float kAdaptiveBiasFloor = -4.20f;
 
+// Number-row routing & alpha/alnum arbitration thresholds (mirrored verbatim from SwipeVocabularyJudgement.kt)
+constexpr float kStartDigitYThreshold = 0.0f;
+constexpr float kEndDigitYThreshold = -0.1f;
+constexpr float kMidDigitYThreshold = -0.11f;
+constexpr float kDeepDigitCenterYThreshold = -0.15f;
+constexpr float kAlnumUserMinCtcLogProb = -6.0f;
+constexpr float kAlnumLexiconMinCtcLogProb = -5.5f;
+constexpr float kAlphaCertainProtectCtcLogProb = -0.05f;
+constexpr float kAlphaStrongProtectCtcLogProb = -0.85f;
+constexpr float kAlnumOverrideMinCtcLogProb = -2.0f;
+constexpr float kAlnumOpenMinCtcLogProb = -4.5f;
+constexpr float kAlphaDegradedCtcLogProb = -1.0f;
+
+constexpr int kAlnumClassCount = 36; // 0..25 ('a'..'z'), 26..35 ('0'..'9')
+constexpr int kEncLogitStride = 65;  // encoder log_emissions[t, 0..63] + blank at 64
+constexpr int kEncBlankIdx = 64;
+
+inline int CharToAlnumIdx(char c) {
+    if (c >= 'a' && c <= 'z') return c - 'a';
+    if (c >= 'A' && c <= 'Z') return c - 'A';
+    if (c >= '0' && c <= '9') return 26 + (c - '0');
+    return -1;
+}
+
+inline char AlnumIdxToChar(int idx) {
+    if (idx >= 0 && idx < 26) return static_cast<char>('a' + idx);
+    if (idx >= 26 && idx < 36) return static_cast<char>('0' + (idx - 26));
+    return '\0';
+}
+
+inline bool HasAsciiDigit(const std::string& s) {
+    for (unsigned char uc : s) {
+        if (uc >= '0' && uc <= '9') return true;
+    }
+    return false;
+}
+
+inline bool HasAsciiAlpha(const std::string& s) {
+    for (unsigned char uc : s) {
+        if ((uc >= 'a' && uc <= 'z') || (uc >= 'A' && uc <= 'Z')) return true;
+    }
+    return false;
+}
+
 std::string NormalizeSwipeTrieKey(const std::string& surface) {
     std::string key;
     key.reserve(surface.size());
@@ -51,6 +95,22 @@ std::string NormalizeSwipeTrieKey(const std::string& surface) {
         if (uc >= 'A' && uc <= 'Z') {
             key.push_back(static_cast<char>(uc + 32));
         } else if (uc >= 'a' && uc <= 'z') {
+            key.push_back(static_cast<char>(uc));
+        } else {
+            return "";
+        }
+    }
+    return key;
+}
+
+std::string NormalizeAlnumSwipeTrieKey(const std::string& surface) {
+    std::string key;
+    key.reserve(surface.size());
+    for (unsigned char uc : surface) {
+        if (uc == '\'' || uc == '-') continue;
+        if (uc >= 'A' && uc <= 'Z') {
+            key.push_back(static_cast<char>(uc + 32));
+        } else if ((uc >= 'a' && uc <= 'z') || (uc >= '0' && uc <= '9')) {
             key.push_back(static_cast<char>(uc));
         } else {
             return "";
@@ -330,6 +390,76 @@ struct ExtTrieNode {
     uint8_t depth = 0;
 };
 
+struct AlnumTrieNode {
+    std::string text;
+    int last = -1;
+    int children[kAlnumClassCount];
+    std::string surface;
+    float log_freq = 0.0f;
+    float user_priority = 0.0f;
+    bool has_word = false;
+    bool is_user_word = false;
+    bool is_adaptive_word = false;
+
+    AlnumTrieNode(const std::string& t, int l) : text(t), last(l) {
+        std::fill(std::begin(children), std::end(children), -1);
+    }
+};
+
+struct AlnumCandidate {
+    std::string surface;
+    std::string lower_key;
+    float score = 0.0f;
+    float raw_ctc_tot = -std::numeric_limits<float>::infinity();
+    bool is_user_or_adaptive = false;
+    bool is_corpus_lexicon = false;
+};
+
+struct AlphaDecodeResult {
+    std::vector<SwipeCandidate> candidates;
+    float best_ctc_tot = -std::numeric_limits<float>::infinity();
+};
+
+enum class AlphaAlnumDecision {
+    PREFER_ALPHA,
+    PREFER_ALNUM,
+    PREFER_ALNUM_WITH_ALPHA_ALT,
+    PREFER_ALPHA_WITH_ALNUM_ALT
+};
+
+AlphaAlnumDecision DecideAlphaAlnumArbitration(
+    bool has_alpha,
+    bool has_alnum,
+    bool started_on_digit,
+    bool is_user_or_adaptive_alnum,
+    bool is_corpus_lexicon_alnum,
+    float best_alpha_tot,
+    float best_alnum_tot,
+    float min_y_alpha
+) {
+    if (!has_alnum) return AlphaAlnumDecision::PREFER_ALPHA;
+    if (!has_alpha) return AlphaAlnumDecision::PREFER_ALNUM;
+    if (started_on_digit) return AlphaAlnumDecision::PREFER_ALNUM;
+    if (is_user_or_adaptive_alnum && best_alnum_tot >= kAlnumUserMinCtcLogProb) {
+        return AlphaAlnumDecision::PREFER_ALNUM_WITH_ALPHA_ALT;
+    }
+    if (is_corpus_lexicon_alnum && best_alnum_tot >= kAlnumLexiconMinCtcLogProb) {
+        return AlphaAlnumDecision::PREFER_ALNUM_WITH_ALPHA_ALT;
+    }
+    if (best_alpha_tot >= kAlphaCertainProtectCtcLogProb) {
+        return AlphaAlnumDecision::PREFER_ALPHA_WITH_ALNUM_ALT;
+    }
+    if (best_alpha_tot >= kAlphaStrongProtectCtcLogProb &&
+        (min_y_alpha > kDeepDigitCenterYThreshold || best_alnum_tot < kAlnumOverrideMinCtcLogProb)) {
+        return AlphaAlnumDecision::PREFER_ALPHA_WITH_ALNUM_ALT;
+    }
+    if (best_alnum_tot >= kAlnumOpenMinCtcLogProb &&
+        (best_alpha_tot < kAlphaDegradedCtcLogProb || min_y_alpha <= kDeepDigitCenterYThreshold)) {
+        return AlphaAlnumDecision::PREFER_ALNUM_WITH_ALPHA_ALT;
+    }
+    return AlphaAlnumDecision::PREFER_ALPHA_WITH_ALNUM_ALT;
+}
+
 } // namespace
 
 class FutoSwipeEngine::Impl {
@@ -431,6 +561,7 @@ public:
             InitQwertyLayout();
 
             base_trie_nodes_ = trie_nodes_;
+            RebuildAlnumTrieLocked();
 
             ready_ = true;
             LOGI("FutoSwipeEngine initialized successfully. Vocab=%zu, Trie nodes=%zu",
@@ -478,6 +609,17 @@ public:
         std::unordered_map<std::string, int32_t> seen_keys;
         seen_keys.reserve(75000);
 
+        std::vector<ExtEntry> new_alnum_entries;
+        std::vector<std::string> new_alnum_keys;
+        std::unordered_map<std::string, int32_t> seen_alnum_keys;
+        std::unordered_map<std::string, std::pair<std::string, float>> new_alnum_map;
+        std::unordered_set<std::string> new_ext_alpha_set;
+        new_alnum_entries.reserve(1024);
+        new_alnum_keys.reserve(1024);
+        seen_alnum_keys.reserve(1024);
+        new_alnum_map.reserve(1024);
+        new_ext_alpha_set.reserve(75000);
+
         std::string line;
         while (std::getline(tf, line)) {
             if (!line.empty() && line.back() == '\r') {
@@ -486,7 +628,7 @@ public:
             if (line.empty() || line[0] == '#') continue;
 
             size_t t1 = line.find('\t');
-            if (t1 == std::string::npos || t1 < static_cast<size_t>(kExtMinWordLen) || t1 > static_cast<size_t>(kExtMaxWordLen)) {
+            if (t1 == std::string::npos || t1 < 2 || t1 > static_cast<size_t>(kExtMaxWordLen)) {
                 continue;
             }
             size_t t2 = line.find('\t', t1 + 1);
@@ -495,15 +637,21 @@ public:
             }
 
             std::string key = line.substr(0, t1);
-            bool valid_alpha = true;
+            bool valid_alnum = true;
+            bool has_digit = false;
+            bool has_letter = false;
             for (char c : key) {
-                if (c < 'a' || c > 'z') {
-                    valid_alpha = false;
+                if (c >= 'a' && c <= 'z') {
+                    has_letter = true;
+                } else if (c >= '0' && c <= '9') {
+                    has_digit = true;
+                } else {
+                    valid_alnum = false;
                     break;
                 }
             }
-            if (!valid_alpha) continue;
-            if (base_copy.find(key) != base_copy.end()) continue;
+            if (!valid_alnum || !has_letter) continue;
+            if (!has_digit && key.size() < static_cast<size_t>(kExtMinWordLen)) continue;
 
             std::string surf = line.substr(t1 + 1, t2 - (t1 + 1));
             if (surf.empty()) continue;
@@ -515,6 +663,27 @@ public:
                 continue;
             }
             if (!std::isfinite(lf) || lf <= 0.0f) continue;
+
+            if (has_digit) {
+                auto ait = seen_alnum_keys.find(key);
+                if (ait != seen_alnum_keys.end()) {
+                    if (lf > new_alnum_entries[ait->second].log_freq) {
+                        new_alnum_entries[ait->second].surface = surf;
+                        new_alnum_entries[ait->second].log_freq = lf;
+                        new_alnum_map[key] = {surf, lf};
+                    }
+                } else {
+                    int32_t idx = static_cast<int32_t>(new_alnum_entries.size());
+                    seen_alnum_keys.emplace(key, idx);
+                    new_alnum_map.emplace(key, std::make_pair(surf, lf));
+                    new_alnum_keys.push_back(key);
+                    new_alnum_entries.push_back(ExtEntry{std::move(surf), lf});
+                }
+                continue;
+            }
+
+            if (base_copy.find(key) != base_copy.end()) continue;
+            new_ext_alpha_set.insert(key);
 
             auto sit = seen_keys.find(key);
             if (sit != seen_keys.end()) {
@@ -530,7 +699,7 @@ public:
             }
         }
 
-        if (new_entries.empty()) {
+        if (new_entries.empty() && new_alnum_entries.empty()) {
             LOGW("Extended swipe lexicon contained 0 eligible OOV words: %s", tsv_path.c_str());
             return false;
         }
@@ -604,6 +773,7 @@ public:
         }
 
         size_t words_loaded = new_entries.size();
+        size_t alnum_loaded = new_alnum_entries.size();
         size_t nodes_loaded = new_nodes.size();
         {
             std::lock_guard<std::mutex> lock(mutex_);
@@ -614,10 +784,16 @@ public:
             ext_stamp_.assign(ext_nodes_.size(), 0);
             ext_mass_.resize(ext_nodes_.size());
             ext_stamp_gen_ = 0;
+
+            ext_alnum_entries_.swap(new_alnum_entries);
+            ext_alnum_keys_.swap(new_alnum_keys);
+            ext_alnum_map_.swap(new_alnum_map);
+            ext_alpha_set_.swap(new_ext_alpha_set);
+            RebuildAlnumTrieLocked();
         }
 
-        LOGI("Loaded extended swipe CSR Trie: words=%zu, nodes=%zu, edges=%zu",
-             words_loaded, nodes_loaded, total_edges);
+        LOGI("Loaded extended swipe CSR Trie: alpha=%zu, alnum=%zu, nodes=%zu, edges=%zu",
+             words_loaded, alnum_loaded, nodes_loaded, total_edges);
         return true;
     }
 
@@ -643,11 +819,47 @@ public:
             layout_mask_.assign(FUTO_SWIPE_MAX_KEYS, false);
         }
         for (int i = 0; i < 26; ++i) {
-            key_centers_[i][0] = key_centers_xy[i * 2];
-            key_centers_[i][1] = key_centers_xy[i * 2 + 1];
-            layout_keys_[i * 2] = key_centers_[i][0];
-            layout_keys_[i * 2 + 1] = key_centers_[i][1];
+            float kx = std::clamp(key_centers_xy[i * 2], 0.0f, 1.0f);
+            float ky = std::clamp(key_centers_xy[i * 2 + 1], 0.0f, 1.0f);
+            key_centers_[i][0] = kx;
+            key_centers_[i][1] = ky;
+            layout_keys_[i * 2] = kx;
+            layout_keys_[i * 2 + 1] = ky;
             layout_mask_[i] = true;
+        }
+
+        if (key_centers_xy.size() >= 72) {
+            double digit_y_sum = 0.0;
+            int digit_count = 0;
+            bool has_neg_digit = false;
+            for (int d = 0; d < 10; ++d) {
+                float dy = key_centers_xy[(26 + d) * 2 + 1];
+                if (std::isfinite(dy)) {
+                    digit_y_sum += dy;
+                    digit_count++;
+                    if (dy < -0.01f) has_neg_digit = true;
+                }
+            }
+            if (digit_count == 10 && has_neg_digit) {
+                float avg_digit_y = static_cast<float>(digit_y_sum / 10.0);
+                num_row_top_alpha_ = std::clamp(avg_digit_y * 2.0f, -0.55f, -0.15f);
+                layout_keys_4row_.assign(FUTO_SWIPE_MAX_KEYS * 2, 0.0f);
+                layout_mask_4row_.assign(FUTO_SWIPE_MAX_KEYS, false);
+                for (int i = 0; i < kAlnumClassCount; ++i) {
+                    float kx = std::clamp(key_centers_xy[i * 2], 0.0f, 1.0f);
+                    float ky4 = MapAlphaYTo4Row(key_centers_xy[i * 2 + 1]);
+                    key_centers_4row_[i][0] = kx;
+                    key_centers_4row_[i][1] = ky4;
+                    layout_keys_4row_[i * 2] = kx;
+                    layout_keys_4row_[i * 2 + 1] = ky4;
+                    layout_mask_4row_[i] = true;
+                }
+                has_number_row_ = true;
+            } else {
+                has_number_row_ = false;
+            }
+        } else {
+            has_number_row_ = false;
         }
     }
 
@@ -660,8 +872,119 @@ public:
         if (!ready_ || trajectory.size() < 2) return {};
         std::lock_guard<std::mutex> lock(mutex_);
 
+        if (!has_number_row_) {
+            return DecodeAlpha3RowLocked(trajectory, previous_words, beam_width, max_candidates).candidates;
+        }
+
+        float raw_y0 = trajectory.front().y;
+        float raw_y1 = trajectory.back().y;
+        float raw_min_y = raw_y0;
+        for (const auto& pt : trajectory) {
+            if (pt.y < raw_min_y) raw_min_y = pt.y;
+        }
+
+        // DMN SwipeNumberRowRoutingPolicy:
+        // R2: Started on digit key -> primary 4-row 36-class alphanumeric decoder
+        if (raw_y0 < kStartDigitYThreshold) {
+            auto alnum_cands = DecodeAlnum4RowLocked(trajectory, max_candidates);
+            if (!alnum_cands.empty()) {
+                std::vector<SwipeCandidate> out;
+                out.reserve(alnum_cands.size());
+                for (const auto& ac : alnum_cands) {
+                    out.push_back({ac.surface, ac.score});
+                }
+                return out;
+            }
+            return DecodeAlpha3RowLocked(trajectory, previous_words, beam_width, max_candidates).candidates;
+        }
+
+        // Default: pure alpha trajectory stays on 3-row path at 0ms extra cost
+        if (raw_y1 > kEndDigitYThreshold && raw_min_y > kMidDigitYThreshold) {
+            return DecodeAlpha3RowLocked(trajectory, previous_words, beam_width, max_candidates).candidates;
+        }
+
+        // R3/R4: Dual-decode and arbitrate via DMN SwipeAlphaAlnumArbitrationPolicy
+        AlphaDecodeResult alpha_res = DecodeAlpha3RowLocked(trajectory, previous_words, beam_width, max_candidates);
+        std::vector<AlnumCandidate> alnum_cands = DecodeAlnum4RowLocked(trajectory, max_candidates);
+
+        bool has_alpha = !alpha_res.candidates.empty();
+        bool has_alnum = !alnum_cands.empty();
+        bool is_user_or_adapt = has_alnum && alnum_cands[0].is_user_or_adaptive;
+        bool is_corpus_lex = has_alnum && alnum_cands[0].is_corpus_lexicon;
+        float best_alnum_tot = has_alnum ? alnum_cands[0].raw_ctc_tot : -1e9f;
+
+        AlphaAlnumDecision decision = DecideAlphaAlnumArbitration(
+            has_alpha,
+            has_alnum,
+            /*started_on_digit=*/false,
+            is_user_or_adapt,
+            is_corpus_lex,
+            alpha_res.best_ctc_tot,
+            best_alnum_tot,
+            raw_min_y
+        );
+
+        std::vector<SwipeCandidate> merged;
+        std::unordered_set<std::string> seen_lower;
+        auto push_unique = [&](const std::string& surf, float score) {
+            if (merged.size() >= static_cast<size_t>(max_candidates)) return;
+            std::string low = surf;
+            std::transform(low.begin(), low.end(), low.begin(), ::tolower);
+            if (seen_lower.insert(low).second) {
+                merged.push_back({surf, score});
+            }
+        };
+
+        switch (decision) {
+            case AlphaAlnumDecision::PREFER_ALPHA:
+                return alpha_res.candidates;
+            case AlphaAlnumDecision::PREFER_ALNUM:
+                for (const auto& ac : alnum_cands) push_unique(ac.surface, ac.score);
+                return merged;
+            case AlphaAlnumDecision::PREFER_ALNUM_WITH_ALPHA_ALT:
+                if (has_alnum) push_unique(alnum_cands[0].surface, alnum_cands[0].score);
+                if (has_alpha) push_unique(alpha_res.candidates[0].word, alpha_res.candidates[0].score);
+                for (size_t i = 1; i < alnum_cands.size(); ++i) {
+                    push_unique(alnum_cands[i].surface, alnum_cands[i].score);
+                }
+                for (size_t i = 1; i < alpha_res.candidates.size(); ++i) {
+                    push_unique(alpha_res.candidates[i].word, alpha_res.candidates[i].score);
+                }
+                return merged;
+            case AlphaAlnumDecision::PREFER_ALPHA_WITH_ALNUM_ALT:
+            default:
+                if (has_alpha) push_unique(alpha_res.candidates[0].word, alpha_res.candidates[0].score);
+                if (has_alnum && alnum_cands[0].raw_ctc_tot >= kAlnumOpenMinCtcLogProb) {
+                    push_unique(alnum_cands[0].surface, alnum_cands[0].score);
+                }
+                for (size_t i = 1; i < alpha_res.candidates.size(); ++i) {
+                    push_unique(alpha_res.candidates[i].word, alpha_res.candidates[i].score);
+                }
+                return merged;
+        }
+    }
+
+private:
+    inline float MapAlphaYTo4Row(float y_alpha) const {
+        float denom = 1.0f - num_row_top_alpha_;
+        if (denom <= 1e-4f) return std::clamp(y_alpha, 0.0f, 1.0f);
+        return std::clamp((y_alpha - num_row_top_alpha_) / denom, 0.0f, 1.0f);
+    }
+
+    AlphaDecodeResult DecodeAlpha3RowLocked(
+        const std::vector<SwipePoint>& trajectory,
+        const std::vector<std::string>& previous_words,
+        int beam_width,
+        int max_candidates
+    ) {
+        std::vector<SwipePoint> clamped_traj = trajectory;
+        for (auto& pt : clamped_traj) {
+            pt.x = std::clamp(pt.x, 0.0f, 1.0f);
+            pt.y = std::clamp(pt.y, 0.0f, 1.0f);
+        }
+
         // 1. Trace Resampling (Idea 5)
-        std::vector<float> resampled = ResampleTrace(trajectory); // [2, 64]
+        std::vector<float> resampled = ResampleTrace(clamped_traj); // [2, 64]
         float px0 = resampled[0], py0 = resampled[64];
         float px1 = resampled[63], py1 = resampled[127];
 
@@ -885,6 +1208,7 @@ public:
         }
 
         // Idea A + E: Confidence-gated Pass 2 over Compact CSR Dual-Trie (68k+ OOV words)
+        float best_ext_tot = -1e9f;
         if (!ext_nodes_.empty() && best_base_tot < kExtPass2GateBaseTot) {
             if (ext_stamp_gen_ > std::numeric_limits<int32_t>::max() - 128) {
                 std::fill(ext_stamp_.begin(), ext_stamp_.end(), 0);
@@ -983,6 +1307,9 @@ public:
 
                 const float l = static_cast<float>(node.depth);
                 const float tot = ext_mass_[nid].Total();
+                if (tot > best_ext_tot) {
+                    best_ext_tot = tot;
+                }
 
                 const int c0 = static_cast<int>(node.first);
                 const int c1 = static_cast<int>(node.last);
@@ -1016,10 +1343,476 @@ public:
                 if (deduped.size() >= static_cast<size_t>(max_candidates)) break;
             }
         }
-        return deduped;
+        return AlphaDecodeResult{std::move(deduped), std::max(best_base_tot, best_ext_tot)};
     }
 
-private:
+    float ComputeAlnumSegmentPriorLocked(const std::string& word) const {
+        auto it = ext_alnum_map_.find(word);
+        if (it != ext_alnum_map_.end()) {
+            return 1.2f + 0.15f * it->second.second;
+        }
+        float bonus = 0.0f;
+        size_t i = 0;
+        while (i < word.size()) {
+            if (word[i] >= 'a' && word[i] <= 'z') {
+                size_t j = i + 1;
+                while (j < word.size() && word[j] >= 'a' && word[j] <= 'z') {
+                    j++;
+                }
+                size_t seg_len = j - i;
+                if (seg_len >= 2) {
+                    std::string seg = word.substr(i, seg_len);
+                    if (base_lowercase_set_.find(seg) != base_lowercase_set_.end()) {
+                        bonus += 0.9f;
+                    } else if (ext_alpha_set_.find(seg) != ext_alpha_set_.end()) {
+                        bonus += 0.6f;
+                    } else {
+                        bonus -= 0.5f;
+                    }
+                }
+                i = j;
+            } else {
+                i++;
+            }
+        }
+        return bonus;
+    }
+
+    std::vector<AlnumCandidate> DecodeAlnum4RowLocked(
+        const std::vector<SwipePoint>& trajectory,
+        int max_candidates
+    ) {
+        if (layout_keys_4row_.size() != FUTO_SWIPE_MAX_KEYS * 2 ||
+            layout_mask_4row_.size() != FUTO_SWIPE_MAX_KEYS) {
+            return {};
+        }
+
+        std::vector<SwipePoint> traj4 = trajectory;
+        for (auto& pt : traj4) {
+            pt.x = std::clamp(pt.x, 0.0f, 1.0f);
+            pt.y = MapAlphaYTo4Row(pt.y);
+        }
+
+        std::vector<float> resampled = ResampleTrace(traj4); // [2, 64]
+        const float px0 = resampled[0], py0 = resampled[64];
+        const float px1 = resampled[63], py1 = resampled[127];
+
+        int64_t feat_shape[3] = {1, 2, 64};
+        int64_t key_shape[3] = {1, 64, 2};
+        int64_t mask_shape[2] = {1, 64};
+        auto memory_info = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
+
+        Ort::Value feat_tensor = Ort::Value::CreateTensor<float>(
+            memory_info, resampled.data(), resampled.size(), feat_shape, 3
+        );
+        Ort::Value key_tensor = Ort::Value::CreateTensor<float>(
+            memory_info, layout_keys_4row_.data(), layout_keys_4row_.size(), key_shape, 3
+        );
+        Ort::Value mask_tensor = Ort::Value::CreateTensor<bool>(
+            memory_info, reinterpret_cast<bool*>(layout_mask_4row_.data()), layout_mask_4row_.size(), mask_shape, 2
+        );
+
+        const char* enc_in_names[] = {"features", "layout_keys", "layout_mask"};
+        const char* enc_out_names[] = {"log_emissions", "coefficients", "intention"};
+        Ort::Value enc_inputs[] = {std::move(feat_tensor), std::move(key_tensor), std::move(mask_tensor)};
+        auto enc_outs = enc_sess_->Run(
+            Ort::RunOptions{nullptr}, enc_in_names, enc_inputs, 3, enc_out_names, 3
+        );
+        const float* log_emissions = enc_outs[0].GetTensorData<float>(); // [1, 32, 65]
+
+        std::unordered_map<std::string, AlnumCandidate> by_lower;
+        auto consider = [&](AlnumCandidate&& cand) {
+            auto it = by_lower.find(cand.lower_key);
+            if (it == by_lower.end()) {
+                by_lower.emplace(cand.lower_key, std::move(cand));
+            } else {
+                bool prev_user = it->second.is_user_or_adaptive;
+                bool prev_corp = it->second.is_corpus_lexicon;
+                if (cand.score > it->second.score) {
+                    it->second = std::move(cand);
+                }
+                it->second.is_user_or_adaptive = it->second.is_user_or_adaptive || prev_user;
+                it->second.is_corpus_lexicon = it->second.is_corpus_lexicon || prev_corp;
+            }
+        };
+
+        auto anchor_penalty = [&](int c0, int c1) -> float {
+            float dx0 = px0 - key_centers_4row_[c0][0];
+            float dy0 = py0 - key_centers_4row_[c0][1];
+            float d0_sq = dx0 * dx0 + dy0 * dy0;
+            float dx1 = px1 - key_centers_4row_[c1][0];
+            float dy1 = py1 - key_centers_4row_[c1][1];
+            float d1_sq = dx1 * dx1 + dy1 * dy1;
+            return 2.5f * d0_sq + 3.5f * d1_sq;
+        };
+
+        // Branch 1: 36-class Alphanumeric Lexicon Trie (User Dict + Adaptive Cache + Corpus ~722 words)
+        if (alnum_trie_nodes_.size() > 1) {
+            constexpr size_t kAlnumTrieBeam = 32;
+            std::unordered_map<int, PrefixMass> trie_states;
+            trie_states[0].blank = 0.0f;
+
+            for (int t = 0; t < FUTO_SWIPE_TIME_STEPS; ++t) {
+                const float* row = &log_emissions[t * kEncLogitStride];
+                std::unordered_map<int, PrefixMass> next_states;
+                for (const auto& kv : trie_states) {
+                    const int node_idx = kv.first;
+                    const PrefixMass& old = kv.second;
+                    const float old_tot = old.Total();
+                    const AlnumTrieNode& node = alnum_trie_nodes_[node_idx];
+
+                    PrefixMass& same = next_states[node_idx];
+                    same.blank = LogAdd(same.blank, old_tot + row[kEncBlankIdx]);
+                    if (node.last >= 0) {
+                        same.letter = LogAdd(same.letter, old.letter + row[node.last]);
+                    }
+                    for (int c = 0; c < kAlnumClassCount; ++c) {
+                        int child_idx = node.children[c];
+                        if (child_idx < 0) continue;
+                        PrefixMass& dest = next_states[child_idx];
+                        float prev = (c == node.last) ? old.blank : old_tot;
+                        dest.letter = LogAdd(dest.letter, prev + row[c]);
+                    }
+                }
+                std::vector<std::pair<int, float>> prios;
+                prios.reserve(next_states.size());
+                for (const auto& kv : next_states) {
+                    prios.emplace_back(kv.first, kv.second.Total());
+                }
+                if (prios.size() > kAlnumTrieBeam) {
+                    std::partial_sort(
+                        prios.begin(), prios.begin() + kAlnumTrieBeam, prios.end(),
+                        [](const auto& a, const auto& b) { return a.second > b.second; }
+                    );
+                    prios.resize(kAlnumTrieBeam);
+                }
+                trie_states.clear();
+                for (const auto& kv : prios) {
+                    trie_states[kv.first] = next_states[kv.first];
+                }
+            }
+
+            for (const auto& kv : trie_states) {
+                const AlnumTrieNode& node = alnum_trie_nodes_[kv.first];
+                if (!node.has_word || node.text.size() < 2) continue;
+                int c0 = CharToAlnumIdx(node.text.front());
+                int c1 = node.last;
+                if (c0 < 0 || c1 < 0) continue;
+
+                float tot = kv.second.Total();
+                float score = tot - anchor_penalty(c0, c1) + 1.2f + 0.15f * node.log_freq;
+                if (node.is_user_word) {
+                    float boost = (node.user_priority >= 4.0f) ? 3.5f : ((node.user_priority >= 2.5f) ? 2.5f : 1.5f);
+                    score += boost;
+                } else if (node.is_adaptive_word) {
+                    score += 1.2f;
+                }
+                AlnumCandidate ac;
+                ac.surface = node.surface;
+                ac.lower_key = node.text;
+                ac.score = score;
+                ac.raw_ctc_tot = tot;
+                ac.is_user_or_adaptive = (node.is_user_word || node.is_adaptive_word);
+                ac.is_corpus_lexicon = !ac.is_user_or_adaptive;
+                consider(std::move(ac));
+            }
+        }
+
+        // Branch 2: Zero-allocation packed uint64_t Compositional FST: [0-9]* + Base32kWord + [0-9]*
+        if (!base_trie_nodes_.empty() && base_trie_nodes_.size() < (1u << 20)) {
+            constexpr int kMaxFstDigits = 4;
+            constexpr size_t kFstBeam = 64;
+            constexpr int kTopDigitsPerFrame = 4;
+
+            auto pack_fst = [](
+                uint64_t stage,
+                uint64_t trie_node,
+                uint64_t lead_len,
+                uint64_t lead_digits,
+                uint64_t trail_len,
+                uint64_t trail_digits
+            ) -> uint64_t {
+                return (stage & 0x3ULL) |
+                       ((trie_node & 0xFFFFFULL) << 2) |
+                       ((lead_len & 0x7ULL) << 22) |
+                       ((lead_digits & 0xFFFFULL) << 25) |
+                       ((trail_len & 0x7ULL) << 41) |
+                       ((trail_digits & 0xFFFFULL) << 44);
+            };
+
+            std::unordered_map<uint64_t, PrefixMass> fst_states;
+            fst_states[pack_fst(0, 0, 0, 0, 0, 0)].blank = 0.0f;
+
+            for (int t = 0; t < FUTO_SWIPE_TIME_STEPS; ++t) {
+                const float* row = &log_emissions[t * kEncLogitStride];
+                std::pair<float, int> digit_scores[10];
+                for (int d = 0; d < 10; ++d) {
+                    digit_scores[d] = {row[26 + d], d};
+                }
+                std::partial_sort(
+                    digit_scores, digit_scores + kTopDigitsPerFrame, digit_scores + 10,
+                    [](const auto& a, const auto& b) { return a.first > b.first; }
+                );
+
+                std::unordered_map<uint64_t, PrefixMass> next_states;
+                for (const auto& kv : fst_states) {
+                    const uint64_t key = kv.first;
+                    const uint64_t stage = key & 0x3ULL;
+                    const uint32_t trie_node = static_cast<uint32_t>((key >> 2) & 0xFFFFFULL);
+                    const uint64_t lead_len = (key >> 22) & 0x7ULL;
+                    const uint64_t lead_digits = (key >> 25) & 0xFFFFULL;
+                    const uint64_t trail_len = (key >> 41) & 0x7ULL;
+                    const uint64_t trail_digits = (key >> 44) & 0xFFFFULL;
+
+                    const PrefixMass& old = kv.second;
+                    const float old_tot = old.Total();
+
+                    int last_c = -1;
+                    if (stage == 0) {
+                        if (lead_len > 0) {
+                            last_c = 26 + static_cast<int>((lead_digits >> (4 * (lead_len - 1))) & 0xFULL);
+                        }
+                    } else if (stage == 1) {
+                        last_c = base_trie_nodes_[trie_node].last;
+                    } else {
+                        if (trail_len > 0) {
+                            last_c = 26 + static_cast<int>((trail_digits >> (4 * (trail_len - 1))) & 0xFULL);
+                        }
+                    }
+
+                    PrefixMass& same = next_states[key];
+                    same.blank = LogAdd(same.blank, old_tot + row[kEncBlankIdx]);
+                    if (last_c >= 0) {
+                        same.letter = LogAdd(same.letter, old.letter + row[last_c]);
+                    }
+
+                    if (stage == 0) {
+                        if (lead_len < static_cast<uint64_t>(kMaxFstDigits)) {
+                            for (int di = 0; di < kTopDigitsPerFrame; ++di) {
+                                int d = digit_scores[di].second;
+                                int d_cls = 26 + d;
+                                uint64_t n_lead_digs = lead_digits | (static_cast<uint64_t>(d) << (4 * lead_len));
+                                uint64_t nk = pack_fst(0, 0, lead_len + 1, n_lead_digs, 0, 0);
+                                PrefixMass& dest = next_states[nk];
+                                float prev = (d_cls == last_c) ? old.blank : old_tot;
+                                dest.letter = LogAdd(dest.letter, prev + row[d_cls]);
+                            }
+                        }
+                        const TrieNode& root_node = base_trie_nodes_[0];
+                        for (int c = 0; c < 26; ++c) {
+                            int child = root_node.children[c];
+                            if (child < 0) continue;
+                            uint64_t nk = pack_fst(1, static_cast<uint64_t>(child), lead_len, lead_digits, 0, 0);
+                            PrefixMass& dest = next_states[nk];
+                            dest.letter = LogAdd(dest.letter, old_tot + row[c]);
+                        }
+                    } else if (stage == 1) {
+                        const TrieNode& node = base_trie_nodes_[trie_node];
+                        for (int c = 0; c < 26; ++c) {
+                            int child = node.children[c];
+                            if (child < 0) continue;
+                            uint64_t nk = pack_fst(1, static_cast<uint64_t>(child), lead_len, lead_digits, 0, 0);
+                            PrefixMass& dest = next_states[nk];
+                            float prev = (c == last_c) ? old.blank : old_tot;
+                            dest.letter = LogAdd(dest.letter, prev + row[c]);
+                        }
+                        if (!node.surfaces.empty()) {
+                            for (int di = 0; di < kTopDigitsPerFrame; ++di) {
+                                int d = digit_scores[di].second;
+                                int d_cls = 26 + d;
+                                uint64_t nk = pack_fst(2, trie_node, lead_len, lead_digits, 1, static_cast<uint64_t>(d));
+                                PrefixMass& dest = next_states[nk];
+                                dest.letter = LogAdd(dest.letter, old_tot + row[d_cls]);
+                            }
+                        }
+                    } else {
+                        if (trail_len < static_cast<uint64_t>(kMaxFstDigits)) {
+                            for (int di = 0; di < kTopDigitsPerFrame; ++di) {
+                                int d = digit_scores[di].second;
+                                int d_cls = 26 + d;
+                                uint64_t n_trail_digs = trail_digits | (static_cast<uint64_t>(d) << (4 * trail_len));
+                                uint64_t nk = pack_fst(2, trie_node, lead_len, lead_digits, trail_len + 1, n_trail_digs);
+                                PrefixMass& dest = next_states[nk];
+                                float prev = (d_cls == last_c) ? old.blank : old_tot;
+                                dest.letter = LogAdd(dest.letter, prev + row[d_cls]);
+                            }
+                        }
+                    }
+                }
+
+                std::vector<std::pair<uint64_t, float>> prios;
+                prios.reserve(next_states.size());
+                for (const auto& kv : next_states) {
+                    const uint64_t key = kv.first;
+                    const uint32_t trie_node = static_cast<uint32_t>((key >> 2) & 0xFFFFFULL);
+                    const int lead_len = static_cast<int>((key >> 22) & 0x7ULL);
+                    const int trail_len = static_cast<int>((key >> 41) & 0x7ULL);
+                    const int l = lead_len + static_cast<int>(base_trie_nodes_[trie_node].text.size()) + trail_len;
+                    const float tot = kv.second.Total();
+                    const float prio = tot / std::pow(std::max(1.0f, static_cast<float>(l)), 0.18f) +
+                                       0.65f * static_cast<float>(l);
+                    prios.emplace_back(key, prio);
+                }
+                if (prios.size() > kFstBeam) {
+                    std::partial_sort(
+                        prios.begin(), prios.begin() + kFstBeam, prios.end(),
+                        [](const auto& a, const auto& b) { return a.second > b.second; }
+                    );
+                    prios.resize(kFstBeam);
+                }
+                fst_states.clear();
+                for (const auto& kv : prios) {
+                    fst_states[kv.first] = next_states[kv.first];
+                }
+            }
+
+            for (const auto& kv : fst_states) {
+                const uint64_t key = kv.first;
+                const uint64_t stage = key & 0x3ULL;
+                const uint32_t trie_node = static_cast<uint32_t>((key >> 2) & 0xFFFFFULL);
+                const int lead_len = static_cast<int>((key >> 22) & 0x7ULL);
+                const uint64_t lead_digits = (key >> 25) & 0xFFFFULL;
+                const int trail_len = static_cast<int>((key >> 41) & 0x7ULL);
+                const uint64_t trail_digits = (key >> 44) & 0xFFFFULL;
+
+                if (stage == 0 || (lead_len == 0 && trail_len == 0)) continue;
+                const TrieNode& node = base_trie_nodes_[trie_node];
+                if (node.surfaces.empty() || node.text.empty()) continue;
+
+                std::string cand;
+                cand.reserve(static_cast<size_t>(lead_len) + node.text.size() + static_cast<size_t>(trail_len));
+                for (int i = 0; i < lead_len; ++i) {
+                    cand.push_back(static_cast<char>('0' + ((lead_digits >> (4 * i)) & 0xFULL)));
+                }
+                cand.append(node.text);
+                for (int i = 0; i < trail_len; ++i) {
+                    cand.push_back(static_cast<char>('0' + ((trail_digits >> (4 * i)) & 0xFULL)));
+                }
+
+                int c0 = CharToAlnumIdx(cand.front());
+                int c1 = CharToAlnumIdx(cand.back());
+                if (c0 < 0 || c1 < 0) continue;
+
+                float max_zipf = 0.0f;
+                for (const auto& se : node.surfaces) {
+                    if (se.zipf_freq > max_zipf) max_zipf = se.zipf_freq;
+                }
+                float tot = kv.second.Total();
+                float score = tot - anchor_penalty(c0, c1) + 0.9f + 0.002f * max_zipf;
+
+                auto lex_it = ext_alnum_map_.find(cand);
+                std::string surf = (lex_it != ext_alnum_map_.end()) ? lex_it->second.first : cand;
+
+                AlnumCandidate ac;
+                ac.surface = std::move(surf);
+                ac.lower_key = std::move(cand);
+                ac.score = score;
+                ac.raw_ctc_tot = tot;
+                ac.is_corpus_lexicon = (lex_it != ext_alnum_map_.end());
+                consider(std::move(ac));
+            }
+        }
+
+        // Branch 3: Open-Vocabulary 36-Class CTC Beam Search (no length inflation)
+        {
+            constexpr size_t kOpenBeam = 40;
+            constexpr int kOpenTopK = 8;
+            constexpr size_t kOpenMaxLen = 20;
+
+            std::unordered_map<std::string, PrefixMass> open_states;
+            open_states[""].blank = 0.0f;
+
+            for (int t = 0; t < FUTO_SWIPE_TIME_STEPS; ++t) {
+                const float* row = &log_emissions[t * kEncLogitStride];
+                std::pair<float, int> cls_scores[kAlnumClassCount];
+                for (int c = 0; c < kAlnumClassCount; ++c) {
+                    cls_scores[c] = {row[c], c};
+                }
+                std::partial_sort(
+                    cls_scores, cls_scores + kOpenTopK, cls_scores + kAlnumClassCount,
+                    [](const auto& a, const auto& b) { return a.first > b.first; }
+                );
+
+                std::unordered_map<std::string, PrefixMass> next_states;
+                next_states.reserve(open_states.size() * (kOpenTopK + 1));
+                for (const auto& kv : open_states) {
+                    const std::string& pref = kv.first;
+                    const PrefixMass& old = kv.second;
+                    const float old_tot = old.Total();
+                    int last_c = pref.empty() ? -1 : CharToAlnumIdx(pref.back());
+
+                    PrefixMass& same = next_states[pref];
+                    same.blank = LogAdd(same.blank, old_tot + row[kEncBlankIdx]);
+                    if (last_c >= 0) {
+                        same.letter = LogAdd(same.letter, old.letter + row[last_c]);
+                    }
+                    if (pref.size() >= kOpenMaxLen) continue;
+
+                    for (int ki = 0; ki < kOpenTopK; ++ki) {
+                        int c = cls_scores[ki].second;
+                        char ch = AlnumIdxToChar(c);
+                        if (ch == '\0') continue;
+                        std::string npref = pref + ch;
+                        PrefixMass& dest = next_states[npref];
+                        float prev = (c == last_c) ? old.blank : old_tot;
+                        dest.letter = LogAdd(dest.letter, prev + row[c]);
+                    }
+                }
+
+                std::vector<std::pair<std::string, float>> prios;
+                prios.reserve(next_states.size());
+                for (const auto& kv : next_states) {
+                    prios.emplace_back(kv.first, kv.second.Total());
+                }
+                if (prios.size() > kOpenBeam) {
+                    std::partial_sort(
+                        prios.begin(), prios.begin() + kOpenBeam, prios.end(),
+                        [](const auto& a, const auto& b) { return a.second > b.second; }
+                    );
+                    prios.resize(kOpenBeam);
+                }
+                open_states.clear();
+                for (const auto& kv : prios) {
+                    open_states[kv.first] = std::move(next_states[kv.first]);
+                }
+            }
+
+            for (const auto& kv : open_states) {
+                const std::string& cand = kv.first;
+                if (cand.size() < 2 || !HasAsciiDigit(cand)) continue;
+                int c0 = CharToAlnumIdx(cand.front());
+                int c1 = CharToAlnumIdx(cand.back());
+                if (c0 < 0 || c1 < 0) continue;
+
+                float tot = kv.second.Total();
+                float score = tot - anchor_penalty(c0, c1) + ComputeAlnumSegmentPriorLocked(cand);
+
+                auto lex_it = ext_alnum_map_.find(cand);
+                std::string surf = (lex_it != ext_alnum_map_.end()) ? lex_it->second.first : cand;
+
+                AlnumCandidate ac;
+                ac.surface = std::move(surf);
+                ac.lower_key = cand;
+                ac.score = score;
+                ac.raw_ctc_tot = tot;
+                ac.is_corpus_lexicon = (lex_it != ext_alnum_map_.end());
+                consider(std::move(ac));
+            }
+        }
+
+        std::vector<AlnumCandidate> ranked;
+        ranked.reserve(by_lower.size());
+        for (auto& kv : by_lower) {
+            ranked.push_back(std::move(kv.second));
+        }
+        std::sort(ranked.begin(), ranked.end(), [](const AlnumCandidate& a, const AlnumCandidate& b) {
+            return a.score > b.score;
+        });
+        if (ranked.size() > static_cast<size_t>(max_candidates)) {
+            ranked.resize(static_cast<size_t>(max_candidates));
+        }
+        return ranked;
+    }
     void RebuildActiveTrieLocked() {
         if (base_trie_nodes_.empty()) return;
         trie_nodes_ = base_trie_nodes_;
@@ -1030,9 +1823,15 @@ private:
         std::unordered_set<std::string> seen_adaptive_keys;
         seen_adaptive_keys.reserve(cached_adaptive_words_.size() + 16);
         for (const auto& surf : cached_adaptive_words_) {
-            std::string key = NormalizeSwipeTrieKey(surf);
-            if (key.size() < static_cast<size_t>(kExtMinWordLen) ||
-                key.size() > static_cast<size_t>(kExtMaxWordLen)) {
+            std::string key = NormalizeAlnumSwipeTrieKey(surf);
+            if (key.empty() || key.size() > static_cast<size_t>(kExtMaxWordLen)) {
+                continue;
+            }
+            if (HasAsciiDigit(key)) {
+                // Alphanumeric adaptive entries belong exclusively to 36-class alnum_trie_nodes_
+                continue;
+            }
+            if (key.size() < static_cast<size_t>(kExtMinWordLen)) {
                 continue;
             }
             if (base_lowercase_set_.find(key) != base_lowercase_set_.end()) {
@@ -1070,13 +1869,12 @@ private:
 
         // 2. Explicit custom user dictionary entries (full priority boost & subtree protection)
         for (const auto& uw : cached_user_words_) {
-            std::string key = uw.surface;
-            std::transform(key.begin(), key.end(), key.begin(), ::tolower);
-            key.erase(std::remove_if(key.begin(), key.end(), [](char c) {
-                return c < 'a' || c > 'z';
-            }), key.end());
-
+            std::string key = NormalizeAlnumSwipeTrieKey(uw.surface);
             if (key.length() < 2) continue;
+            if (HasAsciiDigit(key)) {
+                // Alphanumeric user words belong exclusively to 36-class alnum_trie_nodes_
+                continue;
+            }
 
             user_word_priorities_[uw.surface] = uw.priority_score;
             adaptive_word_surfaces_.erase(uw.surface);
@@ -1113,8 +1911,80 @@ private:
             trie_nodes_[curr].max_user_priority = std::max(trie_nodes_[curr].max_user_priority, uw.priority_score);
         }
 
-        LOGI("Rebuilt active swipe Trie: user=%zu, adaptive=%zu, nodes=%zu",
-             cached_user_words_.size(), adaptive_word_surfaces_.size(), trie_nodes_.size());
+        RebuildAlnumTrieLocked();
+
+        LOGI("Rebuilt active swipe Trie: user=%zu, adaptive=%zu, alpha_nodes=%zu, alnum_nodes=%zu",
+             cached_user_words_.size(), adaptive_word_surfaces_.size(), trie_nodes_.size(), alnum_trie_nodes_.size());
+    }
+
+    void InsertAlnumTrieWordLocked(
+        const std::string& key,
+        const std::string& surface,
+        float log_freq,
+        float user_priority,
+        bool is_user_word,
+        bool is_adaptive_word
+    ) {
+        if (key.empty() || surface.empty()) return;
+        int curr = 0;
+        for (char ch : key) {
+            int idx = CharToAlnumIdx(ch);
+            if (idx < 0 || idx >= kAlnumClassCount) return;
+            if (alnum_trie_nodes_[curr].children[idx] < 0) {
+                int next_idx = static_cast<int>(alnum_trie_nodes_.size());
+                alnum_trie_nodes_[curr].children[idx] = next_idx;
+                alnum_trie_nodes_.emplace_back(alnum_trie_nodes_[curr].text + ch, idx);
+            }
+            curr = alnum_trie_nodes_[curr].children[idx];
+        }
+        AlnumTrieNode& leaf = alnum_trie_nodes_[curr];
+        if (!leaf.has_word || is_user_word || (is_adaptive_word && !leaf.is_user_word) ||
+            log_freq > leaf.log_freq) {
+            leaf.surface = surface;
+            leaf.log_freq = log_freq;
+        }
+        leaf.has_word = true;
+        if (is_user_word) {
+            leaf.is_user_word = true;
+            leaf.is_adaptive_word = false;
+            leaf.user_priority = std::max(leaf.user_priority, user_priority);
+        } else if (is_adaptive_word && !leaf.is_user_word) {
+            leaf.is_adaptive_word = true;
+        }
+    }
+
+    void RebuildAlnumTrieLocked() {
+        alnum_trie_nodes_.clear();
+        alnum_trie_nodes_.reserve(ext_alnum_entries_.size() * 3 + 256);
+        alnum_trie_nodes_.emplace_back("", -1);
+
+        if (ext_alnum_entries_.size() == ext_alnum_keys_.size()) {
+            for (size_t i = 0; i < ext_alnum_entries_.size(); ++i) {
+                InsertAlnumTrieWordLocked(
+                    ext_alnum_keys_[i],
+                    ext_alnum_entries_[i].surface,
+                    ext_alnum_entries_[i].log_freq,
+                    0.0f,
+                    false,
+                    false
+                );
+            }
+        }
+        for (const auto& surf : cached_adaptive_words_) {
+            std::string key = NormalizeAlnumSwipeTrieKey(surf);
+            if (key.size() < static_cast<size_t>(kExtMinWordLen) ||
+                key.size() > static_cast<size_t>(kExtMaxWordLen)) {
+                continue;
+            }
+            if (!HasAsciiDigit(key) || !HasAsciiAlpha(key)) continue;
+            InsertAlnumTrieWordLocked(key, surf, 0.0f, 0.0f, false, true);
+        }
+        for (const auto& uw : cached_user_words_) {
+            std::string key = NormalizeAlnumSwipeTrieKey(uw.surface);
+            if (key.size() < 2 || key.size() > static_cast<size_t>(kExtMaxWordLen)) continue;
+            if (!HasAsciiDigit(key) || !HasAsciiAlpha(key)) continue;
+            InsertAlnumTrieWordLocked(key, uw.surface, 0.0f, uw.priority_score, true, false);
+        }
     }
 
     void AddWordToTrie(const std::string& surface, int vocab_rank) {
@@ -1150,6 +2020,12 @@ private:
     void InitQwertyLayout() {
         const char* rows[] = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};
         const float starts[] = {0.05f, 0.10f, 0.20f};
+        const char* num_row = "1234567890";
+
+        layout_keys_.assign(FUTO_SWIPE_MAX_KEYS * 2, 0.0f);
+        layout_mask_.assign(FUTO_SWIPE_MAX_KEYS, false);
+        layout_keys_4row_.assign(FUTO_SWIPE_MAX_KEYS * 2, 0.0f);
+        layout_mask_4row_.assign(FUTO_SWIPE_MAX_KEYS, false);
 
         for (int r = 0; r < 3; ++r) {
             int len = std::strlen(rows[r]);
@@ -1157,17 +2033,28 @@ private:
                 int ch_idx = rows[r][c] - 'a';
                 key_centers_[ch_idx][0] = starts[r] + c * 0.1f;
                 key_centers_[ch_idx][1] = (r + 0.5f) / 3.0f;
+                key_centers_4row_[ch_idx][0] = key_centers_[ch_idx][0];
+                key_centers_4row_[ch_idx][1] = (r + 1.5f) / 4.0f;
             }
         }
-
-        layout_keys_.assign(FUTO_SWIPE_MAX_KEYS * 2, 0.0f);
-        layout_mask_.assign(FUTO_SWIPE_MAX_KEYS, false);
+        for (int c = 0; c < 10; ++c) {
+            int d_idx = 26 + (num_row[c] - '0');
+            key_centers_4row_[d_idx][0] = 0.05f + c * 0.1f;
+            key_centers_4row_[d_idx][1] = 0.5f / 4.0f;
+        }
 
         for (int i = 0; i < 26; ++i) {
             layout_keys_[i * 2] = key_centers_[i][0];
             layout_keys_[i * 2 + 1] = key_centers_[i][1];
             layout_mask_[i] = true;
         }
+        for (int i = 0; i < kAlnumClassCount; ++i) {
+            layout_keys_4row_[i * 2] = key_centers_4row_[i][0];
+            layout_keys_4row_[i * 2 + 1] = key_centers_4row_[i][1];
+            layout_mask_4row_[i] = true;
+        }
+        has_number_row_ = false;
+        num_row_top_alpha_ = -1.0f / 3.0f;
     }
 
     int LookupTokenId(const std::string& word) const {
@@ -1301,10 +2188,22 @@ private:
     std::vector<PrefixMass> ext_mass_;
     int32_t ext_stamp_gen_ = 0;
 
+    // 36-class Alphanumeric extended lexicon & Trie
+    std::vector<ExtEntry> ext_alnum_entries_;
+    std::vector<std::string> ext_alnum_keys_;
+    std::unordered_map<std::string, std::pair<std::string, float>> ext_alnum_map_;
+    std::unordered_set<std::string> ext_alpha_set_;
+    std::vector<AlnumTrieNode> alnum_trie_nodes_;
+
     mutable std::mutex mutex_;
     float key_centers_[26][2] = {};
     std::vector<float> layout_keys_;
     std::vector<uint8_t> layout_mask_;
+    bool has_number_row_ = false;
+    float num_row_top_alpha_ = -1.0f / 3.0f;
+    float key_centers_4row_[kAlnumClassCount][2] = {};
+    std::vector<float> layout_keys_4row_;
+    std::vector<uint8_t> layout_mask_4row_;
 
     bool ready_ = false;
 };

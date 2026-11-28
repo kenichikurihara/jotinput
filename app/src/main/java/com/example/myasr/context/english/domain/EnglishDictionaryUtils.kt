@@ -13,8 +13,8 @@ import kotlin.math.sqrt
  */
 object EnglishDictionaryUtils {
 
-    // Valid English word/token pattern: Starts with a letter, followed by letters, digits, apostrophes, hyphens
-    private val ENGLISH_WORD_REGEX = Regex("^[A-Za-z][A-Za-z0-9'\\-]*$")
+    // Valid English word/token pattern: Contains at least one ASCII letter, starts with alphanumeric, followed by letters, digits, apostrophes, hyphens
+    private val ENGLISH_WORD_REGEX = Regex("^(?=.*[A-Za-z])[A-Za-z0-9][A-Za-z0-9'\\-]*$")
 
     /**
      * Checks if the given text is a valid English word or token.
@@ -35,13 +35,13 @@ object EnglishDictionaryUtils {
     }
 
     /**
-     * Converts an English word into clean a-z key for FUTO Swipe Trie.
+     * Converts an English/alphanumeric word into clean a-z / 0-9 key for FUTO Swipe Trie.
      */
     fun toSwipeTrieKey(text: String): String {
         return text.trim().lowercase()
             .replace("'", "")
             .replace("-", "")
-            .filter { it in 'a'..'z' }
+            .filter { it in 'a'..'z' || it in '0'..'9' }
     }
 
     internal const val SPATIAL_BOUNDARY_GAP_COST = 1.5f

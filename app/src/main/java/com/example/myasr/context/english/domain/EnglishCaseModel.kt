@@ -539,9 +539,10 @@ object EnglishCaseModel {
     }
 
     /**
-     * Exports pure ASCII alphabetic entries (length 3..28) with canonical casing and corpus
-     * log-frequency to external storage so the native C++ Compact CSR extended swipe Trie
-     * stays synchronized with bundled + OTA English vocabularies.
+     * Exports ASCII alphabetic (length 3..28) and mixed alphanumeric (length 2..28, containing
+     * both letter and digit) entries with canonical casing and corpus log-frequency to external
+     * storage so the native C++ Compact CSR extended swipe Trie and 36-class Alnum Trie stay
+     * synchronized with bundled + OTA English vocabularies.
      */
     fun exportSwipeExtendedLexiconIfNeeded(targetFile: File, force: Boolean = false): Int {
         val snap = getSnapshot()
@@ -556,7 +557,7 @@ object EnglishCaseModel {
         }
         if (eligibleCount == 0) return 0
 
-        val expectedHeader = "# jotinput_swipe_ext_v1 count=$eligibleCount ota=${snap.otaOverlayEntryCount}"
+        val expectedHeader = "# jotinput_swipe_ext_v2 count=$eligibleCount ota=${snap.otaOverlayEntryCount}"
         if (!force && targetFile.exists() && targetFile.length() > 100_000L) {
             val existingHeader = try {
                 targetFile.bufferedReader(Charsets.UTF_8).use { reader ->
@@ -603,12 +604,18 @@ object EnglishCaseModel {
     }
 
     private fun isSwipeExtendedAsciiKey(key: String): Boolean {
-        if (key.length < 3 || key.length > 28) return false
+        if (key.length < 2 || key.length > 28) return false
+        var hasLetter = false
+        var hasDigit = false
         for (i in 0 until key.length) {
             val ch = key[i]
-            if (ch < 'a' || ch > 'z') return false
+            when {
+                ch in 'a'..'z' -> hasLetter = true
+                ch in '0'..'9' -> hasDigit = true
+                else -> return false
+            }
         }
-        return true
+        return if (hasDigit) hasLetter else (hasLetter && key.length >= 3)
     }
 
     private fun openResource(path: String): InputStream? {

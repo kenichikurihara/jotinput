@@ -137,14 +137,231 @@ class ExtendedSwipeVocabularyTest {
         assertTrue(SwipeVocabularyJudgement.isValidAdaptiveSwipeToken("Anthropic"))
         assertTrue(SwipeVocabularyJudgement.isValidAdaptiveSwipeToken("don't"))
         assertTrue(SwipeVocabularyJudgement.isValidAdaptiveSwipeToken("Wi-Fi"))
+        assertTrue(SwipeVocabularyJudgement.isValidAdaptiveSwipeToken("1on1"))
+        assertTrue(SwipeVocabularyJudgement.isValidAdaptiveSwipeToken("2FA"))
+        assertTrue(SwipeVocabularyJudgement.isValidAdaptiveSwipeToken("K8s"))
+        assertTrue(SwipeVocabularyJudgement.isValidAdaptiveSwipeToken("B2B"))
+        assertTrue(SwipeVocabularyJudgement.isValidAdaptiveSwipeToken("GPT4"))
         assertFalse(SwipeVocabularyJudgement.isValidAdaptiveSwipeToken("go"))
         assertFalse(SwipeVocabularyJudgement.isValidAdaptiveSwipeToken("v123"))
+        assertFalse(SwipeVocabularyJudgement.isValidAdaptiveSwipeToken("12345"))
+        assertFalse(SwipeVocabularyJudgement.isValidAdaptiveSwipeToken("2026"))
         assertFalse(SwipeVocabularyJudgement.isValidAdaptiveSwipeToken("SUPERLONGUPPERCASECONST"))
 
         val extracted = SwipeVocabularyJudgement.extractEnglishTokensForLearning(
-            "Use Anthropic & Supabase via https://tailscale.com/docs user@example.com snake_case foo=bar, ok!"
+            "Use Anthropic & 1on1 K8s via https://tailscale.com/docs user@example.com snake_case foo=bar, ok!"
         )
-        assertEquals(listOf("Use", "Anthropic", "Supabase", "via"), extracted)
+        assertEquals(listOf("Use", "Anthropic", "1on1", "K8s", "via"), extracted)
+    }
+
+    @Test
+    fun `DMN SwipeNumberRowRoutingPolicy routes digit-start, digit-end, mid-digit, and pure-alpha safely`() {
+        val noRow = SwipeVocabularyJudgement.traceNumberRowRoute(
+            hasNumberRow = false,
+            startYAlpha = -0.17f,
+            endYAlpha = -0.17f,
+            minYAlpha = -0.17f
+        )
+        assertEquals("SWIPE_NUM_ROUTE_R1", noRow.selectedRuleId)
+        assertEquals(SwipeVocabularyJudgement.NumberRowRouteAction.ALPHA_ONLY_3ROW, noRow.result.decision)
+
+        val digitStart1on1 = SwipeVocabularyJudgement.traceNumberRowRoute(
+            hasNumberRow = true,
+            startYAlpha = -0.16f,
+            endYAlpha = -0.16f,
+            minYAlpha = -0.16f
+        )
+        assertEquals("SWIPE_NUM_ROUTE_R2", digitStart1on1.selectedRuleId)
+        assertEquals(SwipeVocabularyJudgement.NumberRowRouteAction.ALNUM_PRIMARY_4ROW, digitStart1on1.result.decision)
+
+        val digitEndWeb3 = SwipeVocabularyJudgement.traceNumberRowRoute(
+            hasNumberRow = true,
+            startYAlpha = 0.16f,
+            endYAlpha = -0.15f,
+            minYAlpha = -0.15f
+        )
+        assertEquals("SWIPE_NUM_ROUTE_R3", digitEndWeb3.selectedRuleId)
+        assertEquals(
+            SwipeVocabularyJudgement.NumberRowRouteAction.DUAL_ARBITRATE_4ROW_AND_3ROW,
+            digitEndWeb3.result.decision
+        )
+
+        val midDigitB2b = SwipeVocabularyJudgement.traceNumberRowRoute(
+            hasNumberRow = true,
+            startYAlpha = 0.83f,
+            endYAlpha = 0.83f,
+            minYAlpha = -0.16f
+        )
+        assertEquals("SWIPE_NUM_ROUTE_R4", midDigitB2b.selectedRuleId)
+        assertEquals(
+            SwipeVocabularyJudgement.NumberRowRouteAction.DUAL_ARBITRATE_4ROW_AND_3ROW,
+            midDigitB2b.result.decision
+        )
+
+        val pureAlpha = SwipeVocabularyJudgement.traceNumberRowRoute(
+            hasNumberRow = true,
+            startYAlpha = 0.45f,
+            endYAlpha = 0.52f,
+            minYAlpha = -0.04f
+        )
+        assertEquals("SWIPE_NUM_ROUTE_DEFAULT", pureAlpha.selectedRuleId)
+        assertEquals(SwipeVocabularyJudgement.NumberRowRouteAction.ALPHA_ONLY_3ROW, pureAlpha.result.decision)
+    }
+
+    @Test
+    fun `DMN SwipeAlphaAlnumArbitrationPolicy prioritizes alnum when warranted and protects alpha overshoots`() {
+        val noAlnum = SwipeVocabularyJudgement.traceAlphaAlnumArbitration(
+            SwipeVocabularyJudgement.AlphaAlnumArbitrationInput(
+                hasAlphaCandidate = true,
+                hasAlnumCandidate = false,
+                startedOnDigit = false,
+                isUserOrAdaptiveAlnum = false,
+                isCorpusLexiconAlnum = false,
+                bestAlphaCtcLogProb = -0.5f,
+                bestAlnumCtcLogProb = -99f,
+                minYAlpha = -0.12f
+            )
+        )
+        assertEquals("SWIPE_ARB_R1", noAlnum.selectedRuleId)
+        assertEquals(SwipeVocabularyJudgement.AlphaAlnumArbitrationAction.PREFER_ALPHA, noAlnum.result.decision)
+
+        val noAlpha = SwipeVocabularyJudgement.traceAlphaAlnumArbitration(
+            SwipeVocabularyJudgement.AlphaAlnumArbitrationInput(
+                hasAlphaCandidate = false,
+                hasAlnumCandidate = true,
+                startedOnDigit = false,
+                isUserOrAdaptiveAlnum = false,
+                isCorpusLexiconAlnum = false,
+                bestAlphaCtcLogProb = -99f,
+                bestAlnumCtcLogProb = -1.2f,
+                minYAlpha = -0.16f
+            )
+        )
+        assertEquals("SWIPE_ARB_R2", noAlpha.selectedRuleId)
+        assertEquals(SwipeVocabularyJudgement.AlphaAlnumArbitrationAction.PREFER_ALNUM, noAlpha.result.decision)
+
+        val digitStart = SwipeVocabularyJudgement.traceAlphaAlnumArbitration(
+            SwipeVocabularyJudgement.AlphaAlnumArbitrationInput(
+                hasAlphaCandidate = true,
+                hasAlnumCandidate = true,
+                startedOnDigit = true,
+                isUserOrAdaptiveAlnum = false,
+                isCorpusLexiconAlnum = false,
+                bestAlphaCtcLogProb = -0.2f,
+                bestAlnumCtcLogProb = -0.8f,
+                minYAlpha = -0.16f
+            )
+        )
+        assertEquals("SWIPE_ARB_R3", digitStart.selectedRuleId)
+        assertEquals(SwipeVocabularyJudgement.AlphaAlnumArbitrationAction.PREFER_ALNUM, digitStart.result.decision)
+
+        val userDict = SwipeVocabularyJudgement.traceAlphaAlnumArbitration(
+            SwipeVocabularyJudgement.AlphaAlnumArbitrationInput(
+                hasAlphaCandidate = true,
+                hasAlnumCandidate = true,
+                startedOnDigit = false,
+                isUserOrAdaptiveAlnum = true,
+                isCorpusLexiconAlnum = false,
+                bestAlphaCtcLogProb = -0.02f,
+                bestAlnumCtcLogProb = -2.1f,
+                minYAlpha = -0.16f
+            )
+        )
+        assertEquals("SWIPE_ARB_R4", userDict.selectedRuleId)
+        assertEquals(
+            SwipeVocabularyJudgement.AlphaAlnumArbitrationAction.PREFER_ALNUM_WITH_ALPHA_ALT,
+            userDict.result.decision
+        )
+
+        val corpusK8s = SwipeVocabularyJudgement.traceAlphaAlnumArbitration(
+            SwipeVocabularyJudgement.AlphaAlnumArbitrationInput(
+                hasAlphaCandidate = true,
+                hasAlnumCandidate = true,
+                startedOnDigit = false,
+                isUserOrAdaptiveAlnum = false,
+                isCorpusLexiconAlnum = true,
+                bestAlphaCtcLogProb = -4.1f,
+                bestAlnumCtcLogProb = -1.25f,
+                minYAlpha = -0.16f
+            )
+        )
+        assertEquals("SWIPE_ARB_R5", corpusK8s.selectedRuleId)
+        assertEquals(
+            SwipeVocabularyJudgement.AlphaAlnumArbitrationAction.PREFER_ALNUM_WITH_ALPHA_ALT,
+            corpusK8s.result.decision
+        )
+
+        val protectThe = SwipeVocabularyJudgement.traceAlphaAlnumArbitration(
+            SwipeVocabularyJudgement.AlphaAlnumArbitrationInput(
+                hasAlphaCandidate = true,
+                hasAlnumCandidate = true,
+                startedOnDigit = false,
+                isUserOrAdaptiveAlnum = false,
+                isCorpusLexiconAlnum = false,
+                bestAlphaCtcLogProb = -0.01f,
+                bestAlnumCtcLogProb = -0.22f,
+                minYAlpha = -0.16f
+            )
+        )
+        assertEquals("SWIPE_ARB_R6", protectThe.selectedRuleId)
+        assertEquals(
+            SwipeVocabularyJudgement.AlphaAlnumArbitrationAction.PREFER_ALPHA_WITH_ALNUM_ALT,
+            protectThe.result.decision
+        )
+
+        val protectSeries = SwipeVocabularyJudgement.traceAlphaAlnumArbitration(
+            SwipeVocabularyJudgement.AlphaAlnumArbitrationInput(
+                hasAlphaCandidate = true,
+                hasAlnumCandidate = true,
+                startedOnDigit = false,
+                isUserOrAdaptiveAlnum = false,
+                isCorpusLexiconAlnum = false,
+                bestAlphaCtcLogProb = -0.82f,
+                bestAlnumCtcLogProb = -1.43f,
+                minYAlpha = -0.14f
+            )
+        )
+        assertEquals("SWIPE_ARB_R7", protectSeries.selectedRuleId)
+        assertEquals(
+            SwipeVocabularyJudgement.AlphaAlnumArbitrationAction.PREFER_ALPHA_WITH_ALNUM_ALT,
+            protectSeries.result.decision
+        )
+
+        val winB2b = SwipeVocabularyJudgement.traceAlphaAlnumArbitration(
+            SwipeVocabularyJudgement.AlphaAlnumArbitrationInput(
+                hasAlphaCandidate = true,
+                hasAlnumCandidate = true,
+                startedOnDigit = false,
+                isUserOrAdaptiveAlnum = false,
+                isCorpusLexiconAlnum = false,
+                bestAlphaCtcLogProb = -0.09f,
+                bestAlnumCtcLogProb = -1.49f,
+                minYAlpha = -0.16f
+            )
+        )
+        assertEquals("SWIPE_ARB_R8", winB2b.selectedRuleId)
+        assertEquals(
+            SwipeVocabularyJudgement.AlphaAlnumArbitrationAction.PREFER_ALNUM_WITH_ALPHA_ALT,
+            winB2b.result.decision
+        )
+
+        val fallbackDefault = SwipeVocabularyJudgement.traceAlphaAlnumArbitration(
+            SwipeVocabularyJudgement.AlphaAlnumArbitrationInput(
+                hasAlphaCandidate = true,
+                hasAlnumCandidate = true,
+                startedOnDigit = false,
+                isUserOrAdaptiveAlnum = false,
+                isCorpusLexiconAlnum = false,
+                bestAlphaCtcLogProb = -2.0f,
+                bestAlnumCtcLogProb = -7.0f,
+                minYAlpha = -0.16f
+            )
+        )
+        assertEquals("SWIPE_ARB_DEFAULT", fallbackDefault.selectedRuleId)
+        assertEquals(
+            SwipeVocabularyJudgement.AlphaAlnumArbitrationAction.PREFER_ALPHA_WITH_ALNUM_ALT,
+            fallbackDefault.result.decision
+        )
     }
 
     @Test
@@ -155,10 +372,14 @@ class ExtendedSwipeVocabularyTest {
             val count = EnglishCaseModel.exportSwipeExtendedLexiconIfNeeded(outFile, force = true)
             assertTrue("Expected >= 80,000 pure ASCII extended words, got $count", count >= 80_000)
             val lines = outFile.readLines(Charsets.UTF_8)
-            assertTrue(lines.first().startsWith("# jotinput_swipe_ext_v1 count=$count ota=0"))
+            assertTrue(lines.first().startsWith("# jotinput_swipe_ext_v2 count=$count ota=0"))
             assertTrue(lines.any { it.startsWith("tailscale\tTailscale\t") })
             assertTrue(lines.any { it.startsWith("kubernetes\tKubernetes\t") })
             assertTrue(lines.any { it.startsWith("postgresql\tPostgreSQL\t") })
+            assertTrue(lines.any { it.startsWith("html5\tHTML5\t") })
+            assertTrue(lines.any { it.startsWith("k8s\tk8s\t") })
+            assertTrue(lines.any { it.startsWith("v2\tv2\t") })
+            assertTrue(lines.any { it.startsWith("ipv6\tIPv6\t") })
 
             // Header-match fast skip leaves mtime untouched
             val mtimeBefore = outFile.lastModified()
@@ -174,12 +395,25 @@ class ExtendedSwipeVocabularyTest {
             val updatedCount = EnglishCaseModel.exportSwipeExtendedLexiconIfNeeded(outFile, force = false)
             assertEquals(count + 1, updatedCount)
             val updatedText = outFile.readText(Charsets.UTF_8)
-            assertTrue(updatedText.startsWith("# jotinput_swipe_ext_v1 count=$updatedCount ota=1"))
+            assertTrue(updatedText.startsWith("# jotinput_swipe_ext_v2 count=$updatedCount ota=1"))
             assertTrue(updatedText.contains("zenotapkg\tZenOtaPkg\t3.900"))
         } finally {
             outFile.delete()
             otaFile.delete()
         }
+
+        val repoRoot = java.io.File("..").canonicalFile.let { parent ->
+            if (java.io.File(parent, "settings.gradle.kts").exists()) parent else java.io.File(".").canonicalFile
+        }
+        val engineFile = java.io.File(
+            repoRoot,
+            "app/src/main/java/com/example/myasr/context/english/infrastructure/FutoSwipeEngine.kt"
+        )
+        val engineSrc = engineFile.readText()
+        assertTrue(
+            "FutoSwipeEngine must export extended lexicon to internal context.filesDir to avoid EACCES on adb-pushed external dir",
+            engineSrc.contains("""File(context.filesDir, "futo_swipe_extended_lexicon.tsv")""")
+        )
     }
 
     @Test
@@ -229,6 +463,47 @@ class ExtendedSwipeVocabularyTest {
             isShiftActive = false
         )
         assertEquals(listOf("hello", "PostgreSQL"), bypass.map { it.surface })
+
+        // Alphanumeric swipe candidates preserve digits and canonical/mixed casing at BOS and mid-sentence
+        val oneOnOneBos = BayesianCaseRanker.buildSwipeCandidates(
+            swipeCandidates = listOf("1on1", "1om1"),
+            bosProb = 1.0f,
+            fieldPolicy = InputFieldCapPolicy.STANDARD,
+            isShiftActive = false
+        )
+        assertEquals("1on1", oneOnOneBos.first().surface)
+
+        val onePasswordMid = BayesianCaseRanker.buildSwipeCandidates(
+            swipeCandidates = listOf("1Password", "password"),
+            bosProb = 0.0f,
+            fieldPolicy = InputFieldCapPolicy.STANDARD,
+            isShiftActive = false
+        )
+        assertEquals("1Password", onePasswordMid.first().surface)
+
+        val html5Mid = BayesianCaseRanker.buildSwipeCandidates(
+            swipeCandidates = listOf("HTML5", "html6"),
+            bosProb = 0.0f,
+            fieldPolicy = InputFieldCapPolicy.STANDARD,
+            isShiftActive = false
+        )
+        assertEquals("HTML5", html5Mid.first().surface)
+
+        val b2bBos = BayesianCaseRanker.buildSwipeCandidates(
+            swipeCandidates = listOf("B2B", "b2c"),
+            bosProb = 1.0f,
+            fieldPolicy = InputFieldCapPolicy.STANDARD,
+            isShiftActive = false
+        )
+        assertEquals("B2B", b2bBos.first().surface)
+
+        val yearMid = BayesianCaseRanker.buildSwipeCandidates(
+            swipeCandidates = listOf("2026", "2025"),
+            bosProb = 0.0f,
+            fieldPolicy = InputFieldCapPolicy.STANDARD,
+            isShiftActive = false
+        )
+        assertEquals("2026", yearMid.first().surface)
     }
 
     @Test

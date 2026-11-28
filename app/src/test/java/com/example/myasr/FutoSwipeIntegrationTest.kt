@@ -466,17 +466,20 @@ class FutoSwipeIntegrationTest {
             if (java.io.File(parent, "settings.gradle.kts").exists()) parent else java.io.File(".").canonicalFile
         }
 
-        // 1. Verify Idea 1: FlickKeyboardView normalizes swipe Y to alphabet rows [qwertyAlphaTop, qwertyAlphaBottom]
+        // 1. Verify Idea 1: FlickKeyboardView normalizes swipe Y across optional number row & alphabet rows
         val flickViewFile = java.io.File(repoRoot, "app/src/main/java/com/example/myasr/context/ime/presentation/FlickKeyboardView.kt")
         assertTrue("FlickKeyboardView.kt must exist", flickViewFile.exists())
         val flickSrc = flickViewFile.readText()
         assertTrue("FlickKeyboardView must normalize swipe Y relative to qwertyAlphaTop/Bottom", flickSrc.contains("normalizeSwipeY(y)"))
         assertTrue("FlickKeyboardView must denormalize swipe Y when drawing path", flickSrc.contains("denormalizeSwipeY("))
-        assertTrue("FlickKeyboardView must restrict swipe start to alphabet keys a..z", flickSrc.contains("isAlphabetSwipeKey("))
-        assertTrue("FlickKeyboardView must sync 26 key centers with FutoSwipeEngine", flickSrc.contains("updateLayoutKeys(keyCenters)"))
+        assertTrue("FlickKeyboardView must identify alphabet swipe keys a..z", flickSrc.contains("isAlphabetSwipeKey("))
+        assertTrue("FlickKeyboardView must identify number-row digit swipe keys 0..9", flickSrc.contains("isDigitSwipeKey("))
+        assertTrue("FlickKeyboardView must accept both alphabet and digit swipe keys via isQwertySwipeKey", flickSrc.contains("isQwertySwipeKey("))
+        assertTrue("FlickKeyboardView must sync 36 (72 floats) or 26 (52 floats) key centers with FutoSwipeEngine", flickSrc.contains("FloatArray(if (showNumberRowInQwerty) 72 else 52)"))
+        assertTrue("FlickKeyboardView must sync key centers with FutoSwipeEngine", flickSrc.contains("updateLayoutKeys(keyCenters)"))
         assertFalse("FlickKeyboardView must NOT normalize swipe Y by full view height", flickSrc.contains("val normY = (y / height.toFloat())"))
 
-        // 2. Verify Ideas 2-5 in C++ native engine (futo_swipe_engine.cc)
+        // 2. Verify Ideas 2-5 and DMN number-row constants in C++ native engine (futo_swipe_engine.cc)
         val cppEngineFile = java.io.File(repoRoot, "app/src/main/cpp/swipe/futo_swipe_engine.cc")
         assertTrue("futo_swipe_engine.cc must exist", cppEngineFile.exists())
         val cppSrc = cppEngineFile.readText()
@@ -487,6 +490,24 @@ class FutoSwipeIntegrationTest {
         assertTrue("Idea 4: Confidence-gated ContextLM best_common_tot must be implemented", cppSrc.contains("best_common_tot"))
         assertTrue("Idea 4: Shared-node apostrophe disambiguation must be implemented", cppSrc.contains("has_plain_surface"))
         assertTrue("Idea 5: Stationary pause clamping and smoothing must be implemented", cppSrc.contains("kMaxStationaryDtMs") && cppSrc.contains("kSmoothAlpha"))
+
+        // Verify C++ DMN constant parity with SwipeVocabularyJudgement.kt
+        val expectedDmnConstants = listOf(
+            "kStartDigitYThreshold = ${com.example.myasr.context.english.domain.SwipeVocabularyJudgement.START_DIGIT_Y_THRESHOLD}f",
+            "kEndDigitYThreshold = ${com.example.myasr.context.english.domain.SwipeVocabularyJudgement.END_DIGIT_Y_THRESHOLD}f",
+            "kMidDigitYThreshold = ${com.example.myasr.context.english.domain.SwipeVocabularyJudgement.MID_DIGIT_Y_THRESHOLD}f",
+            "kDeepDigitCenterYThreshold = ${com.example.myasr.context.english.domain.SwipeVocabularyJudgement.DEEP_DIGIT_CENTER_Y_THRESHOLD}f",
+            "kAlnumUserMinCtcLogProb = ${com.example.myasr.context.english.domain.SwipeVocabularyJudgement.ALNUM_USER_MIN_CTC_LOG_PROB}f",
+            "kAlnumLexiconMinCtcLogProb = ${com.example.myasr.context.english.domain.SwipeVocabularyJudgement.ALNUM_LEXICON_MIN_CTC_LOG_PROB}f",
+            "kAlphaCertainProtectCtcLogProb = ${com.example.myasr.context.english.domain.SwipeVocabularyJudgement.ALPHA_CERTAIN_PROTECT_CTC_LOG_PROB}f",
+            "kAlphaStrongProtectCtcLogProb = ${com.example.myasr.context.english.domain.SwipeVocabularyJudgement.ALPHA_STRONG_PROTECT_CTC_LOG_PROB}f",
+            "kAlnumOverrideMinCtcLogProb = ${com.example.myasr.context.english.domain.SwipeVocabularyJudgement.ALNUM_OVERRIDE_MIN_CTC_LOG_PROB}f",
+            "kAlnumOpenMinCtcLogProb = ${com.example.myasr.context.english.domain.SwipeVocabularyJudgement.ALNUM_OPEN_MIN_CTC_LOG_PROB}f",
+            "kAlphaDegradedCtcLogProb = ${com.example.myasr.context.english.domain.SwipeVocabularyJudgement.ALPHA_DEGRADED_CTC_LOG_PROB}f"
+        )
+        for (decl in expectedDmnConstants) {
+            assertTrue("Missing or drifted C++ DMN constant: $decl", cppSrc.contains(decl))
+        }
 
         // 3. Verify 1,000-sample benchmark results JSON meets Tier 1 quality bar
         val evalJsonFile = java.io.File(repoRoot, "eval/futo_swipe/swipe_eval_results_1000.json")
@@ -501,5 +522,31 @@ class FutoSwipeIntegrationTest {
         assertTrue("Tier 1 Context Top-1 accuracy ($contextTop1%) must be >= 90.8%", contextTop1 >= 90.8)
         assertTrue("Tier 1 Context Top-3 accuracy ($contextTop3%) must be >= 92.8%", contextTop3 >= 92.8)
         assertTrue("Tier 1 Context degraded count ($degradedCount) must be <= 5", degradedCount <= 5)
+    }
+
+    @Test
+    fun testAlphanumericSwipeWord1on1AndHtml5CommitAutoSpaceAndDeleteWord() {
+        val arbitrator = VoiceTouchInputArbitrator()
+        val editor = SelectionEchoingEditorBridge(arbitrator)
+
+        // 1. Commit "1on1" via swipe after a word -> auto-space inserts " 1on1"
+        arbitrator.onCommitSwipeWord(editor, "schedule")
+        arbitrator.onCommitSwipeWord(editor, "1on1")
+        assertEquals("schedule 1on1", editor.text.toString())
+        assertTrue(arbitrator.lastCommittedWasSwipe)
+
+        // 2. Replace with candidate "1to1" and then delete whole word in 1 tap
+        arbitrator.onCandidateSelected(editor, candidateSurface = "1to1", isPrediction = false)
+        assertEquals("schedule 1to1", editor.text.toString())
+
+        val delOutcome = arbitrator.onDeletePressed(editor)
+        assertEquals(VoiceTouchInputArbitrator.DeleteOutcome.DELETED_ENTIRE_SWIPE_WORD, delOutcome)
+        assertEquals("schedule ", editor.text.toString())
+
+        // 3. Re-commit "1on1", follow with "HTML5", then '.'
+        arbitrator.onCommitSwipeWord(editor, "1on1")
+        arbitrator.onCommitSwipeWord(editor, "HTML5")
+        arbitrator.onTypeDirectChar(editor, ".")
+        assertEquals("schedule 1on1 HTML5.", editor.text.toString())
     }
 }

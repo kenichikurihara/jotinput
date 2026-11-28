@@ -157,6 +157,7 @@ Java_com_example_myasr_context_english_infrastructure_FutoSwipeEngine_nativeSetL
         return;
     }
     jsize len = env->GetArrayLength(key_centers_jarr);
+    // Accepts 52 floats (26 a..z centers) or 72 floats (26 a..z + 10 0..9 centers)
     if (len < 52) return;
     jfloat* ptr = env->GetFloatArrayElements(key_centers_jarr, nullptr);
     std::vector<float> key_centers(ptr, ptr + len);
