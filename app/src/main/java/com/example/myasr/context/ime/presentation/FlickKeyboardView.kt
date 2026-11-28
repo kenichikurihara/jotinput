@@ -268,6 +268,7 @@ class FlickKeyboardView @JvmOverloads constructor(
     private val swipeTrajectory = mutableListOf<FutoSwipeEngine.SwipePoint>()
     private var isSwiping = false
     private val swipeThresholdPx = 18f * resources.displayMetrics.density
+    private var qwertyNumberTop: Float = 0f
     private var qwertyAlphaTop: Float = 0f
     private var qwertyAlphaBottom: Float = 0f
 
@@ -289,9 +290,24 @@ class FlickKeyboardView @JvmOverloads constructor(
             key.label[0].lowercaseChar() in 'a'..'z'
     }
 
+    private fun isDigitSwipeKey(key: Key): Boolean {
+        return key.type == KeyType.QWERTY_CHAR &&
+            key.label.length == 1 &&
+            key.label[0] in '0'..'9'
+    }
+
+    private fun isQwertySwipeKey(key: Key): Boolean {
+        return isAlphabetSwipeKey(key) || (showNumberRowInQwerty && isDigitSwipeKey(key))
+    }
+
     private fun normalizeSwipeY(y: Float): Float {
         val alphaHeight = (qwertyAlphaBottom - qwertyAlphaTop).takeIf { it > 1f } ?: height.toFloat().coerceAtLeast(1f)
-        return ((y - qwertyAlphaTop) / alphaHeight).coerceIn(0f, 1f)
+        val minNormY = if (showNumberRowInQwerty && qwertyAlphaTop > qwertyNumberTop) {
+            (qwertyNumberTop - qwertyAlphaTop) / alphaHeight
+        } else {
+            0f
+        }
+        return ((y - qwertyAlphaTop) / alphaHeight).coerceIn(minNormY, 1f)
     }
 
     private fun denormalizeSwipeY(normY: Float): Float {
@@ -590,8 +606,10 @@ class FlickKeyboardView @JvmOverloads constructor(
         val isUpper = (shiftState != ShiftState.OFF)
 
         // Optional Number Row (1..0)
+        qwertyNumberTop = 0f
         if (showNumberRowInQwerty) {
             val top = currentRow * rowHeight
+            qwertyNumberTop = top
             val bottom = top + rowHeight
             for (i in 0 until 10) {
                 val numStr = JapaneseKanaUtils.QWERTY_NUMBER_ROW[i]
@@ -749,16 +767,27 @@ class FlickKeyboardView @JvmOverloads constructor(
         val enterLabel = if (isComposingState || hasVoiceComposingState) "確定" else "↵"
         addKey(KeyType.ENTER, x, rowDTop, width, rowDBottom, marginX * 1.2f, marginY * 1.3f, enterLabel, isPill = true, isAccent = true, isFunctionKey = true)
 
-        // Sync normalized 26 alphabet key centers with FutoSwipeEngine
+        // Sync normalized 26 alphabet (+ optional 10 number row) key centers with FutoSwipeEngine
         val alphaHeight = (qwertyAlphaBottom - qwertyAlphaTop).coerceAtLeast(1f)
         val safeWidth = width.coerceAtLeast(1f)
-        val keyCenters = FloatArray(52)
+        val minNormY = if (showNumberRowInQwerty && qwertyAlphaTop > qwertyNumberTop) {
+            (qwertyNumberTop - qwertyAlphaTop) / alphaHeight
+        } else {
+            0f
+        }
+        val keyCenters = FloatArray(if (showNumberRowInQwerty) 72 else 52)
         for (k in this) {
             if (isAlphabetSwipeKey(k)) {
                 val idx = k.label[0].lowercaseChar() - 'a'
                 if (idx in 0..25) {
                     keyCenters[idx * 2] = (k.hitRect.centerX() / safeWidth).coerceIn(0f, 1f)
                     keyCenters[idx * 2 + 1] = ((k.hitRect.centerY() - qwertyAlphaTop) / alphaHeight).coerceIn(0f, 1f)
+                }
+            } else if (showNumberRowInQwerty && isDigitSwipeKey(k)) {
+                val digitIdx = 26 + (k.label[0] - '0')
+                if (digitIdx in 26..35) {
+                    keyCenters[digitIdx * 2] = (k.hitRect.centerX() / safeWidth).coerceIn(0f, 1f)
+                    keyCenters[digitIdx * 2 + 1] = ((k.hitRect.centerY() - qwertyAlphaTop) / alphaHeight).coerceIn(minNormY, 0f)
                 }
             }
         }
@@ -1288,7 +1317,7 @@ class FlickKeyboardView @JvmOverloads constructor(
                     }
 
                     if (currentMode == JapaneseKanaUtils.KeyboardMode.QWERTY &&
-                        isAlphabetSwipeKey(hitKey) &&
+                        isQwertySwipeKey(hitKey) &&
                         KeyboardHeightManager.isQwertySwipeTypingEnabled(context)
                     ) {
                         val normX = (x / width.toFloat()).coerceIn(0f, 1f)
@@ -1359,7 +1388,7 @@ class FlickKeyboardView @JvmOverloads constructor(
                 }
 
                 if (currentMode == JapaneseKanaUtils.KeyboardMode.QWERTY &&
-                    isAlphabetSwipeKey(currentKey) &&
+                    isQwertySwipeKey(currentKey) &&
                     KeyboardHeightManager.isQwertySwipeTypingEnabled(context)
                 ) {
                     if (!isSwiping && dist >= swipeThresholdPx && !longPressTriggered) {

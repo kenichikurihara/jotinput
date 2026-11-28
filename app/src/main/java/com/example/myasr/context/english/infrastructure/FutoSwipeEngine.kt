@@ -114,7 +114,8 @@ class FutoSwipeEngine private constructor(private val context: Context) {
     fun isReady(): Boolean = isLibraryLoaded && isInitialized && try { nativeIsReady() } catch (_: Throwable) { false }
 
     /**
-     * Updates the normalized (x, y) centers for the 26 QWERTY alphabet keys ('a'..'z', size = 52).
+     * Updates normalized (x, y) centers for the 26 QWERTY alphabet keys ('a'..'z', size = 52)
+     * and optionally the 10 number row keys ('0'..'9' at indices 26..35, total size = 72).
      */
     fun updateLayoutKeys(keyCentersXy: FloatArray) {
         if (keyCentersXy.size < 52) return
@@ -190,10 +191,15 @@ class FutoSwipeEngine private constructor(private val context: Context) {
         if (!isLibraryLoaded) return false
         val modelDir = File(context.getExternalFilesDir(null), "futo_swipe")
         if (!modelDir.isDirectory) return false
-        val extFile = File(modelDir, "extended_lexicon.tsv")
+        // Export to app-owned internal filesDir so adb-provisioned external storage permissions never block writes
+        val extFile = File(context.filesDir, "futo_swipe_extended_lexicon.tsv")
         return try {
             val exported = EnglishCaseModel.exportSwipeExtendedLexiconIfNeeded(extFile, force = forceExport)
             if (!isReady() || exported <= 0 || !extFile.exists() || extFile.length() == 0L) {
+                Log.w(
+                    TAG,
+                    "Skipped loading extended swipe lexicon (ready=${isReady()}, exported=$exported, exists=${extFile.exists()}, len=${extFile.length()}, path=${extFile.absolutePath})"
+                )
                 false
             } else {
                 nativeLoadExtendedLexicon(extFile.absolutePath)

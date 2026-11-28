@@ -16,7 +16,7 @@ class UnifiedEnglishDictionaryTest {
 
     @Test
     fun testEnglishWordValidationAndNormalization() {
-        // Valid English words and tech terms
+        // Valid English words, tech terms, and alphanumeric tokens containing at least 1 letter
         assertTrue(EnglishDictionaryUtils.isValidEnglishWord("Antigravity"))
         assertTrue(EnglishDictionaryUtils.isValidEnglishWord("Nakamura"))
         assertTrue(EnglishDictionaryUtils.isValidEnglishWord("ReazonSpeech"))
@@ -25,8 +25,14 @@ class UnifiedEnglishDictionaryTest {
         assertTrue(EnglishDictionaryUtils.isValidEnglishWord("I'm"))
         assertTrue(EnglishDictionaryUtils.isValidEnglishWord("kubectl"))
         assertTrue(EnglishDictionaryUtils.isValidEnglishWord("hello world"))
+        assertTrue(EnglishDictionaryUtils.isValidEnglishWord("1on1"))
+        assertTrue(EnglishDictionaryUtils.isValidEnglishWord("2FA"))
+        assertTrue(EnglishDictionaryUtils.isValidEnglishWord("3D"))
+        assertTrue(EnglishDictionaryUtils.isValidEnglishWord("1Password"))
 
-        // Invalid: Japanese Kana, Kanji, punctuation
+        // Invalid: Pure digits, Japanese Kana, Kanji, punctuation, empty
+        assertFalse(EnglishDictionaryUtils.isValidEnglishWord("123"))
+        assertFalse(EnglishDictionaryUtils.isValidEnglishWord("2026"))
         assertFalse(EnglishDictionaryUtils.isValidEnglishWord("なかむら"))
         assertFalse(EnglishDictionaryUtils.isValidEnglishWord("中村"))
         assertFalse(EnglishDictionaryUtils.isValidEnglishWord("！？"))
@@ -36,9 +42,12 @@ class UnifiedEnglishDictionaryTest {
         assertEquals("reazonspeech", EnglishDictionaryUtils.normalizeEnglishReading("ReazonSpeech"))
         assertEquals("nakamura", EnglishDictionaryUtils.normalizeEnglishReading(" Nakamura "))
 
-        // Trie key extraction (a-z only)
+        // Trie key extraction (a-z and 0-9)
         assertEquals("reazonspeech", EnglishDictionaryUtils.toSwipeTrieKey("ReazonSpeech"))
         assertEquals("wifi", EnglishDictionaryUtils.toSwipeTrieKey("Wi-Fi"))
+        assertEquals("1on1", EnglishDictionaryUtils.toSwipeTrieKey("1on1"))
+        assertEquals("k8s", EnglishDictionaryUtils.toSwipeTrieKey("K8s"))
+        assertEquals("gpt4", EnglishDictionaryUtils.toSwipeTrieKey("GPT-4"))
     }
 
     @Test
@@ -72,6 +81,25 @@ class UnifiedEnglishDictionaryTest {
         assertTrue(mixedEntry.isJapaneseEntry)
         assertFalse(mixedEntry.isEnglishOnlyEntry)
         assertTrue(mixedEntry.hasEnglishSurface)
+
+        // 4. Digit-leading alphanumeric entries (1on1)
+        val alnumEnOnly = DictionaryEntry(
+            word = "1on1",
+            reading = "1on1",
+            priority = Priority.HIGH
+        )
+        assertFalse(alnumEnOnly.isJapaneseEntry)
+        assertTrue(alnumEnOnly.isEnglishOnlyEntry)
+        assertTrue(alnumEnOnly.hasEnglishSurface)
+
+        val alnumBilingual = DictionaryEntry(
+            word = "1on1",
+            reading = "わんおんわん",
+            priority = Priority.HIGH
+        )
+        assertTrue(alnumBilingual.isJapaneseEntry)
+        assertFalse(alnumBilingual.isEnglishOnlyEntry)
+        assertTrue(alnumBilingual.hasEnglishSurface)
     }
 
     @Test

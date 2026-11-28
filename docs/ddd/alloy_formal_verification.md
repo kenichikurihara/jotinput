@@ -155,6 +155,13 @@ IME ヘッダーバーのユーティリティアイコン表示裁定（[`ImeHe
 - **`CommonWordCollisionNeverBlindlyAutoReplaces`**: 一般英単語と衝突する候補（`Go`, `Mosque`, `consists` 等）が先行文脈・SLM文脈整合性ゲートの確認なしに盲目的に自動置換されないこと。
 - **`CustomDictionaryNeverMutatedByVoiceResolution`**: 音声解決・リバート記録・チップ承認の遷移が `custom_dictionary.json`（ユーザー辞書）を一切変更・消去しないこと。
 
+### 3.18 [`swipe_number_row_alnum.als`](app/src/test/resources/alloy/swipe_number_row_alnum.als)
+QWERTY 数字行スワイプ対応の DMN 決定表（[`SwipeVocabularyJudgement`](app/src/main/java/com/example/myasr/context/english/domain/SwipeVocabularyJudgement.kt) `SwipeNumberRowRoutingPolicy`, `SwipeAlphaAlnumArbitrationPolicy`）をモデル化し、以下を検証する：
+- **`RoutingTableIsTotal` / `ArbitrationTableIsTotal`**: 両決定表が全入力組み合わせに対して一意のルール・アクションへ解決されること。
+- **`NoNumberRowAlwaysRoutesAlphaOnly` / `PureAlphaTrajectoryNeverTriggers4Row`**: 数字行非表示時および純粋英字軌跡が 4 行復号を誤発動しないこと。
+- **`DigitStartAlwaysRoutesAlnumPrimary` / `DigitStartAlwaysPrefersAlnum`**: 数字キー始動（`1on1` 等）は常に 4 行英数字復号へルーティングされ、英数字候補が最優先採用されること。
+- **`UserOrLexiconAlnumWinsWhenSpatialValid` / `NearCertainAlphaNeverOverriddenByOpenAlnum`**: ユーザー辞書・コーパス既知英数字語を優先しつつ、高確信英字（`the` 等）の上段オーバーシュートがオープン CTC 誤認識で上書きされないこと。
+
 ---
 
 ## 4. 自動同期ルール

@@ -27,7 +27,21 @@ object SwipeVocabularyJudgement {
     const val ADAPTIVE_CACHE_MIN_WORD_LEN = 3
     const val ADAPTIVE_CACHE_MAX_WORD_LEN = 28
 
-    private val ADAPTIVE_TOKEN_REGEX = Regex("^[A-Za-z][A-Za-z'\\-]*[A-Za-z]$")
+    // Number-row routing & alpha/alnum arbitration thresholds (mirrored verbatim in futo_swipe_engine.cc)
+    const val START_DIGIT_Y_THRESHOLD = 0.0f
+    const val END_DIGIT_Y_THRESHOLD = -0.10f
+    const val MID_DIGIT_Y_THRESHOLD = -0.11f
+    const val DEEP_DIGIT_CENTER_Y_THRESHOLD = -0.15f
+    const val ALNUM_USER_MIN_CTC_LOG_PROB = -6.0f
+    const val ALNUM_LEXICON_MIN_CTC_LOG_PROB = -5.5f
+    const val ALPHA_CERTAIN_PROTECT_CTC_LOG_PROB = -0.05f
+    const val ALPHA_STRONG_PROTECT_CTC_LOG_PROB = -0.85f
+    const val ALNUM_OVERRIDE_MIN_CTC_LOG_PROB = -2.0f
+    const val ALNUM_OPEN_MIN_CTC_LOG_PROB = -4.5f
+    const val ALPHA_DEGRADED_CTC_LOG_PROB = -1.0f
+
+    private val ADAPTIVE_TOKEN_REGEX = Regex("^(?=.*[A-Za-z])[A-Za-z0-9][A-Za-z0-9'\\-]*[A-Za-z0-9]$")
+    private val CONSECUTIVE_3_DIGITS_REGEX = Regex("[0-9]{3}")
     private val WHITESPACE_REGEX = Regex("\\s+")
     private const val TRIM_EDGE_PUNCTUATION = ".,!?;:()[]{}\"'“”‘’*#<>|`~"
 
@@ -69,6 +83,37 @@ object SwipeVocabularyJudgement {
         val isKnownInExtendedLexicon: Boolean,
         val commitSource: SwipeLearnSource,
         val observedCount: Int
+    )
+
+    enum class NumberRowRouteAction {
+        ALPHA_ONLY_3ROW,
+        ALNUM_PRIMARY_4ROW,
+        DUAL_ARBITRATE_4ROW_AND_3ROW
+    }
+
+    data class NumberRowRouteInput(
+        val hasNumberRow: Boolean,
+        val startYAlpha: Float,
+        val endYAlpha: Float,
+        val minYAlpha: Float
+    )
+
+    enum class AlphaAlnumArbitrationAction {
+        PREFER_ALPHA,
+        PREFER_ALNUM,
+        PREFER_ALNUM_WITH_ALPHA_ALT,
+        PREFER_ALPHA_WITH_ALNUM_ALT
+    }
+
+    data class AlphaAlnumArbitrationInput(
+        val hasAlphaCandidate: Boolean,
+        val hasAlnumCandidate: Boolean,
+        val startedOnDigit: Boolean,
+        val isUserOrAdaptiveAlnum: Boolean,
+        val isCorpusLexiconAlnum: Boolean,
+        val bestAlphaCtcLogProb: Float,
+        val bestAlnumCtcLogProb: Float,
+        val minYAlpha: Float
     )
 
     val extendedPass2TriggerDecisionTable: DecisionTable<Pass2TriggerInput, JudgementResult<Pass2TriggerAction>> =
@@ -116,7 +161,7 @@ object SwipeVocabularyJudgement {
             }
             rule(
                 id = "SWIPE_CACHE_R2",
-                description = "Reject tokens unsuitable for QWERTY swipe Trie (too short/long, digits, symbols)"
+                description = "Reject tokens unsuitable for QWERTY swipe Trie (too short/long, pure digits, 3+ consecutive digit IDs, symbols)"
             ) {
                 `when` { !it.isValidSwipeToken }
                 thenValue(
@@ -176,10 +221,158 @@ object SwipeVocabularyJudgement {
             )
         }
 
+    val numberRowRoutingDecisionTable: DecisionTable<NumberRowRouteInput, JudgementResult<NumberRowRouteAction>> =
+        decisionTable(
+            name = "SwipeNumberRowRoutingPolicy",
+            hitPolicy = HitPolicy.FIRST
+        ) {
+            rule(
+                id = "SWIPE_NUM_ROUTE_R1",
+                description = "Always route to 3-row alpha decoder when QWERTY number row is hidden"
+            ) {
+                `when` { !it.hasNumberRow }
+                thenValue(JudgementResult(NumberRowRouteAction.ALPHA_ONLY_3ROW, "no_number_row"))
+            }
+            rule(
+                id = "SWIPE_NUM_ROUTE_R2",
+                description = "Route to primary 4-row 36-class alphanumeric decoder when swipe starts on digit key"
+            ) {
+                `when` { it.startYAlpha < START_DIGIT_Y_THRESHOLD }
+                thenValue(JudgementResult(NumberRowRouteAction.ALNUM_PRIMARY_4ROW, "started_on_digit_key"))
+            }
+            rule(
+                id = "SWIPE_NUM_ROUTE_R3",
+                description = "Dual-decode and arbitrate when swipe ends in number row"
+            ) {
+                `when` { it.endYAlpha <= END_DIGIT_Y_THRESHOLD }
+                thenValue(JudgementResult(NumberRowRouteAction.DUAL_ARBITRATE_4ROW_AND_3ROW, "ended_in_number_row"))
+            }
+            rule(
+                id = "SWIPE_NUM_ROUTE_R4",
+                description = "Dual-decode and arbitrate when mid-stroke visits number row deeply"
+            ) {
+                `when` { it.minYAlpha <= MID_DIGIT_Y_THRESHOLD }
+                thenValue(JudgementResult(NumberRowRouteAction.DUAL_ARBITRATE_4ROW_AND_3ROW, "mid_stroke_number_row_visit"))
+            }
+            defaultValue(
+                id = "SWIPE_NUM_ROUTE_DEFAULT",
+                description = "Keep pure alpha trajectories on 3-row Encoder+Decoder+ContextLM at 0ms extra cost",
+                value = JudgementResult(NumberRowRouteAction.ALPHA_ONLY_3ROW, "alpha_only_trajectory")
+            )
+        }
+
+    val alphaAlnumArbitrationDecisionTable: DecisionTable<AlphaAlnumArbitrationInput, JudgementResult<AlphaAlnumArbitrationAction>> =
+        decisionTable(
+            name = "SwipeAlphaAlnumArbitrationPolicy",
+            hitPolicy = HitPolicy.FIRST
+        ) {
+            rule(
+                id = "SWIPE_ARB_R1",
+                description = "Prefer alpha when 4-row alphanumeric decoder produced no candidates"
+            ) {
+                `when` { !it.hasAlnumCandidate }
+                thenValue(JudgementResult(AlphaAlnumArbitrationAction.PREFER_ALPHA, "no_alnum_candidate"))
+            }
+            rule(
+                id = "SWIPE_ARB_R2",
+                description = "Prefer alphanumeric when 3-row alpha decoder produced no candidates"
+            ) {
+                `when` { !it.hasAlphaCandidate }
+                thenValue(JudgementResult(AlphaAlnumArbitrationAction.PREFER_ALNUM, "no_alpha_candidate"))
+            }
+            rule(
+                id = "SWIPE_ARB_R3",
+                description = "Prefer alphanumeric unconditionally when swipe started on a digit key"
+            ) {
+                `when` { it.startedOnDigit }
+                thenValue(JudgementResult(AlphaAlnumArbitrationAction.PREFER_ALNUM, "started_on_digit"))
+            }
+            rule(
+                id = "SWIPE_ARB_R4",
+                description = "Prefer explicit user-dictionary or adaptive-cached alphanumeric candidate when spatially valid"
+            ) {
+                `when` { it.isUserOrAdaptiveAlnum && it.bestAlnumCtcLogProb >= ALNUM_USER_MIN_CTC_LOG_PROB }
+                thenValue(
+                    JudgementResult(
+                        AlphaAlnumArbitrationAction.PREFER_ALNUM_WITH_ALPHA_ALT,
+                        "user_or_adaptive_alnum_match"
+                    )
+                )
+            }
+            rule(
+                id = "SWIPE_ARB_R5",
+                description = "Prefer corpus-known alphanumeric lexicon candidate when spatially valid"
+            ) {
+                `when` { it.isCorpusLexiconAlnum && it.bestAlnumCtcLogProb >= ALNUM_LEXICON_MIN_CTC_LOG_PROB }
+                thenValue(
+                    JudgementResult(
+                        AlphaAlnumArbitrationAction.PREFER_ALNUM_WITH_ALPHA_ALT,
+                        "corpus_lexicon_alnum_match"
+                    )
+                )
+            }
+            rule(
+                id = "SWIPE_ARB_R6",
+                description = "Protect near-certain alpha word against accidental top-row overshoot into digits"
+            ) {
+                `when` { it.bestAlphaCtcLogProb >= ALPHA_CERTAIN_PROTECT_CTC_LOG_PROB }
+                thenValue(
+                    JudgementResult(
+                        AlphaAlnumArbitrationAction.PREFER_ALPHA_WITH_ALNUM_ALT,
+                        "protect_near_certain_alpha"
+                    )
+                )
+            }
+            rule(
+                id = "SWIPE_ARB_R7",
+                description = "Protect strong alpha word on shallow overshoot or weak open-CTC digit hallucination"
+            ) {
+                `when` {
+                    it.bestAlphaCtcLogProb >= ALPHA_STRONG_PROTECT_CTC_LOG_PROB &&
+                        (it.minYAlpha > DEEP_DIGIT_CENTER_Y_THRESHOLD ||
+                            it.bestAlnumCtcLogProb < ALNUM_OVERRIDE_MIN_CTC_LOG_PROB)
+                }
+                thenValue(
+                    JudgementResult(
+                        AlphaAlnumArbitrationAction.PREFER_ALPHA_WITH_ALNUM_ALT,
+                        "protect_strong_alpha_overshoot"
+                    )
+                )
+            }
+            rule(
+                id = "SWIPE_ARB_R8",
+                description = "Prefer strong open-CTC alphanumeric candidate when alpha is degraded or digit center visited deeply"
+            ) {
+                `when` {
+                    it.bestAlnumCtcLogProb >= ALNUM_OPEN_MIN_CTC_LOG_PROB &&
+                        (it.bestAlphaCtcLogProb < ALPHA_DEGRADED_CTC_LOG_PROB ||
+                            it.minYAlpha <= DEEP_DIGIT_CENTER_Y_THRESHOLD)
+                }
+                thenValue(
+                    JudgementResult(
+                        AlphaAlnumArbitrationAction.PREFER_ALNUM_WITH_ALPHA_ALT,
+                        "alnum_beats_degraded_alpha_or_deep_digit"
+                    )
+                )
+            }
+            defaultValue(
+                id = "SWIPE_ARB_DEFAULT",
+                description = "Default safely to alpha Rank 1 while preserving alphanumeric alternative in strip",
+                value = JudgementResult(
+                    AlphaAlnumArbitrationAction.PREFER_ALPHA_WITH_ALNUM_ALT,
+                    "default_prefer_alpha_with_alnum_alt"
+                )
+            )
+        }
+
     val pass2TriggerJudgement: Judgement<Pass2TriggerInput, JudgementResult<Pass2TriggerAction>> =
         extendedPass2TriggerDecisionTable
     val adaptiveCacheAdmissionJudgement: Judgement<AdaptiveCacheAdmissionInput, JudgementResult<AdaptiveCacheAdmissionAction>> =
         adaptiveCacheAdmissionDecisionTable
+    val numberRowRoutingJudgement: Judgement<NumberRowRouteInput, JudgementResult<NumberRowRouteAction>> =
+        numberRowRoutingDecisionTable
+    val alphaAlnumArbitrationJudgement: Judgement<AlphaAlnumArbitrationInput, JudgementResult<AlphaAlnumArbitrationAction>> =
+        alphaAlnumArbitrationDecisionTable
 
     fun judgePass2Trigger(
         hasExtendedLexicon: Boolean,
@@ -206,6 +399,33 @@ object SwipeVocabularyJudgement {
     ): DecisionTrace<JudgementResult<AdaptiveCacheAdmissionAction>> =
         adaptiveCacheAdmissionDecisionTable.evaluateWithTrace(input)
 
+    fun judgeNumberRowRoute(
+        hasNumberRow: Boolean,
+        startYAlpha: Float,
+        endYAlpha: Float,
+        minYAlpha: Float
+    ): JudgementResult<NumberRowRouteAction> = numberRowRoutingJudgement.judge(
+        NumberRowRouteInput(hasNumberRow, startYAlpha, endYAlpha, minYAlpha)
+    )
+
+    fun traceNumberRowRoute(
+        hasNumberRow: Boolean,
+        startYAlpha: Float,
+        endYAlpha: Float,
+        minYAlpha: Float
+    ): DecisionTrace<JudgementResult<NumberRowRouteAction>> = numberRowRoutingDecisionTable.evaluateWithTrace(
+        NumberRowRouteInput(hasNumberRow, startYAlpha, endYAlpha, minYAlpha)
+    )
+
+    fun judgeAlphaAlnumArbitration(
+        input: AlphaAlnumArbitrationInput
+    ): JudgementResult<AlphaAlnumArbitrationAction> = alphaAlnumArbitrationJudgement.judge(input)
+
+    fun traceAlphaAlnumArbitration(
+        input: AlphaAlnumArbitrationInput
+    ): DecisionTrace<JudgementResult<AlphaAlnumArbitrationAction>> =
+        alphaAlnumArbitrationDecisionTable.evaluateWithTrace(input)
+
     /**
      * Checks whether [surface] is structurally valid and safe to store in the adaptive swipe Trie.
      */
@@ -213,6 +433,7 @@ object SwipeVocabularyJudgement {
         val trimmed = surface.trim()
         if (trimmed.length !in ADAPTIVE_CACHE_MIN_WORD_LEN..ADAPTIVE_CACHE_MAX_WORD_LEN) return false
         if (!ADAPTIVE_TOKEN_REGEX.matches(trimmed)) return false
+        if (CONSECUTIVE_3_DIGITS_REGEX.containsMatchIn(trimmed)) return false
         if (trimmed.contains("''") || trimmed.contains("--") ||
             trimmed.contains("'-") || trimmed.contains("-'")
         ) {

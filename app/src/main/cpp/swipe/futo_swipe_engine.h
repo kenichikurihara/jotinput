@@ -44,7 +44,8 @@ public:
     // Sync adaptive OOV LRU cache entries (Idea C) into Pass 1 Trie
     void SyncAdaptiveCache(const std::vector<std::string>& adaptive_words);
 
-    // Update normalized (x, y) centers for the 26 QWERTY alphabet keys ('a'..'z', size = 52)
+    // Update normalized (x, y) centers for 26 QWERTY alphabet keys ('a'..'z', size = 52)
+    // and optionally 10 number row keys ('0'..'9' at indices 26..35, total size = 72)
     void SetLayoutKeys(const std::vector<float>& key_centers_xy);
 
     // Decode swipe trajectory with optional context words

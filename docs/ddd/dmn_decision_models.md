@@ -49,6 +49,8 @@ JotInput では、DDD の `Judgement<in I, out O>` 契約によってドメイ�
 | **BC-4: English Typing** | `EnglishAssistJudgement` | `EnglishOtaOverlayAdmissionPolicy` | `FIRST` | OTA 拡張英語語彙の安全受入・コア短語（4文字以下）保護・容量上限制御（`REJECT_*` / `ADMIT_NEW_WORD` / `UPGRADE_EXISTING_FREQ` / `KEEP_BUNDLED`） |
 | **BC-4: English Typing** | `SwipeVocabularyJudgement` | `SwipeExtendedPass2TriggerPolicy` | `FIRST` | スワイプ Pass 1 確信度（`-0.50`）による Compact CSR 拡張 68k+ 語彙第 2 探索トリガー裁定（`SKIP_NO_LEXICON` / `SKIP_BASE_CONFIDENT` / `RUN_EXTENDED_PASS2`） |
 | **BC-4: English Typing** | `SwipeVocabularyJudgement` | `SwipeAdaptiveCacheAdmissionPolicy` | `FIRST` | スワイプ適応 LRU キャッシュ（最大 500 語）への機密除外・1 発タイポガード・ユーザー辞書/32k 隔離裁定（`REJECT_*` / `SKIP_*` / `DEFER_*` / `ADMIT_TO_ADAPTIVE_CACHE`） |
+| **BC-4: English Typing** | `SwipeVocabularyJudgement` | `SwipeNumberRowRoutingPolicy` | `FIRST` | QWERTY 数字行表示時のスワイプ軌跡ルーティング裁定（`ALPHA_ONLY_3ROW` / `ALNUM_PRIMARY_4ROW` / `DUAL_ARBITRATE_4ROW_AND_3ROW`） |
+| **BC-4: English Typing** | `SwipeVocabularyJudgement` | `SwipeAlphaAlnumArbitrationPolicy` | `FIRST` | 4 行 36 クラス英数字候補と 3 行 26 クラス英字候補の調停（数字始動・ユーザー/コーパス英数字優先、上段オーバーシュート保護 `PREFER_ALPHA*` / `PREFER_ALNUM*`） |
 | **BC-8: Clipboard** | `ClipboardSuggestionJudgement` | `ClipboardSuggestionEligibility` | `FIRST` | アイドル時のクリップボード提案チップ表示可否 |
 | **BC-8: Clipboard** | `ClipboardSuggestionJudgement` | `SafeClipboardHandling` | `FIRST` | 機密クリップ（`EXTRA_IS_SENSITIVE`）・パスワード欄での非永続化・マスク表示・非学習裁定 |
 | **BC-7: IME Session & UI** | `MainAppUiDecisionModel` | `HomeHeroActionDecisionTable` | `FIRST` | ホーム画面のスマートガイド（次の唯一アクション / 準備完了）決定 |
