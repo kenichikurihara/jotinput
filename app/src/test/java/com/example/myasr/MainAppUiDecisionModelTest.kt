@@ -3,6 +3,9 @@ package com.example.myasr
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.AiEngineStatusInput
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.AiRuntimeState
+import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.BulkDictionaryUiInput
+import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.DictionaryInstallStatus
+import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.DictionaryItemUiInput
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.HeroActionKind
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.HomeHeroInput
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.ProvisioningBannerInput
@@ -356,6 +359,237 @@ class MainAppUiDecisionModelTest {
         )
         assertEquals("SLM_PROMPT_R1", nonUser.selectedRuleId)
         assertFalse(nonUser.result.shouldPromptDownload)
+    }
+
+    @Test
+    fun `provisioningBannerDecisionTable marks progress 0 active task as indeterminate`() {
+        val starting = MainAppUiDecisionModel.evaluateProvisioningBanner(
+            ProvisioningBannerInput(
+                hasActiveTask = true,
+                queuedCount = 0,
+                progress = 0,
+                statusText = "SudachiDict を準備中..."
+            )
+        )
+        assertTrue(starting.isVisible)
+        assertTrue(starting.isIndeterminate)
+        assertEquals(0, starting.progress)
+    }
+
+    @Test
+    fun `homeHeroDecisionTable shows DOWNLOADING_DICTS when missing or outdated dicts are actively downloading`() {
+        val missingDownloading = MainAppUiDecisionModel.evaluateHomeHeroWithTrace(
+            HomeHeroInput(
+                imeEnabled = true,
+                imeSelected = true,
+                japaneseAsrReady = true,
+                totalDictWords = 0,
+                outdatedDictCount = 0,
+                isDictDownloading = true
+            )
+        )
+        assertEquals("HERO_R4_DOWNLOADING", missingDownloading.selectedRuleId)
+        assertEquals(HeroActionKind.DOWNLOADING_DICTS, missingDownloading.result.actionKind)
+        assertEquals("辞書取得中", missingDownloading.result.badgeText)
+        assertEquals(StatusTone.INFO, missingDownloading.result.tone)
+
+        val outdatedDownloading = MainAppUiDecisionModel.evaluateHomeHeroWithTrace(
+            HomeHeroInput(
+                imeEnabled = true,
+                imeSelected = true,
+                japaneseAsrReady = true,
+                totalDictWords = 1200000,
+                outdatedDictCount = 2,
+                isDictDownloading = true
+            )
+        )
+        assertEquals("HERO_R4_DOWNLOADING", outdatedDownloading.selectedRuleId)
+        assertEquals(HeroActionKind.DOWNLOADING_DICTS, outdatedDownloading.result.actionKind)
+
+        // Higher-priority prerequisites (ENABLE_IME / SELECT_IME / DOWNLOAD_JA_ASR) still take precedence
+        val needIme = MainAppUiDecisionModel.evaluateHomeHero(
+            HomeHeroInput(
+                imeEnabled = false,
+                imeSelected = false,
+                japaneseAsrReady = false,
+                totalDictWords = 0,
+                outdatedDictCount = 0,
+                isDictDownloading = true
+            )
+        )
+        assertEquals(HeroActionKind.ENABLE_IME, needIme.actionKind)
+
+        // Already installed and up-to-date stays READY even during manual re-fetch
+        val alreadyReady = MainAppUiDecisionModel.evaluateHomeHero(
+            HomeHeroInput(
+                imeEnabled = true,
+                imeSelected = true,
+                japaneseAsrReady = true,
+                totalDictWords = 1200000,
+                outdatedDictCount = 0,
+                isDictDownloading = true
+            )
+        )
+        assertEquals(HeroActionKind.READY, alreadyReady.actionKind)
+    }
+
+    @Test
+    fun `bulkDictionaryDownloadUiDecisionTable covers active, starting, queued, outdated, installed, and empty states`() {
+        val activeZero = MainAppUiDecisionModel.evaluateBulkDictionaryUiWithTrace(
+            BulkDictionaryUiInput(
+                isDictTaskActive = true,
+                isDictTaskQueued = false,
+                progressPercent = 0,
+                statusText = "",
+                totalWords = 0,
+                totalWordsFormatted = "0",
+                outdatedCount = 0
+            )
+        )
+        assertEquals("BULK_DICT_ACTIVE", activeZero.selectedRuleId)
+        assertEquals("取得中...", activeZero.result.badgeText)
+        assertEquals("辞書を取得中...", activeZero.result.buttonLabel)
+        assertFalse(activeZero.result.buttonEnabled)
+        assertTrue(activeZero.result.showProgress)
+        assertTrue(activeZero.result.isProgressIndeterminate)
+        assertEquals("バックグラウンドで処理中...", activeZero.result.statusMessage)
+
+        val activeDeterminate = MainAppUiDecisionModel.evaluateBulkDictionaryUi(
+            BulkDictionaryUiInput(
+                isDictTaskActive = true,
+                isDictTaskQueued = false,
+                progressPercent = 65,
+                statusText = "SudachiDict 解析中...",
+                totalWords = 1200000,
+                totalWordsFormatted = "1,200,000",
+                outdatedCount = 1
+            )
+        )
+        assertEquals("取得中 65%", activeDeterminate.badgeText)
+        assertEquals("辞書を取得中... (65%)", activeDeterminate.buttonLabel)
+        assertFalse(activeDeterminate.buttonEnabled)
+        assertTrue(activeDeterminate.showProgress)
+        assertFalse(activeDeterminate.isProgressIndeterminate)
+        assertEquals(65, activeDeterminate.progressPercent)
+
+        val queued = MainAppUiDecisionModel.evaluateBulkDictionaryUiWithTrace(
+            BulkDictionaryUiInput(
+                isDictTaskActive = false,
+                isDictTaskQueued = true,
+                progressPercent = 0,
+                statusText = "",
+                totalWords = 0,
+                totalWordsFormatted = "0",
+                outdatedCount = 0
+            )
+        )
+        assertEquals("BULK_DICT_QUEUED", queued.selectedRuleId)
+        assertFalse(queued.result.buttonEnabled)
+        assertTrue(queued.result.showProgress)
+        assertTrue(queued.result.isProgressIndeterminate)
+        assertEquals("取得待機中", queued.result.badgeText)
+
+        val outdated = MainAppUiDecisionModel.evaluateBulkDictionaryUi(
+            BulkDictionaryUiInput(false, false, 0, "", 1200000, "1,200,000", 2)
+        )
+        assertTrue(outdated.buttonEnabled)
+        assertFalse(outdated.showProgress)
+        assertEquals(StatusTone.WARNING, outdated.tone)
+        assertTrue(outdated.buttonLabel.contains("2件"))
+
+        val installed = MainAppUiDecisionModel.evaluateBulkDictionaryUi(
+            BulkDictionaryUiInput(false, false, 0, "", 1200000, "1,200,000", 0)
+        )
+        assertTrue(installed.buttonEnabled)
+        assertFalse(installed.showProgress)
+        assertEquals(StatusTone.SUCCESS, installed.tone)
+
+        val empty = MainAppUiDecisionModel.evaluateBulkDictionaryUi(
+            BulkDictionaryUiInput(false, false, 0, "", 0, "0", 0)
+        )
+        assertTrue(empty.buttonEnabled)
+        assertFalse(empty.showProgress)
+        assertEquals(StatusTone.NEUTRAL, empty.tone)
+    }
+
+    @Test
+    fun `dictionaryItemUiDecisionTable covers active, queued, and all install states`() {
+        val activeStart = MainAppUiDecisionModel.evaluateDictionaryItemUiWithTrace(
+            DictionaryItemUiInput(
+                isActiveDownload = true,
+                isQueuedDownload = false,
+                progressPercent = 0,
+                statusText = "",
+                installStatus = DictionaryInstallStatus.NOT_INSTALLED,
+                wordCountLabel = "0語"
+            )
+        )
+        assertEquals("DICT_ITEM_ACTIVE", activeStart.selectedRuleId)
+        assertEquals("取得中...", activeStart.result.badgeText)
+        assertEquals("取得中...", activeStart.result.buttonLabel)
+        assertFalse(activeStart.result.buttonEnabled)
+        assertTrue(activeStart.result.showProgress)
+        assertTrue(activeStart.result.isProgressIndeterminate)
+
+        val activeDeterminate = MainAppUiDecisionModel.evaluateDictionaryItemUi(
+            DictionaryItemUiInput(
+                isActiveDownload = true,
+                isQueuedDownload = false,
+                progressPercent = 48,
+                statusText = "取得中 (1/1: 4200 KB)...",
+                installStatus = DictionaryInstallStatus.UP_TO_DATE,
+                wordCountLabel = "1,280,000語"
+            )
+        )
+        assertEquals("取得中 48%", activeDeterminate.badgeText)
+        assertEquals("取得中...", activeDeterminate.buttonLabel)
+        assertFalse(activeDeterminate.buttonEnabled)
+        assertFalse(activeDeterminate.isProgressIndeterminate)
+        assertEquals(48, activeDeterminate.progressPercent)
+
+        val queued = MainAppUiDecisionModel.evaluateDictionaryItemUiWithTrace(
+            DictionaryItemUiInput(
+                isActiveDownload = false,
+                isQueuedDownload = true,
+                progressPercent = 0,
+                statusText = "",
+                installStatus = DictionaryInstallStatus.NOT_INSTALLED,
+                wordCountLabel = "0語"
+            )
+        )
+        assertEquals("DICT_ITEM_QUEUED", queued.selectedRuleId)
+        assertEquals("待機中", queued.result.badgeText)
+        assertEquals("待機中...", queued.result.buttonLabel)
+        assertFalse(queued.result.buttonEnabled)
+        assertTrue(queued.result.showProgress)
+        assertTrue(queued.result.isProgressIndeterminate)
+
+        val updateAvailable = MainAppUiDecisionModel.evaluateDictionaryItemUi(
+            DictionaryItemUiInput(false, false, 0, "", DictionaryInstallStatus.UPDATE_AVAILABLE, "87,000語")
+        )
+        assertEquals("更新", updateAvailable.buttonLabel)
+        assertTrue(updateAvailable.buttonEnabled)
+        assertFalse(updateAvailable.showProgress)
+        assertEquals(StatusTone.WARNING, updateAvailable.tone)
+
+        val upToDate = MainAppUiDecisionModel.evaluateDictionaryItemUi(
+            DictionaryItemUiInput(false, false, 0, "", DictionaryInstallStatus.UP_TO_DATE, "87,000語")
+        )
+        assertEquals("再取得", upToDate.buttonLabel)
+        assertEquals(StatusTone.SUCCESS, upToDate.tone)
+
+        val installedUnknown = MainAppUiDecisionModel.evaluateDictionaryItemUi(
+            DictionaryItemUiInput(false, false, 0, "", DictionaryInstallStatus.INSTALLED_REMOTE_UNKNOWN, "87,000語")
+        )
+        assertEquals("再取得", installedUnknown.buttonLabel)
+        assertEquals("導入済 (87,000語)", installedUnknown.badgeText)
+
+        val notInstalled = MainAppUiDecisionModel.evaluateDictionaryItemUi(
+            DictionaryItemUiInput(false, false, 0, "", DictionaryInstallStatus.NOT_INSTALLED, "0語")
+        )
+        assertEquals("取得", notInstalled.buttonLabel)
+        assertEquals("未取得", notInstalled.badgeText)
+        assertTrue(notInstalled.buttonEnabled)
     }
 }
 

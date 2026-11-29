@@ -247,13 +247,15 @@ class DictionaryUpdateTracker(private val context: Context) {
 
         val fallbackFileMillis = when (sourceId) {
             BASE_DICT_ID, DictionaryType.MOZC_GENERAL.id -> {
-                val f1 = java.io.File(KanaKanjiEngine.getInstance(context).getMozcDir(), "dict_mozc_general.bin")
-                if (f1.exists() && f1.length() > 0L) f1.lastModified()
+                val engine = KanaKanjiEngine.getInstance(context)
+                val manager = AsrApp.instanceOrNull?.multiDictionaryManager ?: MultiDictionaryManager(context)
+                val f1 = manager.getDictFile(DictionaryType.MOZC_GENERAL)
+                if (f1.exists() && f1.length() > 64L) f1.lastModified()
                 else {
-                    val f2 = KanaKanjiEngine.getInstance(context).getSystemDictionaryBinFile()
-                    if (f2.exists() && f2.length() > 0L) f2.lastModified()
+                    val f2 = engine.getSystemDictionaryBinFile()
+                    if (f2.exists() && f2.length() > 64L) f2.lastModified()
                     else {
-                        val f3 = KanaKanjiEngine.getInstance(context).getBaseDictionaryFile()
+                        val f3 = engine.getBaseDictionaryFile()
                         if (f3.exists() && f3.length() > 0L) f3.lastModified() else 0L
                     }
                 }

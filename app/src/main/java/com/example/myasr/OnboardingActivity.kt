@@ -486,12 +486,17 @@ class OnboardingActivity : AppCompatActivity() {
         if (bannerDecision.isVisible) {
             layoutOnboardingProvisioningBanner.visibility = View.VISIBLE
             tvOnboardingProvisioningStatus.text = bannerDecision.title
-            onboardingProvisioningProgress.isIndeterminate = bannerDecision.isIndeterminate
-            if (!bannerDecision.isIndeterminate) {
-                onboardingProvisioningProgress.progress = bannerDecision.progress
+            if (onboardingProvisioningProgress.isIndeterminate != bannerDecision.isIndeterminate) {
+                onboardingProvisioningProgress.visibility = View.GONE
+                onboardingProvisioningProgress.isIndeterminate = bannerDecision.isIndeterminate
             }
+            if (!bannerDecision.isIndeterminate) {
+                onboardingProvisioningProgress.progress = bannerDecision.progress.coerceIn(0, 100)
+            }
+            onboardingProvisioningProgress.visibility = View.VISIBLE
         } else {
             layoutOnboardingProvisioningBanner.visibility = View.GONE
+            onboardingProvisioningProgress.visibility = View.GONE
         }
 
         val event = state.lastEvent
@@ -657,13 +662,13 @@ class OnboardingActivity : AppCompatActivity() {
         val dictQueued = provState.isTaskActiveOrQueued(ProvisioningTaskKind.ALL_OR_OUTDATED_DICTIONARIES) ||
             provState.isTaskActiveOrQueued(ProvisioningTaskKind.SINGLE_DICTIONARY)
         when {
-            totalDictWords > 0 -> {
-                tvObDictBadge.text = "導入済み (${String.format(java.util.Locale.US, "%,d", totalDictWords)}語)"
-                applyBadgeTone(tvObDictBadge, StatusTone.SUCCESS)
-            }
             dictQueued -> {
                 tvObDictBadge.text = "取得中..."
                 applyBadgeTone(tvObDictBadge, StatusTone.INFO)
+            }
+            totalDictWords > 0 -> {
+                tvObDictBadge.text = "導入済み (${String.format(java.util.Locale.US, "%,d", totalDictWords)}語)"
+                applyBadgeTone(tvObDictBadge, StatusTone.SUCCESS)
             }
             else -> {
                 tvObDictBadge.text = "未取得"
