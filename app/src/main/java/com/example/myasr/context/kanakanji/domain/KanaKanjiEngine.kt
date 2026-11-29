@@ -228,14 +228,50 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
         clearMemoryCache()
     }
 
-    fun getMozcDir(): File {
-        val ext = context?.getExternalFilesDir(null)
-        val extDir = if (ext != null) File(ext, "mozc") else null
-        if (extDir != null && (extDir.exists() || extDir.mkdirs())) return extDir
+    fun getExternalMozcDir(): File? {
+        return context?.getExternalFilesDir(null)?.let { File(it, "mozc") }
+    }
+
+    fun getInternalMozcDir(): File {
         val internalDir = File(context?.filesDir, "mozc")
         if (!internalDir.exists()) internalDir.mkdirs()
         return internalDir
     }
+
+    @Volatile
+    private var hasLoggedExternalFallback = false
+
+    fun getWritableMozcDir(): File {
+        val extDir = getExternalMozcDir()
+        val internalDir = getInternalMozcDir()
+        val chosen = resolveWritableDir(extDir, internalDir)
+        if (extDir != null && chosen != extDir && !hasLoggedExternalFallback) {
+            hasLoggedExternalFallback = true
+            Log.w(
+                TAG,
+                "External mozc dir not writable (${extDir.absolutePath}); falling back to ${chosen.absolutePath}"
+            )
+        }
+        return chosen
+    }
+
+    fun getMozcSearchDirs(): List<File> {
+        val dirs = ArrayList<File>(2)
+        val seen = HashSet<String>(2)
+        val candidates = listOfNotNull(
+            context?.filesDir?.let { File(it, "mozc") },
+            getExternalMozcDir()
+        )
+        for (dir in candidates) {
+            val key = runCatching { dir.canonicalPath }.getOrElse { dir.absolutePath }
+            if (seen.add(key)) {
+                dirs.add(dir)
+            }
+        }
+        return dirs
+    }
+
+    fun getMozcDir(): File = getWritableMozcDir()
 
     @Synchronized
     fun reloadMmapDictionaries() {
@@ -244,15 +280,25 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
         }
         activeMmapDictionaries.clear()
 
-        val mozcDir = getMozcDir()
-        val binFiles = (mozcDir.listFiles { f -> f.name.endsWith(".bin") } ?: emptyArray())
-            .sortedBy { it.name }
-        val hasDedicatedMozcGeneral = binFiles.any {
-            it.name == "dict_mozc_general.bin" && it.length() > 64L
+        val searchDirs = getMozcSearchDirs()
+        val candidates = ArrayList<Pair<Int, File>>()
+        searchDirs.forEachIndexed { dirIdx, dir ->
+            if (dir.isDirectory) {
+                val files = dir.listFiles { f -> f.isFile && f.name.endsWith(".bin") } ?: emptyArray()
+                for (f in files) {
+                    if (f.length() > 64L && f.name != "connection_data.bin") {
+                        candidates.add(dirIdx to f)
+                    }
+                }
+            }
         }
-        val loadedSourceIds = HashSet<String>()
-        for (f in binFiles) {
-            if (f.length() <= 64L || f.name == "connection_data.bin") continue
+
+        val hasDedicatedMozcGeneral = candidates.any { (_, f) ->
+            f.name == "dict_mozc_general.bin" && f.length() > 64L
+        }
+
+        val groupedBySource = linkedMapOf<String, MutableList<Pair<Int, File>>>()
+        for ((dirIdx, f) in candidates) {
             if (hasDedicatedMozcGeneral && f.name == "system_dictionary.bin") {
                 Log.i(TAG, "Skipping legacy system_dictionary.bin because dict_mozc_general.bin is active.")
                 continue
@@ -262,21 +308,26 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
                 f.name == "system_dictionary.bin" -> "mozc_general"
                 else -> f.name.removeSuffix(".bin")
             }
-            if (!loadedSourceIds.add(sourceId)) {
-                Log.w(TAG, "Skipping duplicate MmapDictionary '$sourceId' from ${f.name}")
-                continue
-            }
-            try {
-                val mmap = MmapDictionary.loadFromFile(f)
-                if (mmap != null) {
-                    activeMmapDictionaries.add(MmapEntry(sourceId, mmap))
-                    Log.i(TAG, "Loaded MmapDictionary '$sourceId' from ${f.name} (${mmap.numTokens} tokens)")
-                } else {
-                    loadedSourceIds.remove(sourceId)
+            groupedBySource.getOrPut(sourceId) { ArrayList(2) }.add(dirIdx to f)
+        }
+
+        for (sourceId in groupedBySource.keys.sorted()) {
+            val orderedFiles = groupedBySource[sourceId]!!
+                .sortedWith(compareByDescending<Pair<Int, File>> { it.second.lastModified() }.thenBy { it.first })
+            for ((_, f) in orderedFiles) {
+                try {
+                    val mmap = MmapDictionary.loadFromFile(f)
+                    if (mmap != null) {
+                        activeMmapDictionaries.add(MmapEntry(sourceId, mmap))
+                        Log.i(
+                            TAG,
+                            "Loaded MmapDictionary '$sourceId' from ${f.absolutePath} (${mmap.numTokens} tokens)"
+                        )
+                        break
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed loading mmap dict ${f.absolutePath}: ${e.message}")
                 }
-            } catch (e: Exception) {
-                loadedSourceIds.remove(sourceId)
-                Log.w(TAG, "Failed loading mmap dict ${f.name}: ${e.message}")
             }
         }
 
@@ -302,6 +353,62 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
                     instance = it
                 }
             }
+        }
+
+        fun isDirectoryWritable(dir: File): Boolean {
+            if (!dir.isDirectory) return false
+            val probe = File(dir, ".jotinput_write_probe_${System.nanoTime()}")
+            return try {
+                if (probe.exists()) {
+                    probe.delete()
+                }
+                val created = probe.createNewFile()
+                if (created) {
+                    probe.delete()
+                    true
+                } else {
+                    false
+                }
+            } catch (_: Exception) {
+                false
+            } finally {
+                runCatching {
+                    if (probe.exists()) probe.delete()
+                }
+            }
+        }
+
+        fun resolveWritableDir(externalDir: File?, internalDir: File): File {
+            if (externalDir != null && (externalDir.isDirectory || externalDir.mkdirs()) && isDirectoryWritable(externalDir)) {
+                return externalDir
+            }
+            if (!internalDir.exists()) {
+                internalDir.mkdirs()
+            }
+            return internalDir
+        }
+
+        fun resolveBestFile(
+            fileName: String,
+            searchDirs: List<File>,
+            minLengthBytes: Long = 1L
+        ): File? {
+            var best: File? = null
+            var bestMod = Long.MIN_VALUE
+            val seenPaths = HashSet<String>(searchDirs.size)
+            for (dir in searchDirs) {
+                val canonical = runCatching { dir.canonicalPath }.getOrElse { dir.absolutePath }
+                if (!seenPaths.add(canonical)) continue
+                val candidate = File(dir, fileName)
+                if (candidate.isFile && candidate.length() >= minLengthBytes) {
+                    val mod = candidate.lastModified()
+                    if (best == null || mod > bestMod) {
+                        best = candidate
+                        bestMod = mod
+                    }
+                }
+            }
+            return best
         }
 
         private val DYNAMIC_SAHEN_TAILS = listOf(
@@ -431,33 +538,20 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
     }
 
     fun getSystemDictionaryBinFile(): java.io.File {
-        val ext = context?.getExternalFilesDir(null)
-        if (ext != null) {
-            val f = java.io.File(ext, "mozc/system_dictionary.bin")
-            if (f.exists() && f.length() > 64L) return f
-        }
-        val internal = java.io.File(context?.filesDir, "mozc/system_dictionary.bin")
-        if (internal.exists() && internal.length() > 64L) return internal
-        return java.io.File(context?.filesDir, "mozc/system_dictionary.bin")
+        return resolveBestFile("system_dictionary.bin", getMozcSearchDirs(), minLengthBytes = 65L)
+            ?: java.io.File(context?.filesDir, "mozc/system_dictionary.bin")
     }
 
     fun getBaseDictionaryFile(): java.io.File {
-        val ext = context?.getExternalFilesDir(null)
-        if (ext != null) {
-            val f = java.io.File(ext, "mozc/base_dictionary.tsv")
-            if (f.exists() && f.length() > 0) return f
-        }
-        val internal = java.io.File(context?.filesDir, "mozc/base_dictionary.tsv")
-        if (internal.exists() && internal.length() > 0) return internal
-        return java.io.File(context?.filesDir, "mozc/base_dictionary.tsv")
+        return resolveBestFile("base_dictionary.tsv", getMozcSearchDirs(), minLengthBytes = 1L)
+            ?: java.io.File(context?.filesDir, "mozc/base_dictionary.tsv")
     }
 
     fun isBaseDictionaryDownloaded(): Boolean {
         if (activeMmapDictionaries.any { it.sourceId == "mozc_general" }) return true
-        val dictMozc = File(getMozcDir(), "dict_mozc_general.bin")
-        if (dictMozc.exists() && dictMozc.length() > 64L) return true
-        val bin = getSystemDictionaryBinFile()
-        if (bin.exists() && bin.length() > 64L) return true
+        val searchDirs = getMozcSearchDirs()
+        if (resolveBestFile("dict_mozc_general.bin", searchDirs, minLengthBytes = 65L) != null) return true
+        if (resolveBestFile("system_dictionary.bin", searchDirs, minLengthBytes = 65L) != null) return true
         val f = getBaseDictionaryFile()
         return f.exists() && f.length() > 1024
     }

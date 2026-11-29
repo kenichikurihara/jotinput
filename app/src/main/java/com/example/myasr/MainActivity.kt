@@ -3,6 +3,9 @@ package com.example.myasr
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.AiEngineStatusInput
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.AiRuntimeState
+import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.BulkDictionaryUiInput
+import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.DictionaryInstallStatus
+import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.DictionaryItemUiInput
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.HeroActionKind
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.HomeHeroInput
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.ProvisioningBannerInput
@@ -203,6 +206,18 @@ class MainActivity : AppCompatActivity() {
         val btnDelete: MaterialButton
     )
 
+    private data class DictionaryItemRowViews(
+        val type: DictionaryType,
+        val tvStatusBadge: TextView,
+        val tvDates: TextView,
+        val progress: LinearProgressIndicator,
+        val tvProgressStatus: TextView,
+        val btnAction: MaterialButton
+    )
+
+    private var dictionaryItemRows: List<DictionaryItemRowViews> = emptyList()
+    private var lastObservedCompletedDictCount = 0
+
     private lateinit var slmModelRows: List<SlmModelRowViews>
 
     private lateinit var asrManager: AsrManager
@@ -398,10 +413,14 @@ class MainActivity : AppCompatActivity() {
         return defaultIme.startsWith("$packageName/") || defaultIme.contains(packageName)
     }
 
-    private fun refreshHomeHeroCard() {
+    private fun refreshHomeHeroCard(
+        provisioningState: ProvisioningUiState = ProvisioningForegroundService.state.value
+    ) {
         val manager = AsrApp.instance.multiDictionaryManager
         val tracker = AsrApp.instance.dictionaryUpdateTracker
         val outdatedCount = tracker.getAllStatusInfo().count { it.state == DictUpdateState.UPDATE_AVAILABLE }
+        val isDictDownloading = provisioningState.isDictDownloadActive() ||
+            provisioningState.isDictDownloadQueuedOnly()
 
         val decision = MainAppUiDecisionModel.evaluateHomeHero(
             HomeHeroInput(
@@ -409,7 +428,8 @@ class MainActivity : AppCompatActivity() {
                 imeSelected = isImeSelectedAsCurrent(),
                 japaneseAsrReady = asrManager.isModelAvailable(AsrLanguage.JAPANESE),
                 totalDictWords = manager.getTotalWordCount(),
-                outdatedDictCount = outdatedCount
+                outdatedDictCount = outdatedCount,
+                isDictDownloading = isDictDownloading
             )
         )
 
@@ -421,6 +441,7 @@ class MainActivity : AppCompatActivity() {
         if (decision.ctaLabel != null) {
             btnHeroCta.visibility = View.VISIBLE
             btnHeroCta.text = decision.ctaLabel
+            btnHeroCta.isEnabled = (decision.actionKind != HeroActionKind.DOWNLOADING_DICTS)
             btnHeroCta.setOnClickListener {
                 when (decision.actionKind) {
                     HeroActionKind.ENABLE_IME -> startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
@@ -437,11 +458,13 @@ class MainActivity : AppCompatActivity() {
                         startDownloadAllDicts()
                         bottomNav.selectedItemId = R.id.nav_data
                     }
+                    HeroActionKind.DOWNLOADING_DICTS,
                     HeroActionKind.READY -> {}
                 }
             }
         } else {
             btnHeroCta.visibility = View.GONE
+            btnHeroCta.isEnabled = true
             btnHeroCta.setOnClickListener(null)
         }
     }
@@ -1297,6 +1320,26 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun applyLinearProgress(
+        indicator: LinearProgressIndicator,
+        visible: Boolean,
+        indeterminate: Boolean,
+        progress: Int
+    ) {
+        if (!visible) {
+            indicator.visibility = View.GONE
+            return
+        }
+        if (indicator.isIndeterminate != indeterminate) {
+            indicator.visibility = View.GONE
+            indicator.isIndeterminate = indeterminate
+        }
+        if (!indeterminate) {
+            indicator.progress = progress.coerceIn(0, 100)
+        }
+        indicator.visibility = View.VISIBLE
+    }
+
     private fun renderProvisioningState(state: ProvisioningUiState) {
         val active = state.activeTask
 
@@ -1312,10 +1355,12 @@ class MainActivity : AppCompatActivity() {
         if (bannerDecision.isVisible) {
             layoutGlobalProvisioningBanner.visibility = View.VISIBLE
             tvGlobalProvisioningStatus.text = bannerDecision.title
-            globalProvisioningProgress.isIndeterminate = bannerDecision.isIndeterminate
-            if (!bannerDecision.isIndeterminate) {
-                globalProvisioningProgress.progress = bannerDecision.progress
-            }
+            applyLinearProgress(
+                indicator = globalProvisioningProgress,
+                visible = true,
+                indeterminate = bannerDecision.isIndeterminate,
+                progress = bannerDecision.progress
+            )
         } else {
             layoutGlobalProvisioningBanner.visibility = View.GONE
         }
@@ -1339,26 +1384,12 @@ class MainActivity : AppCompatActivity() {
             tvJapaneseAsrDownloadStatus.visibility = View.GONE
         }
 
-        // 2. Multi-dictionary download & compile
-        val dictActive = active?.kind == ProvisioningTaskKind.SINGLE_DICTIONARY ||
-            active?.kind == ProvisioningTaskKind.ALL_OR_OUTDATED_DICTIONARIES
-        val dictQueued = state.isTaskActiveOrQueued(ProvisioningTaskKind.SINGLE_DICTIONARY) ||
-            state.isTaskActiveOrQueued(ProvisioningTaskKind.ALL_OR_OUTDATED_DICTIONARIES)
-        btnDownloadAllDicts.isEnabled = !dictQueued
-        if (dictActive) {
-            multiDictProgress.visibility = View.VISIBLE
-            multiDictProgress.isIndeterminate = false
-            multiDictProgress.progress = state.progress
-            tvMultiDictStatus.visibility = View.VISIBLE
-            tvMultiDictStatus.text = state.statusText.ifEmpty { "バックグラウンドで処理中..." }
-        } else if (dictQueued) {
-            multiDictProgress.visibility = View.VISIBLE
-            multiDictProgress.isIndeterminate = true
-            tvMultiDictStatus.visibility = View.VISIBLE
-            tvMultiDictStatus.text = "待機中 (他の処理の完了後に開始)..."
+        // 2. Multi-dictionary download & compile (bulk card + per-row progress)
+        if (state.completedDictCount != lastObservedCompletedDictCount) {
+            lastObservedCompletedDictCount = state.completedDictCount
+            refreshMultiDictionaryUI()
         } else {
-            multiDictProgress.visibility = View.GONE
-            tvMultiDictStatus.visibility = View.GONE
+            renderDictionaryProvisioningUi(state)
         }
 
         // 3. English Spelling model
@@ -1426,6 +1457,9 @@ class MainActivity : AppCompatActivity() {
 
         // 5.5 App update card (tokenless Release / Remote HEAD check & download)
         refreshAppUpdateCard(state)
+
+        // Keep Home Hero card synchronized when provisioning starts/stops
+        refreshHomeHeroCard(state)
 
         // 6. Handle completion / error event once
         val event = state.lastEvent
@@ -1525,55 +1559,78 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun bindDictItemDatesAndStatus(
+    private fun DictUpdateState.toInstallStatus(): DictionaryInstallStatus = when (this) {
+        DictUpdateState.NOT_INSTALLED -> DictionaryInstallStatus.NOT_INSTALLED
+        DictUpdateState.UP_TO_DATE -> DictionaryInstallStatus.UP_TO_DATE
+        DictUpdateState.UPDATE_AVAILABLE -> DictionaryInstallStatus.UPDATE_AVAILABLE
+        DictUpdateState.INSTALLED_REMOTE_UNKNOWN -> DictionaryInstallStatus.INSTALLED_REMOTE_UNKNOWN
+    }
+
+    private fun bindDictItemDates(
         statusInfo: DictionaryStatusInfo,
-        wordCountLabel: String,
-        tvStatusBadge: TextView,
-        tvDates: TextView,
-        btnAction: MaterialButton
+        tvDates: TextView
     ) {
         tvDates.text = statusInfo.formatComparisonLine()
         when (statusInfo.state) {
             DictUpdateState.UPDATE_AVAILABLE -> {
-                tvStatusBadge.text = "更新あり ($wordCountLabel)"
-                applyBadgeTone(tvStatusBadge, StatusTone.WARNING)
                 tvDates.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.badge_warning_bg))
                 tvDates.setTextColor(ContextCompat.getColor(this, R.color.badge_warning_text))
-                btnAction.text = "更新"
             }
             DictUpdateState.UP_TO_DATE -> {
-                tvStatusBadge.text = "最新 ($wordCountLabel)"
-                applyBadgeTone(tvStatusBadge, StatusTone.SUCCESS)
                 tvDates.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.badge_info_bg))
                 tvDates.setTextColor(ContextCompat.getColor(this, R.color.badge_info_text))
-                btnAction.text = "再取得"
             }
-            DictUpdateState.INSTALLED_REMOTE_UNKNOWN -> {
-                tvStatusBadge.text = "導入済 ($wordCountLabel)"
-                applyBadgeTone(tvStatusBadge, StatusTone.SUCCESS)
-                tvDates.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.badge_neutral_bg))
-                tvDates.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
-                btnAction.text = "再取得"
-            }
+            DictUpdateState.INSTALLED_REMOTE_UNKNOWN,
             DictUpdateState.NOT_INSTALLED -> {
-                tvStatusBadge.text = "未取得"
-                applyBadgeTone(tvStatusBadge, StatusTone.NEUTRAL)
                 tvDates.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.badge_neutral_bg))
                 tvDates.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
-                btnAction.text = "取得"
             }
         }
     }
 
+    private fun ensureDictionaryItemRowsCreated() {
+        if (dictionaryItemRows.isNotEmpty()) return
+        layoutDictItemsContainer.removeAllViews()
+        val inflater = LayoutInflater.from(this)
+        val rows = ArrayList<DictionaryItemRowViews>(DictionaryType.values().size)
+        for (dictType in DictionaryType.values()) {
+            val itemView = inflater.inflate(R.layout.item_multi_dict, layoutDictItemsContainer, false)
+            val tvTitle = itemView.findViewById<TextView>(R.id.tvDictTitle)
+            val tvStatusBadge = itemView.findViewById<TextView>(R.id.tvDictStatusBadge)
+            val tvDesc = itemView.findViewById<TextView>(R.id.tvDictDescription)
+            val tvDates = itemView.findViewById<TextView>(R.id.tvDictDates)
+            val tvStats = itemView.findViewById<TextView>(R.id.tvDictStats)
+            val progress = itemView.findViewById<LinearProgressIndicator>(R.id.dictItemProgress)
+            val tvProgressStatus = itemView.findViewById<TextView>(R.id.tvDictItemProgressStatus)
+            val btnAction = itemView.findViewById<MaterialButton>(R.id.btnDictAction)
+
+            tvTitle.text = dictType.displayName
+            tvDesc.text = dictType.description
+            tvStats.text = "${dictType.estimatedWords} (${dictType.estimatedDownloadSize})"
+            btnAction.setOnClickListener {
+                startDownloadSingleDict(dictType)
+            }
+
+            layoutDictItemsContainer.addView(itemView)
+            rows.add(
+                DictionaryItemRowViews(
+                    type = dictType,
+                    tvStatusBadge = tvStatusBadge,
+                    tvDates = tvDates,
+                    progress = progress,
+                    tvProgressStatus = tvProgressStatus,
+                    btnAction = btnAction
+                )
+            )
+        }
+        dictionaryItemRows = rows
+    }
+
     private fun refreshMultiDictionaryUI() {
-        val manager = AsrApp.instance.multiDictionaryManager
         val tracker = AsrApp.instance.dictionaryUpdateTracker
         val allStatuses = tracker.getAllStatusInfo()
         val outdatedList = allStatuses.filter { it.state == DictUpdateState.UPDATE_AVAILABLE }
         val installedList = allStatuses.filter { it.isInstalled }
-
-        val totalCombined = manager.getTotalWordCount()
-        val totalFormatted = String.format(java.util.Locale.US, "%,d", totalCombined)
 
         if (outdatedList.isNotEmpty()) {
             val latestRemoteStr = DictionaryUpdateTracker.formatDateMillis(outdatedList.maxOf { it.remoteUpdatedAtMillis })
@@ -1597,53 +1654,116 @@ class MainActivity : AppCompatActivity() {
             tvDictUpdateBanner.setTextColor(ContextCompat.getColor(this, R.color.badge_neutral_text))
         }
 
-        if (totalCombined > 0) {
-            if (outdatedList.isNotEmpty()) {
-                tvTotalDictWordsBadge.text = "更新あり: ${outdatedList.size}件"
-                applyBadgeTone(tvTotalDictWordsBadge, StatusTone.WARNING)
-                btnDownloadAllDicts.text = "更新がある辞書を一括アップデート (${outdatedList.size}件)"
-            } else {
-                tvTotalDictWordsBadge.text = "辞書: $totalFormatted 語"
-                applyBadgeTone(tvTotalDictWordsBadge, StatusTone.SUCCESS)
-                btnDownloadAllDicts.text = "全拡張辞書を最新版に更新 ($totalFormatted 語)"
-            }
-        } else {
-            tvTotalDictWordsBadge.text = "辞書: 未取得"
-            applyBadgeTone(tvTotalDictWordsBadge, StatusTone.NEUTRAL)
-            btnDownloadAllDicts.text = "推奨拡張辞書を一括ダウンロード (約400万語)"
+        ensureDictionaryItemRowsCreated()
+        for (row in dictionaryItemRows) {
+            val statusInfo = tracker.getStatusInfo(row.type.id)
+            bindDictItemDates(statusInfo, row.tvDates)
         }
 
-        layoutDictItemsContainer.removeAllViews()
-        val inflater = LayoutInflater.from(this)
+        renderDictionaryProvisioningUi(ProvisioningForegroundService.state.value)
+    }
 
-        for (dictType in DictionaryType.values()) {
-            val itemView = inflater.inflate(R.layout.item_multi_dict, layoutDictItemsContainer, false)
-            val tvTitle = itemView.findViewById<TextView>(R.id.tvDictTitle)
-            val tvStatusBadge = itemView.findViewById<TextView>(R.id.tvDictStatusBadge)
-            val tvDesc = itemView.findViewById<TextView>(R.id.tvDictDescription)
-            val tvDates = itemView.findViewById<TextView>(R.id.tvDictDates)
-            val tvStats = itemView.findViewById<TextView>(R.id.tvDictStats)
-            val btnAction = itemView.findViewById<MaterialButton>(R.id.btnDictAction)
+    private fun renderDictionaryProvisioningUi(state: ProvisioningUiState) {
+        val manager = AsrApp.instance.multiDictionaryManager
+        val tracker = AsrApp.instance.dictionaryUpdateTracker
+        val allStatuses = tracker.getAllStatusInfo()
+        val outdatedCount = allStatuses.count { it.state == DictUpdateState.UPDATE_AVAILABLE }
+        val totalCombined = manager.getTotalWordCount()
+        val totalFormatted = String.format(java.util.Locale.US, "%,d", totalCombined)
 
-            tvTitle.text = dictType.displayName
-            tvDesc.text = dictType.description
-            tvStats.text = "${dictType.estimatedWords} (${dictType.estimatedDownloadSize})"
+        val dictActive = state.isDictDownloadActive()
+        val dictQueuedOnly = state.isDictDownloadQueuedOnly()
+        val bulkProgress = when {
+            state.activeTask?.kind == ProvisioningTaskKind.ALL_OR_OUTDATED_DICTIONARIES -> state.progress
+            state.activeTask?.kind == ProvisioningTaskKind.SINGLE_DICTIONARY -> state.progress
+            else -> 0
+        }
+        val bulkStatusText = when {
+            state.activeTask?.kind == ProvisioningTaskKind.ALL_OR_OUTDATED_DICTIONARIES ||
+                state.activeTask?.kind == ProvisioningTaskKind.SINGLE_DICTIONARY -> state.statusText
+            else -> state.statusText
+        }
 
-            val statusInfo = tracker.getStatusInfo(dictType.id)
-            val countFormatted = String.format(java.util.Locale.US, "%,d語", statusInfo.wordCount)
-            bindDictItemDatesAndStatus(
-                statusInfo = statusInfo,
-                wordCountLabel = countFormatted,
-                tvStatusBadge = tvStatusBadge,
-                tvDates = tvDates,
-                btnAction = btnAction
+        val bulkDecision = MainAppUiDecisionModel.evaluateBulkDictionaryUi(
+            BulkDictionaryUiInput(
+                isDictTaskActive = dictActive,
+                isDictTaskQueued = dictQueuedOnly,
+                progressPercent = bulkProgress,
+                statusText = bulkStatusText,
+                totalWords = totalCombined,
+                totalWordsFormatted = totalFormatted,
+                outdatedCount = outdatedCount
             )
+        )
 
-            btnAction.setOnClickListener {
-                startDownloadSingleDict(dictType)
+        tvTotalDictWordsBadge.text = bulkDecision.badgeText
+        applyBadgeTone(tvTotalDictWordsBadge, bulkDecision.tone)
+        btnDownloadAllDicts.text = bulkDecision.buttonLabel
+        btnDownloadAllDicts.isEnabled = bulkDecision.buttonEnabled
+        applyLinearProgress(
+            indicator = multiDictProgress,
+            visible = bulkDecision.showProgress,
+            indeterminate = bulkDecision.isProgressIndeterminate,
+            progress = bulkDecision.progressPercent
+        )
+        if (bulkDecision.showProgress) {
+            tvMultiDictStatus.visibility = View.VISIBLE
+            tvMultiDictStatus.text = bulkDecision.statusMessage
+        } else {
+            tvMultiDictStatus.visibility = View.GONE
+        }
+
+        ensureDictionaryItemRowsCreated()
+        for (row in dictionaryItemRows) {
+            val statusInfo = tracker.getStatusInfo(row.type.id)
+            val countFormatted = String.format(java.util.Locale.US, "%,d語", statusInfo.wordCount)
+            val isRowActive = state.isSpecificDictActive(row.type.id)
+            val isRowQueued = state.isSpecificDictQueued(row.type.id)
+            val rowProgress = if (isRowActive) {
+                if (state.activeDictId == row.type.id) state.activeDictProgress
+                else if (state.activeTask?.kind == ProvisioningTaskKind.SINGLE_DICTIONARY &&
+                    state.activeTask.dictId == row.type.id
+                ) state.progress
+                else 0
+            } else {
+                0
+            }
+            val rowStatus = if (isRowActive) {
+                if (state.activeDictId == row.type.id) state.activeDictStatusText
+                else if (state.activeTask?.kind == ProvisioningTaskKind.SINGLE_DICTIONARY &&
+                    state.activeTask.dictId == row.type.id
+                ) state.statusText
+                else ""
+            } else {
+                ""
             }
 
-            layoutDictItemsContainer.addView(itemView)
+            val itemDecision = MainAppUiDecisionModel.evaluateDictionaryItemUi(
+                DictionaryItemUiInput(
+                    isActiveDownload = isRowActive,
+                    isQueuedDownload = isRowQueued,
+                    progressPercent = rowProgress,
+                    statusText = rowStatus,
+                    installStatus = statusInfo.state.toInstallStatus(),
+                    wordCountLabel = countFormatted
+                )
+            )
+            row.tvStatusBadge.text = itemDecision.badgeText
+            applyBadgeTone(row.tvStatusBadge, itemDecision.tone)
+            row.btnAction.text = itemDecision.buttonLabel
+            row.btnAction.isEnabled = itemDecision.buttonEnabled
+            applyLinearProgress(
+                indicator = row.progress,
+                visible = itemDecision.showProgress,
+                indeterminate = itemDecision.isProgressIndeterminate,
+                progress = itemDecision.progressPercent
+            )
+            if (itemDecision.showProgress) {
+                row.tvProgressStatus.visibility = View.VISIBLE
+                row.tvProgressStatus.text = itemDecision.statusMessage
+            } else {
+                row.tvProgressStatus.visibility = View.GONE
+            }
         }
     }
 
@@ -2006,13 +2126,12 @@ class MainActivity : AppCompatActivity() {
         }
         applyBadgeTone(tvAppUpdateBadge, tone)
 
-        appUpdateProgress.visibility = if (decision.showProgressBar) View.VISIBLE else View.GONE
-        if (decision.showProgressBar) {
-            appUpdateProgress.isIndeterminate = isDownloadQueued
-            if (!isDownloadQueued) {
-                appUpdateProgress.progress = provisioningState.progress
-            }
-        }
+        applyLinearProgress(
+            indicator = appUpdateProgress,
+            visible = decision.showProgressBar,
+            indeterminate = isDownloadQueued,
+            progress = provisioningState.progress
+        )
 
         val variantLabel = if (installed.isDebugBuild) "Debug" else "Release"
         val localRunSuffix = if (installed.githubRunId > 0L) " #${installed.githubRunId}" else ""

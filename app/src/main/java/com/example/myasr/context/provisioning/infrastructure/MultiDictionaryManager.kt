@@ -6,15 +6,20 @@ import com.example.myasr.context.kanakanji.domain.JapaneseKanaUtils
 import com.example.myasr.context.kanakanji.domain.KanaKanjiEngine
 import com.example.myasr.context.kanakanji.domain.MozcPosCatalog
 import com.example.myasr.context.kanakanji.infrastructure.MmapDictionaryCompiler
+import com.example.myasr.context.provisioning.domain.DictionaryUpdateTracker
 
 import android.content.Context
 import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
+import java.io.FilterInputStream
+import java.io.IOException
 import java.io.InputStream
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
@@ -146,12 +151,24 @@ class MultiDictionaryManager(private val context: Context) {
         return java.io.File(dir, "english_case_lexicon_ota.tsv")
     }
 
+    fun getDictFileForWrite(type: DictionaryType): java.io.File {
+        if (type == DictionaryType.ENGLISH_LEXICON) {
+            return getEnglishOtaLexiconFile()
+        }
+        val dir = KanaKanjiEngine.getInstance(context).getWritableMozcDir()
+        return java.io.File(dir, "dict_${type.id}.bin")
+    }
+
     fun getDictFile(type: DictionaryType): java.io.File {
         if (type == DictionaryType.ENGLISH_LEXICON) {
             return getEnglishOtaLexiconFile()
         }
-        val dir = KanaKanjiEngine.getInstance(context).getMozcDir()
-        return java.io.File(dir, "dict_${type.id}.bin")
+        val engine = KanaKanjiEngine.getInstance(context)
+        return KanaKanjiEngine.resolveBestFile(
+            fileName = "dict_${type.id}.bin",
+            searchDirs = engine.getMozcSearchDirs(),
+            minLengthBytes = 65L
+        ) ?: java.io.File(engine.getInternalMozcDir(), "dict_${type.id}.bin")
     }
 
     private fun readTokensCountFromHeader(file: java.io.File): Int {
@@ -179,8 +196,13 @@ class MultiDictionaryManager(private val context: Context) {
         val file = getDictFile(type)
         if (!file.exists() || file.length() < 64) {
             if (type == DictionaryType.MOZC_GENERAL) {
-                val legacy = java.io.File(file.parentFile, "system_dictionary.bin")
-                if (legacy.exists() && legacy.length() >= 64) {
+                val engine = KanaKanjiEngine.getInstance(context)
+                val legacy = KanaKanjiEngine.resolveBestFile(
+                    fileName = "system_dictionary.bin",
+                    searchDirs = engine.getMozcSearchDirs(),
+                    minLengthBytes = 65L
+                )
+                if (legacy != null) {
                     return readTokensCountFromHeader(legacy)
                 }
             }
@@ -198,20 +220,29 @@ class MultiDictionaryManager(private val context: Context) {
     }
 
     suspend fun deleteDictionary(type: DictionaryType) = withContext(Dispatchers.IO) {
-        val file = getDictFile(type)
-        if (file.exists()) file.delete()
         if (type == DictionaryType.ENGLISH_LEXICON) {
+            val file = getEnglishOtaLexiconFile()
+            if (file.exists()) runCatching { file.delete() }
             EnglishCaseModel.reloadWithOtaOverlay(null)
             syncEnglishSpellVocabIfInstalled()
             AsrApp.instanceOrNull?.dictionaryUpdateTracker?.clearLocalUpdatedAt(type.id)
             return@withContext
         }
-        if (type == DictionaryType.MOZC_GENERAL) {
-            val legacy = java.io.File(file.parentFile, "system_dictionary.bin")
-            if (legacy.exists()) legacy.delete()
+        val engine = KanaKanjiEngine.getInstance(context)
+        for (dir in engine.getMozcSearchDirs()) {
+            val dictFile = java.io.File(dir, "dict_${type.id}.bin")
+            if (dictFile.exists()) {
+                runCatching { dictFile.delete() }
+            }
+            if (type == DictionaryType.MOZC_GENERAL) {
+                val legacy = java.io.File(dir, "system_dictionary.bin")
+                if (legacy.exists()) {
+                    runCatching { legacy.delete() }
+                }
+            }
         }
         AsrApp.instanceOrNull?.dictionaryUpdateTracker?.clearLocalUpdatedAt(type.id)
-        KanaKanjiEngine.getInstance(context).reloadDictionaries()
+        engine.reloadDictionaries()
     }
 
     private fun syncEnglishSpellVocabIfInstalled() {
@@ -237,16 +268,37 @@ class MultiDictionaryManager(private val context: Context) {
         val urlCount = type.downloadUrls.size
 
         type.downloadUrls.forEachIndexed { index, urlStr ->
-            val basePct = (index.toDouble() / urlCount * 75).toInt() + 10
-            onProgress(basePct, "${type.displayName} データ取得中 (${index + 1}/$urlCount)...")
-            openStreamForUrl(urlStr, isBz2 = false) { inputStream ->
+            val sliceStart = 5 + (index.toDouble() / urlCount * 78).toInt()
+            val sliceEnd = 5 + ((index + 1).toDouble() / urlCount * 78).toInt()
+            onProgress(sliceStart, "${type.displayName} データ取得中 (${index + 1}/$urlCount)...")
+            openStreamForUrl(
+                urlStr = urlStr,
+                isBz2 = false,
+                onByteProgress = { bytesRead, contentLength ->
+                    val pct = if (contentLength > 0L) {
+                        sliceStart + ((bytesRead.toDouble() / contentLength.toDouble()) * (sliceEnd - sliceStart)).toInt()
+                    } else {
+                        sliceStart + 2
+                    }
+                    onProgress(
+                        pct.coerceIn(sliceStart, sliceEnd.coerceAtLeast(sliceStart)),
+                        "${type.displayName} 取得・解析中 (${index + 1}/$urlCount: ${bytesRead / 1024} KB)..."
+                    )
+                }
+            ) { inputStream ->
                 if (urlStr.contains("cask.json")) {
                     accumulator.ingestCaskStream(inputStream) { scanned ->
-                        onProgress((basePct + 10).coerceAtMost(84), "${type.displayName} 解析中... (${scanned}件)")
+                        onProgress(
+                            (sliceEnd - 2).coerceIn(sliceStart, 84),
+                            "${type.displayName} 解析中... (${scanned}件)"
+                        )
                     }
                 } else {
                     accumulator.ingestFormulaStream(inputStream) { scanned ->
-                        onProgress((basePct + 10).coerceAtMost(84), "${type.displayName} 解析中... (${scanned}件)")
+                        onProgress(
+                            (sliceEnd - 2).coerceIn(sliceStart, 84),
+                            "${type.displayName} 解析中... (${scanned}件)"
+                        )
                     }
                 }
             }
@@ -280,35 +332,83 @@ class MultiDictionaryManager(private val context: Context) {
             Log.i(TAG, "Starting download for ${type.displayName} (${type.id})")
             onProgress(5, "${type.displayName} を準備中...")
 
-            val builder = MmapDictionaryCompiler.StreamingBuilder(initialCapacity = 16384)
-            var totalReadLines = 0
-            val urlCount = type.downloadUrls.size
+            val engine = KanaKanjiEngine.getInstance(context)
+            val primaryTargetFile = getDictFileForWrite(type)
 
-            type.downloadUrls.forEachIndexed { index, urlStr ->
-                val basePct = (index.toDouble() / urlCount * 80).toInt() + 5
-                onProgress(basePct, "${type.displayName} データ取得中 (${index + 1}/$urlCount)...")
+            var builder: MmapDictionaryCompiler.StreamingBuilder? = null
+            var lastStreamError: IOException? = null
+            for (streamAttempt in 0..1) {
+                ensureActive()
+                val currentBuilder = MmapDictionaryCompiler.StreamingBuilder(initialCapacity = 16384)
+                var totalReadLines = 0
+                val urlCount = type.downloadUrls.size
+                try {
+                    type.downloadUrls.forEachIndexed { index, urlStr ->
+                        val sliceStart = 5 + (index.toDouble() / urlCount * 80).toInt()
+                        val sliceEnd = 5 + ((index + 1).toDouble() / urlCount * 80).toInt()
+                        var currentSlicePct = sliceStart
+                        val retryTag = if (streamAttempt > 0) " (再試行)" else ""
+                        onProgress(currentSlicePct, "${type.displayName} データ取得中 (${index + 1}/$urlCount)$retryTag...")
 
-                openStreamForUrl(urlStr, type.isBz2) { inputStream ->
-                    val reader = BufferedReader(InputStreamReader(inputStream, Charsets.UTF_8), 32768)
-                    var line: String?
+                        openStreamForUrl(
+                            urlStr = urlStr,
+                            isBz2 = type.isBz2,
+                            onByteProgress = { bytesRead, contentLength ->
+                                val pct = if (contentLength > 0L) {
+                                    sliceStart + ((bytesRead.toDouble() / contentLength.toDouble()) * (sliceEnd - sliceStart)).toInt()
+                                } else {
+                                    (sliceStart + 2).coerceAtMost(sliceEnd)
+                                }
+                                currentSlicePct = maxOf(
+                                    currentSlicePct,
+                                    pct.coerceIn(sliceStart, sliceEnd.coerceAtLeast(sliceStart))
+                                )
+                                onProgress(
+                                    currentSlicePct,
+                                    "${type.displayName} 取得中 (${index + 1}/$urlCount: ${bytesRead / 1024} KB)..."
+                                )
+                            }
+                        ) { inputStream ->
+                            val reader = BufferedReader(InputStreamReader(inputStream, Charsets.UTF_8), 32768)
+                            var line: String?
 
-                    while (reader.readLine().also { line = it } != null) {
-                        ensureActive()
-                        val trimmed = line!!.trim()
-                        if (trimmed.isEmpty() || trimmed.startsWith("#")) continue
+                            while (reader.readLine().also { line = it } != null) {
+                                ensureActive()
+                                val trimmed = line!!.trim()
+                                if (trimmed.isEmpty() || trimmed.startsWith("#")) continue
 
-                        totalReadLines++
-                        if (type.isCustomParser) {
-                            parseCustomSpecialLine(urlStr, trimmed, builder)
-                        } else {
-                            parseStandardMozcLine(trimmed, builder)
-                        }
+                                totalReadLines++
+                                if (type.isCustomParser) {
+                                    parseCustomSpecialLine(urlStr, trimmed, currentBuilder)
+                                } else {
+                                    parseStandardMozcLine(trimmed, currentBuilder)
+                                }
 
-                        if (totalReadLines % 50000 == 0) {
-                            onProgress(basePct + 2, "${type.displayName} 解析中... (${totalReadLines}行)")
+                                if (totalReadLines % 50000 == 0) {
+                                    onProgress(
+                                        currentSlicePct.coerceAtMost(85),
+                                        "${type.displayName} 解析中... (${totalReadLines}行)"
+                                    )
+                                }
+                            }
                         }
                     }
+                    builder = currentBuilder
+                    lastStreamError = null
+                    break
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (ioe: IOException) {
+                    lastStreamError = ioe
+                    Log.w(TAG, "Stream error for ${type.displayName} (attempt ${streamAttempt + 1}/2): ${ioe.message}")
+                    if (streamAttempt == 0) {
+                        delay(1500L)
+                    }
                 }
+            }
+
+            if (builder == null) {
+                throw lastStreamError ?: IllegalStateException("${type.displayName} の取得に失敗しました")
             }
 
             ensureActive()
@@ -317,11 +417,31 @@ class MultiDictionaryManager(private val context: Context) {
             }
 
             onProgress(88, "バイナリ辞書をコンパイル中 (MYASRDIC v1)...")
-            val targetFile = getDictFile(type)
-            val compileResult = builder.compileToFile(
-                targetFile,
+            var effectiveTargetFile = primaryTargetFile
+            var compileResult = builder.compileToFile(
+                primaryTargetFile,
                 isCancelled = { !isActive }
             )
+
+            if (compileResult.isFailure) {
+                val failure = compileResult.exceptionOrNull()
+                if (failure is CancellationException) {
+                    return@withContext compileResult
+                }
+                val internalDir = engine.getInternalMozcDir()
+                val fallbackFile = java.io.File(internalDir, primaryTargetFile.name)
+                if (primaryTargetFile.parentFile != internalDir) {
+                    Log.w(
+                        TAG,
+                        "Compile failed at ${primaryTargetFile.absolutePath} (${failure?.message}); retrying fallback at ${fallbackFile.absolutePath}"
+                    )
+                    effectiveTargetFile = fallbackFile
+                    compileResult = builder.compileToFile(
+                        fallbackFile,
+                        isCancelled = { !isActive }
+                    )
+                }
+            }
 
             if (compileResult.isFailure) {
                 return@withContext compileResult
@@ -331,12 +451,26 @@ class MultiDictionaryManager(private val context: Context) {
                 return@withContext Result.failure(IllegalStateException("${type.displayName} のコンパイル結果が0語でした"))
             }
 
+            // Clean up any older duplicate binary in secondary mozc directories so newest file is unambiguous
+            val effectiveCanonical = runCatching { effectiveTargetFile.canonicalPath }.getOrElse { effectiveTargetFile.absolutePath }
+            for (dir in engine.getMozcSearchDirs()) {
+                val otherFile = java.io.File(dir, effectiveTargetFile.name)
+                val otherCanonical = runCatching { otherFile.canonicalPath }.getOrElse { otherFile.absolutePath }
+                if (otherCanonical != effectiveCanonical && otherFile.exists()) {
+                    runCatching { otherFile.delete() }
+                }
+            }
+
             onProgress(96, "変換エンジンへ反映中...")
-            KanaKanjiEngine.getInstance(context).reloadDictionaries()
-            AsrApp.instanceOrNull?.dictionaryUpdateTracker?.markDictionaryUpdated(type.id)
+            engine.reloadDictionaries()
+            val tracker = AsrApp.instanceOrNull?.dictionaryUpdateTracker
+            tracker?.markDictionaryUpdated(type.id)
+            if (type == DictionaryType.MOZC_GENERAL) {
+                tracker?.markDictionaryUpdated(DictionaryUpdateTracker.BASE_DICT_ID)
+            }
 
             onProgress(100, "完了 (${totalTokens}語)")
-            Log.i(TAG, "Completed ${type.displayName}: $totalTokens tokens compiled to ${targetFile.name}")
+            Log.i(TAG, "Completed ${type.displayName}: $totalTokens tokens compiled to ${effectiveTargetFile.absolutePath}")
             Result.success(totalTokens)
         } catch (e: CancellationException) {
             throw e
@@ -349,34 +483,53 @@ class MultiDictionaryManager(private val context: Context) {
 
     suspend fun downloadAllDictionaries(
         onProgress: (percent: Int, statusText: String) -> Unit
+    ): Result<Int> = downloadAllDictionaries(onDictProgress = null, onProgress = onProgress)
+
+    suspend fun downloadAllDictionaries(
+        onDictProgress: ((dictId: String, dictPercent: Int, dictStatus: String, pendingIds: Set<String>, completedCount: Int) -> Unit)? = null,
+        onProgress: (percent: Int, statusText: String) -> Unit
     ): Result<Int> = withContext(Dispatchers.IO) {
         try {
             val allTypes = DictionaryType.values()
             var grandTotal = 0
             val failedDicts = mutableListOf<String>()
+            var firstError: String? = null
+            val pendingIds = allTypes.map { it.id }.toMutableSet()
+            var completedCount = 0
 
             allTypes.forEachIndexed { idx, type ->
+                pendingIds.remove(type.id)
+                val pendingSnapshot = pendingIds.toSet()
                 val stepBase = (idx.toDouble() / allTypes.size * 100).toInt()
                 val stepRange = (1.0 / allTypes.size * 100).toInt()
 
+                onDictProgress?.invoke(type.id, 0, "${type.displayName} を準備中...", pendingSnapshot, completedCount)
                 onProgress(stepBase, "ダウンロード中 (${idx + 1}/${allTypes.size}): ${type.displayName}")
 
                 val result = downloadDictionary(type) { pct, msg ->
                     val overallPct = stepBase + ((pct.toDouble() / 100) * stepRange).toInt()
+                    onDictProgress?.invoke(type.id, pct, msg, pendingSnapshot, completedCount)
                     onProgress(overallPct.coerceIn(0, 99), msg)
                 }
 
+                completedCount++
                 if (result.isSuccess) {
                     grandTotal += result.getOrDefault(0)
                 } else {
                     failedDicts.add(type.displayName)
-                    Log.w(TAG, "Partial failure on ${type.displayName}: ${result.exceptionOrNull()?.message}")
+                    val errMsg = result.exceptionOrNull()?.message
+                    if (firstError == null && !errMsg.isNullOrBlank()) {
+                        firstError = errMsg
+                    }
+                    Log.w(TAG, "Partial failure on ${type.displayName}: $errMsg")
                 }
+                onDictProgress?.invoke(type.id, 100, "", pendingSnapshot, completedCount)
             }
 
             KanaKanjiEngine.getInstance(context).reloadDictionaries()
             if (failedDicts.isNotEmpty()) {
-                val msg = "一部の辞書の導入に失敗しました (${failedDicts.joinToString("・")})"
+                val reasonSuffix = firstError?.let { ": $it" } ?: ""
+                val msg = "一部の辞書の導入に失敗しました (${failedDicts.joinToString("・")})$reasonSuffix"
                 onProgress(100, msg)
                 Result.failure(IllegalStateException(msg))
             } else {
@@ -392,39 +545,128 @@ class MultiDictionaryManager(private val context: Context) {
         }
     }
 
-    private fun openStreamForUrl(
+    private class CountingInputStream(
+        input: InputStream,
+        private val contentLength: Long,
+        private val onByteProgress: ((bytesRead: Long, contentLength: Long) -> Unit)?
+    ) : FilterInputStream(input) {
+        private var bytesRead = 0L
+        private var lastNotifiedBytes = 0L
+        private var lastNotifiedMs = 0L
+
+        override fun read(): Int {
+            val b = super.read()
+            if (b >= 0) {
+                bytesRead++
+                maybeNotify()
+            }
+            return b
+        }
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            val n = super.read(b, off, len)
+            if (n > 0) {
+                bytesRead += n
+                maybeNotify()
+            }
+            return n
+        }
+
+        private fun maybeNotify() {
+            val cb = onByteProgress ?: return
+            val now = System.currentTimeMillis()
+            if (bytesRead - lastNotifiedBytes >= 65536L || now - lastNotifiedMs >= 150L ||
+                (contentLength > 0L && bytesRead >= contentLength)
+            ) {
+                lastNotifiedBytes = bytesRead
+                lastNotifiedMs = now
+                cb(bytesRead, contentLength)
+            }
+        }
+    }
+
+    private suspend fun openStreamForUrl(
         urlStr: String,
         isBz2: Boolean,
+        onByteProgress: ((bytesRead: Long, contentLength: Long) -> Unit)? = null,
         block: (InputStream) -> Unit
     ) {
-        val url = URL(urlStr)
-        val conn = url.openConnection() as HttpURLConnection
-        conn.instanceFollowRedirects = true
-        conn.connectTimeout = 20000
-        conn.readTimeout = 40000
-        conn.setRequestProperty("User-Agent", "JotInput-Android/1.0")
+        var lastError: Exception? = null
+        for (attempt in 0..2) {
+            currentCoroutineContext().ensureActive()
+            var conn: HttpURLConnection? = null
+            try {
+                var currentUrl = urlStr
+                var redirectCount = 0
+                while (redirectCount < 5) {
+                    val url = URL(currentUrl)
+                    val candidate = url.openConnection() as HttpURLConnection
+                    candidate.instanceFollowRedirects = false
+                    candidate.connectTimeout = 20000
+                    candidate.readTimeout = 60000
+                    candidate.setRequestProperty("User-Agent", "JotInput-Android/1.0")
+                    val code = candidate.responseCode
+                    if (code == HttpURLConnection.HTTP_MOVED_PERM ||
+                        code == HttpURLConnection.HTTP_MOVED_TEMP ||
+                        code == 303 ||
+                        code == 307 ||
+                        code == 308
+                    ) {
+                        val location = candidate.getHeaderField("Location")
+                        candidate.disconnect()
+                        if (!location.isNullOrBlank()) {
+                            currentUrl = URL(URL(currentUrl), location).toString()
+                            redirectCount++
+                            continue
+                        }
+                    }
+                    conn = candidate
+                    break
+                }
 
-        try {
-            val responseCode = conn.responseCode
-            if (responseCode != HttpURLConnection.HTTP_OK) {
-                throw IllegalStateException("HTTP $responseCode: ${conn.responseMessage} for $urlStr")
-            }
+                val activeConn = conn ?: throw IOException("Too many redirects for $urlStr")
+                val responseCode = activeConn.responseCode
+                if (responseCode != HttpURLConnection.HTTP_OK) {
+                    val msg = "HTTP $responseCode: ${activeConn.responseMessage} for $urlStr"
+                    activeConn.disconnect()
+                    val retryable = responseCode == 429 || responseCode >= 500
+                    if (retryable && attempt < 2) {
+                        lastError = IOException(msg)
+                        delay((attempt + 1) * 1000L)
+                        continue
+                    }
+                    throw IllegalStateException(msg)
+                }
 
-            val rawStream = conn.inputStream
-            val inputStream: InputStream = if (isBz2) {
-                BZip2InputStream(rawStream, decompressConcatenated = true)
-            } else if (conn.contentEncoding?.equals("gzip", ignoreCase = true) == true) {
-                GZIPInputStream(rawStream)
-            } else {
-                rawStream
-            }
+                val contentLength = activeConn.contentLengthLong
+                val rawStream = CountingInputStream(activeConn.inputStream, contentLength, onByteProgress)
+                val inputStream: InputStream = if (isBz2) {
+                    BZip2InputStream(rawStream, decompressConcatenated = true)
+                } else if (activeConn.contentEncoding?.equals("gzip", ignoreCase = true) == true) {
+                    GZIPInputStream(rawStream)
+                } else {
+                    rawStream
+                }
 
-            inputStream.use { stream ->
-                block(stream)
+                inputStream.use { stream ->
+                    block(stream)
+                }
+                return
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                lastError = e
+                if (attempt < 2) {
+                    Log.w(TAG, "Retrying HTTP stream ($urlStr) after attempt ${attempt + 1}/3: ${e.message}")
+                    delay((attempt + 1) * 1000L)
+                } else {
+                    throw e
+                }
+            } finally {
+                runCatching { conn?.disconnect() }
             }
-        } finally {
-            conn.disconnect()
         }
+        throw lastError ?: IOException("Failed opening $urlStr")
     }
 
     private fun parseStandardMozcLine(

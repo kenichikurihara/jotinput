@@ -2560,6 +2560,31 @@ Analysis of GitHub Actions (`Android CI`, `Release Build & GitHub Release`) and 
 - **APK Parity & Signing**: Debug (`38M`) and Release (`29M`) APKs embedded `assets/build_metadata.properties`, maintained 16KB (`0x4000`) ELF alignment on all `arm64-v8a` `.so` libraries, and passed local `zipalign` + `apksigner sign` + SHA-256 certificate verification.
 - **Dual-Target Deploy (`./deploy.sh --skip-build --verify`)**: Deduplicated `emulator-5554`, deployed in parallel to **ARCVM (`arc:5555`, 6s)** and **Pixel 10 Pro (`Android_2P5TIXMS.local:34843`, 20s)** in **20.27s** total, with automated `logcat` verification confirming `AsrApp initialized=true` and `ReazonSpeech loaded=true` on both targets.
 
+---
+
+## Finding 64 & ADR-029: External `mozc/` Directory `EACCES` Dictionary Download Failure & In-Progress UI Feedback
+
+### 1. Root Cause Analysis
+1. **Why 6 of 7 Dictionaries Failed on Device (`EACCES`)**:
+   - All 7 upstream dictionary URLs (`MOZC_GENERAL`, `SUDACHIDICT`, `JAWIKI`, `PLACE_NAMES`, `PERSONAL_NAMES`, `EMOJI_SYMBOLS`, `ENGLISH_LEXICON`) returned HTTP 200 and parsed/compiled cleanly on JVM via `BZip2InputStream` + `MmapDictionaryCompiler.StreamingBuilder` + `EnglishOtaLexiconCompiler`.
+   - However, [`deploy.sh`](deploy.sh) pre-provisioned `/sdcard/Android/data/io.github.kenichikurihara.jotinput/files/mozc/` via `adb shell mkdir -p ... && chmod 2775 ...`, creating the directory owned by `shell:ext_data_rw` (`2775`). On Android / ARCVM (`virtiofs` / scoped external storage), the app process runs as `u0_aXXX` without membership in `ext_data_rw` (`gid 1078`).
+   - [`KanaKanjiEngine.getMozcDir()`](app/src/main/java/com/example/myasr/context/kanakanji/domain/KanaKanjiEngine.kt) only checked `extDir.exists() || extDir.mkdirs()` and never probed actual file creation, so all 6 Mozc dictionaries downloaded and parsed completely, then failed at `MmapDictionaryCompiler.compileToFile()` with `FileNotFoundException: open failed: EACCES (Permission denied)` — while only `ENGLISH_LEXICON` succeeded because it wrote to `context.filesDir/english/`.
+2. **Why Pressing Dictionary Download Buttons Lacked Immediate Visual Feedback**:
+   - Individual rows ([`item_multi_dict.xml`](app/src/main/res/layout/item_multi_dict.xml)) had no `LinearProgressIndicator` or status text, and `renderProvisioningState()` left individual row buttons enabled as `"取得"` / `"再取得"`.
+   - `ProvisioningForegroundService.enqueue()` relied solely on async `startForegroundService()` delivery before updating `state`, `multiDictProgress` stayed determinate at `0%`, `.bz2` streams lacked byte-level progress (`CountingInputStream`), and [`MainAppUiDecisionModel`](app/src/main/java/com/example/myasr/context/ime/domain/MainAppUiDecisionModel.kt) did not reflect `HeroActionKind.DOWNLOADING_DICTS` on the Home tab.
+
+### 2. Solution Implemented
+1. **Runtime Writable-Storage Self-Healing & Multi-Dir Resolution**:
+   - Added `KanaKanjiEngine.isDirectoryWritable()`, `resolveWritableDir()`, `getWritableMozcDir()`, `getMozcSearchDirs()`, and `resolveBestFile()` so read-only external `mozc/` automatically falls back to `context.filesDir/mozc`, while `reloadMmapDictionaries()`, `MultiDictionaryManager.getDictFile()`, and `BaseDictionaryDownloader` resolve the newest valid file across both directories and clean up stale duplicates.
+   - Added `MultiDictionaryManager.CountingInputStream` (byte-level progress across `.bz2`/raw streams), manual redirect + transient HTTP retry/stream retry, in-memory `StreamingBuilder` fallback compilation to `internalDir` if primary write fails, and dual `BASE_DICT_ID` + `mozc_general` update tracking.
+   - Fixed [`deploy.sh`](deploy.sh) to set `chmod 2777` on provisioned subdirs (`0666` on files) and repair legacy `2775` permissions on existing devices.
+2. **DMN + Alloy + Immediate In-Progress UI**:
+   - Updated [`docs/prd_and_design_main_app_ui.md`](docs/prd_and_design_main_app_ui.md), [`docs/ddd/dmn_decision_models.md`](docs/ddd/dmn_decision_models.md), [`main_app_ui_state.als`](app/src/test/resources/alloy/main_app_ui_state.als), and [`docs/ddd/alloy_formal_verification.md`](docs/ddd/alloy_formal_verification.md).
+   - Added `BulkDictionaryDownloadUiDecisionTable`, `DictionaryItemUiDecisionTable`, `HeroActionKind.DOWNLOADING_DICTS` (`HERO_R4_DOWNLOADING`), and `0%` indeterminate progress in `ProvisioningBannerDecisionTable`.
+   - Updated [`ProvisioningForegroundService`](app/src/main/java/com/example/myasr/context/provisioning/infrastructure/ProvisioningForegroundService.kt) with synchronous optimistic queue emission in `enqueue()`, per-dictionary progress fields (`activeDictId`, `activeDictProgress`, `activeDictStatusText`, `pendingBatchDictIds`, `completedDictCount`), and deduplicated outdated-batch error reporting.
+   - Added row-level progress indicators and immediate `"取得中..."` / `"待機中..."` button states in [`item_multi_dict.xml`](app/src/main/res/layout/item_multi_dict.xml), [`MainActivity.kt`](app/src/main/java/com/example/myasr/MainActivity.kt), and [`OnboardingActivity.kt`](app/src/main/java/com/example/myasr/OnboardingActivity.kt).
+
+
 
 
 

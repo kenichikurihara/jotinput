@@ -25,6 +25,7 @@ one sig
     HeroEnableIme,
     HeroSelectIme,
     HeroDownloadJaAsr,
+    HeroDownloadingDicts,
     HeroDownloadDicts,
     HeroUpdateDicts,
     HeroReady
@@ -41,6 +42,8 @@ sig State {
     baseDictReady: one Bool,
     outdatedDicts: one Bool,
     provisioningActive: one Bool,
+    dictDownloading: one Bool,
+    dictItemTargeted: one Bool,
     slmEnabled: one Bool,
     selectedEngine: one EngineType,
     imeInputActive: one Bool,
@@ -51,6 +54,10 @@ sig State {
     heroAction: one HeroAction,
     showHeroSwitchImeCta: one Bool,
     showGlobalBanner: one Bool,
+    dictBulkShowsInProgress: one Bool,
+    dictBulkButtonEnabled: one Bool,
+    dictItemShowsInProgress: one Bool,
+    dictItemButtonEnabled: one Bool,
     showSlmSelector: one Bool,
     showBottomNav: one Bool,
     showSlmDownloadCta: one Bool,
@@ -62,6 +69,7 @@ pred deriveUi[s: State] {
     (s.imeEnabled = False) implies (s.heroAction = HeroEnableIme) else
     (s.imeSelected = False) implies (s.heroAction = HeroSelectIme) else
     (s.jaAsrReady = False) implies (s.heroAction = HeroDownloadJaAsr) else
+    ((s.baseDictReady = False or s.outdatedDicts = True) and s.dictDownloading = True) implies (s.heroAction = HeroDownloadingDicts) else
     (s.baseDictReady = False) implies (s.heroAction = HeroDownloadDicts) else
     (s.outdatedDicts = True) implies (s.heroAction = HeroUpdateDicts) else
     (s.heroAction = HeroReady)
@@ -71,6 +79,10 @@ pred deriveUi[s: State] {
 
     // Global Provisioning Banner
     s.showGlobalBanner = s.provisioningActive
+
+    // DMN BulkDictionaryDownloadUiDecisionTable & DictionaryItemUiDecisionTable
+    (s.dictDownloading = True) implies (s.dictBulkShowsInProgress = True and s.dictBulkButtonEnabled = False) else (s.dictBulkShowsInProgress = False and s.dictBulkButtonEnabled = True)
+    (s.dictDownloading = True and s.dictItemTargeted = True) implies (s.dictItemShowsInProgress = True and s.dictItemButtonEnabled = False) else (s.dictItemShowsInProgress = False and s.dictItemButtonEnabled = True)
 
     // SLM Engine Selector visibility
     s.showSlmSelector = s.slmEnabled
@@ -93,6 +105,8 @@ pred init[s: State] {
     s.baseDictReady = False
     s.outdatedDicts = False
     s.provisioningActive = False
+    s.dictDownloading = False
+    s.dictItemTargeted = False
     s.slmEnabled = True
     s.selectedEngine = Engine3_5_0_8B
     s.imeInputActive = False
@@ -110,6 +124,8 @@ pred switchTab[s, sNext: State, t: Tab] {
     sNext.baseDictReady = s.baseDictReady
     sNext.outdatedDicts = s.outdatedDicts
     sNext.provisioningActive = s.provisioningActive
+    sNext.dictDownloading = s.dictDownloading
+    sNext.dictItemTargeted = s.dictItemTargeted
     sNext.slmEnabled = s.slmEnabled
     sNext.selectedEngine = s.selectedEngine
     sNext.imeInputActive = s.imeInputActive
@@ -127,6 +143,8 @@ pred enableAndSelectIme[s, sNext: State] {
     sNext.baseDictReady = s.baseDictReady
     sNext.outdatedDicts = s.outdatedDicts
     sNext.provisioningActive = s.provisioningActive
+    sNext.dictDownloading = s.dictDownloading
+    sNext.dictItemTargeted = s.dictItemTargeted
     sNext.slmEnabled = s.slmEnabled
     sNext.selectedEngine = s.selectedEngine
     sNext.imeInputActive = s.imeInputActive
@@ -145,6 +163,8 @@ pred enableIme[s, sNext: State] {
     sNext.baseDictReady = s.baseDictReady
     sNext.outdatedDicts = s.outdatedDicts
     sNext.provisioningActive = s.provisioningActive
+    sNext.dictDownloading = s.dictDownloading
+    sNext.dictItemTargeted = s.dictItemTargeted
     sNext.slmEnabled = s.slmEnabled
     sNext.selectedEngine = s.selectedEngine
     sNext.imeInputActive = s.imeInputActive
@@ -164,6 +184,8 @@ pred selectIme[s, sNext: State] {
     sNext.baseDictReady = s.baseDictReady
     sNext.outdatedDicts = s.outdatedDicts
     sNext.provisioningActive = s.provisioningActive
+    sNext.dictDownloading = s.dictDownloading
+    sNext.dictItemTargeted = s.dictItemTargeted
     sNext.slmEnabled = s.slmEnabled
     sNext.selectedEngine = s.selectedEngine
     sNext.imeInputActive = s.imeInputActive
@@ -182,6 +204,8 @@ pred deselectIme[s, sNext: State] {
     sNext.baseDictReady = s.baseDictReady
     sNext.outdatedDicts = s.outdatedDicts
     sNext.provisioningActive = s.provisioningActive
+    sNext.dictDownloading = s.dictDownloading
+    sNext.dictItemTargeted = s.dictItemTargeted
     sNext.slmEnabled = s.slmEnabled
     sNext.selectedEngine = s.selectedEngine
     sNext.imeInputActive = s.imeInputActive
@@ -199,6 +223,27 @@ pred startProvisioning[s, sNext: State] {
     sNext.baseDictReady = s.baseDictReady
     sNext.outdatedDicts = s.outdatedDicts
     sNext.provisioningActive = True
+    sNext.dictDownloading = s.dictDownloading
+    sNext.dictItemTargeted = s.dictItemTargeted
+    sNext.slmEnabled = s.slmEnabled
+    sNext.selectedEngine = s.selectedEngine
+    sNext.imeInputActive = s.imeInputActive
+    sNext.selectedModelInstalled = s.selectedModelInstalled
+    sNext.slmDownloading = s.slmDownloading
+    sNext.isUserSelection = False
+    deriveUi[sNext]
+}
+
+pred startDictDownload[s, sNext: State] {
+    sNext.activeTab = s.activeTab
+    sNext.imeEnabled = s.imeEnabled
+    sNext.imeSelected = s.imeSelected
+    sNext.jaAsrReady = s.jaAsrReady
+    sNext.baseDictReady = s.baseDictReady
+    sNext.outdatedDicts = s.outdatedDicts
+    sNext.provisioningActive = True
+    sNext.dictDownloading = True
+    sNext.dictItemTargeted = True
     sNext.slmEnabled = s.slmEnabled
     sNext.selectedEngine = s.selectedEngine
     sNext.imeInputActive = s.imeInputActive
@@ -217,6 +262,8 @@ pred completeProvisioning[s, sNext: State] {
     sNext.baseDictReady = True
     sNext.outdatedDicts = False
     sNext.provisioningActive = False
+    sNext.dictDownloading = False
+    sNext.dictItemTargeted = False
     sNext.slmEnabled = s.slmEnabled
     sNext.selectedEngine = s.selectedEngine
     sNext.imeInputActive = s.imeInputActive
@@ -234,6 +281,8 @@ pred toggleSlm[s, sNext: State] {
     sNext.baseDictReady = s.baseDictReady
     sNext.outdatedDicts = s.outdatedDicts
     sNext.provisioningActive = s.provisioningActive
+    sNext.dictDownloading = s.dictDownloading
+    sNext.dictItemTargeted = s.dictItemTargeted
     (s.slmEnabled = True) implies {
         sNext.slmEnabled = False
         sNext.selectedEngine = EngineNone
@@ -258,6 +307,8 @@ pred select2B[s, sNext: State] {
     sNext.baseDictReady = s.baseDictReady
     sNext.outdatedDicts = s.outdatedDicts
     sNext.provisioningActive = s.provisioningActive
+    sNext.dictDownloading = s.dictDownloading
+    sNext.dictItemTargeted = s.dictItemTargeted
     sNext.slmEnabled = True
     sNext.selectedEngine = Engine3_5_2B
     sNext.imeInputActive = s.imeInputActive
@@ -275,6 +326,8 @@ pred startImeInput[s, sNext: State] {
     sNext.baseDictReady = s.baseDictReady
     sNext.outdatedDicts = s.outdatedDicts
     sNext.provisioningActive = s.provisioningActive
+    sNext.dictDownloading = s.dictDownloading
+    sNext.dictItemTargeted = s.dictItemTargeted
     sNext.slmEnabled = s.slmEnabled
     sNext.selectedEngine = s.selectedEngine
     sNext.imeInputActive = True
@@ -292,6 +345,8 @@ pred closeImeInput[s, sNext: State] {
     sNext.baseDictReady = s.baseDictReady
     sNext.outdatedDicts = s.outdatedDicts
     sNext.provisioningActive = s.provisioningActive
+    sNext.dictDownloading = s.dictDownloading
+    sNext.dictItemTargeted = s.dictItemTargeted
     sNext.slmEnabled = s.slmEnabled
     sNext.selectedEngine = s.selectedEngine
     sNext.imeInputActive = False
@@ -310,6 +365,7 @@ fact Traces {
         selectIme[s, sNext] or
         deselectIme[s, sNext] or
         startProvisioning[s, sNext] or
+        startDictDownload[s, sNext] or
         completeProvisioning[s, sNext] or
         toggleSlm[s, sNext] or
         select2B[s, sNext] or
@@ -405,6 +461,32 @@ assert NoSwitchImeCtaWhenAlreadySelectedOrDisabled {
     all s: State | (s.imeEnabled = False or s.imeSelected = True) implies s.showHeroSwitchImeCta = False
 }
 
+assert DictDownloadAlwaysShowsBulkAndItemProgress {
+    all s: State | s.dictDownloading = True implies (
+        s.provisioningActive = True and
+        s.showGlobalBanner = True and
+        s.dictBulkShowsInProgress = True and
+        s.dictBulkButtonEnabled = False
+    )
+}
+
+assert TargetedDictItemShowsProgressAndDisablesButton {
+    all s: State | (s.dictDownloading = True and s.dictItemTargeted = True) implies (
+        s.dictItemShowsInProgress = True and
+        s.dictItemButtonEnabled = False
+    )
+}
+
+assert HeroReflectsActiveDictDownload {
+    all s: State | (
+        s.imeEnabled = True and
+        s.imeSelected = True and
+        s.jaAsrReady = True and
+        (s.baseDictReady = False or s.outdatedDicts = True) and
+        s.dictDownloading = True
+    ) implies s.heroAction = HeroDownloadingDicts
+}
+
 check ReadyImpliesAllPrerequisitesMet for 6 State
 check HeroEnableImeHighestPriority for 6 State
 check TabSwitchPreservesState for 6 State
@@ -417,6 +499,9 @@ check NeverPromptDownloadWhenInstalledOrDisabled for 6 State
 check DownloadCtaOnlyWhenEnabledAndMissing for 6 State
 check HeroSelectImeSingleSourceWhenEnabledAndUnselected for 6 State
 check NoSwitchImeCtaWhenAlreadySelectedOrDisabled for 6 State
+check DictDownloadAlwaysShowsBulkAndItemProgress for 6 State
+check TargetedDictItemShowsProgressAndDisablesButton for 6 State
+check HeroReflectsActiveDictDownload for 6 State
 
 // ============================================================================
 // Reachability (Non-Vacuity)
@@ -457,8 +542,26 @@ pred canReachSelectImeAndRecover {
         s3.showHeroSwitchImeCta = True
 }
 
+pred canStartAndCompleteDictDownload {
+    some s1, s2, s3: State |
+        s2 = s1.next and
+        s3 = s2.next and
+        s1.dictDownloading = False and
+        startDictDownload[s1, s2] and
+        s2.dictBulkShowsInProgress = True and
+        s2.dictBulkButtonEnabled = False and
+        s2.dictItemShowsInProgress = True and
+        s2.dictItemButtonEnabled = False and
+        completeProvisioning[s2, s3] and
+        s3.dictDownloading = False and
+        s3.baseDictReady = True and
+        s3.dictBulkShowsInProgress = False and
+        s3.dictBulkButtonEnabled = True
+}
+
 run canReachReadyAfterSetup for 5 State
 run canSwitchTabsWhileProvisioning for 5 State
 run canEnterAndExitImeInput for 5 State
 run canReachSelectImeAndRecover for 5 State
+run canStartAndCompleteDictDownload for 5 State
 

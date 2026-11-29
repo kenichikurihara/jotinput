@@ -129,4 +129,56 @@ class ProvisioningBackgroundServiceTest {
             assertEquals("相", aiTokens[1].surface)
         }
     }
+
+    @Test
+    fun `ProvisioningUiState tracks immediate optimistic single and batch dictionary progress`() {
+        val sudachiReq = ProvisioningTaskRequest(ProvisioningTaskKind.SINGLE_DICTIONARY, DictionaryType.SUDACHIDICT.id)
+        val optimisticSingle = ProvisioningUiState(
+            isRunning = true,
+            activeTask = null,
+            queuedTasks = listOf(sudachiReq),
+            statusText = "${sudachiReq.displayTitle()} を準備中..."
+        )
+        assertTrue(optimisticSingle.isDictDownloadActive())
+        assertFalse(optimisticSingle.isDictDownloadQueuedOnly())
+        assertTrue(optimisticSingle.isSpecificDictActive(DictionaryType.SUDACHIDICT.id))
+        assertFalse(optimisticSingle.isSpecificDictQueued(DictionaryType.SUDACHIDICT.id))
+        assertFalse(optimisticSingle.isSpecificDictActive(DictionaryType.JAWIKI.id))
+        assertFalse(optimisticSingle.isSpecificDictQueued(DictionaryType.JAWIKI.id))
+
+        val queuedBehindAsr = ProvisioningUiState(
+            isRunning = true,
+            activeTask = ProvisioningTaskRequest(ProvisioningTaskKind.JAPANESE_ASR_MODEL),
+            queuedTasks = listOf(sudachiReq)
+        )
+        assertFalse(queuedBehindAsr.isDictDownloadActive())
+        assertTrue(queuedBehindAsr.isDictDownloadQueuedOnly())
+        assertFalse(queuedBehindAsr.isSpecificDictActive(DictionaryType.SUDACHIDICT.id))
+        assertTrue(queuedBehindAsr.isSpecificDictQueued(DictionaryType.SUDACHIDICT.id))
+
+        val batchRunning = ProvisioningUiState(
+            isRunning = true,
+            activeTask = ProvisioningTaskRequest(ProvisioningTaskKind.ALL_OR_OUTDATED_DICTIONARIES),
+            activeDictId = DictionaryType.MOZC_GENERAL.id,
+            activeDictProgress = 35,
+            activeDictStatusText = "データ取得中...",
+            pendingBatchDictIds = setOf(DictionaryType.SUDACHIDICT.id, DictionaryType.JAWIKI.id),
+            completedDictCount = 1
+        )
+        assertTrue(batchRunning.isDictDownloadActive())
+        assertTrue(batchRunning.isSpecificDictActive(DictionaryType.MOZC_GENERAL.id))
+        assertFalse(batchRunning.isSpecificDictQueued(DictionaryType.MOZC_GENERAL.id))
+        assertFalse(batchRunning.isSpecificDictActive(DictionaryType.SUDACHIDICT.id))
+        assertTrue(batchRunning.isSpecificDictQueued(DictionaryType.SUDACHIDICT.id))
+        assertFalse(batchRunning.isSpecificDictQueued(DictionaryType.ENGLISH_LEXICON.id))
+
+        val optimisticBatch = ProvisioningUiState(
+            isRunning = true,
+            activeTask = null,
+            queuedTasks = listOf(ProvisioningTaskRequest(ProvisioningTaskKind.ALL_OR_OUTDATED_DICTIONARIES))
+        )
+        assertTrue(optimisticBatch.isDictDownloadActive())
+        assertTrue(optimisticBatch.isSpecificDictQueued(DictionaryType.PERSONAL_NAMES.id))
+        assertTrue(optimisticBatch.isSpecificDictQueued(DictionaryType.EMOJI_SYMBOLS.id))
+    }
 }

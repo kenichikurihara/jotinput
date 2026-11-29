@@ -90,13 +90,68 @@ data class ProvisioningUiState(
     val queuedTasks: List<ProvisioningTaskRequest> = emptyList(),
     val progress: Int = 0,
     val statusText: String = "",
-    val lastEvent: ProvisioningEvent? = null
+    val lastEvent: ProvisioningEvent? = null,
+    val activeDictId: String? = null,
+    val activeDictProgress: Int = 0,
+    val activeDictStatusText: String = "",
+    val pendingBatchDictIds: Set<String> = emptySet(),
+    val completedDictCount: Int = 0
 ) {
     fun isTaskActiveOrQueued(kind: ProvisioningTaskKind, dictId: String? = null): Boolean {
         val matches: (ProvisioningTaskRequest) -> Boolean = { req ->
             req.kind == kind && (dictId == null || req.dictId == dictId)
         }
         return (activeTask != null && matches(activeTask)) || queuedTasks.any(matches)
+    }
+
+    fun isDictDownloadActive(): Boolean {
+        val activeKind = activeTask?.kind
+        if (activeKind == ProvisioningTaskKind.SINGLE_DICTIONARY ||
+            activeKind == ProvisioningTaskKind.ALL_OR_OUTDATED_DICTIONARIES
+        ) {
+            return true
+        }
+        if (activeTask == null) {
+            val firstQueued = queuedTasks.firstOrNull()?.kind
+            if (firstQueued == ProvisioningTaskKind.SINGLE_DICTIONARY ||
+                firstQueued == ProvisioningTaskKind.ALL_OR_OUTDATED_DICTIONARIES
+            ) {
+                return true
+            }
+        }
+        return false
+    }
+
+    fun isDictDownloadQueuedOnly(): Boolean {
+        if (isDictDownloadActive()) return false
+        return isTaskActiveOrQueued(ProvisioningTaskKind.SINGLE_DICTIONARY) ||
+            isTaskActiveOrQueued(ProvisioningTaskKind.ALL_OR_OUTDATED_DICTIONARIES)
+    }
+
+    fun isSpecificDictActive(dictId: String): Boolean {
+        if (activeDictId == dictId) return true
+        val active = activeTask
+        if (active != null && active.kind == ProvisioningTaskKind.SINGLE_DICTIONARY && active.dictId == dictId) {
+            return true
+        }
+        if (active == null) {
+            val first = queuedTasks.firstOrNull()
+            if (first != null && first.kind == ProvisioningTaskKind.SINGLE_DICTIONARY && first.dictId == dictId) {
+                return true
+            }
+        }
+        return false
+    }
+
+    fun isSpecificDictQueued(dictId: String): Boolean {
+        if (isSpecificDictActive(dictId)) return false
+        if (dictId in pendingBatchDictIds) return true
+        if (queuedTasks.any { it.kind == ProvisioningTaskKind.SINGLE_DICTIONARY && it.dictId == dictId }) {
+            return true
+        }
+        val hasBatch = activeTask?.kind == ProvisioningTaskKind.ALL_OR_OUTDATED_DICTIONARIES ||
+            queuedTasks.any { it.kind == ProvisioningTaskKind.ALL_OR_OUTDATED_DICTIONARIES }
+        return hasBatch && pendingBatchDictIds.isEmpty() && activeDictId == null
     }
 }
 
@@ -121,11 +176,36 @@ class ProvisioningForegroundService : Service() {
         private const val EXTRA_DICT_ID = "extra_dict_id"
         private const val WAKELOCK_TIMEOUT_MS = 30L * 60L * 1000L
 
+        private val stateLock = Any()
+        private val pendingRequests = ArrayDeque<ProvisioningTaskRequest>()
         private val eventCounter = AtomicLong(0L)
         private val _state = MutableStateFlow(ProvisioningUiState())
         val state: StateFlow<ProvisioningUiState> = _state.asStateFlow()
 
         fun enqueue(context: Context, kind: ProvisioningTaskKind, dictId: String? = null) {
+            val request = ProvisioningTaskRequest(kind, dictId)
+            val shouldDispatch: Boolean
+            synchronized(stateLock) {
+                val cur = _state.value
+                val alreadyPresent = cur.activeTask == request ||
+                    cur.queuedTasks.contains(request) ||
+                    pendingRequests.contains(request)
+                if (alreadyPresent) {
+                    shouldDispatch = false
+                } else {
+                    shouldDispatch = true
+                    pendingRequests.addLast(request)
+                    val mergedQueue = (cur.queuedTasks + pendingRequests.toList()).distinct()
+                    val nextStatus = cur.statusText.ifBlank { "${request.displayTitle()} を準備中..." }
+                    _state.value = cur.copy(
+                        isRunning = true,
+                        queuedTasks = mergedQueue,
+                        statusText = nextStatus
+                    )
+                }
+            }
+            if (!shouldDispatch) return
+
             val intent = Intent(context, ProvisioningForegroundService::class.java).apply {
                 action = ACTION_ENQUEUE
                 putExtra(EXTRA_TASK_KIND, kind.name)
@@ -133,7 +213,28 @@ class ProvisioningForegroundService : Service() {
                     putExtra(EXTRA_DICT_ID, dictId)
                 }
             }
-            ContextCompat.startForegroundService(context.applicationContext, intent)
+            try {
+                ContextCompat.startForegroundService(context.applicationContext, intent)
+            } catch (t: Throwable) {
+                Log.e(TAG, "Failed starting foreground service for $request: ${t.message}", t)
+                synchronized(stateLock) {
+                    pendingRequests.remove(request)
+                    val cur = _state.value
+                    val remaining = cur.queuedTasks.filterNot { it == request }
+                    val hasWork = cur.activeTask != null || remaining.isNotEmpty()
+                    _state.value = cur.copy(
+                        isRunning = hasWork,
+                        queuedTasks = remaining,
+                        statusText = if (hasWork) cur.statusText else "",
+                        lastEvent = ProvisioningEvent(
+                            eventId = eventCounter.incrementAndGet(),
+                            task = request,
+                            success = false,
+                            message = "ダウンロードサービスの開始に失敗しました: ${t.message ?: t.javaClass.simpleName}"
+                        )
+                    )
+                }
+            }
         }
 
         fun cancelKind(context: Context, kind: ProvisioningTaskKind) {
@@ -161,7 +262,6 @@ class ProvisioningForegroundService : Service() {
     }
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val queueLock = Any()
     private val taskQueue = ArrayDeque<ProvisioningTaskRequest>()
     private var activeTask: ProvisioningTaskRequest? = null
     private var activeTaskJob: Job? = null
@@ -169,6 +269,10 @@ class ProvisioningForegroundService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var lastNotificationUpdateMs = 0L
     private var lastNotifiedPercent = -1
+
+    private fun buildMergedQueueLocked(): List<ProvisioningTaskRequest> {
+        return (taskQueue.toList() + pendingRequests.toList()).distinct()
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -211,16 +315,17 @@ class ProvisioningForegroundService : Service() {
                 )
 
                 var shouldStartWorker = false
-                synchronized(queueLock) {
+                synchronized(stateLock) {
+                    pendingRequests.remove(request)
                     val alreadyPresent = activeTask == request || taskQueue.contains(request)
                     if (!alreadyPresent) {
                         taskQueue.addLast(request)
-                        updateUiStateLocked(
-                            isRunning = true,
-                            progress = _state.value.progress,
-                            statusText = _state.value.statusText.ifEmpty { "準備中..." }
-                        )
                     }
+                    updateUiStateLocked(
+                        isRunning = true,
+                        progress = _state.value.progress,
+                        statusText = _state.value.statusText.ifEmpty { "準備中..." }
+                    )
                     if (workerJob == null || workerJob?.isActive != true) {
                         shouldStartWorker = true
                     }
@@ -230,7 +335,10 @@ class ProvisioningForegroundService : Service() {
                 }
             }
             else -> {
-                if (activeTask == null && taskQueue.isEmpty()) {
+                val isEmpty = synchronized(stateLock) {
+                    activeTask == null && taskQueue.isEmpty() && pendingRequests.isEmpty()
+                }
+                if (isEmpty) {
                     stopSelf(startId)
                 }
             }
@@ -243,14 +351,25 @@ class ProvisioningForegroundService : Service() {
         workerJob = serviceScope.launch {
             try {
                 while (true) {
-                    val nextTask = synchronized(queueLock) {
-                        val next = taskQueue.pollFirst()
+                    val nextTask = synchronized(stateLock) {
+                        val next = taskQueue.pollFirst() ?: pendingRequests.pollFirst()
                         activeTask = next
                         if (next != null) {
-                            updateUiStateLocked(
+                            val initialDictId = if (next.kind == ProvisioningTaskKind.SINGLE_DICTIONARY) {
+                                next.dictId
+                            } else {
+                                null
+                            }
+                            _state.value = _state.value.copy(
                                 isRunning = true,
+                                activeTask = next,
+                                queuedTasks = buildMergedQueueLocked(),
                                 progress = 0,
-                                statusText = "${next.displayTitle()} を準備中..."
+                                statusText = "${next.displayTitle()} を準備中...",
+                                activeDictId = initialDictId,
+                                activeDictProgress = 0,
+                                activeDictStatusText = if (initialDictId != null) "${next.displayTitle()} を準備中..." else "",
+                                pendingBatchDictIds = emptySet()
                             )
                         }
                         next
@@ -260,12 +379,12 @@ class ProvisioningForegroundService : Service() {
                     val job = serviceScope.launch {
                         taskEvent = executeTask(nextTask)
                     }
-                    synchronized(queueLock) {
+                    synchronized(stateLock) {
                         activeTaskJob = job
                     }
                     job.join()
                     val wasCancelled = job.isCancelled
-                    synchronized(queueLock) {
+                    synchronized(stateLock) {
                         activeTaskJob = null
                     }
                     val event = taskEvent ?: ProvisioningEvent(
@@ -278,16 +397,21 @@ class ProvisioningForegroundService : Service() {
                             "${nextTask.displayTitle()} の処理が中断されました"
                         }
                     )
-                    synchronized(queueLock) {
+                    synchronized(stateLock) {
                         activeTask = null
-                        val hasMore = taskQueue.isNotEmpty()
+                        val mergedQueue = buildMergedQueueLocked()
+                        val hasMore = mergedQueue.isNotEmpty()
                         _state.value = _state.value.copy(
                             isRunning = hasMore,
                             activeTask = null,
-                            queuedTasks = taskQueue.toList(),
+                            queuedTasks = mergedQueue,
                             progress = if (hasMore) 0 else 100,
                             statusText = if (hasMore) "次の処理を開始しています..." else "",
-                            lastEvent = event
+                            lastEvent = event,
+                            activeDictId = null,
+                            activeDictProgress = 0,
+                            activeDictStatusText = "",
+                            pendingBatchDictIds = emptySet()
                         )
                     }
                     if (!wasCancelled) {
@@ -298,13 +422,18 @@ class ProvisioningForegroundService : Service() {
                 Log.i(TAG, "Provisioning worker cancelled")
             } finally {
                 releaseWakeLock()
-                synchronized(queueLock) {
+                synchronized(stateLock) {
                     activeTask = null
                     taskQueue.clear()
+                    pendingRequests.clear()
                     _state.value = _state.value.copy(
                         isRunning = false,
                         activeTask = null,
-                        queuedTasks = emptyList()
+                        queuedTasks = emptyList(),
+                        activeDictId = null,
+                        activeDictProgress = 0,
+                        activeDictStatusText = "",
+                        pendingBatchDictIds = emptySet()
                     )
                 }
                 ServiceCompat.stopForeground(this@ProvisioningForegroundService, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -391,12 +520,32 @@ class ProvisioningForegroundService : Service() {
         val dictType = DictionaryType.fromId(task.dictId ?: "")
             ?: return ProvisioningEvent(eventCounter.incrementAndGet(), task, false, "不明な辞書ID: ${task.dictId}")
         val manager = AsrApp.instance.multiDictionaryManager
+        reportDictProgress(
+            task = task,
+            dictId = dictType.id,
+            dictPercent = 0,
+            dictStatus = "${dictType.displayName} を準備中...",
+            pendingIds = emptySet(),
+            overallPercent = 0,
+            overallStatus = "${dictType.displayName} を準備中...",
+            notifTitle = "${dictType.displayName} を処理中"
+        )
         val result = manager.downloadDictionary(dictType) { pct, msg ->
-            reportProgress(
+            reportDictProgress(
                 task = task,
-                percent = pct,
-                statusText = msg,
+                dictId = dictType.id,
+                dictPercent = pct,
+                dictStatus = msg,
+                pendingIds = emptySet(),
+                overallPercent = pct,
+                overallStatus = msg,
                 notifTitle = "${dictType.displayName} を処理中"
+            )
+        }
+        synchronized(stateLock) {
+            val cur = _state.value
+            _state.value = cur.copy(
+                completedDictCount = cur.completedDictCount + 1
             )
         }
         return if (result.isSuccess) {
@@ -422,39 +571,105 @@ class ProvisioningForegroundService : Service() {
         val manager = app.multiDictionaryManager
         val tracker = app.dictionaryUpdateTracker
         val outdatedStatuses = tracker.getAllStatusInfo().filter { it.state == DictUpdateState.UPDATE_AVAILABLE }
+        val outdatedTypes = outdatedStatuses.mapNotNull { status ->
+            if (status.sourceId == DictionaryUpdateTracker.BASE_DICT_ID) {
+                DictionaryType.MOZC_GENERAL
+            } else {
+                DictionaryType.fromId(status.sourceId)
+            }
+        }.distinct()
 
-        return if (outdatedStatuses.isNotEmpty()) {
+        return if (outdatedTypes.isNotEmpty()) {
             var updatedTotalWords = 0
-            val totalSteps = outdatedStatuses.size
-            outdatedStatuses.forEachIndexed { idx, status ->
+            val totalSteps = outdatedTypes.size
+            val pendingIds = outdatedTypes.map { it.id }.toMutableSet()
+            val failedDicts = mutableListOf<String>()
+            var firstError: String? = null
+
+            outdatedTypes.forEachIndexed { idx, dictType ->
+                pendingIds.remove(dictType.id)
+                val pendingSnapshot = pendingIds.toSet()
                 val stepBase = (idx.toDouble() / totalSteps * 100).toInt()
                 val stepRange = (1.0 / totalSteps * 100).toInt()
-                val dictType = if (status.sourceId == DictionaryUpdateTracker.BASE_DICT_ID) {
-                    DictionaryType.MOZC_GENERAL
-                } else {
-                    DictionaryType.fromId(status.sourceId)
+
+                reportDictProgress(
+                    task = task,
+                    dictId = dictType.id,
+                    dictPercent = 0,
+                    dictStatus = "${dictType.displayName} を準備中...",
+                    pendingIds = pendingSnapshot,
+                    overallPercent = stepBase,
+                    overallStatus = "更新中 (${idx + 1}/$totalSteps): ${dictType.displayName}",
+                    notifTitle = "辞書を更新中 (${idx + 1}/$totalSteps)"
+                )
+
+                val res = manager.downloadDictionary(dictType) { pct, msg ->
+                    val overall = (stepBase + pct * stepRange / 100).coerceIn(0, 99)
+                    reportDictProgress(
+                        task = task,
+                        dictId = dictType.id,
+                        dictPercent = pct,
+                        dictStatus = msg,
+                        pendingIds = pendingSnapshot,
+                        overallPercent = overall,
+                        overallStatus = msg,
+                        notifTitle = "辞書を更新中 (${idx + 1}/$totalSteps)"
+                    )
                 }
-                if (dictType != null) {
-                    val res = manager.downloadDictionary(dictType) { pct, msg ->
-                        val overall = (stepBase + pct * stepRange / 100).coerceIn(0, 99)
-                        reportProgress(
-                            task = task,
-                            percent = overall,
-                            statusText = msg,
-                            notifTitle = "辞書を更新中 (${idx + 1}/$totalSteps)"
-                        )
-                    }
+
+                synchronized(stateLock) {
+                    val cur = _state.value
+                    _state.value = cur.copy(completedDictCount = cur.completedDictCount + 1)
+                }
+
+                if (res.isSuccess) {
                     updatedTotalWords += res.getOrDefault(0)
+                } else {
+                    failedDicts.add(dictType.displayName)
+                    val err = res.exceptionOrNull()?.message
+                    if (firstError == null && !err.isNullOrBlank()) {
+                        firstError = err
+                    }
                 }
             }
-            ProvisioningEvent(
-                eventId = eventCounter.incrementAndGet(),
-                task = task,
-                success = true,
-                message = "${outdatedStatuses.size}件の辞書を最新版に更新しました (計${updatedTotalWords}語)"
-            )
+            if (failedDicts.isNotEmpty()) {
+                val reasonSuffix = firstError?.let { ": $it" } ?: ""
+                ProvisioningEvent(
+                    eventId = eventCounter.incrementAndGet(),
+                    task = task,
+                    success = false,
+                    message = "一部の辞書の更新に失敗しました (${failedDicts.joinToString("・")})$reasonSuffix"
+                )
+            } else {
+                ProvisioningEvent(
+                    eventId = eventCounter.incrementAndGet(),
+                    task = task,
+                    success = true,
+                    message = "${outdatedTypes.size}件の辞書を最新版に更新しました (計${updatedTotalWords}語)"
+                )
+            }
         } else {
-            val result = manager.downloadAllDictionaries { pct, msg ->
+            var lastCompletedSeen = 0
+            val result = manager.downloadAllDictionaries(
+                onDictProgress = { dictId, dictPct, dictMsg, pendingSnapshot, completedCount ->
+                    synchronized(stateLock) {
+                        val cur = _state.value
+                        val nextCompleted = if (completedCount > lastCompletedSeen) {
+                            lastCompletedSeen = completedCount
+                            cur.completedDictCount + 1
+                        } else {
+                            cur.completedDictCount
+                        }
+                        _state.value = cur.copy(
+                            activeDictId = dictId,
+                            activeDictProgress = dictPct.coerceIn(0, 100),
+                            activeDictStatusText = dictMsg,
+                            pendingBatchDictIds = pendingSnapshot,
+                            completedDictCount = nextCompleted
+                        )
+                    }
+                }
+            ) { pct, msg ->
                 reportProgress(
                     task = task,
                     percent = pct.coerceIn(0, 100),
@@ -619,6 +834,32 @@ class ProvisioningForegroundService : Service() {
         }
     }
 
+    private fun reportDictProgress(
+        task: ProvisioningTaskRequest,
+        dictId: String,
+        dictPercent: Int,
+        dictStatus: String,
+        pendingIds: Set<String>,
+        overallPercent: Int,
+        overallStatus: String,
+        notifTitle: String
+    ) {
+        synchronized(stateLock) {
+            _state.value = _state.value.copy(
+                activeDictId = dictId,
+                activeDictProgress = dictPercent.coerceIn(0, 100),
+                activeDictStatusText = dictStatus,
+                pendingBatchDictIds = pendingIds
+            )
+        }
+        reportProgress(
+            task = task,
+            percent = overallPercent,
+            statusText = overallStatus,
+            notifTitle = notifTitle
+        )
+    }
+
     private fun reportProgress(
         task: ProvisioningTaskRequest,
         percent: Int,
@@ -626,11 +867,11 @@ class ProvisioningForegroundService : Service() {
         notifTitle: String
     ) {
         val clamped = percent.coerceIn(0, 100)
-        synchronized(queueLock) {
+        synchronized(stateLock) {
             _state.value = _state.value.copy(
                 isRunning = true,
                 activeTask = task,
-                queuedTasks = taskQueue.toList(),
+                queuedTasks = buildMergedQueueLocked(),
                 progress = clamped,
                 statusText = statusText
             )
@@ -639,8 +880,9 @@ class ProvisioningForegroundService : Service() {
         if (now - lastNotificationUpdateMs >= 350L || kotlin.math.abs(clamped - lastNotifiedPercent) >= 5 || clamped == 100) {
             lastNotificationUpdateMs = now
             lastNotifiedPercent = clamped
-            val queuedSuffix = synchronized(queueLock) {
-                if (taskQueue.isNotEmpty()) " (待機中: ${taskQueue.size}件)" else ""
+            val queuedSuffix = synchronized(stateLock) {
+                val mergedSize = buildMergedQueueLocked().size
+                if (mergedSize > 0) " (待機中: ${mergedSize}件)" else ""
             }
             updateNotification(
                 title = "$notifTitle$queuedSuffix",
@@ -655,7 +897,7 @@ class ProvisioningForegroundService : Service() {
         _state.value = _state.value.copy(
             isRunning = isRunning,
             activeTask = activeTask,
-            queuedTasks = taskQueue.toList(),
+            queuedTasks = buildMergedQueueLocked(),
             progress = progress,
             statusText = statusText
         )
@@ -666,7 +908,15 @@ class ProvisioningForegroundService : Service() {
         var removedFromQueue: ProvisioningTaskRequest? = null
         var jobToCancel: Job? = null
         val remainingEmpty: Boolean
-        synchronized(queueLock) {
+        synchronized(stateLock) {
+            val pendingIt = pendingRequests.iterator()
+            while (pendingIt.hasNext()) {
+                val req = pendingIt.next()
+                if (req.kind == targetKind) {
+                    if (removedFromQueue == null) removedFromQueue = req
+                    pendingIt.remove()
+                }
+            }
             val it = taskQueue.iterator()
             while (it.hasNext()) {
                 val req = it.next()
@@ -680,12 +930,13 @@ class ProvisioningForegroundService : Service() {
             if (activeTask?.kind == targetKind) {
                 jobToCancel = activeTaskJob
             }
-            remainingEmpty = activeTask == null && taskQueue.isEmpty()
+            val mergedQueue = buildMergedQueueLocked()
+            remainingEmpty = activeTask == null && mergedQueue.isEmpty()
             val removed = removedFromQueue
             if (jobToCancel == null && removed != null) {
                 _state.value = _state.value.copy(
                     isRunning = !remainingEmpty,
-                    queuedTasks = taskQueue.toList(),
+                    queuedTasks = mergedQueue,
                     lastEvent = ProvisioningEvent(
                         eventId = eventCounter.incrementAndGet(),
                         task = removed,
@@ -695,7 +946,7 @@ class ProvisioningForegroundService : Service() {
                 )
             } else {
                 _state.value = _state.value.copy(
-                    queuedTasks = taskQueue.toList()
+                    queuedTasks = mergedQueue
                 )
             }
         }
@@ -712,9 +963,10 @@ class ProvisioningForegroundService : Service() {
 
     private fun cancelAndStop() {
         Log.i(TAG, "Cancelling background provisioning tasks by user request")
-        val cancelledTask = synchronized(queueLock) {
+        val cancelledTask = synchronized(stateLock) {
             val current = activeTask
             taskQueue.clear()
+            pendingRequests.clear()
             current
         }
         activeTaskJob?.cancel()
@@ -726,6 +978,10 @@ class ProvisioningForegroundService : Service() {
                 queuedTasks = emptyList(),
                 progress = 0,
                 statusText = "",
+                activeDictId = null,
+                activeDictProgress = 0,
+                activeDictStatusText = "",
+                pendingBatchDictIds = emptySet(),
                 lastEvent = ProvisioningEvent(
                     eventId = eventCounter.incrementAndGet(),
                     task = cancelledTask,

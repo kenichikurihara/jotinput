@@ -197,6 +197,14 @@ deploy_device() {
     adb -s "$DEV" install -r "$APK_PATH"
 
     local BASE="/sdcard/Android/data/$APP_ID/files"
+    adb -s "$DEV" shell "
+      for sub in mozc reazonspeech parakeet-en-110m futo_swipe english_spelling; do
+        if [ -d \"$BASE/\$sub\" ]; then
+          chmod 2777 \"$BASE/\$sub\" 2>/dev/null || true
+          chmod 0666 \"$BASE/\$sub\"/* 2>/dev/null || true
+        fi
+      done
+    " >/dev/null 2>&1 || true
     local PROBE
     PROBE=$(adb -s "$DEV" shell "
       sz() { [ -f \"\$1\" ] && wc -c < \"\$1\" 2>/dev/null || echo 0; }
@@ -228,48 +236,54 @@ deploy_device() {
 
     if [ "$DEV_REAZON" != "1" ] && [ -d "$REPO_DIR/tools/models/reazonspeech" ]; then
         echo "  -> Provisioning ReazonSpeech model to storage..."
-        adb -s "$DEV" shell "mkdir -p $BASE/reazonspeech && chmod 2775 $BASE/reazonspeech 2>/dev/null" || true
+        adb -s "$DEV" shell "mkdir -p $BASE/reazonspeech && chmod 2777 $BASE/reazonspeech 2>/dev/null" || true
         for MFILE in tokens.txt decoder-epoch-99-avg-1.onnx joiner-epoch-99-avg-1.onnx encoder-epoch-99-avg-1.int8.onnx; do
             if [ -f "$REPO_DIR/tools/models/reazonspeech/$MFILE" ]; then
                 adb -s "$DEV" push "$REPO_DIR/tools/models/reazonspeech/$MFILE" "$BASE/reazonspeech/$MFILE"
+                adb -s "$DEV" shell "chmod 0666 $BASE/reazonspeech/$MFILE 2>/dev/null" || true
             fi
         done
     fi
 
     if [ "$DEV_PARAKEET" != "1" ] && [ -d "$REPO_DIR/tools/models/parakeet-en-110m" ]; then
         echo "  -> Provisioning English Parakeet ASR model to storage..."
-        adb -s "$DEV" shell "mkdir -p $BASE/parakeet-en-110m && chmod 2775 $BASE/parakeet-en-110m 2>/dev/null" || true
+        adb -s "$DEV" shell "mkdir -p $BASE/parakeet-en-110m && chmod 2777 $BASE/parakeet-en-110m 2>/dev/null" || true
         for ENFILE in model.int8.onnx tokens.txt; do
             if [ -f "$REPO_DIR/tools/models/parakeet-en-110m/$ENFILE" ]; then
                 adb -s "$DEV" push "$REPO_DIR/tools/models/parakeet-en-110m/$ENFILE" "$BASE/parakeet-en-110m/$ENFILE"
+                adb -s "$DEV" shell "chmod 0666 $BASE/parakeet-en-110m/$ENFILE 2>/dev/null" || true
             fi
         done
     fi
 
     if [ -n "$SRC_MOZC_BIN" ] && [ "$REMOTE_BIN_SIZE" -lt "$LOCAL_BIN_SIZE" ]; then
         echo "  -> Updating Mozc dict_mozc_general.bin in device storage ($LOCAL_BIN_SIZE bytes)..."
-        adb -s "$DEV" shell "mkdir -p $BASE/mozc && chmod 2775 $BASE/mozc 2>/dev/null" || true
+        adb -s "$DEV" shell "mkdir -p $BASE/mozc && chmod 2777 $BASE/mozc 2>/dev/null" || true
         adb -s "$DEV" push "$SRC_MOZC_BIN" "$BASE/mozc/dict_mozc_general.bin"
+        adb -s "$DEV" shell "chmod 0666 $BASE/mozc/dict_mozc_general.bin 2>/dev/null" || true
     fi
 
     if [ "$LOCAL_TSV_SIZE" -gt 0 ] && [ "$LOCAL_TSV_SIZE" != "$REMOTE_TSV_SIZE" ]; then
         echo "  -> Updating Mozc base dictionary in device storage ($LOCAL_TSV_SIZE bytes)..."
-        adb -s "$DEV" shell "mkdir -p $BASE/mozc && chmod 2775 $BASE/mozc 2>/dev/null" || true
+        adb -s "$DEV" shell "mkdir -p $BASE/mozc && chmod 2777 $BASE/mozc 2>/dev/null" || true
         adb -s "$DEV" push "$REPO_DIR/tools/mozc_dict/base_dictionary.tsv" "$BASE/mozc/base_dictionary.tsv"
+        adb -s "$DEV" shell "chmod 0666 $BASE/mozc/base_dictionary.tsv 2>/dev/null" || true
     fi
 
     if [ "$LOCAL_CONN_SIZE" -gt 0 ] && [ "$LOCAL_CONN_SIZE" != "$REMOTE_CONN_SIZE" ]; then
         echo "  -> Updating Mozc connection matrix in device storage ($LOCAL_CONN_SIZE bytes)..."
-        adb -s "$DEV" shell "mkdir -p $BASE/mozc && chmod 2775 $BASE/mozc 2>/dev/null" || true
+        adb -s "$DEV" shell "mkdir -p $BASE/mozc && chmod 2777 $BASE/mozc 2>/dev/null" || true
         adb -s "$DEV" push "$REPO_DIR/tools/mozc_dict/connection_data.bin" "$BASE/mozc/connection_data.bin"
+        adb -s "$DEV" shell "chmod 0666 $BASE/mozc/connection_data.bin 2>/dev/null" || true
     fi
 
     if [ "$DEV_SWIPE" != "1" ] && [ -d "$REPO_DIR/tools/models/futo_swipe" ]; then
         echo "  -> Provisioning FUTO Swipe models to storage..."
-        adb -s "$DEV" shell "mkdir -p $BASE/futo_swipe && chmod 2775 $BASE/futo_swipe 2>/dev/null" || true
+        adb -s "$DEV" shell "mkdir -p $BASE/futo_swipe && chmod 2777 $BASE/futo_swipe 2>/dev/null" || true
         for SFILE in encoder.onnx decoder.onnx context_lm.onnx embeddings.onnx vocab.txt; do
             if [ -f "$REPO_DIR/tools/models/futo_swipe/$SFILE" ]; then
                 adb -s "$DEV" push "$REPO_DIR/tools/models/futo_swipe/$SFILE" "$BASE/futo_swipe/$SFILE"
+                adb -s "$DEV" shell "chmod 0666 $BASE/futo_swipe/$SFILE 2>/dev/null" || true
             fi
         done
     fi
@@ -277,17 +291,19 @@ deploy_device() {
     if [ -d "$REPO_DIR/tools/models/english_spelling" ]; then
         if [ "$DEV_SPELL" != "1" ]; then
             echo "  -> Provisioning English Spelling Correction models to storage..."
-            adb -s "$DEV" shell "mkdir -p $BASE/english_spelling && chmod 2775 $BASE/english_spelling 2>/dev/null" || true
+            adb -s "$DEV" shell "mkdir -p $BASE/english_spelling && chmod 2777 $BASE/english_spelling 2>/dev/null" || true
             for SPFILE in gec-encoder-int8.onnx gec-decoder-int8.onnx spm_unigram.bin; do
                 if [ -f "$REPO_DIR/tools/models/english_spelling/$SPFILE" ]; then
                     adb -s "$DEV" push "$REPO_DIR/tools/models/english_spelling/$SPFILE" "$BASE/english_spelling/$SPFILE"
+                    adb -s "$DEV" shell "chmod 0666 $BASE/english_spelling/$SPFILE 2>/dev/null" || true
                 fi
             done
         fi
         if [ "$LOCAL_SPELL_VOCAB_SIZE" -gt 0 ] && [ "$LOCAL_SPELL_VOCAB_SIZE" != "$REMOTE_SPELL_VOCAB_SIZE" ]; then
             echo "  -> Updating English spelling vocab.txt in device storage ($LOCAL_SPELL_VOCAB_SIZE bytes)..."
-            adb -s "$DEV" shell "mkdir -p $BASE/english_spelling && chmod 2775 $BASE/english_spelling 2>/dev/null" || true
+            adb -s "$DEV" shell "mkdir -p $BASE/english_spelling && chmod 2777 $BASE/english_spelling 2>/dev/null" || true
             adb -s "$DEV" push "$REPO_DIR/tools/models/english_spelling/vocab.txt" "$BASE/english_spelling/vocab.txt"
+            adb -s "$DEV" shell "chmod 0666 $BASE/english_spelling/vocab.txt 2>/dev/null" || true
         fi
     fi
 

@@ -23,6 +23,7 @@
 | **JTBD-M4** | **オフライン資産の一元管理**: Wi-Fi 環境などで**音声認識モデル（日/英）・スペル補正・拡張辞書（SudachiDict等）の導入・更新・削除・進捗確認を整理された一覧から安心して行いたい**。 | **データ** |
 | **JTBD-M5** | **高度な実験とチューニング**: 開発・検証時には、**$\lambda$ パラメータやデバッグ表示を通常の操作を邪魔しない場所から調整したい**。 | **設定 (折りたたみ)** |
 | **JTBD-M6** | **キーボード入力時の広々としたテスト環境**: アプリ内の入力テスト欄をタップしたとき、**ボトムナビゲーションバー（ホーム、設定、データ）がキーボードの上に押し上げられたり画面が必要以上にスクロールして不要なホワイトスペースが生じたりせず、入力テスト欄が自然な位置で広々と操作できること**。 | **ホーム (IME連動)** |
+| **JTBD-M7** | **辞書ダウンロード中の明確なフィードバックと確実な保存**: 拡張辞書（「一括ダウンロード」または個別辞書の「取得／更新／再取得」）をタップしたとき、**即座に「取得中」であること・どの辞書が実行中/待機中であるかを一目で把握でき、重複タップや保存先権限エラー（`EACCES`）によって失敗せずに最後まで完了すること**。 | **データ / ホーム** |
 
 ---
 
@@ -63,6 +64,14 @@
 5. `ScrollView` が過剰に上方向へスクロールして巨大な無駄ホワイトスペースが発生する現象が根本的に解消される。
 6. ユーザーがキーボードを閉じる（戻るキーまたは外部タップ）と、ボトムナビゲーションバーがスムーズに `View.VISIBLE` に復帰する。
 
+#### CUJ-M6: 拡張辞書ダウンロード時の即時「取得中」可視化と自動フォールバック保存
+1. ユーザーが **「データ」** タブ（またはホームのスマートガイド）で **「推奨拡張辞書を一括ダウンロード」** または個別拡張辞書の **「取得 / 更新 / 再取得」** ボタンをタップする。
+2. `ProvisioningForegroundService.enqueue()` が Service 起動の非同期完了を待たずに状態を即時同期反映するため、タップ直後の同一フレーム内で以下が切り替わる：
+   - **ボタン表示と二重押下防止**: 一括ボタンは `辞書を取得中...`（進捗率付き）、押下された個別辞書ボタンは `取得中...`（待機対象は `待機中...`）へ変化し無効化（`isEnabled = false`）される。
+   - **カード＆行単位のプログレス可視化**: ダウンロード初期化中（`0%`）は不確定アニメーション（Indeterminate）のプログレスバーを即座に表示し、バイト受信・展開・コンパイルが進むにつれて確定進捗（`%`）およびステータステキスト（例: `SudachiDict 現代語・複合語・新語 データ取得中 (42%)`）がカード上部と該当辞書行の両方にリアルタイム表示される。
+   - **ホームタブの同期**: ホーム画面の DMN スマートガイドも `辞書取得中`（`HeroActionKind.DOWNLOADING_DICTS`）へ自動遷移し、誤って重複取得ボタンが押されるのを防ぐ。
+3. 端末外部ストレージ配下の `mozc/` ディレクトリが権限制約（例: `shell:ext_data_rw 2775` 等による `EACCES`）で書き込み不可であっても、アプリは事前プローブおよびコンパイル失敗時フォールバックによって自動的に書き込み可能なアプリ内部領域（`filesDir/mozc`）へ安全に保存し、変換エンジンへ即時ロードする。
+
 ---
 
 ### 4. 情報設計 (Information Architecture)
@@ -83,26 +92,33 @@ flowchart TD
 
 ## Part 2: DMN 決定表設計 (Decision Model and Notation)
 
-[`MainAppUiDecisionModel`](app/src/main/java/com/example/myasr/context/ime/domain/MainAppUiDecisionModel.kt) に以下の 5 つの純粋な DMN `DecisionTable` を定義し、`MainActivity` の表示状態・CTA・バッジ・AIモデル選択・IME連動ナビゲーション表示を宣言的に決定する。
+[`MainAppUiDecisionModel`](app/src/main/java/com/example/myasr/context/ime/domain/MainAppUiDecisionModel.kt) に以下の 7 つの純粋な DMN `DecisionTable` を定義し、`MainActivity` の表示状態・CTA・バッジ・辞書進捗・AIモデル選択・IME連動ナビゲーション表示を宣言的に決定する。
 
 1. **`HomeHeroActionDecisionTable` (`HitPolicy.FIRST`)**:
-   - 入力: `imeEnabled`, `imeSelected`, `japaneseAsrReady`, `totalDictWords`, `outdatedDictCount`
-   - 出力 (`HomeHeroDecision`): `HeroActionKind` (`ENABLE_IME`, `SELECT_IME`, `DOWNLOAD_JA_ASR`, `DOWNLOAD_DICTS`, `UPDATE_DICTS`, `READY`)、タイトル、説明文、CTAラベル、重要度トーン（`WARNING` / `INFO` / `SUCCESS`）。
+   - 入力: `imeEnabled`, `imeSelected`, `japaneseAsrReady`, `totalDictWords`, `outdatedDictCount`, `isDictDownloading`
+   - 出力 (`HomeHeroDecision`): `HeroActionKind` (`ENABLE_IME`, `SELECT_IME`, `DOWNLOAD_JA_ASR`, `DOWNLOADING_DICTS`, `DOWNLOAD_DICTS`, `UPDATE_DICTS`, `READY`)、タイトル、説明文、CTAラベル、重要度トーン（`WARNING` / `INFO` / `SUCCESS`）。
    - `SELECT_IME` (`HERO_R2`) をホーム画面における「入力方法を切り替える」の唯一のエントリポイントとし、静的なクイックアクション側への重複配置は行わない。
+   - `HERO_R4_DOWNLOADING` により、辞書未取得・要更新状態でバックグラウンド辞書取得中のときは `DOWNLOADING_DICTS`（「辞書取得中」）を提示して重複取得を抑止する。
 2. **`ProvisioningBannerDecisionTable` (`HitPolicy.FIRST`)**:
    - 入力: `hasActiveTask`, `queuedCount`, `progress`, `statusText`
-   - 出力 (`ProvisioningBannerDecision`): バナー表示可否、見出し、進捗率、インデターミネート判定。
+   - 出力 (`ProvisioningBannerDecision`): バナー表示可否、見出し、進捗率、インデターミネート判定（アクティブタスクの `progress <= 0` 時も不確定アニメーションとして即座に動作感を伝える）。
 3. **`AiEngineStatusDecisionTable` (`HitPolicy.FIRST`)**:
    - 入力: `slmEnabled`, `engineType`, `rerankerState`, `modelInstalled`
    - 出力 (`AiEngineStatusDecision`): セレクタ表示可否、ステータスバッジ文言、バッジトーン、説明文。
 4. **`RerankEngineSelectionDecisionTable` (`HitPolicy.FIRST`)**:
    - 入力: `rerankEnabled`, `currentEngine`
    - 出力 (`RerankEngineSelectionDecision`): `effectiveRerankEnabled`, `selectedEngine`, `shouldInitializeModel`, `reason`
-   - 不変条件: `rerankEnabled == true` のとき `selectedEngine` は絶対に `NONE` にならず、未選択/NONEの場合は `LOCAL_SLM` (0.5B) がデフォルト選択される。
+   - 不変条件: `rerankEnabled == true` のとき `selectedEngine` は絶対に `NONE` にならず、未選択/NONEの場合は `LOCAL_SLM_3_5_0_8B` がデフォルト選択される。
 5. **`BottomNavVisibilityDecisionTable` (`HitPolicy.FIRST`)**:
    - 入力: `isImeVisible` (Boolean)
    - 出力 (`BottomNavVisibilityDecision`): `visibility` (`VISIBLE` / `GONE`), `reason`
    - 不変条件: IME 表示中 (`isImeVisible == true`) はボトムナビゲーションバーを必ず非表示 (`GONE`) とし、キーボード上の縦領域を最大化してタブの押し上げと無駄なホワイトスペースを排除する。
+6. **`BulkDictionaryDownloadUiDecisionTable` (`HitPolicy.FIRST`)**:
+   - 入力: `isDictTaskActive`, `isDictTaskQueued`, `progressPercent`, `statusText`, `totalWords`, `totalWordsFormatted`, `outdatedCount`
+   - 出力 (`BulkDictionaryUiDecision`): 一括カードバッジ・トーン、ボタンラベル（`辞書を取得中...` / `辞書取得を待機中...` 等）、ボタン活性状態、プログレス表示/不確定フラグ、ステータスメッセージ。
+7. **`DictionaryItemUiDecisionTable` (`HitPolicy.FIRST`)**:
+   - 入力: `isActiveDownload`, `isQueuedDownload`, `progressPercent`, `statusText`, `installStatus`, `wordCountLabel`
+   - 出力 (`DictionaryItemUiDecision`): 個別辞書行のバッジ・トーン、ボタンラベル（`取得中...` / `待機中...` / `更新` / `再取得` / `取得`）、ボタン活性状態、行内プログレス表示/不確定フラグ、行内ステータスメッセージ。
 
 ---
 
@@ -119,5 +135,6 @@ flowchart TD
 - **`BottomNavHiddenWhenImeActive`**: IME 入力中（`imeInputActive = True`）のときは、ボトムナビゲーションバーが必ず非表示（`showBottomNav = False`）となり、タブの押し上げ・不要なホワイトスペースを完全に抑止すること。
 - **`HeroSelectImeSingleSourceWhenEnabledAndUnselected`**: `imeEnabled = True` かつ `imeSelected = False` のときは、常に Hero Card が `HeroSelectIme`（`showHeroSwitchImeCta = True`）となり、唯一の入力方法切替 CTA が提示されること。
 - **`NoSwitchImeCtaWhenAlreadySelectedOrDisabled`**: `imeEnabled = False` または `imeSelected = True` のときは、`showHeroSwitchImeCta = False` となり、ホーム画面上に入力方法切替 CTA が重複・残存しないこと。
+- **`DictDownloadAlwaysShowsBulkAndItemProgress` / `TargetedDictItemShowsProgressAndDisablesButton` / `HeroReflectsActiveDictDownload`**: 辞書ダウンロード実行中（`dictDownloading = True`）はグローバルバナー・一括カード進捗・対象辞書行進捗が必ず表示されてボタンが無効化され、かつ未導入・要更新辞書の取得中はホーム Hero カードも `HeroDownloadingDicts` へ遷移すること。
 
 

@@ -23,6 +23,7 @@ object MainAppUiDecisionModel {
         ENABLE_IME,
         SELECT_IME,
         DOWNLOAD_JA_ASR,
+        DOWNLOADING_DICTS,
         DOWNLOAD_DICTS,
         UPDATE_DICTS,
         READY
@@ -33,7 +34,8 @@ object MainAppUiDecisionModel {
         val imeSelected: Boolean,
         val japaneseAsrReady: Boolean,
         val totalDictWords: Int,
-        val outdatedDictCount: Int
+        val outdatedDictCount: Int,
+        val isDictDownloading: Boolean = false
     )
 
     data class HomeHeroDecision(
@@ -86,6 +88,19 @@ object MainAppUiDecisionModel {
                         description = "完全オフラインの日本語音声入力を有効にするためモデルを取得してください。",
                         ctaLabel = "音声モデルを取得",
                         tone = StatusTone.WARNING
+                    )
+                )
+            }
+            rule(id = "HERO_R4_DOWNLOADING", description = "Dictionaries are currently downloading in background") {
+                `when` { (it.totalDictWords <= 0 || it.outdatedDictCount > 0) && it.isDictDownloading }
+                thenValue(
+                    HomeHeroDecision(
+                        actionKind = HeroActionKind.DOWNLOADING_DICTS,
+                        badgeText = "辞書取得中",
+                        title = "変換辞書を取得中...",
+                        description = "バックグラウンドで拡張辞書をダウンロード・構築しています。",
+                        ctaLabel = "辞書を取得中...",
+                        tone = StatusTone.INFO
                     )
                 )
             }
@@ -156,15 +171,16 @@ object MainAppUiDecisionModel {
             name = "ProvisioningBannerDecisionTable",
             hitPolicy = HitPolicy.FIRST
         ) {
-            rule(id = "PROV_R1", description = "Show determinate progress when task is actively running") {
+            rule(id = "PROV_R1", description = "Show progress when task is actively running (indeterminate at 0%)") {
                 `when` { it.hasActiveTask }
                 then { input ->
                     val suffix = if (input.queuedCount > 0) " (待機中: ${input.queuedCount}件)" else ""
+                    val clamped = input.progress.coerceIn(0, 100)
                     ProvisioningBannerDecision(
                         isVisible = true,
                         title = input.statusText.ifBlank { "バックグラウンドで準備中..." } + suffix,
-                        progress = input.progress.coerceIn(0, 100),
-                        isIndeterminate = false
+                        progress = clamped,
+                        isIndeterminate = clamped <= 0
                     )
                 }
             }
@@ -507,6 +523,249 @@ object MainAppUiDecisionModel {
 
     fun evaluateBottomNavVisibilityWithTrace(input: BottomNavVisibilityInput): DecisionTrace<BottomNavVisibilityDecision> =
         bottomNavVisibilityDecisionTable.evaluateWithTrace(input)
+
+    // ------------------------------------------------------------------------
+
+    data class BulkDictionaryUiInput(
+        val isDictTaskActive: Boolean,
+        val isDictTaskQueued: Boolean,
+        val progressPercent: Int,
+        val statusText: String,
+        val totalWords: Int,
+        val totalWordsFormatted: String,
+        val outdatedCount: Int
+    )
+
+    data class BulkDictionaryUiDecision(
+        val badgeText: String,
+        val tone: StatusTone,
+        val buttonLabel: String,
+        val buttonEnabled: Boolean,
+        val showProgress: Boolean,
+        val isProgressIndeterminate: Boolean,
+        val progressPercent: Int,
+        val statusMessage: String
+    )
+
+    val bulkDictionaryDownloadUiDecisionTable: DecisionTable<BulkDictionaryUiInput, BulkDictionaryUiDecision> =
+        decisionTable(
+            name = "BulkDictionaryDownloadUiDecisionTable",
+            hitPolicy = HitPolicy.FIRST
+        ) {
+            rule(id = "BULK_DICT_ACTIVE", description = "Show clear in-progress label, disabled button, and progress bar while downloading/compiling dictionaries") {
+                `when` { it.isDictTaskActive }
+                then { input ->
+                    val clamped = input.progressPercent.coerceIn(0, 100)
+                    BulkDictionaryUiDecision(
+                        badgeText = if (clamped > 0) "取得中 ${clamped}%" else "取得中...",
+                        tone = StatusTone.INFO,
+                        buttonLabel = if (clamped > 0) "辞書を取得中... (${clamped}%)" else "辞書を取得中...",
+                        buttonEnabled = false,
+                        showProgress = true,
+                        isProgressIndeterminate = clamped <= 0,
+                        progressPercent = clamped,
+                        statusMessage = input.statusText.ifBlank { "バックグラウンドで処理中..." }
+                    )
+                }
+            }
+            rule(id = "BULK_DICT_QUEUED", description = "Show queued waiting label and indeterminate progress when queued behind another task") {
+                `when` { it.isDictTaskQueued }
+                thenValue(
+                    BulkDictionaryUiDecision(
+                        badgeText = "取得待機中",
+                        tone = StatusTone.INFO,
+                        buttonLabel = "辞書取得を待機中...",
+                        buttonEnabled = false,
+                        showProgress = true,
+                        isProgressIndeterminate = true,
+                        progressPercent = 0,
+                        statusMessage = "待機中 (他の処理の完了後に開始)..."
+                    )
+                )
+            }
+            rule(id = "BULK_DICT_OUTDATED", description = "Show update badge and CTA when installed dictionaries have upstream updates") {
+                `when` { it.totalWords > 0 && it.outdatedCount > 0 }
+                then { input ->
+                    BulkDictionaryUiDecision(
+                        badgeText = "更新あり: ${input.outdatedCount}件",
+                        tone = StatusTone.WARNING,
+                        buttonLabel = "更新がある辞書を一括アップデート (${input.outdatedCount}件)",
+                        buttonEnabled = true,
+                        showProgress = false,
+                        isProgressIndeterminate = false,
+                        progressPercent = 0,
+                        statusMessage = ""
+                    )
+                }
+            }
+            rule(id = "BULK_DICT_INSTALLED", description = "Show installed word count badge when dictionaries are present and up to date") {
+                `when` { it.totalWords > 0 }
+                then { input ->
+                    BulkDictionaryUiDecision(
+                        badgeText = "辞書: ${input.totalWordsFormatted} 語",
+                        tone = StatusTone.SUCCESS,
+                        buttonLabel = "全拡張辞書を最新版に更新 (${input.totalWordsFormatted} 語)",
+                        buttonEnabled = true,
+                        showProgress = false,
+                        isProgressIndeterminate = false,
+                        progressPercent = 0,
+                        statusMessage = ""
+                    )
+                }
+            }
+            defaultValue(
+                id = "BULK_DICT_NOT_INSTALLED",
+                description = "Show initial download CTA when no dictionaries are installed yet",
+                value = BulkDictionaryUiDecision(
+                    badgeText = "辞書: 未取得",
+                    tone = StatusTone.NEUTRAL,
+                    buttonLabel = "推奨拡張辞書を一括ダウンロード (約400万語)",
+                    buttonEnabled = true,
+                    showProgress = false,
+                    isProgressIndeterminate = false,
+                    progressPercent = 0,
+                    statusMessage = ""
+                )
+            )
+        }
+
+    fun evaluateBulkDictionaryUi(input: BulkDictionaryUiInput): BulkDictionaryUiDecision =
+        bulkDictionaryDownloadUiDecisionTable.evaluate(input)
+
+    fun evaluateBulkDictionaryUiWithTrace(input: BulkDictionaryUiInput): DecisionTrace<BulkDictionaryUiDecision> =
+        bulkDictionaryDownloadUiDecisionTable.evaluateWithTrace(input)
+
+    // ------------------------------------------------------------------------
+
+    enum class DictionaryInstallStatus {
+        NOT_INSTALLED,
+        UP_TO_DATE,
+        UPDATE_AVAILABLE,
+        INSTALLED_REMOTE_UNKNOWN
+    }
+
+    data class DictionaryItemUiInput(
+        val isActiveDownload: Boolean,
+        val isQueuedDownload: Boolean,
+        val progressPercent: Int,
+        val statusText: String,
+        val installStatus: DictionaryInstallStatus,
+        val wordCountLabel: String
+    )
+
+    data class DictionaryItemUiDecision(
+        val badgeText: String,
+        val tone: StatusTone,
+        val buttonLabel: String,
+        val buttonEnabled: Boolean,
+        val showProgress: Boolean,
+        val isProgressIndeterminate: Boolean,
+        val progressPercent: Int,
+        val statusMessage: String
+    )
+
+    val dictionaryItemUiDecisionTable: DecisionTable<DictionaryItemUiInput, DictionaryItemUiDecision> =
+        decisionTable(
+            name = "DictionaryItemUiDecisionTable",
+            hitPolicy = HitPolicy.FIRST
+        ) {
+            rule(id = "DICT_ITEM_ACTIVE", description = "Show in-progress badge, disabled button, and inline progress bar for active dictionary row") {
+                `when` { it.isActiveDownload }
+                then { input ->
+                    val clamped = input.progressPercent.coerceIn(0, 100)
+                    DictionaryItemUiDecision(
+                        badgeText = if (clamped > 0) "取得中 ${clamped}%" else "取得中...",
+                        tone = StatusTone.INFO,
+                        buttonLabel = "取得中...",
+                        buttonEnabled = false,
+                        showProgress = true,
+                        isProgressIndeterminate = clamped <= 0,
+                        progressPercent = clamped,
+                        statusMessage = input.statusText.ifBlank { "ダウンロード・構築中..." }
+                    )
+                }
+            }
+            rule(id = "DICT_ITEM_QUEUED", description = "Show queued badge and disabled button for dictionary row waiting in queue") {
+                `when` { it.isQueuedDownload }
+                thenValue(
+                    DictionaryItemUiDecision(
+                        badgeText = "待機中",
+                        tone = StatusTone.INFO,
+                        buttonLabel = "待機中...",
+                        buttonEnabled = false,
+                        showProgress = true,
+                        isProgressIndeterminate = true,
+                        progressPercent = 0,
+                        statusMessage = "ダウンロード待機中..."
+                    )
+                )
+            }
+            rule(id = "DICT_ITEM_UPDATE_AVAILABLE", description = "Show update badge and CTA when newer remote dictionary exists") {
+                `when` { it.installStatus == DictionaryInstallStatus.UPDATE_AVAILABLE }
+                then { input ->
+                    DictionaryItemUiDecision(
+                        badgeText = "更新あり (${input.wordCountLabel})",
+                        tone = StatusTone.WARNING,
+                        buttonLabel = "更新",
+                        buttonEnabled = true,
+                        showProgress = false,
+                        isProgressIndeterminate = false,
+                        progressPercent = 0,
+                        statusMessage = ""
+                    )
+                }
+            }
+            rule(id = "DICT_ITEM_UP_TO_DATE", description = "Show up-to-date badge and re-download CTA when local matches remote") {
+                `when` { it.installStatus == DictionaryInstallStatus.UP_TO_DATE }
+                then { input ->
+                    DictionaryItemUiDecision(
+                        badgeText = "最新 (${input.wordCountLabel})",
+                        tone = StatusTone.SUCCESS,
+                        buttonLabel = "再取得",
+                        buttonEnabled = true,
+                        showProgress = false,
+                        isProgressIndeterminate = false,
+                        progressPercent = 0,
+                        statusMessage = ""
+                    )
+                }
+            }
+            rule(id = "DICT_ITEM_INSTALLED_UNKNOWN", description = "Show installed badge when dictionary is present locally without remote metadata") {
+                `when` { it.installStatus == DictionaryInstallStatus.INSTALLED_REMOTE_UNKNOWN }
+                then { input ->
+                    DictionaryItemUiDecision(
+                        badgeText = "導入済 (${input.wordCountLabel})",
+                        tone = StatusTone.SUCCESS,
+                        buttonLabel = "再取得",
+                        buttonEnabled = true,
+                        showProgress = false,
+                        isProgressIndeterminate = false,
+                        progressPercent = 0,
+                        statusMessage = ""
+                    )
+                }
+            }
+            defaultValue(
+                id = "DICT_ITEM_NOT_INSTALLED",
+                description = "Show not-installed badge and download CTA",
+                value = DictionaryItemUiDecision(
+                    badgeText = "未取得",
+                    tone = StatusTone.NEUTRAL,
+                    buttonLabel = "取得",
+                    buttonEnabled = true,
+                    showProgress = false,
+                    isProgressIndeterminate = false,
+                    progressPercent = 0,
+                    statusMessage = ""
+                )
+            )
+        }
+
+    fun evaluateDictionaryItemUi(input: DictionaryItemUiInput): DictionaryItemUiDecision =
+        dictionaryItemUiDecisionTable.evaluate(input)
+
+    fun evaluateDictionaryItemUiWithTrace(input: DictionaryItemUiInput): DecisionTrace<DictionaryItemUiDecision> =
+        dictionaryItemUiDecisionTable.evaluateWithTrace(input)
 }
 
 

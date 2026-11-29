@@ -32,8 +32,9 @@ class BaseDictionaryDownloader(private val context: Context) {
         customUrl: String? = null,
         onProgress: (percent: Int, statusText: String) -> Unit
     ): Result<Int> = withContext(Dispatchers.IO) {
-        val targetFile = KanaKanjiEngine.getInstance(context).getBaseDictionaryFile()
-        val parentDir = targetFile.parentFile ?: context.filesDir
+        val engine = KanaKanjiEngine.getInstance(context)
+        val targetFile = File(engine.getWritableMozcDir(), "base_dictionary.tsv")
+        val parentDir = targetFile.parentFile ?: engine.getInternalMozcDir()
         if (!parentDir.exists()) {
             parentDir.mkdirs()
         }
