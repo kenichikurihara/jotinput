@@ -293,7 +293,7 @@ acacia	2.639
 acacias	1.386
 academe	1.386
 academia	2.197
-academic	3.896
+academic	3.936
 academical	1.386
 academically	2.639
 academicians	1.386
@@ -415,14 +415,14 @@ accost	1.386
 accosted	2.565
 accosting	1.386
 accosts	1.386
-account	7.862
+account	7.863
 accountability	3.091
 accountable	2.639
 accountant	2.708
 accountants	3.638
 accounted	2.773
 accounting	6.601
-accounts	5.787
+accounts	5.790
 accouter	1.386
 accoutered	1.386
 accoutering	1.386
@@ -594,7 +594,7 @@ acronym	5.273
 acronyms	2.833
 acrophobia	1.386
 acropolises	1.386
-across	6.945
+across	6.946
 acrostic	1.386
 acrostics	1.386
 acrylamide	1.386
@@ -604,7 +604,7 @@ act	7.632
 acted	2.708
 acting	6.090
 actinium	1.386
-action	5.743
+action	5.746
 actionable	1.386
 actionlib	2.944
 actions	6.028
@@ -671,7 +671,7 @@ adapt	4.913
 adaptable	4.585
 adaptation	4.094
 adaptations	2.996
-adapted	4.543
+adapted	4.575
 adapter	5.333
 adapters	4.554
 adapting	3.526
@@ -695,7 +695,7 @@ addictive	2.639
 addicts	2.773
 adding	6.279
 addition	6.654
-additional	7.263
+additional	7.265
 additionally	4.615
 additions	4.190
 additive	4.234
@@ -786,13 +786,13 @@ adjured	1.386
 adjures	1.386
 adjuring	1.386
 adjust	4.682
-adjustable	3.664
+adjustable	3.714
 adjusted	4.043
 adjuster	1.386
 adjusters	1.386
 adjusting	4.304
 adjustment	3.761
-adjustments	5.922
+adjustments	5.925
 adjusts	4.026
 adjutants	1.386
 adman	1.386
@@ -970,7 +970,7 @@ advertisement	3.367
 advertisements	3.091
 advertisers	2.639
 advertises	1.946
-advertising	5.662
+advertising	5.666
 advertorial	1.386
 advertorials	1.386
 adverts	1.386
@@ -1119,7 +1119,7 @@ afoul	2.639
 afraid	2.833
 afresh	2.639
 aft	2.708
-after	6.601
+after	6.602
 afterbirth	1.386
 afterbirths	1.386
 afterburners	1.386
@@ -1172,7 +1172,7 @@ agenda	2.833
 agendas	1.705
 agenesis	1.386
 agent	6.948
-agents	6.335
+agents	6.342
 ageratum	1.386
 ages	5.384
 agglomerate	2.565
@@ -1300,7 +1300,7 @@ aigrette	1.386
 aigrettes	1.386
 ail	1.872
 ailed	1.386
-aileron	1.386
+aileron	1.609
 ailing	2.639
 ailment	2.639
 ailments	2.639
@@ -1323,7 +1323,7 @@ airbrushed	1.386
 airbrushes	1.386
 airbrushing	1.386
 airbuses	1.386
-aircraft	6.344
+aircraft	6.348
 aircraftman	1.386
 aircraftmen	1.386
 airdromes	1.386
@@ -1442,7 +1442,7 @@ algebraically	2.639
 algebras	3.912
 algorithm	7.231
 algorithmic	4.111
-algorithms	7.221
+algorithms	7.220
 alias	4.543
 aliased	2.303
 aliases	4.615
@@ -1609,7 +1609,7 @@ alone	4.217
 aloneness	2.565
 along	6.404
 alongshore	1.386
-alongside	4.332
+alongside	4.345
 aloof	2.639
 aloofly	1.386
 aloofness	1.386
@@ -1648,9 +1648,9 @@ altercation	2.639
 altercations	1.386
 altered	3.332
 altering	3.401
-alternate	5.402
+alternate	5.447
 alternately	2.890
-alternates	2.398
+alternates	2.565
 alternating	3.178
 alternation	2.639
 alternations	1.386
@@ -1679,7 +1679,7 @@ alveolar	2.639
 alveolars	1.386
 alveoli	2.565
 always	6.058
-am	7.713
+am	7.712
 amalgamate	1.386
 amalgamates	1.386
 amalgamating	1.386
@@ -1990,14 +1990,14 @@ anchorwoman	1.386
 anchorwomen	1.386
 anchovies	1.386
 anchovy	1.386
-ancient	5.920
+ancient	5.923
 ancienter	1.386
 ancientest	1.386
 anciently	1.386
 ancientness	1.386
 ancillaries	1.386
 ancillary	3.434
-and	11.714
+and	11.721
 andante	1.386
 andantes	1.386
 andiron	1.386
@@ -2066,7 +2066,7 @@ anguish	2.639
 anguished	2.565
 anguishes	1.386
 anguishing	1.386
-angular	3.664
+angular	3.761
 angularities	1.386
 angularity	1.386
 angulation	1.386
@@ -2080,7 +2080,7 @@ animadvert	1.386
 animadverted	1.386
 animadverting	1.386
 animadverts	1.386
-animal	6.172
+animal	6.174
 animalcule	1.386
 animalcules	1.386
 animals	5.889
@@ -2131,11 +2131,11 @@ annihilators	1.386
 anniversary	5.069
 annnounced	2.565
 annotate	4.127
-annotated	4.043
+annotated	4.094
 annotates	2.398
 annotating	3.178
 annotation	5.338
-annotations	5.525
+annotations	5.533
 annotative	1.386
 annotator	1.792
 annoucement	2.565
@@ -2185,7 +2185,7 @@ anomaly	2.890
 anons	1.386
 anonymity	2.773
 anonymization	2.773
-anonymous	5.187
+anonymous	5.193
 anonymously	2.303
 anopheles	1.386
 anorak	1.386
@@ -2503,14 +2503,14 @@ apostatizing	1.386
 apostle	2.639
 apostleship	1.386
 apostolic	2.639
-apostrophe	2.708
+apostrophe	2.996
 apothecaries	1.386
 apothecary	2.639
 apothegm	1.386
 apothegms	1.386
 apotheoses	1.386
 apotheosis	1.386
-app	6.840
+app	6.841
 appall	1.386
 appalled	2.639
 appalling	2.639
@@ -2572,7 +2572,7 @@ applauders	1.386
 applauding	2.565
 applauds	1.386
 applause	2.708
-apple	6.045
+apple	6.052
 applejack	1.386
 apples	4.585
 applesauce	2.565
@@ -2586,11 +2586,11 @@ applicable	4.263
 applicably	1.386
 applicant	2.708
 applicants	2.639
-application	8.762
+application	8.761
 applications	8.855
 applicator	1.386
 applicators	1.386
-applied	6.888
+applied	6.889
 appliers	1.386
 applies	4.533
 applique	1.386
@@ -2695,7 +2695,7 @@ approximates	1.946
 approximating	1.946
 approximation	4.369
 approximations	3.497
-apps	6.225
+apps	6.227
 appurtenance	1.386
 appurtenances	1.386
 appurtenant	1.386
@@ -2810,7 +2810,7 @@ architect	4.812
 architectonic	1.386
 architectonics	1.386
 architects	4.111
-architectural	4.304
+architectural	4.317
 architecture	7.978
 architectures	5.371
 architrave	1.386
@@ -2983,7 +2983,7 @@ arrogating	1.386
 arrogation	1.386
 arrow	5.656
 arrowroot	1.386
-arrows	4.970
+arrows	4.977
 arroyo	2.565
 arroyos	1.386
 arsed	1.386
@@ -3053,11 +3053,11 @@ artists	5.696
 artless	2.565
 artlessly	1.386
 artlessness	1.386
-arts	5.730
+arts	5.734
 artsier	1.386
 artsiest	1.386
 artsy	1.386
-artwork	4.078
+artwork	4.094
 artworks	1.386
 arugula	1.386
 arum	1.386
@@ -3188,7 +3188,7 @@ assays	4.533
 assemblage	2.639
 assemble	4.127
 assembled	4.344
-assembler	5.308
+assembler	5.313
 assemblers	2.833
 assembles	2.890
 assemblies	5.638
@@ -3253,7 +3253,7 @@ assimilating	1.386
 assimilation	3.555
 assist	5.283
 assistance	6.928
-assistant	6.190
+assistant	6.188
 assistants	3.332
 assisted	3.135
 assisting	3.135
@@ -3309,7 +3309,6 @@ asthma	2.833
 asthmatic	1.386
 asthmatically	1.386
 asthmatics	1.386
-astigmatic	1.386
 astigmatism	1.386
 astigmatisms	1.386
 astir	1.386
@@ -3370,7 +3369,7 @@ asynchronous	6.532
 asynchronously	4.127
 asynchrony	2.565
 asyncio	5.268
-at	8.559
+at	8.560
 atavism	1.386
 atavist	1.386
 atavistic	1.386
@@ -3699,7 +3698,7 @@ automate	5.043
 automated	6.109
 automates	4.094
 automatic	6.808
-automatically	7.324
+automatically	7.325
 automatics	1.386
 automating	4.078
 automation	5.746
@@ -3746,7 +3745,7 @@ auxiliary	4.488
 auxin	1.386
 avail	2.639
 availabilities	2.565
-availability	5.416
+availability	5.421
 available	8.013
 availed	2.565
 availing	1.386
@@ -3847,7 +3846,7 @@ awe	2.708
 awed	2.565
 aweigh	1.386
 awes	1.386
-awesome	4.595
+awesome	4.605
 awesomely	1.386
 awestruck	1.386
 awful	2.773
@@ -3878,7 +3877,7 @@ axially	1.386
 axing	1.386
 axiomatic	2.773
 axiomatically	1.386
-axis	5.398
+axis	5.403
 axle	3.526
 axletree	1.386
 axletrees	1.386
@@ -3982,7 +3981,7 @@ backhanding	1.386
 backhands	1.386
 backhoe	1.386
 backhoes	1.386
-backing	3.689
+backing	3.714
 backings	1.386
 backlash	2.639
 backlashes	1.386
@@ -4338,6 +4337,7 @@ banked	2.639
 banker	5.711
 bankers	6.750
 banking	7.289
+banknotes	1.386
 bankroll	1.386
 bankrolled	1.386
 bankrolling	1.386
@@ -4549,7 +4549,7 @@ barrings	1.386
 barriques	2.565
 barroom	1.386
 barrooms	1.386
-bars	4.585
+bars	4.615
 bartender	2.639
 bartenders	1.386
 barter	3.989
@@ -4564,9 +4564,9 @@ base	8.000
 baseball	5.464
 baseband	2.485
 baseboards	1.386
-based	8.837
+based	8.845
 baseless	2.565
-baseline	4.078
+baseline	4.127
 basely	1.386
 baseman	2.890
 basement	2.833
@@ -4580,7 +4580,7 @@ bashes	1.386
 bashful	2.565
 bashfully	1.386
 bashfulness	1.386
-basic	7.517
+basic	7.519
 basically	4.787
 basics	3.497
 basilicas	1.386
@@ -4682,7 +4682,7 @@ battery	5.493
 battier	1.386
 battiest	1.386
 batting	2.639
-battle	6.410
+battle	6.412
 battleaxe	1.386
 battleaxes	1.386
 battled	1.705
@@ -5791,7 +5791,7 @@ biters	1.386
 bites	2.639
 biting	2.639
 bitingly	1.386
-bitmap	5.226
+bitmap	5.252
 bitmapped	3.401
 bitmaps	4.143
 bitmask	2.773
@@ -5799,7 +5799,7 @@ bitmasks	2.773
 bitrate	3.466
 bitrates	2.398
 bits	5.561
-bitstream	3.714
+bitstream	3.761
 bitstreams	2.565
 bitten	2.639
 bitter	2.833
@@ -5824,7 +5824,7 @@ bivouacs	1.386
 biwa	2.565
 biweeklies	1.386
 biyearly	1.386
-biz	2.565
+biz	2.773
 bizarre	2.773
 bizarrely	1.386
 bl	2.303
@@ -5889,7 +5889,7 @@ blacktopped	1.386
 blacktopping	1.386
 blacktops	1.386
 bladders	1.386
-blade	3.219
+blade	3.258
 blades	2.833
 blag	1.386
 blagged	1.386
@@ -5926,7 +5926,7 @@ blandishment	1.386
 blandishments	1.386
 blandly	2.565
 blandness	1.386
-blank	5.869
+blank	5.872
 blanker	1.386
 blankest	1.386
 blanket	2.773
@@ -6117,7 +6117,7 @@ blobbed	1.386
 blobbing	1.386
 blobs	3.738
 bloc	4.927
-block	7.352
+block	7.356
 blocka	2.565
 blockade	2.639
 blockader	1.386
@@ -6135,7 +6135,7 @@ blockhead	1.386
 blockheads	1.386
 blockhouses	1.386
 blocking	5.840
-blocks	6.290
+blocks	6.297
 blocky	2.565
 blog	3.970
 blogged	1.386
@@ -6474,7 +6474,7 @@ boisterousness	1.386
 bok	2.565
 bola	1.386
 bolas	1.386
-bold	5.193
+bold	5.226
 bolder	2.708
 boldest	1.386
 boldfaced	1.386
@@ -6610,7 +6610,7 @@ boohooed	1.386
 boohooing	1.386
 boohoos	1.386
 booing	1.386
-book	7.309
+book	7.314
 bookable	1.386
 bookbinder	1.386
 bookbinderies	1.386
@@ -6630,7 +6630,7 @@ bookish	1.386
 bookkeepers	1.386
 bookkeeping	2.944
 booklet	1.946
-booklets	2.773
+booklets	2.833
 bookmaker	1.386
 bookmaking	1.386
 bookmark	7.556
@@ -6643,10 +6643,10 @@ bookmobile	1.386
 bookmobiles	1.386
 bookplate	1.386
 bookplates	1.386
-books	5.163
+books	5.180
 bookshelf	1.386
 bookshelves	2.565
-bookshops	1.386
+bookshops	1.609
 booksmarks	2.565
 bookstall	1.386
 bookstalls	1.386
@@ -6803,7 +6803,7 @@ bottom	6.529
 bottomed	2.639
 bottoming	3.367
 bottomless	2.565
-bottoms	2.996
+bottoms	3.045
 botulinum	1.386
 botulism	1.386
 boudoir	1.386
@@ -6832,7 +6832,7 @@ bouncier	1.386
 bounciest	1.386
 bouncily	1.386
 bounciness	1.386
-bouncing	4.219
+bouncing	4.263
 bound	4.762
 boundaries	4.654
 boundary	4.663
@@ -7006,7 +7006,7 @@ branched	2.833
 branches	4.369
 branching	4.060
 branchlike	1.386
-brand	5.459
+brand	5.468
 branded	3.611
 brander	1.386
 branders	1.386
@@ -7456,11 +7456,11 @@ browny	2.565
 brows	2.565
 browse	5.268
 browsed	1.792
-browser	7.970
+browser	7.971
 browserify	3.892
 browsers	5.489
 browserwindows	2.565
-browsing	5.913
+browsing	5.916
 brr	1.386
 brucellosis	2.565
 bruin	1.386
@@ -7483,7 +7483,7 @@ brunets	1.386
 brunette	2.565
 brunettes	2.565
 brunt	2.639
-brush	5.447
+brush	5.476
 brushed	2.639
 brushes	3.434
 brushfire	2.565
@@ -7619,7 +7619,7 @@ buglers	1.386
 bugling	1.386
 bugs	5.303
 build	8.445
-builder	5.756
+builder	5.759
 builders	5.416
 building	8.095
 buildings	6.002
@@ -7627,7 +7627,7 @@ builds	6.271
 buildsystem	2.833
 buildup	2.833
 buildups	1.386
-built	7.261
+built	7.263
 builtin	4.956
 builtins	3.638
 bulb	2.833
@@ -8055,7 +8055,7 @@ buzzkills	1.386
 buzzword	1.386
 buzzwords	2.079
 bxs	1.386
-by	9.898
+by	9.931
 bye	2.677
 byes	1.386
 bygone	2.639
@@ -8255,7 +8255,7 @@ calculatingly	1.386
 calculation	5.075
 calculations	5.407
 calculative	1.386
-calculator	5.011
+calculator	5.017
 calculators	3.584
 calculi	1.609
 calderas	1.386
@@ -8302,10 +8302,10 @@ caller	4.533
 callers	3.332
 calligrapher	1.386
 calligraphers	1.386
-calligraphic	2.639
+calligraphic	3.045
 calligraphist	1.386
 calligraphists	1.386
-calligraphy	1.609
+calligraphy	1.946
 callin	2.890
 calling	5.587
 callings	1.386
@@ -8527,7 +8527,7 @@ canoeist	1.386
 canoeists	1.386
 canoes	2.639
 canola	1.386
-canon	3.989
+canon	4.025
 canonical	4.419
 canonically	1.792
 canonizations	1.386
@@ -8623,7 +8623,7 @@ capitalize	2.833
 capitalized	2.833
 capitalizing	2.565
 capitally	1.386
-capitals	4.234
+capitals	4.762
 capitan	2.565
 capitation	1.386
 capitations	1.386
@@ -8670,7 +8670,7 @@ captaincies	1.386
 captains	3.892
 captioned	1.386
 captioning	2.398
-captions	3.526
+captions	3.555
 captious	1.386
 captiously	1.386
 captiousness	1.386
@@ -8770,7 +8770,7 @@ cardiologist	1.386
 cardiologists	1.386
 cardiopulmonary	1.386
 cardiovascular	3.526
-cards	6.107
+cards	6.109
 cardsharp	1.386
 cardsharper	1.386
 cardsharpers	1.386
@@ -9057,7 +9057,7 @@ casuist	1.386
 casuistic	1.386
 casuistry	1.386
 casuists	1.386
-cat	4.174
+cat	4.190
 cataclysmal	1.386
 cataclysmic	1.386
 cataclysms	1.386
@@ -9426,7 +9426,7 @@ cents	2.773
 centum	2.565
 centuries	2.779
 centurions	1.386
-century	6.907
+century	6.908
 cephalic	1.386
 ceramic	3.738
 ceramicist	1.386
@@ -9584,7 +9584,7 @@ chancellery	1.386
 chancellorship	1.386
 chancels	1.386
 chanceries	1.386
-chancery	3.637
+chancery	3.663
 chances	2.773
 chancier	1.386
 chanciest	1.386
@@ -9610,7 +9610,7 @@ changer	2.197
 changers	1.386
 changes	7.827
 changesets	2.485
-changing	6.578
+changing	6.580
 channel	6.199
 channeled	2.639
 channelization	1.386
@@ -9620,7 +9620,7 @@ channelizes	1.386
 channelizing	1.386
 channelled	2.565
 channels	5.545
-chant	2.708
+chant	2.773
 chanted	2.639
 chanter	1.386
 chanters	1.386
@@ -9668,7 +9668,7 @@ chapters	4.787
 char	4.094
 charabanc	1.386
 charabancs	1.386
-character	7.017
+character	7.029
 characterful	2.565
 characterised	2.833
 characteristic	3.466
@@ -9681,7 +9681,7 @@ characterized	2.890
 characterizes	3.091
 characterizing	1.609
 characterless	1.386
-characters	7.117
+characters	7.131
 charades	1.386
 charbroil	1.386
 charbroiled	1.386
@@ -9732,7 +9732,7 @@ charring	1.386
 chars	3.527
 charset	4.590
 charsets	2.833
-chart	5.502
+chart	5.542
 charted	2.639
 charter	5.653
 chartered	4.984
@@ -9745,7 +9745,7 @@ chartist	2.565
 chartists	2.565
 chartreuse	1.386
 chartroom	2.565
-charts	5.659
+charts	5.666
 charwoman	1.386
 charwomen	1.386
 chary	1.386
@@ -9775,7 +9775,7 @@ chastising	1.386
 chastity	2.639
 chasuble	1.386
 chasubles	1.386
-chat	5.652
+chat	5.656
 chateaus	1.386
 chateaux	1.386
 chatelaine	1.386
@@ -10037,7 +10037,7 @@ childproof	1.386
 childproofed	1.386
 childproofing	1.386
 childproofs	1.386
-children	5.010
+children	5.037
 chili	2.639
 chilies	1.386
 chill	4.431
@@ -10176,7 +10176,7 @@ chocking	1.386
 chocks	1.386
 chocoholic	1.386
 chocoholics	1.386
-chocolate	5.303
+chocolate	5.308
 chocolates	2.639
 chocolatey	3.045
 chocolaty	1.386
@@ -10362,7 +10362,7 @@ chunter	1.386
 chuntered	1.386
 chuntering	1.386
 chunters	1.386
-church	7.296
+church	7.297
 churches	5.979
 churchgoer	1.386
 churchgoers	1.386
@@ -10436,7 +10436,7 @@ ciphering	1.386
 ciphers	4.263
 circa	2.197
 circadian	1.386
-circle	5.908
+circle	5.911
 circled	2.833
 circles	3.850
 circlet	1.386
@@ -10452,7 +10452,7 @@ circuitousness	1.386
 circuitry	2.485
 circuits	4.595
 circuity	1.386
-circular	5.093
+circular	5.100
 circularity	2.565
 circularize	1.386
 circularized	1.386
@@ -10657,7 +10657,7 @@ class	8.350
 classed	2.890
 classes	7.714
 classic	6.305
-classical	5.485
+classical	5.489
 classically	2.833
 classics	3.892
 classier	1.386
@@ -10797,7 +10797,7 @@ clicked	3.135
 clickers	1.386
 clicking	6.731
 clicks	4.431
-client	8.546
+client	8.547
 clientele	2.639
 clienteles	1.386
 clients	6.995
@@ -10963,7 +10963,7 @@ clots	1.386
 clotted	1.386
 cloture	1.386
 clotures	1.386
-cloud	6.832
+cloud	6.831
 cloudburst	2.565
 cloudbursts	1.386
 clouded	3.989
@@ -11188,7 +11188,7 @@ cockles	1.386
 cockleshell	1.386
 cockleshells	1.386
 cockneys	1.386
-cockpit	3.434
+cockpit	3.497
 cockpits	1.386
 cockroach	2.639
 cockroaches	2.639
@@ -11216,7 +11216,7 @@ coddle	1.386
 coddled	2.565
 coddles	1.386
 coddling	1.386
-code	9.385
+code	9.388
 codebase	3.892
 codec	5.591
 codecs	5.165
@@ -11240,7 +11240,7 @@ codifier	1.386
 codifiers	1.386
 codifies	1.386
 codifying	1.386
-coding	5.913
+coding	6.054
 codon	3.091
 codons	1.386
 codpiece	1.386
@@ -11437,7 +11437,7 @@ collected	4.920
 collectedly	1.386
 collectible	2.639
 collecting	4.585
-collection	7.719
+collection	7.720
 collections	5.753
 collective	3.829
 collectively	3.951
@@ -11551,7 +11551,7 @@ colossi	1.386
 colostomies	1.386
 colostomy	1.386
 colostrum	1.386
-colour	5.861
+colour	5.880
 coloured	3.871
 colourful	2.565
 colourless	2.639
@@ -11592,7 +11592,7 @@ combiners	1.386
 combines	5.153
 combing	1.386
 combings	1.386
-combining	5.460
+combining	5.561
 combo	4.190
 combobox	2.970
 combos	1.609
@@ -11642,7 +11642,7 @@ comfortingly	1.386
 comfortless	1.386
 comforts	2.639
 comfy	1.504
-comic	4.175
+comic	4.190
 comicality	1.386
 comically	2.639
 comin	3.892
@@ -11724,7 +11724,7 @@ commissaries	1.386
 commissars	1.386
 commissionaire	1.386
 commissionaires	1.386
-commissioned	3.045
+commissioned	3.091
 commissioner	5.361
 commissioners	4.543
 commissions	4.644
@@ -11812,7 +11812,7 @@ compactly	1.792
 compactors	1.386
 compacts	1.386
 companies	3.719
-companion	5.529
+companion	5.561
 companionable	1.386
 companionably	1.386
 companions	2.639
@@ -11847,8 +11847,8 @@ compassion	2.639
 compassionate	2.639
 compassionately	1.386
 compatable	2.565
-compatibility	6.449
-compatible	7.301
+compatibility	6.450
+compatible	7.304
 compatibles	1.609
 compatibly	1.386
 comped	1.386
@@ -12042,7 +12042,7 @@ computationally	3.689
 computations	5.572
 compute	6.269
 computed	4.554
-computer	7.891
+computer	7.895
 computerate	1.386
 computerization	1.386
 computerize	1.386
@@ -12051,7 +12051,7 @@ computerizes	1.386
 computerizing	1.386
 computers	5.775
 computes	4.934
-computing	6.662
+computing	6.663
 comrade	2.639
 comradely	1.386
 comrades	2.639
@@ -12348,14 +12348,14 @@ confiding	2.565
 confidingly	1.386
 config	6.315
 configs	3.219
-configurable	6.203
+configurable	6.205
 configuration	8.002
 configurations	5.429
 configurator	3.219
 configure	6.304
 configured	6.142
 configures	3.497
-configuring	5.030
+configuring	5.037
 confine	2.833
 confined	3.045
 confinement	2.833
@@ -12534,7 +12534,7 @@ conks	1.386
 conman	1.386
 connect	6.524
 connectable	1.386
-connected	5.784
+connected	5.794
 connecting	5.198
 connection	6.604
 connections	6.468
@@ -12659,7 +12659,7 @@ consolations	1.386
 consolatory	1.386
 console	6.554
 consoled	2.565
-consoles	4.007
+consoles	4.025
 consolidate	4.060
 consolidated	6.164
 consolidating	3.045
@@ -12737,7 +12737,7 @@ constrictors	1.386
 constricts	1.386
 construable	1.386
 construct	4.898
-constructed	4.560
+constructed	4.570
 constructing	5.030
 construction	6.974
 constructional	1.386
@@ -12785,7 +12785,7 @@ consummates	1.386
 consummating	1.386
 consummation	2.565
 consummations	1.386
-consumption	4.804
+consumption	4.812
 consumptive	2.565
 consumptives	1.386
 cont	2.565
@@ -12871,7 +12871,7 @@ contests	4.077
 context	7.033
 contextmenu	2.708
 contexts	4.407
-contextual	3.850
+contextual	3.871
 contextualization	1.386
 contextualize	1.386
 contextualizes	1.386
@@ -12968,9 +12968,9 @@ contrarily	1.386
 contrariness	1.386
 contrariwise	1.386
 contrary	3.135
-contrast	5.094
+contrast	5.106
 contrasted	2.639
-contrasting	3.091
+contrasting	3.135
 contrasts	2.833
 contravariant	2.639
 contravene	2.565
@@ -13006,7 +13006,7 @@ control	8.603
 controllable	2.565
 controlled	5.215
 controller	5.707
-controllers	4.920
+controllers	4.927
 controlling	5.529
 controls	7.019
 controversial	2.773
@@ -13059,7 +13059,7 @@ convent	2.639
 conventicle	1.386
 conventicles	1.386
 convention	5.328
-conventional	4.331
+conventional	4.431
 conventionality	1.386
 conventionalize	1.386
 conventionalized	1.386
@@ -13081,7 +13081,7 @@ conversational	2.708
 conversationalist	1.386
 conversationalists	1.386
 conversationally	1.386
-conversations	3.664
+conversations	3.689
 converse	2.708
 conversed	1.386
 conversely	2.639
@@ -13327,7 +13327,7 @@ corneas	1.386
 corned	1.386
 corner	3.951
 cornering	2.639
-corners	3.434
+corners	3.555
 cornerstone	2.833
 cornerstones	1.386
 cornets	1.386
@@ -13687,7 +13687,7 @@ counterrevolution	1.386
 counterrevolutionaries	1.386
 counterrevolutionary	1.386
 counterrevolutions	1.386
-counters	4.920
+counters	4.927
 countersign	1.386
 countersignature	1.386
 countersignatures	1.386
@@ -13715,7 +13715,7 @@ countesses	1.386
 counties	5.342
 counting	4.745
 countless	3.045
-countries	4.179
+countries	4.194
 countrified	1.386
 country	4.648
 countrymen	3.258
@@ -13744,7 +13744,7 @@ courageously	2.565
 courageousness	1.386
 courgette	1.386
 courgettes	1.386
-courier	5.843
+courier	5.855
 couriered	1.386
 couriering	1.386
 couriers	1.386
@@ -13793,11 +13793,11 @@ covenanting	1.386
 covenants	2.639
 covens	1.386
 cover	5.149
-coverage	5.687
+coverage	5.707
 coverages	2.565
 coverall	2.565
 covered	4.215
-covering	4.575
+covering	4.615
 coverings	2.639
 coverlet	2.565
 coverlets	1.386
@@ -13839,7 +13839,7 @@ cowhand	2.565
 cowhands	1.386
 cowherd	1.386
 cowherds	1.386
-cowhide	1.386
+cowhide	1.609
 cowhides	1.386
 cowing	1.386
 cowlick	1.386
@@ -14229,7 +14229,7 @@ crimp	1.386
 crimped	1.386
 crimping	1.386
 crimps	1.386
-crimson	2.708
+crimson	2.773
 crimsoned	1.386
 crimsoning	1.386
 crimsons	1.386
@@ -14774,7 +14774,7 @@ cursed	2.708
 cursedly	1.386
 curses	4.956
 cursing	2.639
-cursive	3.332
+cursive	3.466
 cursively	1.386
 cursor	5.976
 cursorily	1.386
@@ -14803,7 +14803,7 @@ curvaceous	1.386
 curvaceousness	1.386
 curvature	2.773
 curve	5.298
-curved	3.091
+curved	3.178
 curves	4.927
 curvier	1.386
 curviest	1.386
@@ -14842,7 +14842,7 @@ customhouses	1.386
 customisable	3.932
 customisation	3.497
 customise	2.485
-customised	2.833
+customised	2.944
 customizable	5.981
 customization	5.193
 customizations	2.833
@@ -14879,7 +14879,7 @@ cutter	2.890
 cutters	3.689
 cutthroat	1.386
 cutthroats	1.386
-cutting	4.304
+cutting	4.331
 cuttingly	1.386
 cuttlefish	1.386
 cuttlefishes	1.386
@@ -14975,7 +14975,7 @@ daddy	4.290
 dado	1.609
 dadoes	1.386
 dads	1.504
-daemon	7.349
+daemon	7.350
 daemonic	1.386
 daemons	4.956
 daffier	1.386
@@ -15161,7 +15161,7 @@ darter	1.386
 darters	1.386
 darting	1.386
 dash	4.407
-dashboard	4.466
+dashboard	4.477
 dashboards	2.565
 dashed	3.219
 dasher	1.386
@@ -15264,7 +15264,7 @@ dd	3.258
 dded	1.386
 dding	1.386
 ddrescue	2.639
-de	7.475
+de	7.482
 deacon	3.219
 deaconess	1.386
 deaconesses	1.386
@@ -15643,7 +15643,7 @@ decorates	1.386
 decorating	2.996
 decoration	4.078
 decorations	3.892
-decorative	3.497
+decorative	3.584
 decoratively	1.386
 decorator	4.419
 decorators	4.382
@@ -16573,7 +16573,7 @@ derivations	1.609
 derivative	4.111
 derivatives	4.159
 derive	4.796
-derived	5.734
+derived	5.820
 derives	3.850
 deriving	3.892
 dermatological	1.386
@@ -16687,14 +16687,14 @@ desiccator	1.386
 desiccators	1.386
 desiderata	1.386
 desideratum	1.386
-design	7.444
+design	7.447
 designate	3.497
 designated	3.339
 designates	2.639
 designating	2.708
 designation	2.890
-designed	8.271
-designer	5.136
+designed	8.280
+designer	5.141
 designers	4.700
 designing	4.159
 designs	5.518
@@ -16807,7 +16807,7 @@ detachment	2.708
 detail	6.155
 detailed	6.545
 detailing	2.996
-details	7.453
+details	7.454
 detain	1.872
 detained	2.639
 detainees	1.792
@@ -16913,8 +16913,8 @@ devastator	1.386
 devastators	1.386
 devel	5.124
 develop	6.502
-developed	7.068
-developer	6.200
+developed	7.072
+developer	6.335
 developers	7.067
 developing	6.650
 development	9.539
@@ -16931,7 +16931,7 @@ deviates	1.609
 deviation	3.611
 deviations	3.045
 device	7.155
-devices	7.769
+devices	7.770
 devil	5.130
 deviled	1.386
 deviling	1.386
@@ -17228,7 +17228,7 @@ digging	2.773
 diggings	1.386
 digicams	1.386
 digit	3.466
-digital	6.703
+digital	6.706
 digitalis	1.386
 digitally	3.178
 digitization	1.609
@@ -17297,7 +17297,7 @@ dilutive	2.565
 dim	4.728
 dime	4.175
 dimension	4.277
-dimensional	4.419
+dimensional	4.431
 dimensionality	2.944
 dimensioning	2.565
 dimensions	5.425
@@ -17332,12 +17332,11 @@ dinar	4.248
 dinars	2.565
 dine	2.639
 dined	2.639
-diner	1.705
 dines	1.386
 dinette	1.386
 dinettes	1.386
 ding	1.386
-dingbats	1.946
+dingbats	2.197
 dinged	1.386
 dinghies	1.386
 dingier	1.386
@@ -17673,7 +17672,7 @@ discontinuities	1.386
 discontinuity	2.639
 discontinuous	2.944
 discontinuously	1.386
-discord	3.738
+discord	3.761
 discordance	1.386
 discordantly	2.565
 discorded	1.386
@@ -18052,11 +18051,11 @@ displaced	2.708
 displacement	3.178
 displaces	1.386
 displacing	2.639
-display	7.875
+display	7.985
 displayable	1.386
 displayed	5.468
 displaying	5.694
-displays	6.201
+displays	6.215
 displease	1.386
 displeased	2.639
 displeases	1.386
@@ -18257,7 +18256,7 @@ distillation	2.639
 distillations	1.386
 distilled	4.025
 distiller	2.639
-distinct	4.644
+distinct	4.682
 distincter	1.386
 distinctest	1.386
 distinction	3.091
@@ -18384,7 +18383,7 @@ diverted	2.639
 diverticulitis	1.386
 diverting	2.773
 diverts	1.609
-dives	2.773
+dives	2.833
 divest	4.499
 divested	2.639
 divesting	2.565
@@ -18498,13 +18497,13 @@ doctrine	5.438
 doctrines	2.639
 docudrama	1.386
 docudramas	1.386
-document	7.374
+document	7.375
 documentaries	2.639
 documentary	2.639
 documentation	8.837
 documented	5.209
 documenting	3.332
-documents	7.316
+documents	7.317
 dodder	1.386
 doddered	1.386
 doddering	1.386
@@ -18799,14 +18798,14 @@ dotfiles	2.944
 doth	1.386
 doting	2.565
 dotingly	1.386
-dots	4.159
-dotted	3.497
+dots	4.174
+dotted	3.526
 dottier	1.386
 dottiest	1.386
 dotting	2.565
-double	6.781
+double	6.783
 doubleclick	2.890
-doubled	2.639
+doubled	2.708
 doubleheaders	1.386
 doubles	4.205
 doublespeak	1.386
@@ -19021,7 +19020,7 @@ draining	2.890
 drainpipe	1.386
 drainpipes	1.386
 drains	3.555
-drama	2.773
+drama	2.944
 dramas	2.708
 dramatic	2.833
 dramatically	3.045
@@ -19056,14 +19055,14 @@ drawdown	2.639
 drawdowns	2.565
 drawer	2.944
 drawers	2.833
-drawing	6.662
-drawings	4.078
+drawing	6.666
+drawings	4.094
 drawl	2.565
 drawled	2.565
 drawling	1.386
 drawls	1.386
-drawn	4.205
-draws	4.025
+drawn	4.263
+draws	4.043
 drawstring	1.386
 drawstrings	1.386
 dray	1.386
@@ -19163,7 +19162,7 @@ drip	2.708
 dripped	2.565
 drippier	1.386
 drippiest	1.386
-dripping	2.639
+dripping	2.773
 drippings	1.386
 drippy	1.386
 drips	1.386
@@ -19300,7 +19299,7 @@ drunks	2.565
 drupe	1.386
 drupes	1.386
 druthers	1.386
-dry	6.937
+dry	6.938
 dryad	1.386
 dryads	1.386
 dryer	2.639
@@ -19574,7 +19573,7 @@ dystopias	2.565
 dystrophy	2.639
 dz	2.140
 ea	1.872
-each	7.526
+each	7.528
 eacute	2.565
 eager	3.135
 eagerer	1.386
@@ -19599,7 +19598,7 @@ earliest	2.773
 earliness	1.386
 earlobe	1.386
 earlobes	1.386
-early	5.056
+early	5.062
 earmarked	2.639
 earmarking	1.386
 earmarks	1.386
@@ -19627,7 +19626,7 @@ earrings	2.639
 ears	2.708
 earshot	1.386
 earsplitting	2.565
-earth	6.661
+earth	6.660
 earthbound	1.386
 earthed	1.386
 earthier	1.386
@@ -19661,9 +19660,9 @@ easiest	3.401
 easily	7.349
 easiness	1.386
 easing	5.303
-east	7.467
+east	7.472
 easterlies	1.386
-eastern	6.404
+eastern	6.407
 easterners	1.386
 eastward	2.639
 easy	7.970
@@ -19787,10 +19786,10 @@ edifying	1.386
 edit	6.460
 editable	3.829
 edited	4.511
-editing	6.708
+editing	6.709
 edition	5.022
 editions	4.317
-editor	7.319
+editor	7.321
 editorial	3.135
 editorialize	1.386
 editorialized	1.386
@@ -19798,7 +19797,7 @@ editorializes	1.386
 editorializing	1.386
 editorially	2.565
 editorials	2.639
-editors	5.617
+editors	5.624
 edits	2.944
 educ	2.251
 educability	1.386
@@ -19806,7 +19805,7 @@ educable	1.386
 educate	2.639
 educated	4.701
 educating	2.639
-education	6.934
+education	6.935
 educational	6.056
 educationalist	1.386
 educationalists	1.386
@@ -19840,7 +19839,7 @@ effecting	2.639
 effective	5.038
 effectively	4.736
 effectiveness	2.708
-effects	5.995
+effects	5.998
 effectual	1.386
 effectually	1.386
 effectuate	2.565
@@ -20079,7 +20078,7 @@ electromagnets	1.386
 electromechanical	2.708
 electromotive	1.386
 electron	5.187
-electronic	6.624
+electronic	6.625
 electronica	1.386
 electronically	1.946
 electronics	6.492
@@ -20376,7 +20375,7 @@ emitted	3.784
 emitter	3.638
 emitting	3.526
 emo	1.609
-emoji	4.489
+emoji	4.554
 emojis	2.890
 emollient	1.386
 emollients	1.386
@@ -20537,7 +20536,7 @@ encoded	5.628
 encoder	5.649
 encoders	3.638
 encodes	3.497
-encoding	6.905
+encoding	6.906
 encodings	5.153
 encomium	1.386
 encomiums	1.386
@@ -20613,7 +20612,7 @@ endgames	1.386
 endian	3.638
 endianness	2.890
 ending	3.970
-endings	3.850
+endings	3.871
 endive	1.386
 endives	1.386
 endless	5.263
@@ -20735,7 +20734,7 @@ engraved	2.773
 engraver	1.609
 engravers	1.386
 engraves	1.386
-engraving	3.761
+engraving	3.829
 engrossed	2.565
 engrosses	1.386
 engrossing	2.565
@@ -21033,7 +21032,7 @@ envies	1.386
 envious	1.386
 enviously	1.386
 enviousness	1.386
-environment	7.852
+environment	7.853
 environmental	5.304
 environments	6.250
 environs	2.639
@@ -21047,7 +21046,7 @@ envisioning	1.386
 envisions	2.639
 envoy	3.871
 envoys	2.639
-envy	2.890
+envy	2.944
 envying	1.386
 envyingly	1.386
 enzymatic	3.135
@@ -21145,7 +21144,7 @@ equated	2.639
 equates	2.639
 equating	2.639
 equation	4.762
-equations	5.737
+equations	5.740
 equators	1.386
 equerries	1.386
 equerry	1.386
@@ -21401,7 +21400,7 @@ estrogens	1.386
 estrous	1.386
 estrus	1.386
 estruses	1.386
-et	4.963
+et	4.956
 etas	1.386
 etc	6.248
 etcd	3.219
@@ -22043,7 +22042,7 @@ experiences	3.332
 experiencing	2.833
 experiential	2.639
 experiment	4.443
-experimental	5.841
+experimental	5.844
 experimentally	3.045
 experimentation	3.611
 experimented	2.708
@@ -22161,11 +22160,11 @@ expressionistic	1.386
 expressionists	2.565
 expressionless	2.565
 expressionlessly	1.386
-expressions	6.497
+expressions	6.498
 expressive	4.727
 expressiveness	2.079
 expressly	2.833
-expressway	3.611
+expressway	3.638
 expropriate	1.386
 expropriates	1.386
 expropriating	1.386
@@ -22198,18 +22197,18 @@ extemporizes	1.386
 extemporizing	1.386
 extend	6.632
 extendable	4.159
-extended	6.467
+extended	6.473
 extender	1.386
 extenders	1.386
 extendible	3.367
-extending	4.905
+extending	4.920
 extends	6.202
 extensibility	4.007
 extensible	6.875
 extension	8.234
 extensional	1.386
-extensions	7.438
-extensive	5.802
+extensions	7.439
+extensive	5.808
 extensively	4.111
 extensiveness	1.386
 extenstion	2.565
@@ -22354,7 +22353,7 @@ exurbanite	1.386
 exurbanites	1.386
 exurbia	1.386
 exurbs	1.386
-eye	4.043
+eye	4.060
 eyeball	2.565
 eyeballed	1.386
 eyeballing	1.386
@@ -22408,7 +22407,7 @@ fabulous	2.944
 fabulously	1.386
 facade	3.401
 facades	1.386
-face	4.390
+face	4.724
 facecloth	1.386
 facecloths	1.386
 faced	3.219
@@ -22417,7 +22416,7 @@ facepalm	1.386
 facepalmed	1.386
 facepalming	1.386
 facepalms	1.386
-faces	6.299
+faces	6.302
 facet	3.178
 faceted	1.609
 faceting	1.609
@@ -22553,7 +22552,7 @@ fall	8.186
 fallacies	1.386
 fallacious	1.386
 fallaciously	1.386
-fallback	4.554
+fallback	4.575
 fallen	2.996
 fallibility	1.386
 fallible	1.609
@@ -22605,8 +22604,8 @@ familiarizes	1.386
 familiarizing	1.386
 familiarly	1.386
 familiars	1.386
-families	5.182
-family	7.722
+families	5.198
+family	7.738
 famine	2.639
 famish	1.386
 famished	1.386
@@ -22614,7 +22613,7 @@ famishes	1.386
 famishing	1.386
 famous	4.480
 famously	2.833
-fan	4.382
+fan	4.394
 fanatical	2.639
 fanatically	1.386
 fanaticism	2.639
@@ -22644,7 +22643,7 @@ fanlights	1.386
 fanned	2.565
 fannies	1.386
 fanning	3.219
-fans	4.831
+fans	4.823
 fantail	1.386
 fantails	1.386
 fantasias	1.386
@@ -22910,7 +22909,7 @@ featured	5.207
 featureful	3.367
 featureless	2.639
 features	8.524
-featuring	4.823
+featuring	4.862
 febrile	1.386
 fecal	2.639
 feckless	1.386
@@ -22936,7 +22935,7 @@ federates	1.386
 federating	1.386
 federation	5.951
 federations	1.609
-fedora	3.932
+fedora	3.989
 fedoras	1.386
 fee	2.944
 feeble	2.639
@@ -22945,7 +22944,7 @@ feebler	1.386
 feeblest	1.386
 feebly	1.386
 feed	7.121
-feedback	5.375
+feedback	5.380
 feedbag	1.386
 feedbags	1.386
 feeder	3.689
@@ -22989,7 +22988,7 @@ felicitously	1.386
 felicity	2.833
 feline	2.639
 felines	1.386
-fell	2.850
+fell	3.307
 fella	2.565
 fellas	1.386
 fellatio	1.386
@@ -23191,7 +23190,7 @@ fickle	1.386
 fickleness	1.386
 fickler	1.386
 ficklest	1.386
-fiction	3.990
+fiction	4.008
 fictional	2.708
 fictionalization	1.386
 fictionalizations	1.386
@@ -23326,7 +23325,7 @@ filliping	1.386
 fillips	1.386
 fills	3.951
 filly	2.639
-film	6.276
+film	6.278
 filmed	2.639
 filmier	1.386
 filmiest	1.386
@@ -23514,7 +23513,7 @@ firming	4.443
 firmly	2.708
 firmness	2.565
 firms	7.362
-firmware	5.553
+firmware	5.557
 first	9.544
 firstborns	1.386
 firsthand	1.609
@@ -23591,7 +23590,7 @@ fixation	1.872
 fixations	1.386
 fixative	1.386
 fixatives	1.386
-fixed	5.673
+fixed	5.677
 fixedly	1.386
 fixer	1.946
 fixes	4.443
@@ -23629,7 +23628,7 @@ flaccidity	1.386
 flaccidly	1.386
 flack	1.386
 flacks	1.386
-flag	5.891
+flag	5.894
 flagella	1.386
 flagellant	1.386
 flagellants	1.386
@@ -23714,7 +23713,7 @@ flapper	1.386
 flappers	1.386
 flapping	2.639
 flare	2.708
-flared	2.639
+flared	2.708
 flares	2.639
 flareup	1.386
 flareups	1.386
@@ -23737,12 +23736,12 @@ flashier	1.386
 flashiest	1.386
 flashily	1.386
 flashiness	1.386
-flashing	3.871
+flashing	3.892
 flashlight	2.639
 flashlights	1.386
 flashy	2.639
 flasks	1.386
-flat	6.525
+flat	6.526
 flatbed	2.303
 flatbeds	1.386
 flatboat	1.386
@@ -23992,7 +23991,7 @@ floppily	1.386
 floppiness	1.386
 flopping	1.386
 floppy	3.850
-floral	2.639
+floral	2.773
 floras	1.386
 florescence	1.386
 florescent	1.386
@@ -24027,8 +24026,8 @@ flour	5.472
 floured	1.386
 flouring	1.386
 flourish	2.639
-flourished	2.639
-flourishes	2.639
+flourished	2.773
+flourishes	2.708
 flourishing	2.639
 flours	1.386
 floury	2.565
@@ -24228,7 +24227,7 @@ foists	1.386
 fol	2.303
 fold	3.807
 foldaway	1.386
-folded	4.263
+folded	4.277
 folder	6.999
 folders	5.081
 folding	4.094
@@ -24280,10 +24279,10 @@ fondly	2.639
 fondness	2.639
 fondue	1.386
 fondues	1.386
-font	7.653
+font	7.722
 fontanel	1.386
 fontanels	1.386
-fonts	7.459
+fonts	7.522
 foo	4.190
 foobar	2.833
 food	7.628
@@ -24363,7 +24362,7 @@ foppery	1.386
 foppish	1.386
 foppishness	1.386
 fops	1.386
-for	11.706
+for	11.716
 fora	2.565
 forage	2.639
 foraged	1.386
@@ -24387,7 +24386,7 @@ forbiddings	1.386
 forbids	2.890
 forbore	1.386
 forborne	1.386
-force	7.545
+force	7.546
 forced	3.225
 forceful	2.639
 forcefully	1.386
@@ -24590,7 +24589,7 @@ forlorn	2.565
 forlornly	1.386
 form	8.223
 forma	4.234
-formal	4.500
+formal	4.522
 formalism	2.996
 formalist	1.386
 formalists	1.386
@@ -24606,7 +24605,7 @@ format	8.380
 formation	3.222
 formations	2.639
 formative	2.639
-formats	7.727
+formats	7.726
 formatted	5.595
 formatter	5.170
 formatters	3.178
@@ -24624,7 +24623,7 @@ forming	3.219
 formless	1.386
 formlessly	1.386
 formlessness	1.386
-forms	7.204
+forms	7.214
 formula	4.477
 formulae	3.401
 formulaic	2.639
@@ -24727,7 +24726,7 @@ foully	1.386
 foulmouthed	1.386
 foulness	1.386
 found	6.966
-foundation	6.114
+foundation	6.116
 foundational	3.045
 foundations	4.771
 founded	2.912
@@ -24738,7 +24737,7 @@ founders	3.526
 founding	4.466
 foundling	1.386
 foundlings	1.386
-foundry	3.807
+foundry	3.951
 founds	1.386
 fount	1.386
 fountain	4.500
@@ -24746,7 +24745,7 @@ fountainhead	1.386
 fountainheads	1.386
 fountains	2.639
 founts	1.386
-four	5.425
+four	5.429
 fourfold	1.386
 fourposter	1.386
 fourposters	1.386
@@ -24803,7 +24802,7 @@ fractional	3.135
 fractionally	2.708
 fractionated	2.565
 fractionation	2.565
-fractions	3.638
+fractions	3.664
 fractious	1.386
 fractiously	1.386
 fractiousness	1.386
@@ -24837,7 +24836,7 @@ framed	3.296
 framer	1.386
 framers	1.386
 frames	5.598
-framework	8.380
+framework	8.381
 framing	3.761
 franc	5.976
 franca	2.398
@@ -24854,7 +24853,7 @@ francium	1.386
 francs	2.639
 frangibility	1.386
 frangible	1.386
-frank	5.927
+frank	5.930
 franked	1.386
 franker	1.386
 frankest	1.386
@@ -25136,7 +25135,7 @@ frolickers	1.386
 frolicking	2.565
 frolics	1.386
 frolicsome	1.386
-from	9.723
+from	9.728
 frond	2.565
 front	5.240
 frontage	2.639
@@ -25649,7 +25648,7 @@ gambol	1.386
 gamboled	1.386
 gamboling	1.386
 gambols	1.386
-game	7.599
+game	7.600
 gamecock	1.386
 gamecocks	1.386
 gamed	1.386
@@ -25659,7 +25658,7 @@ gamely	1.386
 gamemode	2.565
 gameness	1.386
 gameplay	3.784
-games	6.817
+games	6.820
 gamesmanship	1.386
 gamest	1.386
 gamester	1.386
@@ -25800,7 +25799,7 @@ gashing	1.386
 gasholder	1.386
 gasholders	1.386
 gasket	2.565
-gaslight	1.386
+gaslight	1.609
 gaslights	1.386
 gasman	1.386
 gasmen	1.386
@@ -26003,7 +26002,7 @@ generate	7.752
 generated	6.972
 generates	6.550
 generating	6.745
-generation	7.301
+generation	7.302
 generational	1.609
 generations	3.045
 generative	1.609
@@ -26118,7 +26117,7 @@ geologists	2.639
 geology	3.044
 geomagnetism	1.386
 geometer	1.386
-geometric	5.434
+geometric	5.451
 geometrical	2.944
 geometries	3.970
 geometry	5.749
@@ -26636,8 +26635,8 @@ glycerine	3.219
 glycerol	2.639
 glycol	2.639
 glycols	2.565
-glyph	4.431
-glyphs	5.354
+glyph	4.454
+glyphs	5.414
 gm	5.124
 gmerlin	2.996
 gnarl	1.386
@@ -26957,7 +26956,7 @@ grades	2.773
 gradient	4.248
 gradients	3.970
 grading	2.773
-grads	3.114
+grads	2.944
 gradual	3.178
 gradualism	1.386
 gradually	3.258
@@ -27064,11 +27063,11 @@ grapey	2.565
 graph	6.589
 graphed	1.386
 graphic	5.464
-graphical	7.304
+graphical	7.305
 graphically	3.738
 graphics	7.357
 graphing	4.159
-graphite	4.304
+graphite	4.318
 graphologist	1.386
 graphologists	1.386
 graphology	1.386
@@ -27163,7 +27162,7 @@ grayest	1.386
 graying	2.565
 grayness	1.386
 grays	1.386
-grayscale	3.219
+grayscale	3.258
 grazed	2.639
 grazers	1.386
 grazes	1.386
@@ -27227,7 +27226,7 @@ greet	2.833
 greetd	2.639
 greeted	2.639
 greeters	1.609
-greeting	2.833
+greeting	2.890
 greetings	3.638
 gregarious	2.639
 gregariously	1.386
@@ -27396,7 +27395,7 @@ grosses	1.386
 grossest	1.386
 grossly	2.639
 grossness	1.386
-grotesque	2.773
+grotesque	2.996
 grotesquely	2.565
 grotesqueness	1.386
 grotesques	1.386
@@ -27600,11 +27599,11 @@ guidebook	2.639
 guidebooks	1.386
 guided	4.719
 guideline	2.708
-guidelines	5.438
+guidelines	5.442
 guidepost	1.386
 guider	1.386
 guiders	1.386
-guides	4.357
+guides	4.883
 guiding	2.996
 guild	3.555
 guilder	2.565
@@ -27847,7 +27846,7 @@ habituation	1.386
 habitue	1.386
 habitues	1.386
 haciendas	1.386
-hack	4.290
+hack	4.317
 hacked	3.178
 hackers	3.296
 hacking	3.367
@@ -28046,7 +28045,7 @@ hamstring	1.386
 hamstringing	1.386
 hamstrings	1.386
 hamstrung	1.386
-hand	5.153
+hand	5.164
 handbag	2.565
 handballs	1.386
 handbarrow	1.386
@@ -28134,8 +28133,8 @@ handstand	1.386
 handstands	1.386
 handwork	1.386
 handwoven	1.386
-handwriting	4.205
-handwritten	3.466
+handwriting	5.226
+handwritten	3.584
 handy	5.342
 handyman	2.565
 handymen	1.386
@@ -28363,7 +28362,7 @@ hastily	2.639
 hastiness	1.386
 hasting	1.386
 hasty	2.639
-hat	6.269
+hat	6.271
 hatband	1.386
 hatbands	1.386
 hatbox	1.386
@@ -28528,14 +28527,14 @@ headiest	1.386
 headily	1.386
 headiness	1.386
 heading	3.434
-headings	2.890
+headings	3.045
 headlamp	1.386
 headlands	1.386
 headless	4.382
 headlights	2.639
 headline	2.708
 headlined	2.639
-headlines	2.996
+headlines	3.135
 headlock	1.386
 headlocks	1.386
 headlong	1.386
@@ -28685,13 +28684,13 @@ heavenwards	1.386
 heaver	1.386
 heavers	2.565
 heaves	1.386
-heavier	2.944
+heavier	2.996
 heavies	1.386
 heaviest	2.890
 heavily	5.215
 heaviness	2.565
 heaving	2.565
-heavy	7.265
+heavy	7.266
 heavyhearted	1.386
 heavyset	1.386
 heavyweight	2.485
@@ -28789,7 +28788,7 @@ helipad	1.386
 helipads	1.386
 heliport	1.386
 heliports	1.386
-helium	2.639
+helium	2.708
 helix	2.303
 hell	6.449
 hellbent	1.386
@@ -29083,7 +29082,7 @@ highlight	4.935
 highlighted	4.867
 highlighter	3.689
 highlighting	6.236
-highlights	4.419
+highlights	4.443
 highly	6.768
 highpoint	2.773
 highroad	2.565
@@ -29199,8 +29198,8 @@ histologists	1.386
 histopathology	1.386
 historian	4.956
 historians	4.455
-historic	3.045
-historical	4.539
+historic	3.434
+historical	4.631
 historically	3.258
 histories	3.912
 historiographer	1.386
@@ -29640,7 +29639,7 @@ horehound	1.386
 horehounds	1.386
 horizon	5.226
 horizons	3.526
-horizontal	4.997
+horizontal	5.024
 horizontally	3.714
 horizontals	1.386
 horked	2.565
@@ -29679,7 +29678,7 @@ horrifies	1.386
 horrify	1.386
 horrifying	2.639
 horrifyingly	1.386
-horror	4.521
+horror	4.532
 horrors	2.833
 hors	2.639
 horse	6.381
@@ -29922,7 +29921,6 @@ hr	2.996
 href	2.890
 hrs	2.565
 hss	2.833
-ht	1.386
 htaccess	2.833
 htm	2.565
 htmlcxx	2.639
@@ -29972,7 +29970,7 @@ hulas	1.386
 hulk	2.639
 hulking	2.565
 hulks	2.565
-hull	4.554
+hull	4.564
 hullabaloo	1.386
 hullabaloos	1.386
 huller	1.386
@@ -29987,7 +29985,7 @@ humaneness	1.386
 humaner	1.386
 humanest	1.386
 humanism	3.091
-humanist	3.219
+humanist	3.496
 humanistic	2.995
 humanitarian	2.639
 humanitarianism	1.386
@@ -30190,7 +30188,7 @@ huzzahs	1.386
 hwy	1.386
 hyacinth	1.386
 hyacinths	1.386
-hybrid	4.820
+hybrid	4.844
 hybridism	1.386
 hybridization	2.197
 hybridize	1.386
@@ -30417,15 +30415,15 @@ ickier	1.386
 ickiest	1.386
 icky	1.386
 icns	2.565
-icon	7.010
-iconic	2.303
+icon	7.014
+iconic	2.398
 iconize	2.565
 iconloader	2.708
 iconoclasm	1.386
 iconoclast	1.386
 iconoclastic	1.386
 iconoclasts	1.386
-icons	6.698
+icons	6.815
 iconsets	2.398
 iconv	3.258
 ictus	1.386
@@ -30454,13 +30452,14 @@ identification	5.338
 identifications	3.091
 identified	4.420
 identifiers	4.977
-identifies	4.290
+identifies	4.304
 identify	5.525
 identifying	4.927
 identikit	1.386
 identikits	1.386
 identities	4.094
-identity	5.394
+identity	5.407
+ideographs	1.386
 ideological	2.639
 ideologically	2.639
 ideologies	2.639
@@ -30650,9 +30649,9 @@ img	3.912
 imitable	1.386
 imitate	3.219
 imitated	2.708
-imitates	2.833
+imitates	2.890
 imitating	2.944
-imitation	2.996
+imitation	3.045
 imitations	2.639
 imitative	1.386
 imitatively	1.386
@@ -30962,7 +30961,7 @@ importations	1.386
 imported	4.673
 importer	4.905
 importers	5.429
-importing	5.538
+importing	5.542
 imports	8.206
 importunate	1.386
 importunately	1.386
@@ -31035,7 +31034,7 @@ impressionism	1.386
 impressionist	2.639
 impressionistic	2.565
 impressionists	1.386
-impressions	2.639
+impressions	2.773
 impressive	3.555
 impressiveness	1.386
 imprimatur	2.565
@@ -31104,7 +31103,7 @@ impurity	2.639
 imputable	1.386
 imputation	3.871
 imputed	2.944
-in	10.638
+in	10.640
 inabilities	1.386
 inability	4.836
 inaccessible	3.989
@@ -31504,7 +31503,7 @@ indenturing	1.386
 independant	2.565
 independence	5.946
 independent	7.313
-independently	5.361
+independently	5.366
 independents	2.639
 indescribable	2.565
 indescribably	1.386
@@ -31544,7 +31543,7 @@ indicts	1.386
 indifference	2.639
 indifferent	2.708
 indigence	1.386
-indigenous	2.639
+indigenous	2.773
 indigently	1.386
 indigents	1.386
 indigestible	1.386
@@ -31585,7 +31584,7 @@ indited	1.386
 indites	1.386
 inditing	1.386
 indium	2.565
-individual	5.996
+individual	5.999
 individualism	2.639
 individualist	2.639
 individualistic	2.639
@@ -31870,7 +31869,7 @@ influxes	1.386
 info	6.517
 infomercial	1.386
 inform	3.784
-informal	2.996
+informal	3.045
 informality	1.386
 informally	2.773
 informant	2.639
@@ -32021,7 +32020,7 @@ initiates	3.091
 initiating	2.996
 initiation	3.296
 initiations	1.386
-initiative	6.164
+initiative	6.166
 initiatives	2.890
 initiator	2.890
 initiatory	1.386
@@ -32048,7 +32047,7 @@ injuring	2.639
 injurious	2.565
 injury	5.215
 injustice	2.639
-ink	4.394
+ink	4.419
 inkblot	1.386
 inkblots	1.386
 inkier	1.386
@@ -32063,7 +32062,7 @@ inland	4.357
 inlaying	1.386
 inlet	3.401
 inlets	2.639
-inline	5.455
+inline	5.481
 inlined	2.485
 inmate	1.946
 inmates	3.091
@@ -32129,7 +32128,7 @@ inositol	1.386
 inotify	4.205
 inpatient	1.504
 inpatients	1.386
-input	8.282
+input	8.283
 inputs	5.247
 inputted	1.386
 inquest	2.639
@@ -32211,7 +32210,7 @@ inserts	3.912
 inset	1.872
 insetting	1.386
 inshore	2.639
-inside	6.255
+inside	6.259
 insider	4.700
 insiders	2.639
 insides	2.639
@@ -32269,7 +32268,7 @@ insouciance	1.386
 insouciant	1.386
 inspect	4.949
 inspected	2.996
-inspecting	4.369
+inspecting	4.382
 inspection	5.697
 inspections	3.465
 inspector	5.193
@@ -32281,7 +32280,7 @@ inspiration	4.605
 inspirational	1.705
 inspiratory	1.386
 inspire	3.258
-inspired	6.402
+inspired	6.444
 inspires	1.705
 inspiring	2.639
 inspirit	1.386
@@ -32295,7 +32294,7 @@ install	7.669
 installable	3.466
 installation	6.723
 installations	4.220
-installed	7.296
+installed	7.297
 installer	6.221
 installers	3.951
 installing	6.514
@@ -32334,7 +32333,7 @@ instinctive	2.639
 instinctively	2.639
 instincts	2.639
 instinctual	2.565
-institute	7.021
+institute	7.022
 instituted	2.639
 instituter	1.386
 instituters	1.386
@@ -32489,7 +32488,7 @@ intentions	2.833
 intently	2.565
 intentness	1.386
 intents	1.609
-inter	4.820
+inter	4.828
 interact	6.503
 interacting	5.953
 interaction	5.838
@@ -32519,7 +32518,7 @@ intercessor	1.386
 intercessors	1.386
 intercessory	1.386
 interchange	5.100
-interchangeable	3.135
+interchangeable	3.178
 interchangeably	2.197
 interchanged	1.386
 interchanges	2.639
@@ -32553,9 +32552,9 @@ interested	5.112
 interesting	5.106
 interestingly	1.609
 interests	2.890
-interface	9.018
+interface	9.022
 interfaced	2.398
-interfaces	7.290
+interfaces	7.294
 interfacial	2.773
 interfacing	5.598
 interfaith	2.639
@@ -32654,7 +32653,7 @@ internalizes	1.386
 internalizing	1.386
 internally	4.564
 internals	4.159
-international	8.717
+international	8.718
 internationalise	2.565
 internationalism	1.386
 internationalist	2.639
@@ -32809,7 +32808,7 @@ intimidatingly	1.386
 intimidation	2.639
 intis	2.565
 intitial	2.565
-into	8.596
+into	8.597
 intolerable	2.639
 intolerably	1.386
 intolerance	2.639
@@ -32956,7 +32955,7 @@ inventor	3.871
 inventoried	1.386
 inventories	5.775
 inventors	2.639
-inventory	4.357
+inventory	4.369
 inventorying	1.386
 inverse	4.431
 inversely	2.708
@@ -33011,12 +33010,12 @@ inviolability	1.386
 inviolable	1.386
 inviolably	1.386
 inviolate	2.565
-invisible	4.836
+invisible	4.852
 invisibles	2.565
 invisibly	2.890
 invitation	4.654
 invitationals	1.386
-invitations	2.944
+invitations	3.045
 invite	2.890
 invited	3.296
 invitee	1.386
@@ -33135,7 +33134,7 @@ irreducible	2.398
 irreducibly	1.386
 irrefutable	1.386
 irrefutably	1.386
-irregular	3.401
+irregular	3.434
 irregularities	2.773
 irregularity	2.565
 irregularly	2.639
@@ -33203,7 +33202,7 @@ irssi	3.784
 is	11.239
 isinglass	1.386
 isl	1.609
-island	7.188
+island	7.190
 islander	1.386
 islands	5.660
 isle	4.007
@@ -33224,7 +33223,7 @@ isolationism	1.386
 isolationists	1.386
 isomeric	1.792
 isomerism	1.386
-isometric	1.386
+isometric	1.609
 isometrically	1.386
 isomorphic	2.398
 isomorphism	2.079
@@ -33249,6 +33248,7 @@ isthmian	1.386
 isthmuses	1.386
 it	9.431
 ital	1.946
+italic	4.654
 italicization	1.386
 italicize	1.386
 italicized	1.386
@@ -33647,11 +33647,11 @@ johnnies	1.386
 johnnycake	1.386
 johnnycakes	1.386
 join	6.411
-joined	3.223
+joined	3.437
 joiner	2.639
 joiners	1.386
 joining	3.555
-joins	3.989
+joins	4.007
 joint	7.230
 jointing	1.386
 jointly	2.890
@@ -33736,7 +33736,7 @@ jowlier	1.386
 jowliest	1.386
 jowls	2.565
 jowly	1.386
-joy	3.258
+joy	3.178
 joyed	1.386
 joyful	2.708
 joyfuller	1.386
@@ -33972,7 +33972,7 @@ keep	5.949
 keeper	3.091
 keepers	2.639
 keeping	5.252
-keeps	5.283
+keeps	5.288
 keepsake	1.386
 keepsakes	1.386
 keg	3.091
@@ -33997,7 +33997,7 @@ kerchief	1.386
 kerchiefs	1.386
 kerfuffle	1.386
 kerfuffles	1.386
-kernel	7.352
+kernel	7.353
 kernels	5.389
 kernelspace	2.773
 kerosene	2.639
@@ -34016,7 +34016,7 @@ kettledrums	1.386
 kettles	1.386
 key	8.004
 keybindings	4.094
-keyboard	6.988
+keyboard	6.989
 keyboarded	1.386
 keyboarder	1.386
 keyboarders	1.386
@@ -34044,7 +34044,7 @@ keypunches	1.386
 keypunching	1.386
 keyring	3.892
 keyrings	2.565
-keys	6.928
+keys	6.930
 keystones	1.386
 keystore	2.565
 keystroke	3.091
@@ -34179,7 +34179,7 @@ kinetic	2.833
 kinetically	1.386
 kinfolk	1.386
 kinfolks	1.386
-king	6.565
+king	6.566
 kingdom	5.726
 kingfisher	1.386
 kinglier	1.386
@@ -34318,10 +34318,10 @@ knish	2.565
 knishes	1.386
 knit	2.639
 knits	1.386
-knitted	2.639
+knitted	3.178
 knitter	1.386
 knitters	1.386
-knitting	1.386
+knitting	2.639
 knitwear	1.386
 knives	2.639
 knob	2.833
@@ -34441,9 +34441,9 @@ lab	4.511
 label	5.629
 labeled	3.584
 labeling	3.434
-labelled	3.584
+labelled	3.611
 labelling	3.951
-labels	5.361
+labels	5.366
 labia	1.386
 labials	1.386
 labile	1.386
@@ -34656,7 +34656,7 @@ landownership	1.386
 landowning	1.386
 landownings	1.386
 lands	4.963
-landscape	4.691
+landscape	4.700
 landscaped	2.639
 landscaper	1.386
 landscapers	1.386
@@ -34674,7 +34674,7 @@ landwards	1.386
 lane	5.268
 lanes	3.761
 language	8.775
-languages	7.174
+languages	7.179
 languid	2.565
 languidly	1.386
 languidness	1.386
@@ -34770,7 +34770,7 @@ lasciviously	1.386
 lasciviousness	1.386
 lase	1.386
 lased	1.386
-laser	4.500
+laser	4.511
 lasers	2.773
 lases	1.386
 lash	2.639
@@ -34942,15 +34942,15 @@ laydays	2.565
 layer	6.945
 layered	3.761
 layering	3.135
-layers	5.170
+layers	5.204
 layette	1.386
 layettes	1.386
-laying	4.796
+laying	4.804
 layman	2.639
 laymen	2.639
 layoff	2.565
 layoffs	3.738
-layout	6.447
+layout	6.449
 layouts	4.844
 layover	1.386
 layovers	1.386
@@ -35007,7 +35007,7 @@ leaflets	2.639
 leafstalk	1.386
 leafstalks	1.386
 leafy	2.639
-league	5.737
+league	5.743
 leagued	1.386
 leaguer	2.639
 leagues	4.128
@@ -35046,7 +35046,7 @@ learnable	1.386
 learned	3.434
 learnedly	1.386
 learners	2.833
-learning	6.133
+learning	6.136
 learns	3.219
 leas	1.386
 lease	5.583
@@ -35122,7 +35122,7 @@ leery	1.386
 leesy	2.565
 leewards	1.386
 leeway	2.639
-left	5.398
+left	5.402
 lefter	1.386
 leftest	1.386
 lefthander	2.565
@@ -35169,7 +35169,7 @@ legging	1.386
 leggings	1.504
 leggy	1.386
 leghorns	1.386
-legibility	2.890
+legibility	2.944
 legible	2.079
 legibly	1.386
 legion	3.637
@@ -35297,17 +35297,18 @@ lethargic	1.386
 lethargically	1.386
 lethargy	2.565
 lets	5.575
-letter	4.399
+letter	4.435
 letterbomb	1.386
 letterbombs	1.386
 letterbox	1.386
 letterboxes	1.386
 letterer	1.386
 letterers	1.386
+letterforms	4.078
 letterheads	1.386
-lettering	3.135
+lettering	4.304
 letterpress	1.386
-letters	6.564
+letters	6.623
 letting	4.007
 lettings	1.386
 lettuce	1.872
@@ -35320,7 +35321,7 @@ leucotomy	1.386
 leukemia	2.772
 leukemic	1.386
 leukemics	1.386
-level	7.352
+level	7.356
 leveled	3.045
 leveler	1.386
 levelers	1.386
@@ -35420,7 +35421,7 @@ liberals	4.736
 liberate	2.639
 liberated	3.401
 liberates	1.386
-liberation	3.367
+liberation	3.401
 liberator	1.609
 liberators	1.386
 libertarians	2.639
@@ -35532,7 +35533,7 @@ lieu	3.258
 lieutenancy	1.386
 lieutenant	4.664
 lieutenants	3.258
-life	8.312
+life	8.313
 lifebelt	1.386
 lifebelts	1.386
 lifeblood	1.386
@@ -35576,7 +35577,7 @@ ligates	1.386
 ligating	1.386
 ligature	2.303
 ligatured	1.386
-ligatures	3.807
+ligatures	4.078
 ligaturing	1.386
 light	7.863
 lighted	2.639
@@ -35698,12 +35699,12 @@ linage	1.386
 linchpin	1.386
 linchpins	1.386
 lindens	1.386
-line	8.671
+line	8.675
 lineage	2.944
 lineally	1.386
 lineament	1.386
 lineaments	1.386
-linear	7.001
+linear	7.003
 linearly	3.638
 linebacker	1.946
 linebreaks	2.708
@@ -35714,7 +35715,7 @@ linen	2.890
 linens	2.565
 liner	4.043
 liners	2.708
-lines	7.587
+lines	7.592
 linesman	1.386
 linesmen	1.386
 lineup	2.639
@@ -35855,7 +35856,7 @@ litany	1.386
 litchi	1.386
 litchis	1.386
 liter	2.351
-literacy	2.833
+literacy	2.890
 literal	3.784
 literally	3.135
 literalness	2.565
@@ -35912,7 +35913,7 @@ littleness	1.386
 littler	1.386
 littlest	1.386
 littorals	1.386
-liturgical	2.708
+liturgical	2.773
 liturgically	1.386
 liturgist	1.386
 liturgists	1.386
@@ -36130,13 +36131,13 @@ logoff	1.386
 logoffs	1.386
 logon	3.367
 logons	1.386
-logos	3.555
+logos	3.638
 logotype	1.386
 logotypes	1.386
 logout	2.996
 logouts	1.386
 logrolling	1.386
-logs	6.123
+logs	6.125
 logy	1.386
 loin	2.565
 loincloth	1.386
@@ -36360,7 +36361,7 @@ lovesick	1.386
 lovey	1.386
 loveys	1.386
 loving	4.997
-low	6.368
+low	6.374
 lowborn	1.386
 lowboy	1.386
 lowboys	1.386
@@ -36369,7 +36370,7 @@ lowbrows	1.386
 lowdown	1.386
 lowed	1.386
 lower	8.288
-lowercase	2.996
+lowercase	3.296
 lowered	2.708
 lowering	2.773
 lowermost	1.386
@@ -36668,7 +36669,7 @@ machination	1.386
 machine	7.426
 machinegun	2.565
 machinery	6.226
-machines	6.913
+machines	6.914
 machinist	2.639
 machismo	1.386
 macing	1.386
@@ -36702,7 +36703,7 @@ madder	1.386
 madders	1.386
 maddest	1.386
 madding	1.386
-made	6.484
+made	6.485
 mademoiselle	1.386
 mademoiselles	1.386
 maderisation	2.565
@@ -36832,7 +36833,7 @@ maims	1.386
 main	8.076
 mainframe	3.219
 mainframes	3.045
-mainland	4.025
+mainland	4.060
 mainlands	1.386
 mainline	1.946
 mainlined	1.386
@@ -37006,7 +37007,7 @@ manacling	1.386
 manage	7.376
 manageability	2.996
 manageable	2.890
-managed	5.441
+managed	5.445
 management	8.566
 managements	3.258
 manager	8.486
@@ -37015,7 +37016,7 @@ manageresses	1.386
 managerial	2.639
 managers	6.275
 manages	6.232
-managing	7.006
+managing	7.008
 managment	2.565
 manana	1.386
 mananas	1.386
@@ -37047,7 +37048,7 @@ maneuverings	1.386
 maneuvers	2.833
 manful	1.386
 manfully	1.386
-manga	2.526
+manga	2.603
 manganese	2.639
 mange	1.386
 manged	1.386
@@ -37104,7 +37105,7 @@ manikin	1.386
 manikins	1.386
 manioc	1.386
 maniocs	1.386
-manipulate	6.545
+manipulate	6.544
 manipulated	4.394
 manipulates	3.258
 manipulating	6.590
@@ -37191,7 +37192,7 @@ manuscript	3.637
 manuscripts	3.045
 many	8.170
 map	6.786
-maple	4.205
+maple	4.234
 maples	2.565
 mapmaker	1.386
 mapmakers	1.386
@@ -37290,7 +37291,7 @@ marking	4.554
 markings	2.944
 markka	3.970
 markkaa	1.386
-marks	4.500
+marks	4.511
 marksman	2.639
 marksmanship	2.639
 marksmen	1.386
@@ -37350,7 +37351,7 @@ martini	3.434
 martinis	2.565
 martyr	2.639
 martyring	1.386
-marvel	3.526
+marvel	3.555
 marveled	2.565
 marveling	1.386
 marvelous	3.638
@@ -37423,6 +37424,7 @@ masterstrokes	1.386
 masterwork	1.386
 masterworks	1.386
 mastery	2.773
+masthead	1.386
 mastheads	1.386
 mastic	1.386
 masticate	1.386
@@ -37453,7 +37455,7 @@ matched	3.829
 matcher	3.466
 matchers	3.367
 matches	5.800
-matching	6.461
+matching	6.465
 matchless	2.565
 matchlock	1.386
 matchlocks	1.386
@@ -37464,7 +37466,7 @@ matchstick	1.386
 matchsticks	1.386
 matchwood	1.386
 mated	2.639
-material	4.890
+material	4.927
 materialise	2.639
 materialism	3.401
 materialistic	2.639
@@ -37474,7 +37476,7 @@ materialization	1.386
 materialize	2.639
 materialized	1.386
 materially	2.639
-materials	6.901
+materials	6.902
 materiel	2.639
 maternal	2.639
 maternally	1.386
@@ -37484,10 +37486,10 @@ mates	2.890
 matey	1.386
 mateys	1.386
 math	6.131
-mathematical	6.463
+mathematical	6.472
 mathematically	3.638
 mathematician	2.773
-mathematics	5.649
+mathematics	5.670
 maths	3.850
 matinee	1.386
 matinees	1.386
@@ -37672,7 +37674,7 @@ meatpacking	1.386
 meats	2.639
 meaty	2.565
 mechanic	3.555
-mechanical	3.871
+mechanical	3.892
 mechanically	2.708
 mechanics	4.905
 mechanism	6.280
@@ -37717,7 +37719,7 @@ medicinally	1.386
 medicine	5.187
 medicines	2.639
 medicos	1.386
-medieval	4.522
+medieval	4.606
 medievalist	1.386
 medievalists	1.609
 mediocre	2.639
@@ -38035,8 +38037,8 @@ mesquites	1.386
 mess	4.956
 message	7.492
 messaged	1.386
-messages	7.364
-messaging	6.033
+messages	7.365
+messaging	6.035
 messed	2.708
 messeigneurs	1.386
 messenger	4.875
@@ -38069,7 +38071,7 @@ metadata	6.777
 metagenome	2.485
 metagenomic	3.714
 metagenomics	2.565
-metal	6.747
+metal	6.748
 metalanguage	2.708
 metalanguages	1.386
 metaled	1.386
@@ -38156,6 +38158,7 @@ metre	2.639
 metres	2.639
 metric	4.852
 metrical	2.639
+metrically	1.386
 metricate	1.386
 metricated	1.386
 metricates	1.386
@@ -38165,7 +38168,7 @@ metricize	1.386
 metricized	1.386
 metricizes	1.386
 metricizing	1.386
-metrics	6.045
+metrics	6.047
 metronomes	1.386
 metropolis	2.996
 metropolises	1.386
@@ -38938,7 +38941,7 @@ misshaping	1.386
 missile	2.890
 missilery	1.386
 missiles	2.773
-missing	6.821
+missing	6.822
 mission	6.065
 missionaries	2.639
 missionary	4.128
@@ -39040,7 +39043,7 @@ mixer	4.913
 mixers	2.197
 mixes	2.890
 mixin	3.296
-mixing	4.585
+mixing	4.595
 mixins	4.094
 mixture	4.394
 mixtures	3.091
@@ -39105,16 +39108,16 @@ modality	1.504
 modals	1.386
 modded	1.386
 mode	7.380
-model	7.725
+model	7.748
 modeled	4.727
 modelers	1.386
 modelines	2.485
 modeling	5.762
 modelings	1.386
-modelled	4.159
+modelled	4.174
 modeller	3.045
 modelling	5.347
-models	6.931
+models	6.933
 modem	4.682
 modems	3.932
 moderate	5.943
@@ -39125,7 +39128,7 @@ moderating	2.565
 moderation	2.890
 moderator	2.773
 moderators	1.386
-modern	7.705
+modern	7.714
 modernisation	2.639
 modernise	2.639
 modernism	2.639
@@ -39260,7 +39263,7 @@ momma	3.496
 mommies	1.386
 mommy	4.575
 moms	2.639
-mon	4.344
+mon	4.357
 monacle	2.565
 monad	5.293
 monadic	4.290
@@ -39384,8 +39387,8 @@ monopolizes	2.565
 monopolizing	1.386
 monopoly	2.890
 monorails	1.386
-monospace	3.497
-monospaced	2.996
+monospace	3.526
+monospaced	3.611
 monosyllabic	1.386
 monosyllable	1.386
 monosyllables	2.565
@@ -39757,7 +39760,7 @@ mouthy	1.386
 movable	3.135
 movables	1.386
 move	5.465
-moveable	2.708
+moveable	2.833
 moved	4.402
 movement	3.924
 movements	3.638
@@ -39925,7 +39928,7 @@ multilevel	3.434
 multilib	6.356
 multiline	3.555
 multilinear	2.398
-multilingual	4.331
+multilingual	4.369
 multilingualism	1.386
 multilingualization	2.565
 multimap	2.398
@@ -39939,11 +39942,11 @@ multipage	2.639
 multipart	4.190
 multiplatform	3.714
 multiplayer	4.575
-multiple	8.217
+multiple	8.218
 multiples	3.296
 multiplex	3.178
 multiplexed	2.398
-multiplexer	3.871
+multiplexer	3.892
 multiplexers	1.386
 multiplexes	2.639
 multiplexing	4.060
@@ -40071,7 +40074,7 @@ muse	3.497
 mused	2.565
 musette	1.386
 musettes	1.386
-museum	5.262
+museum	5.268
 museums	3.989
 mushed	1.386
 musher	1.386
@@ -40087,7 +40090,7 @@ mushrooming	1.386
 mushrooms	2.639
 mushy	1.386
 music	7.632
-musical	6.064
+musical	6.068
 musicales	1.386
 musicality	1.386
 musically	2.639
@@ -40271,7 +40274,7 @@ nae	1.386
 naff	1.386
 naffer	1.386
 naffest	1.386
-nag	1.792
+nag	1.946
 nagged	1.386
 nagger	1.386
 naggers	1.386
@@ -40304,7 +40307,7 @@ named	7.195
 namelessly	1.386
 namely	4.143
 nameplates	1.386
-names	7.168
+names	7.169
 namesake	2.708
 namesakes	1.386
 nameserver	3.434
@@ -40395,7 +40398,7 @@ nasty	3.178
 natal	2.708
 natch	1.386
 nation	6.944
-national	8.465
+national	8.466
 nationalised	2.639
 nationalism	2.639
 nationalisms	2.565
@@ -40473,7 +40476,7 @@ navigable	1.792
 navigate	4.263
 navigated	1.609
 navigating	4.443
-navigation	6.184
+navigation	6.186
 navigator	4.249
 navvies	1.386
 navvy	1.386
@@ -40494,7 +40497,7 @@ neared	2.639
 nearer	4.625
 nearest	4.331
 nearing	2.708
-nearly	5.170
+nearly	5.176
 nearness	1.386
 nearshore	1.386
 nearside	1.386
@@ -40510,7 +40513,7 @@ neatest	1.386
 neath	1.386
 neatly	3.258
 neatness	1.386
-nebula	1.386
+nebula	1.609
 nebulae	1.792
 nebulous	2.639
 nebulously	1.386
@@ -40644,7 +40647,7 @@ neoconservatives	1.386
 neocortex	2.565
 neodymium	1.386
 neologisms	1.386
-neon	4.419
+neon	4.431
 neonatal	1.386
 neonate	1.386
 neonates	1.386
@@ -40764,7 +40767,7 @@ nevermore	1.386
 nevertheless	3.091
 nevi	1.386
 nevus	1.386
-new	10.020
+new	10.021
 newbie	1.504
 newborn	3.434
 newbuilding	2.565
@@ -41446,7 +41449,7 @@ normalizing	2.996
 normally	5.553
 normative	1.609
 norms	2.708
-north	7.609
+north	7.611
 northeast	5.425
 northeaster	1.386
 northeastern	3.738
@@ -41454,11 +41457,11 @@ northeasters	1.386
 northeastwards	1.386
 norther	1.386
 northerlies	1.386
-northern	6.633
+northern	6.635
 northerner	3.045
 northers	1.386
 northward	2.639
-northwest	5.660
+northwest	5.663
 northwester	1.386
 northwestern	3.912
 northwesters	1.386
@@ -41512,19 +41515,18 @@ notarizing	1.386
 notate	1.386
 notates	1.386
 notating	1.386
-notation	5.517
+notation	5.545
 notations	2.890
 notch	3.135
 notched	2.639
 notches	2.639
-notebook	4.771
+notebook	4.779
 notebooks	4.143
 noted	3.432
 noteholders	2.565
 notelet	1.386
 notelets	1.386
-notepad	1.946
-notes	7.071
+notes	7.072
 noteworthiness	1.386
 noteworthy	3.091
 nothin	4.234
@@ -41584,8 +41586,8 @@ novene	1.386
 novice	3.497
 novices	2.565
 novitiates	1.386
-novo	4.828
-now	6.437
+novo	4.836
+now	6.434
 nowadays	3.296
 noway	1.386
 noways	1.386
@@ -41655,7 +41657,7 @@ number	7.899
 numbered	3.611
 numbering	3.761
 numberless	1.386
-numbers	6.718
+numbers	6.720
 numbest	1.386
 numbing	2.565
 numbly	1.386
@@ -41663,8 +41665,8 @@ numbness	2.565
 numbs	1.386
 numerable	1.386
 numeracy	1.386
-numeral	2.303
-numerals	3.045
+numeral	2.398
+numerals	3.219
 numerate	1.386
 numerated	1.386
 numerates	1.386
@@ -41869,7 +41871,7 @@ obliged	2.639
 obliges	1.386
 obliging	2.565
 obligingly	1.386
-oblique	2.773
+oblique	2.833
 obliques	1.386
 obliquity	1.386
 obliterate	2.565
@@ -42099,7 +42101,7 @@ oenology	1.386
 oenophile	1.386
 oenophiles	1.386
 oeuvres	1.386
-of	11.293
+of	11.294
 off	5.609
 offal	2.565
 offbeats	1.386
@@ -42228,7 +42230,7 @@ okay	5.786
 okaying	1.386
 okra	1.386
 okras	1.386
-old	8.350
+old	8.353
 olden	1.386
 older	5.573
 oldest	3.225
@@ -42272,7 +42274,7 @@ omission	2.708
 omissions	2.639
 omit	3.737
 omits	4.190
-omitted	3.296
+omitted	3.332
 omitting	3.296
 omnibus	2.944
 omnibuses	1.386
@@ -42283,7 +42285,7 @@ omnivores	1.386
 omnivorously	1.386
 omnivorousness	1.386
 oms	1.386
-on	10.142
+on	10.146
 onboard	2.398
 once	5.956
 oncogene	1.386
@@ -42292,7 +42294,7 @@ oncologist	1.386
 oncologists	1.386
 oncology	1.386
 onct	2.565
-one	8.415
+one	8.416
 oneness	1.386
 onerously	1.386
 onerousness	1.386
@@ -42303,7 +42305,7 @@ ongoing	5.231
 onion	3.219
 onions	2.639
 onionskin	1.386
-online	6.409
+online	6.410
 onlooker	2.565
 onlookers	2.639
 onlooking	1.386
@@ -42362,7 +42364,7 @@ opaquing	1.386
 opcode	2.741
 opcodes	1.386
 oped	1.386
-open	9.022
+open	9.023
 opened	4.342
 opener	2.773
 openest	1.386
@@ -42395,7 +42397,7 @@ operations	7.288
 operative	2.639
 operatives	1.504
 operator	4.905
-operators	5.743
+operators	5.756
 operatorship	2.565
 operatorships	2.565
 operetta	2.639
@@ -42450,7 +42452,7 @@ opprobrium	2.565
 opt	3.135
 opted	2.708
 optic	2.708
-optical	5.541
+optical	5.591
 optician	1.386
 opticians	1.386
 optics	3.466
@@ -42480,7 +42482,7 @@ optimum	3.135
 optimums	1.386
 opting	2.890
 option	7.423
-optional	6.485
+optional	6.486
 optionally	5.793
 optioning	1.386
 options	7.752
@@ -42578,8 +42580,8 @@ organically	2.639
 organification	2.565
 organise	2.996
 organised	3.045
-organiser	2.773
-organising	3.091
+organiser	2.833
+organising	3.135
 organism	3.091
 organismic	1.386
 organisms	3.332
@@ -42614,7 +42616,7 @@ orifices	2.565
 origin	4.044
 original	6.990
 originality	2.639
-originally	6.432
+originally	6.434
 originals	2.639
 originate	2.944
 originated	3.761
@@ -42624,9 +42626,10 @@ origins	4.574
 orison	1.386
 orisons	1.386
 ornament	2.639
+ornamental	1.386
 ornamented	2.639
 ornamenting	1.386
-ornaments	2.833
+ornaments	2.944
 ornately	1.386
 ornateness	1.386
 ornerier	1.386
@@ -42651,7 +42654,7 @@ orthodontic	2.565
 orthodontics	2.565
 orthodontist	2.565
 orthodontists	2.833
-orthodox	4.673
+orthodox	4.682
 orthodoxies	1.386
 orthogonal	3.434
 orthogonality	1.386
@@ -42730,7 +42733,7 @@ ousted	2.639
 ousters	1.386
 ousting	2.639
 ousts	1.386
-out	7.229
+out	7.230
 outage	2.079
 outargue	1.386
 outargued	1.386
@@ -42857,7 +42860,7 @@ outlet	3.091
 outlets	4.277
 outlier	2.398
 outliers	1.609
-outline	5.075
+outline	5.094
 outlined	5.199
 outlines	4.443
 outlining	2.890
@@ -43645,7 +43648,7 @@ packaged	7.111
 packager	2.944
 packagers	2.079
 packages	8.298
-packaging	6.184
+packaging	6.188
 packed	4.277
 packers	3.434
 packet	6.400
@@ -43653,7 +43656,7 @@ packets	5.677
 packing	5.081
 packinghouse	1.386
 packinghouses	1.386
-packs	3.611
+packs	3.637
 packsaddle	1.386
 packsaddles	1.386
 pact	7.435
@@ -43675,7 +43678,7 @@ padlock	3.367
 padlocked	1.386
 padlocking	1.386
 padre	1.872
-pads	3.045
+pads	3.091
 paean	2.565
 paeans	1.386
 paella	1.386
@@ -43689,7 +43692,7 @@ pageboys	1.386
 pagedown	2.565
 pager	4.220
 pagers	2.079
-pages	7.363
+pages	7.364
 pageup	2.565
 paginated	1.792
 paginates	1.386
@@ -43727,7 +43730,7 @@ painted	2.890
 painter	2.639
 painterly	1.386
 painters	4.144
-painting	3.784
+painting	3.829
 paintings	2.639
 paints	4.220
 paintwork	1.386
@@ -43776,7 +43779,7 @@ paleographer	1.386
 paleographers	1.386
 paleography	1.386
 pales	1.386
-palette	4.522
+palette	4.533
 palettes	3.219
 palimony	1.386
 palimpsest	1.386
@@ -43943,7 +43946,7 @@ paparazzi	1.386
 paparazzo	1.386
 papaya	2.565
 papayas	1.386
-paper	7.329
+paper	7.330
 paperback	2.639
 paperbark	1.386
 paperbarks	1.386
@@ -44286,7 +44289,7 @@ pashas	1.386
 pass	5.695
 passably	1.386
 passage	5.613
-passages	4.522
+passages	4.533
 passageway	2.639
 passbook	1.386
 passbooks	1.386
@@ -44373,7 +44376,7 @@ pastures	2.639
 pasturing	1.386
 pasty	2.565
 patch	5.953
-patched	3.784
+patched	4.754
 patches	5.153
 patchier	1.386
 patchiest	1.386
@@ -44483,8 +44486,8 @@ patter	2.565
 pattered	1.386
 pattering	1.386
 pattern	5.919
-patterned	2.833
-patterns	6.430
+patterned	2.890
+patterns	6.446
 patters	1.386
 patties	2.565
 patting	2.565
@@ -44515,7 +44518,7 @@ pavilions	2.639
 paving	2.639
 pavings	1.609
 pavlovas	1.386
-paw	3.178
+paw	3.219
 pawed	1.386
 pawing	1.386
 pawl	1.386
@@ -44774,7 +44777,7 @@ pelts	2.639
 pelvic	2.639
 pelvises	1.386
 pemmican	1.386
-pen	4.828
+pen	4.868
 penal	2.639
 penalise	2.565
 penalization	1.386
@@ -45187,7 +45190,7 @@ personable	1.386
 personae	1.386
 personage	1.386
 personages	2.639
-personal	7.380
+personal	7.381
 personalities	2.708
 personality	2.996
 personalized	3.219
@@ -45510,7 +45513,7 @@ phonemic	2.708
 phonemically	1.386
 phonemics	2.565
 phones	5.011
-phonetic	4.344
+phonetic	4.357
 phonetically	1.386
 phonetician	1.386
 phoneyed	1.386
@@ -45544,7 +45547,7 @@ phosphorous	1.386
 phosphors	1.386
 phosphorus	1.705
 phosphorylation	1.386
-photo	5.291
+photo	5.296
 photocathode	2.565
 photocathodes	2.565
 photocell	1.386
@@ -45672,7 +45675,7 @@ pickaxed	1.386
 pickaxes	1.386
 pickaxing	1.386
 picked	3.367
-picker	4.234
+picker	4.248
 pickerel	1.386
 pickerels	1.386
 pickers	2.708
@@ -45706,7 +45709,7 @@ picot	1.386
 picots	1.386
 pictogram	1.386
 pictograph	1.386
-pictographs	1.386
+pictographs	1.609
 pictorial	2.708
 pictorially	1.386
 pictorials	1.386
@@ -45934,7 +45937,7 @@ pinstripe	3.045
 pinstriped	1.386
 pinstripes	1.386
 pint	2.890
-pinto	2.565
+pinto	2.639
 pintos	1.386
 pints	1.386
 pinup	1.386
@@ -46069,7 +46072,7 @@ pivotal	2.773
 pivoted	1.386
 pivoting	1.609
 pivots	1.386
-pixel	5.209
+pixel	5.303
 pixels	4.043
 pixies	1.386
 pixmap	3.367
@@ -46093,7 +46096,7 @@ placates	1.386
 placating	1.386
 placation	1.386
 placatory	1.386
-place	8.212
+place	8.213
 placebo	1.872
 placebos	1.386
 placed	4.724
@@ -46134,7 +46137,7 @@ plagued	2.639
 plaice	1.386
 plaid	2.565
 plaids	1.386
-plain	6.709
+plain	6.712
 plainchant	1.386
 plainclothes	1.386
 plainclothesman	1.386
@@ -46157,7 +46160,7 @@ plaiting	1.386
 plaits	1.386
 plan	8.232
 planar	3.829
-plane	5.787
+plane	5.793
 planed	1.386
 planeload	1.386
 planeloads	1.386
@@ -46230,7 +46233,7 @@ plates	4.836
 platform	7.682
 platformed	1.386
 platforming	1.386
-platforms	7.363
+platforms	7.365
 plating	1.504
 platinum	5.268
 platitude	1.386
@@ -46279,7 +46282,7 @@ playgroup	1.386
 playgroups	1.386
 playhouses	1.386
 playin	3.367
-playing	5.840
+playing	5.843
 playlist	4.382
 playlists	3.989
 playmate	2.565
@@ -46393,11 +46396,11 @@ plopping	1.386
 plops	1.386
 plosives	1.386
 plot	5.338
-plots	5.624
+plots	5.628
 plotted	3.258
 plotter	2.708
 plotters	1.386
-plotting	5.945
+plotting	5.948
 plough	2.639
 ploughing	2.639
 plovers	1.386
@@ -46569,7 +46572,7 @@ pointiest	1.386
 pointillism	1.386
 pointillist	1.386
 pointillists	1.386
-pointing	3.664
+pointing	3.689
 pointless	2.708
 pointlessly	1.386
 pointlessness	1.386
@@ -47255,7 +47258,7 @@ practicalities	1.386
 practicality	2.773
 practically	3.045
 practicals	1.386
-practice	4.546
+practice	4.557
 practiced	2.639
 practices	4.913
 practicing	3.135
@@ -47408,7 +47411,7 @@ precocity	1.386
 precognition	1.386
 precognitive	1.386
 precolonial	1.386
-precompiled	3.367
+precompiled	3.401
 preconceive	1.386
 preconceived	2.565
 preconceives	1.386
@@ -47565,7 +47568,7 @@ preheats	1.386
 prehensile	1.386
 prehistorian	1.386
 prehistorians	1.386
-prehistoric	2.639
+prehistoric	2.773
 prehistorical	1.386
 prehistorically	1.386
 prehuman	1.386
@@ -47739,7 +47742,7 @@ presences	2.565
 present	5.784
 presentably	1.386
 presentation	5.308
-presentations	4.663
+presentations	4.673
 presented	4.591
 presenter	2.398
 presentiment	1.386
@@ -47950,9 +47953,9 @@ primality	2.708
 primaries	2.639
 primarily	6.263
 primary	7.670
-prime	7.390
+prime	7.391
 primed	2.565
-primer	2.773
+primer	2.890
 primers	2.996
 primes	3.871
 primeval	2.639
@@ -47993,11 +47996,11 @@ principled	2.079
 principles	3.714
 print	7.077
 printable	3.611
-printed	5.811
+printed	5.814
 printer	5.775
 printers	5.323
 printf	3.638
-printing	6.743
+printing	6.745
 printout	1.792
 printouts	1.792
 prints	5.237
@@ -48067,11 +48070,11 @@ prizewinner	1.386
 prizewinners	1.386
 prizewinning	1.386
 prizing	1.386
-pro	5.620
+pro	5.656
 proactive	2.303
 proactively	1.609
 prob	2.303
-probabilistic	4.174
+probabilistic	4.190
 probabilities	3.497
 probability	4.787
 probable	3.401
@@ -48227,7 +48230,7 @@ profile	6.779
 profiled	2.079
 profiler	4.844
 profilers	2.565
-profiles	5.687
+profiles	5.690
 profiling	5.106
 profit	2.944
 profitability	2.639
@@ -48287,9 +48290,9 @@ programmatically	4.635
 programme	3.219
 programmed	3.850
 programmer	5.170
-programmers	6.207
+programmers	6.209
 programmes	3.135
-programming	8.686
+programming	8.693
 programmings	1.386
 programs	8.284
 progress	7.190
@@ -48310,7 +48313,7 @@ prohibitionists	1.386
 prohibitive	2.639
 prohibitory	1.386
 prohibits	2.639
-project	8.262
+project	8.265
 projected	3.178
 projecting	3.178
 projection	5.165
@@ -48374,7 +48377,7 @@ promoting	3.258
 promotion	5.352
 promotional	2.708
 promotions	1.386
-prompt	4.804
+prompt	4.812
 prompted	2.773
 prompter	1.792
 prompters	1.386
@@ -48384,7 +48387,7 @@ promptings	1.386
 promptitude	1.386
 promptly	2.773
 promptness	1.386
-prompts	4.682
+prompts	4.691
 proms	1.386
 promulgate	1.386
 promulgated	2.708
@@ -48408,7 +48411,8 @@ pronouncements	2.639
 pronounces	1.386
 pronouns	2.708
 pronuclear	1.386
-pronunciation	3.178
+pronunciation	3.258
+pronunciations	1.609
 proof	5.750
 proofed	1.386
 proofing	1.386
@@ -48474,7 +48478,7 @@ propitiously	1.386
 proponent	2.639
 proponents	2.639
 proportion	3.178
-proportional	4.248
+proportional	4.331
 proportionals	1.386
 proportionate	2.639
 proportionately	2.639
@@ -48719,7 +48723,7 @@ proxies	4.890
 proximal	2.890
 proximate	2.639
 proximity	3.332
-proxy	7.022
+proxy	7.023
 proxying	3.466
 prude	1.386
 prudence	3.738
@@ -48826,7 +48830,7 @@ psychotropic	1.386
 psychotropics	1.386
 psychs	1.386
 psyllium	2.565
-pt	3.401
+pt	3.434
 ptarmigan	1.386
 ptarmigans	1.386
 pterodactyl	1.386
@@ -48848,7 +48852,7 @@ public	8.320
 publically	2.398
 publicans	1.386
 publication	5.784
-publications	5.289
+publications	5.294
 publicists	1.386
 publicity	2.773
 publicized	2.639
@@ -48861,7 +48865,7 @@ published	5.301
 publisher	4.635
 publishers	4.745
 publishes	3.466
-publishing	5.720
+publishing	5.733
 pubs	1.705
 puce	1.386
 pucker	1.386
@@ -49007,7 +49011,7 @@ punctually	2.565
 punctuated	2.639
 punctuates	1.386
 punctuating	1.386
-punctuation	4.111
+punctuation	4.127
 puncture	1.386
 punctured	2.639
 punctures	1.386
@@ -49347,7 +49351,7 @@ qualifying	2.639
 qualitative	2.833
 qualitatively	2.639
 qualities	3.434
-quality	6.664
+quality	6.665
 qualm	1.386
 qualmish	1.386
 qualms	1.386
@@ -49451,7 +49455,7 @@ queries	6.068
 querulous	1.386
 querulously	1.386
 querulousness	1.386
-query	6.867
+query	6.868
 querying	5.505
 queryset	2.485
 quesadilla	1.386
@@ -49894,7 +49898,7 @@ rands	2.565
 ranee	1.386
 ranees	1.386
 rang	2.639
-range	6.826
+range	6.828
 ranged	2.773
 rangefinders	1.386
 rangelands	2.565
@@ -50194,7 +50198,7 @@ reactivity	2.708
 reactor	3.526
 reactors	2.890
 reacts	2.833
-read	7.520
+read	7.521
 readabilities	1.386
 readability	4.111
 readable	5.886
@@ -50203,7 +50207,7 @@ readdressed	1.386
 readdresses	1.386
 readdressing	1.386
 reader	6.415
-readers	5.602
+readers	5.617
 readerships	1.386
 readied	2.639
 readier	1.386
@@ -50212,7 +50216,7 @@ readiest	1.386
 readily	3.219
 readin	2.565
 readiness	3.091
-reading	7.069
+reading	7.077
 readings	3.689
 readjust	2.565
 readjusted	1.386
@@ -50615,7 +50619,7 @@ recoding	3.555
 recognise	3.332
 recognised	4.343
 recognises	2.890
-recognition	5.996
+recognition	5.999
 recognizable	3.219
 recognizably	1.386
 recognizance	1.386
@@ -50763,7 +50767,7 @@ recorder	4.727
 recorders	2.833
 recording	6.054
 recordings	4.263
-records	5.804
+records	5.807
 recored	2.565
 recount	2.708
 recounted	1.504
@@ -50850,7 +50854,7 @@ recurring	3.807
 recurs	2.197
 recursion	3.258
 recursions	1.386
-recursive	5.476
+recursive	5.485
 recursively	4.762
 recuse	1.386
 recused	1.386
@@ -50861,7 +50865,7 @@ recyclables	1.386
 recycle	3.219
 recycled	2.773
 recycling	3.434
-red	7.231
+red	7.232
 redactor	2.565
 redactors	1.386
 redacts	1.386
@@ -50987,7 +50991,7 @@ redrafted	1.386
 redrafting	1.386
 redrafts	1.386
 redraw	2.773
-redrawn	2.708
+redrawn	2.773
 redraws	2.079
 redress	2.639
 redressed	1.386
@@ -50996,7 +51000,7 @@ redressing	2.565
 redrew	1.386
 reds	3.638
 reduce	5.666
-reduced	4.421
+reduced	4.444
 reduces	5.309
 reducible	1.386
 reducing	4.500
@@ -51351,6 +51355,7 @@ regents	2.639
 regex	4.977
 regexes	2.996
 regexps	2.708
+reggae	1.386
 reggaeton	2.565
 regicidal	1.386
 regicide	1.386
@@ -51369,7 +51374,7 @@ regionalism	1.386
 regionalisms	1.386
 regionally	2.708
 regionals	2.565
-regions	6.134
+regions	6.136
 register	6.006
 registered	4.956
 registering	3.989
@@ -51378,7 +51383,7 @@ registrant	2.639
 registration	6.038
 registrations	5.455
 registries	3.912
-registry	5.598
+registry	5.602
 regnant	1.386
 regrade	1.386
 regraded	1.386
@@ -51409,7 +51414,7 @@ regrowing	1.386
 regrown	1.386
 regrows	1.386
 regrowth	1.386
-regular	7.574
+regular	7.575
 regularities	1.386
 regularity	2.708
 regularization	2.079
@@ -51859,7 +51864,7 @@ remortgage	1.386
 remortgaged	1.386
 remortgages	1.386
 remortgaging	1.386
-remote	7.423
+remote	7.424
 remotely	4.736
 remoteness	2.639
 remoter	1.386
@@ -51887,18 +51892,18 @@ renaissance	4.533
 renal	2.015
 rename	5.106
 renamed	4.294
-renamer	2.803
+renamer	2.862
 renames	3.135
-renaming	4.477
+renaming	4.466
 renascences	1.386
 renascent	1.386
 render	5.663
-rendered	5.100
+rendered	5.106
 renderer	5.153
 renderers	3.296
-rendering	6.956
+rendering	6.958
 renderings	2.197
-renders	5.075
+renders	5.088
 rendezvous	3.296
 rendezvouses	1.386
 rendezvousing	1.386
@@ -52077,7 +52082,7 @@ replace	6.570
 replaced	4.674
 replacement	6.933
 replacements	3.989
-replaces	5.313
+replaces	5.323
 replacing	4.522
 replant	1.386
 replanted	2.565
@@ -52202,7 +52207,7 @@ reproducers	1.386
 reproduces	3.045
 reproducibility	2.639
 reproducible	4.190
-reproducing	3.219
+reproducing	3.258
 reproduction	3.332
 reproductions	2.639
 reproductive	2.639
@@ -52315,7 +52320,7 @@ resealable	1.386
 resealed	1.386
 resealing	1.386
 reseals	1.386
-research	7.589
+research	7.590
 researched	2.197
 researcher	2.773
 researchers	5.088
@@ -52333,10 +52338,10 @@ reselling	1.386
 resells	1.386
 resemblance	2.773
 resemblances	1.386
-resemble	3.178
+resemble	3.219
 resembled	2.639
 resembles	4.357
-resembling	3.434
+resembling	3.466
 resent	2.639
 resented	2.639
 resentful	2.639
@@ -53186,7 +53191,7 @@ rigged	2.639
 rigger	1.386
 riggers	1.386
 rigging	2.639
-right	5.854
+right	5.857
 rightclick	2.565
 righted	1.386
 righteous	2.639
@@ -53408,7 +53413,7 @@ roasters	4.248
 roasting	2.639
 roastings	3.611
 roasts	1.386
-rob	4.510
+rob	4.521
 robbed	2.639
 robber	1.946
 robberies	2.639
@@ -53581,7 +53586,7 @@ rootlessness	1.386
 rootlet	1.386
 rootlets	1.386
 roots	3.850
-rope	3.466
+rope	3.497
 roped	1.386
 roper	1.386
 ropers	1.386
@@ -53679,7 +53684,7 @@ rouging	1.386
 roulette	2.639
 round	7.006
 roundabout	2.639
-rounded	5.242
+rounded	5.298
 roundel	1.386
 roundelay	1.386
 roundelays	1.386
@@ -53863,7 +53868,7 @@ rulers	4.060
 rules	7.456
 ruleset	2.708
 rulesets	2.773
-ruling	6.394
+ruling	6.397
 rulings	3.091
 rum	4.219
 rumba	1.386
@@ -54543,7 +54548,7 @@ savant	1.386
 savants	1.386
 save	7.255
 saved	6.557
-saver	4.127
+saver	4.159
 savers	2.890
 saves	4.934
 saving	6.071
@@ -54666,7 +54671,7 @@ scandalously	1.386
 scandals	2.639
 scandium	1.386
 scanned	4.248
-scanner	5.425
+scanner	5.429
 scanners	4.060
 scanning	5.389
 scans	4.718
@@ -54842,7 +54847,7 @@ schnozes	1.386
 schnozzle	1.386
 schnozzles	1.386
 scholar	4.304
-scholarly	2.944
+scholarly	2.996
 scholars	4.701
 scholarship	2.639
 scholarships	2.639
@@ -54895,7 +54900,7 @@ sciatic	1.386
 sciatica	2.565
 science	6.718
 sciences	5.602
-scientific	7.084
+scientific	7.088
 scientifically	2.833
 scientist	2.944
 scientists	4.407
@@ -54965,7 +54970,7 @@ scorekeepers	1.386
 scoreless	2.639
 scorelines	1.386
 scorer	2.079
-scores	4.585
+scores	4.605
 scoring	4.554
 scorn	2.639
 scorned	2.639
@@ -55082,11 +55087,12 @@ screeching	2.565
 screechy	1.386
 screed	1.386
 screeds	1.386
-screen	7.199
+screen	7.201
 screened	2.639
 screening	3.045
 screenings	1.705
-screens	4.605
+screenplay	1.386
+screens	4.654
 screensaver	4.007
 screensavers	1.792
 screenshot	3.912
@@ -55126,12 +55132,12 @@ scrimshawing	1.386
 scrimshaws	1.386
 scrip	2.995
 scrips	1.386
-script	7.288
+script	7.415
 scriptability	2.639
 scriptable	3.611
 scripted	3.219
 scripting	6.295
-scripts	7.296
+scripts	7.298
 scriptures	3.850
 scriptwriters	1.386
 scriveners	1.386
@@ -55334,7 +55340,7 @@ searchbar	2.741
 searchbox	2.565
 searched	3.584
 searchers	1.386
-searches	5.568
+searches	5.572
 searching	5.974
 searchingly	1.386
 searchlight	2.708
@@ -55400,7 +55406,7 @@ secludes	1.386
 secluding	1.386
 seclusion	2.639
 seclusive	1.386
-second	5.817
+second	5.820
 secondaries	1.386
 secondarily	2.565
 secondary	4.577
@@ -55490,7 +55496,7 @@ seductresses	1.386
 sedulous	1.386
 sedulously	1.386
 see	7.117
-seed	5.753
+seed	5.756
 seedbed	2.565
 seedbeds	1.386
 seedcase	1.386
@@ -55544,7 +55550,7 @@ segfaults	2.833
 segment	4.357
 segmental	2.565
 segmentation	4.533
-segmented	2.944
+segmented	2.996
 segmenting	1.609
 segments	4.489
 segregate	2.565
@@ -55598,7 +55604,7 @@ selectmen	1.386
 selectness	1.386
 selector	4.500
 selectors	4.060
-selects	3.970
+selects	3.989
 selenographer	1.386
 selenographers	1.386
 selenography	1.386
@@ -55802,7 +55808,7 @@ separating	3.555
 separation	5.182
 separative	1.386
 separator	4.625
-separators	3.497
+separators	3.526
 seperate	2.773
 seperator	2.565
 seperators	2.565
@@ -55882,7 +55888,8 @@ serializers	2.996
 serializes	2.639
 serializing	4.533
 serially	1.946
-series	7.311
+series	7.313
+serif	7.451
 serifs	1.386
 serigraph	1.386
 serigraphs	1.386
@@ -55922,7 +55929,7 @@ serviceable	2.773
 serviced	2.890
 serviceman	1.386
 servicemen	2.639
-services	8.301
+services	8.302
 servicewoman	1.386
 servicewomen	1.386
 servicing	4.804
@@ -55950,7 +55957,7 @@ sessions	6.107
 set	9.316
 setback	2.639
 setbacks	2.639
-sets	7.921
+sets	7.922
 setscrew	1.386
 setscrews	1.386
 setsquare	1.386
@@ -55960,7 +55967,7 @@ settee	1.386
 settees	1.386
 setter	3.367
 setters	2.485
-setting	6.999
+setting	7.000
 settings	6.935
 settle	5.667
 settled	2.842
@@ -56054,7 +56061,7 @@ shackles	2.639
 shackling	1.386
 shacks	1.386
 shade	3.091
-shaded	2.944
+shaded	2.996
 shader	3.611
 shaders	3.332
 shades	4.025
@@ -56064,7 +56071,7 @@ shadily	1.386
 shadiness	1.386
 shading	3.689
 shadings	1.386
-shadow	5.398
+shadow	5.403
 shadowbox	1.386
 shadowboxed	1.386
 shadowboxes	1.386
@@ -56107,7 +56114,7 @@ shale	2.708
 shall	3.584
 shallot	1.386
 shallots	1.386
-shallow	3.526
+shallow	3.555
 shallowest	1.386
 shallowness	1.386
 shallows	2.565
@@ -56159,8 +56166,8 @@ shapelier	1.386
 shapeliest	1.386
 shapeliness	1.386
 shapely	2.996
-shapes	5.557
-shaping	4.174
+shapes	5.572
+shaping	4.190
 shard	1.386
 shards	2.079
 share	5.930
@@ -56285,7 +56292,7 @@ sheilas	1.386
 shekel	1.386
 shekels	2.565
 shelf	5.050
-shell	7.542
+shell	7.543
 shellac	1.386
 shellacked	1.386
 shellacking	1.386
@@ -56514,7 +56521,7 @@ shootings	1.872
 shootout	1.504
 shootouts	1.386
 shoots	2.708
-shop	5.786
+shop	5.790
 shopaholic	1.386
 shopaholics	1.386
 shopfitter	1.386
@@ -56543,7 +56550,7 @@ shored	1.386
 shoreline	2.944
 shores	4.060
 shoring	1.386
-short	8.092
+short	8.093
 shortage	6.513
 shortages	2.639
 shortbread	1.386
@@ -56652,7 +56659,7 @@ showpieces	1.386
 showplace	1.386
 showplaces	1.386
 showroom	2.639
-shows	7.183
+shows	7.184
 showstopper	1.386
 showstoppers	1.386
 showstopping	1.386
@@ -56842,7 +56849,7 @@ sidepieces	1.386
 sides	3.715
 sidesaddle	1.386
 sidesaddles	1.386
-sideshow	2.565
+sideshow	3.367
 sideshows	1.386
 sidesplitting	1.386
 sidestep	1.386
@@ -56900,8 +56907,8 @@ sights	4.304
 sightseer	1.386
 sightseers	2.565
 sigmas	1.386
-sign	5.044
-signage	1.609
+sign	5.082
+signage	2.079
 signal	6.779
 signaled	2.773
 signaler	1.386
@@ -56949,7 +56956,7 @@ signpost	2.639
 signposted	1.386
 signposting	1.386
 signposts	1.386
-signs	6.624
+signs	6.628
 signup	4.522
 signups	2.833
 silage	1.386
@@ -56971,7 +56978,7 @@ silhouetting	1.386
 silica	2.639
 silicates	1.386
 siliceous	1.386
-silicon	4.466
+silicon	4.477
 silicone	2.890
 silicons	1.386
 silicosis	1.386
@@ -57009,7 +57016,7 @@ silvery	2.639
 sim	3.332
 simian	1.386
 simians	1.386
-similar	7.530
+similar	7.531
 similarities	3.526
 similarity	4.956
 similarly	4.443
@@ -57044,7 +57051,7 @@ simplicities	2.565
 simplicity	5.050
 simplification	2.890
 simplifications	1.386
-simplified	5.438
+simplified	5.513
 simplifies	5.204
 simplify	5.720
 simplifying	3.332
@@ -57060,7 +57067,7 @@ simulates	3.970
 simulating	4.533
 simulation	6.321
 simulations	5.472
-simulator	5.743
+simulator	5.746
 simulators	3.611
 simulcasted	1.386
 simultaneity	1.386
@@ -57209,11 +57216,11 @@ sixtieth	1.386
 sixtieths	1.386
 sixty	2.708
 sizable	2.639
-size	7.652
+size	7.662
 sizeable	4.077
 sized	4.025
 sizer	2.565
-sizes	5.670
+sizes	5.680
 sizing	2.079
 sizzle	1.386
 sizzled	2.565
@@ -57406,7 +57413,7 @@ skywards	1.386
 skywave	4.860
 skywriters	1.386
 skywriting	1.386
-slab	3.332
+slab	4.369
 slabbed	1.386
 slabbing	1.386
 slack	4.963
@@ -57451,8 +57458,8 @@ slang	3.135
 slangier	1.386
 slangiest	1.386
 slangy	1.386
-slant	2.944
-slanted	2.833
+slant	3.135
+slanted	2.890
 slanting	2.565
 slantingly	1.386
 slants	1.386
@@ -57825,7 +57832,7 @@ smacked	2.565
 smackers	1.386
 smacking	1.386
 smacks	1.386
-small	7.565
+small	7.585
 smaller	5.679
 smallest	4.263
 smallholder	1.386
@@ -58426,7 +58433,7 @@ solicitously	1.386
 solicitousness	1.386
 solicits	1.386
 solicitude	2.565
-solid	4.977
+solid	4.984
 solidarity	4.304
 solider	1.386
 solidest	1.386
@@ -58519,7 +58526,7 @@ sonar	2.773
 sonatas	3.258
 sonatina	1.386
 sonatinas	1.386
-song	6.107
+song	6.109
 songbird	1.386
 songbook	1.386
 songfest	1.386
@@ -58637,7 +58644,7 @@ soughs	1.386
 sought	2.639
 souk	1.386
 souks	1.386
-soul	3.091
+soul	3.135
 soulfully	1.386
 soulfulness	1.386
 soulless	1.386
@@ -58646,7 +58653,7 @@ soullessness	1.386
 soulmate	1.386
 soulmates	1.386
 souls	4.897
-sound	6.789
+sound	6.790
 soundalike	1.386
 soundalikes	1.386
 soundbar	1.386
@@ -58684,7 +58691,7 @@ soupiest	1.386
 souping	1.386
 soupy	1.386
 sour	5.082
-source	9.184
+source	9.186
 sourced	3.219
 sources	6.595
 sourdough	2.565
@@ -58756,7 +58763,7 @@ spaceport	1.386
 spaceports	1.386
 spacer	2.565
 spacers	2.639
-spaces	5.652
+spaces	5.659
 spaceship	3.332
 spacesuit	1.386
 spacesuits	1.386
@@ -58770,7 +58777,7 @@ spacial	1.609
 spacier	1.386
 spaciest	1.386
 spaciness	1.386
-spacing	4.025
+spacing	4.094
 spacious	2.639
 spaciously	1.386
 spaciousness	2.565
@@ -58807,7 +58814,7 @@ spanks	1.386
 spanned	2.708
 spanner	1.386
 spanners	1.609
-spanning	3.689
+spanning	3.714
 spans	3.434
 spare	3.091
 spared	2.708
@@ -58859,7 +58866,7 @@ spatted	1.386
 spatter	1.386
 spattered	2.565
 spattering	1.386
-spatters	1.386
+spatters	1.609
 spatting	1.386
 spatulas	1.386
 spavin	1.386
@@ -58989,7 +58996,7 @@ speechlessly	1.386
 speechlessness	2.565
 speechwriter	1.386
 speechwriters	1.386
-speed	7.127
+speed	7.128
 speedboat	2.565
 speedboats	1.386
 speeded	2.565
@@ -59000,7 +59007,7 @@ speedily	2.773
 speediness	1.386
 speeding	3.367
 speedometers	1.386
-speeds	4.234
+speeds	4.248
 speedster	1.386
 speedsters	1.386
 speedups	2.398
@@ -59356,7 +59363,7 @@ sportiness	1.386
 sporting	4.190
 sportingly	1.386
 sportively	1.386
-sports	5.729
+sports	5.732
 sportscast	1.386
 sportscasters	1.386
 sportscasting	1.386
@@ -59380,7 +59387,7 @@ spotlighted	1.386
 spotlighting	1.386
 spotlights	2.565
 spotlit	1.386
-spots	2.833
+spots	2.890
 spotted	4.466
 spotters	1.386
 spottier	1.386
@@ -59421,7 +59428,7 @@ spreaders	1.386
 spreading	4.644
 spreads	4.575
 spreadsheet	5.050
-spreadsheets	3.892
+spreadsheets	3.912
 spree	3.401
 spreed	1.386
 spreeing	1.386
@@ -59555,8 +59562,8 @@ squander	1.386
 squandered	2.565
 squandering	1.386
 squanders	1.386
-square	6.724
-squared	3.689
+square	6.725
+squared	3.714
 squarely	2.773
 squareness	1.386
 squarer	1.386
@@ -59809,7 +59816,7 @@ stanchion	1.386
 stanchions	1.386
 stand	3.785
 standalone	6.242
-standard	8.868
+standard	8.869
 standardised	3.664
 standardization	2.773
 standardize	2.944
@@ -59970,7 +59977,7 @@ statuesque	1.386
 statuettes	1.386
 stature	2.639
 statures	1.386
-status	7.480
+status	7.492
 statusbar	4.220
 statuses	3.258
 statusline	2.398
@@ -60094,11 +60101,11 @@ stem	3.611
 stemless	1.386
 stemmed	3.178
 stemming	4.304
-stems	3.045
+stems	3.434
 stemware	1.386
 stench	2.565
 stenches	1.386
-stencil	1.609
+stencil	2.303
 stenciled	1.386
 stenciling	1.386
 stencils	1.386
@@ -60185,7 +60192,7 @@ stewed	2.565
 stewing	1.386
 stews	1.386
 stg	8.475
-stick	4.466
+stick	4.477
 sticker	2.639
 stickers	1.609
 stickier	1.386
@@ -60449,7 +60456,7 @@ storekeeper	1.386
 storekeepers	1.386
 storeroom	1.386
 storerooms	1.386
-stores	7.203
+stores	7.204
 stories	3.275
 storing	5.966
 storm	3.611
@@ -60504,13 +60511,13 @@ stragglier	1.386
 straggliest	1.386
 straggling	2.565
 straggly	1.386
-straight	4.043
+straight	4.078
 straightaway	2.565
 straightaways	1.386
 straightedge	1.386
 straightedges	1.386
 straighten	2.639
-straightened	2.773
+straightened	2.833
 straightener	1.386
 straighteners	1.386
 straightening	2.565
@@ -60543,7 +60550,7 @@ straitlaced	1.386
 strand	2.890
 stranded	2.708
 stranding	1.386
-strands	2.944
+strands	2.996
 strange	6.064
 strangely	2.773
 strangeness	2.565
@@ -60718,7 +60725,7 @@ stripped	3.989
 stripper	2.890
 strippers	1.386
 stripping	3.611
-strips	3.638
+strips	3.664
 striptease	1.386
 stripteased	1.386
 stripteaser	1.386
@@ -60736,9 +60743,9 @@ stroboscope	1.386
 stroboscopes	1.386
 stroboscopic	1.386
 strode	2.565
-stroke	3.555
+stroke	3.689
 stroked	2.708
-strokes	4.654
+strokes	4.844
 stroking	2.639
 stroll	2.639
 strolled	2.565
@@ -60827,7 +60834,7 @@ studentships	1.386
 studied	2.808
 studiedly	1.386
 studies	6.364
-studio	5.586
+studio	5.605
 studios	3.689
 studious	1.386
 studiously	2.565
@@ -60902,9 +60909,9 @@ stutterer	1.386
 stutterers	1.386
 stutters	1.386
 sty	2.303
-style	7.485
-styled	3.714
-styles	6.054
+style	7.491
+styled	3.738
+styles	6.059
 stylesheet	4.804
 stylesheets	4.615
 styli	1.386
@@ -60913,7 +60920,7 @@ stylish	4.078
 stylishly	1.386
 stylishness	1.386
 stylist	2.639
-stylistic	3.091
+stylistic	3.135
 stylistics	1.386
 stylists	1.386
 stylization	2.639
@@ -61708,7 +61715,7 @@ supplant	2.773
 supplanting	1.386
 supplement	4.905
 supplemental	3.466
-supplementary	3.611
+supplementary	3.638
 supplementation	1.792
 supplemented	3.178
 supplementing	3.178
@@ -61984,11 +61991,12 @@ swarming	2.639
 swarthier	1.386
 swarthiest	1.386
 swarthy	2.565
-swash	1.386
+swash	1.792
 swashbuckler	1.386
 swashbucklers	1.386
 swashbuckling	1.386
 swashed	1.386
+swashes	1.386
 swashing	1.386
 swastikas	1.386
 swatch	1.609
@@ -62033,7 +62041,7 @@ sweatsuit	1.386
 sweatsuits	1.386
 sweaty	2.565
 sweep	3.332
-sweeping	2.833
+sweeping	2.944
 sweepingly	1.386
 sweepings	1.386
 sweeps	2.079
@@ -62136,7 +62144,7 @@ switchblades	1.386
 switchboard	2.565
 switchboards	1.386
 switched	5.447
-switcher	4.344
+switcher	4.357
 switchers	2.398
 switches	5.412
 switching	6.066
@@ -62197,7 +62205,7 @@ syllabified	1.386
 syllabifies	1.386
 syllabify	1.386
 syllabifying	1.386
-syllable	3.401
+syllable	3.434
 syllables	3.296
 syllabub	1.386
 syllabubs	1.386
@@ -62221,7 +62229,7 @@ symbolized	2.639
 symbolizes	2.639
 symbolizing	2.639
 symbology	1.609
-symbols	6.413
+symbols	6.488
 symlink	3.807
 symlinks	5.118
 symmetric	4.963
@@ -62248,7 +62256,7 @@ symptoms	2.639
 synagogal	1.386
 synagogue	2.639
 synagogues	2.639
-sync	5.112
+sync	5.118
 synced	3.258
 synchronisation	3.332
 synchronise	2.398
@@ -62334,7 +62342,7 @@ systematizing	2.565
 systemd	4.990
 systemically	1.386
 systemics	1.386
-systems	8.388
+systems	8.389
 systemwide	2.639
 systole	1.386
 systoles	1.386
@@ -62361,7 +62369,7 @@ tablespoonful	2.565
 tablespoonfuls	1.386
 tablespoons	2.565
 tablet	4.304
-tabletop	1.946
+tabletop	2.079
 tabletops	1.386
 tablets	4.143
 tableware	1.386
@@ -62503,7 +62511,7 @@ talkin	3.611
 talking	4.277
 talks	7.959
 talky	1.386
-tall	5.820
+tall	5.823
 tallboy	1.386
 tallboys	1.386
 taller	2.639
@@ -62696,7 +62704,7 @@ tarsal	1.386
 tarsals	1.386
 tarsi	1.386
 tarsus	1.386
-tart	2.639
+tart	2.996
 tartans	1.386
 tartar	1.386
 tartaric	1.386
@@ -62868,7 +62876,7 @@ teal	1.504
 tealight	1.386
 tealights	1.386
 teals	1.386
-team	5.344
+team	5.349
 teamed	2.708
 teaming	1.792
 teammate	2.833
@@ -62915,7 +62923,7 @@ teats	2.565
 techie	1.386
 techies	1.386
 technetium	1.386
-technical	5.153
+technical	5.170
 technicalities	2.565
 technically	3.555
 technician	3.296
@@ -62934,7 +62942,7 @@ technological	2.833
 technologically	2.639
 technologies	6.207
 technologists	1.386
-technology	7.234
+technology	7.235
 technophobe	1.386
 technophobes	1.386
 techs	1.386
@@ -63088,7 +63096,7 @@ temperate	2.639
 temperately	1.386
 temperateness	1.386
 temperature	5.226
-temperatures	3.829
+temperatures	3.850
 tempered	2.708
 tempers	3.045
 tempests	1.386
@@ -63250,14 +63258,14 @@ tercentenary	1.386
 tercentennial	1.386
 tercentennials	1.386
 teriyaki	1.386
-term	7.404
+term	7.405
 termagant	1.386
 termagants	1.386
 termbox	2.565
 termed	3.045
 terminable	1.386
-terminal	7.394
-terminals	5.521
+terminal	7.398
+terminals	5.561
 terminate	3.466
 terminated	5.561
 terminates	3.785
@@ -63357,7 +63365,7 @@ testimonial	2.639
 testimonials	1.504
 testimony	2.639
 testiness	1.386
-testing	7.446
+testing	7.447
 testings	1.386
 testosterone	1.946
 testrepository	2.485
@@ -63382,7 +63390,7 @@ tetrahedrons	1.386
 tetrameter	1.386
 tetrameters	1.386
 tetras	1.386
-text	8.624
+text	8.639
 textarea	4.500
 textbook	3.555
 textbooks	2.079
@@ -63393,11 +63401,11 @@ textile	5.946
 textiles	5.489
 texting	2.565
 textmode	2.398
-texts	4.804
+texts	4.883
 textual	5.568
 textually	1.609
 textural	1.386
-texture	4.111
+texture	4.127
 textured	2.708
 textures	4.159
 texturing	1.386
@@ -63430,7 +63438,7 @@ thaw	2.773
 thawed	2.639
 thawing	2.639
 thaws	1.386
-the	11.956
+the	11.957
 theater	5.533
 theatergoer	1.386
 theatergoers	1.386
@@ -63443,7 +63451,7 @@ theatrics	1.386
 thee	4.460
 thees	1.386
 theft	2.890
-their	7.934
+their	7.935
 theirs	4.718
 theism	1.386
 theist	1.386
@@ -63541,7 +63549,7 @@ thetas	1.386
 thews	1.386
 they	7.477
 thiamine	1.386
-thick	3.367
+thick	3.401
 thickened	2.639
 thickeners	1.386
 thickenings	1.386
@@ -63572,14 +63580,14 @@ thimble	1.386
 thimbleful	1.386
 thimblefuls	1.386
 thimbles	1.386
-thin	6.028
+thin	6.035
 thine	2.639
 thing	4.673
 thingamabob	1.386
 thingamabobs	1.386
 thingamajig	1.386
 thingamajigs	1.386
-things	6.515
+things	6.517
 thingumabob	1.386
 thingumabobs	1.386
 thingummies	1.386
@@ -63692,7 +63700,7 @@ threatening	2.773
 threateningly	2.565
 threatens	4.128
 threats	4.955
-three	6.300
+three	6.302
 threefold	2.639
 threepence	1.386
 threes	2.565
@@ -63963,7 +63971,7 @@ timbre	2.639
 timbrel	1.386
 timbrels	1.386
 timbres	1.386
-time	7.938
+time	7.939
 timecharter	2.565
 timed	3.332
 timekeeper	1.386
@@ -63984,7 +63992,7 @@ timepiece	1.386
 timepieces	1.386
 timer	4.844
 timers	4.575
-times	7.897
+times	7.898
 timescale	2.639
 timescales	1.386
 timeseries	2.773
@@ -64064,6 +64072,7 @@ tinsels	1.386
 tinsmith	1.386
 tinsmiths	1.386
 tintable	2.565
+tinted	1.386
 tinting	1.386
 tintinnabulation	1.386
 tintinnabulations	1.386
@@ -64149,7 +64158,7 @@ title	6.571
 titlebar	3.689
 titled	2.781
 titleholders	1.386
-titles	5.143
+titles	5.154
 titlist	1.386
 titlists	1.386
 titmice	1.386
@@ -64415,7 +64424,7 @@ topic	4.963
 topical	2.890
 topicality	1.386
 topically	1.386
-topics	4.522
+topics	4.533
 topknot	1.386
 topknots	1.386
 toplevel	3.199
@@ -64543,7 +64552,7 @@ totters	1.386
 totting	1.386
 toucan	1.386
 toucans	1.386
-touch	5.293
+touch	5.298
 touchdown	2.639
 touchdowns	1.946
 touched	2.639
@@ -64714,7 +64723,7 @@ tradeswomen	1.386
 trading	8.047
 tradings	1.386
 tradition	3.812
-traditional	6.322
+traditional	6.374
 traditionalist	2.890
 traditionally	4.060
 traditions	2.708
@@ -64838,10 +64847,10 @@ transcribe	2.303
 transcribed	3.497
 transcribers	1.386
 transcribes	1.386
-transcribing	1.386
+transcribing	1.609
 transcript	4.127
-transcription	4.159
-transcriptome	2.996
+transcription	4.174
+transcriptome	3.045
 transcripts	3.871
 transducer	3.714
 transducers	3.638
@@ -64935,7 +64944,7 @@ transmigrates	1.386
 transmigrating	1.386
 transmigration	1.386
 transmissible	1.386
-transmission	5.617
+transmission	5.620
 transmissions	3.434
 transmit	4.382
 transmits	3.135
@@ -65157,7 +65166,7 @@ trendies	1.386
 trendiest	1.386
 trendily	1.386
 trendiness	1.386
-trending	1.609
+trending	1.792
 trends	3.611
 trendsetter	1.386
 trendsetters	1.386
@@ -65283,7 +65292,7 @@ trimly	1.386
 trimmed	4.143
 trimmers	1.386
 trimmest	1.386
-trimming	4.431
+trimming	4.442
 trimmings	2.565
 trimness	1.386
 trimonthly	1.386
@@ -65564,7 +65573,7 @@ tubas	1.386
 tubbier	1.386
 tubbiest	1.386
 tubby	1.386
-tube	5.215
+tube	5.221
 tubed	1.386
 tubeless	1.386
 tubercles	1.386
@@ -65723,7 +65732,7 @@ turnover	6.810
 turnovers	1.609
 turnpike	4.174
 turnpikes	2.565
-turns	4.779
+turns	4.796
 turnstiles	2.639
 turpentine	2.639
 turpitude	1.386
@@ -65814,7 +65823,7 @@ twerking	1.386
 twerks	1.386
 twerp	1.386
 twerps	1.386
-twice	3.717
+twice	3.741
 twiddled	1.386
 twiddles	1.386
 twiddly	1.386
@@ -65878,7 +65887,7 @@ twitters	1.386
 twittery	1.386
 twitting	1.386
 twixt	1.386
-two	7.475
+two	7.476
 twofer	1.386
 twofers	1.386
 twofold	3.091
@@ -65902,7 +65911,7 @@ tympanist	1.386
 tympanists	1.386
 tympanum	1.386
 tympanums	1.386
-type	8.207
+type	8.217
 typeahead	2.996
 typeaheadfind	2.565
 typecasting	1.386
@@ -65910,14 +65919,14 @@ typecheck	2.398
 typeclass	4.290
 typeclasses	3.829
 typed	5.447
-typeface	4.852
-typefaces	2.996
+typeface	7.672
+typefaces	3.664
 typelib	2.944
-types	7.890
+types	7.894
 typesetter	3.434
 typesetters	1.386
-typesetting	5.624
-typewriter	3.296
+typesetting	5.638
+typewriter	3.332
 typewrites	1.386
 typewritten	1.386
 typewrote	1.386
@@ -65937,7 +65946,7 @@ typo	3.044
 typographers	1.386
 typographic	3.638
 typographical	2.485
-typography	3.892
+typography	3.932
 typologies	1.386
 typos	1.946
 typst	3.219
@@ -66750,7 +66759,7 @@ unerringly	1.386
 unescape	2.944
 unessential	1.386
 unethical	1.504
-uneven	2.773
+uneven	2.833
 unevenly	1.386
 unevenness	1.386
 uneventfully	1.386
@@ -67066,7 +67075,7 @@ unitizes	1.386
 unitizing	1.386
 units	7.580
 unittest	3.526
-unity	5.861
+unity	5.867
 univ	1.386
 univalve	1.386
 univalves	1.386
@@ -67606,7 +67615,7 @@ unsullied	1.386
 unsung	2.565
 unsupervised	2.773
 unsupportable	1.386
-unsupported	4.111
+unsupported	4.127
 unsure	2.944
 unsurpassed	2.639
 unsurprising	1.386
@@ -67786,7 +67795,7 @@ upcountry	1.386
 update	6.755
 updated	5.412
 updater	3.296
-updates	5.986
+updates	5.989
 updating	5.480
 updraft	1.386
 updrafts	1.386
@@ -67797,7 +67806,7 @@ upends	1.386
 upgrade	5.313
 upgraded	4.565
 upgrades	4.304
-upgrading	4.522
+upgrading	4.511
 upheaval	2.639
 upheld	2.639
 uphill	2.995
@@ -67828,7 +67837,7 @@ upmost	1.386
 upon	5.970
 upped	2.565
 upper	6.341
-uppercase	2.833
+uppercase	2.944
 upperclassman	1.386
 upperclassmen	1.386
 upperclasswoman	1.386
@@ -67850,7 +67859,7 @@ uprear	1.386
 upreared	1.386
 uprearing	1.386
 uprears	1.386
-upright	3.526
+upright	3.584
 uprightly	1.386
 uprightness	1.386
 uprights	1.386
@@ -67916,7 +67925,7 @@ upwind	1.386
 uracil	1.386
 uranium	4.837
 uranyl	2.565
-urban	5.394
+urban	5.398
 urbane	1.386
 urbanely	1.386
 urbaner	1.386
@@ -67979,7 +67988,7 @@ usages	2.996
 usbredir	2.773
 use	9.725
 useable	3.045
-used	9.465
+used	9.466
 useful	8.039
 usefully	2.197
 usefulness	2.944
@@ -67999,7 +68008,7 @@ ushered	2.639
 usherette	1.386
 usherettes	1.386
 ushers	1.386
-using	9.516
+using	9.517
 usr	2.565
 usu	1.872
 usual	4.942
@@ -68245,12 +68254,12 @@ vapory	1.386
 vaquero	1.386
 vaqueros	1.386
 variability	3.091
-variable	6.196
+variable	6.529
 variables	6.779
 variance	3.807
 variances	2.197
-variant	5.841
-variants	5.638
+variant	5.908
+variants	5.642
 variate	2.565
 variation	4.663
 variational	3.584
@@ -68350,7 +68359,7 @@ vehemence	2.565
 vehemency	1.386
 vehement	2.639
 vehicle	5.576
-vehicles	3.401
+vehicles	3.434
 veil	2.639
 veiled	2.639
 veiling	1.386
@@ -68510,16 +68519,16 @@ versifies	1.386
 versify	1.386
 versifying	1.386
 versing	1.386
-version	8.718
+version	8.719
 versioned	3.296
-versions	7.156
+versions	7.159
 versos	1.386
 versus	3.689
 vert	2.303
 vertebral	2.639
 vertex	4.812
 vertexes	1.386
-vertical	5.576
+vertical	5.587
 vertically	3.584
 vertices	3.912
 vertiginous	1.386
@@ -68639,7 +68648,7 @@ victuals	1.386
 vicuna	1.386
 vicunas	1.386
 videlicet	1.386
-video	7.512
+video	7.513
 videocassette	1.386
 videocassettes	1.386
 videoconferencing	1.609
@@ -68775,7 +68784,7 @@ virility	2.565
 virologist	1.386
 virologists	1.386
 virology	1.386
-virtual	7.433
+virtual	7.432
 virtualenv	3.611
 virtualization	4.804
 virtualized	2.833
@@ -68815,10 +68824,10 @@ viscus	1.386
 vised	1.386
 vises	1.386
 visibility	3.807
-visible	4.543
+visible	4.554
 visibly	2.708
 vising	1.386
-vision	6.507
+vision	6.510
 visionaries	1.386
 visionary	1.705
 visioned	1.386
@@ -68835,10 +68844,10 @@ visitors	3.434
 visits	4.852
 visors	1.386
 vistas	2.639
-visual	6.718
+visual	6.723
 visualisation	3.912
 visualisations	2.485
-visualise	3.091
+visualise	3.045
 visualising	2.890
 visualization	6.335
 visualizations	3.932
@@ -68973,7 +68982,7 @@ volatilize	1.386
 volatilized	1.386
 volatilizes	1.386
 volatilizing	1.386
-volcanic	2.773
+volcanic	2.833
 volcano	2.890
 volition	2.565
 volitional	1.386
@@ -69049,7 +69058,7 @@ vouchsafing	1.386
 vow	2.639
 vowed	2.639
 vowel	3.045
-vowels	2.944
+vowels	2.996
 vowing	2.639
 vows	3.784
 voxel	2.485
@@ -69545,7 +69554,7 @@ watt	2.708
 wattled	1.386
 wattles	2.565
 wattling	1.386
-wave	5.927
+wave	5.929
 waveband	1.386
 wavebands	1.386
 waved	2.639
@@ -69788,8 +69797,8 @@ weighbridges	1.386
 weighed	2.944
 weighing	2.773
 weighs	3.738
-weight	4.796
-weighted	4.454
+weight	5.740
+weighted	4.466
 weightier	1.386
 weightiest	1.386
 weightily	1.386
@@ -69801,7 +69810,7 @@ weightlessly	1.386
 weightlessness	2.565
 weightlifter	1.386
 weightlifters	1.386
-weights	4.263
+weights	4.394
 weighty	2.565
 weir	2.833
 weird	5.560
@@ -69863,7 +69872,7 @@ were	6.359
 weren	2.565
 westerlies	1.386
 westerly	3.091
-western	7.482
+western	7.483
 westernization	1.386
 westernize	1.386
 westernized	1.386
@@ -70214,11 +70223,11 @@ wickers	1.386
 wickerwork	1.386
 wicks	1.386
 wid	2.565
-wide	6.595
+wide	6.598
 widely	5.453
 widemouthed	1.386
 widen	4.357
-widened	2.639
+widened	2.708
 wideners	1.386
 wideness	1.386
 widening	2.639
@@ -70226,7 +70235,7 @@ wider	3.714
 widescreens	1.386
 widespread	3.178
 widest	3.367
-widget	6.624
+widget	6.623
 widgets	7.202
 widow	4.625
 widowed	2.639
@@ -70234,8 +70243,8 @@ widower	2.639
 widowhood	1.386
 widowing	1.386
 widows	1.386
-width	5.781
-widths	3.178
+width	5.869
+widths	3.332
 wiederaufbau	2.565
 wield	2.639
 wielded	2.773
@@ -70371,13 +70380,13 @@ windlasses	1.386
 windless	1.386
 windmilled	1.386
 windmilling	1.386
-window	8.460
+window	8.462
 windowed	2.303
 windowing	4.431
 windowless	2.565
 windowpane	1.386
 windowpanes	2.639
-windows	8.002
+windows	8.003
 windowsill	1.386
 windowsills	1.386
 windpipe	1.386
@@ -70539,7 +70548,7 @@ witched	1.386
 witchery	1.386
 witches	2.639
 witching	1.386
-with	10.461
+with	10.480
 withal	1.386
 withdraw	5.402
 withdrawal	2.639
@@ -70674,7 +70683,7 @@ wonky	1.386
 wonted	1.386
 wontons	2.565
 woo	2.639
-wood	6.200
+wood	6.202
 woodbine	1.386
 woodblocks	1.386
 woodcarver	1.386
@@ -70769,7 +70778,7 @@ wordlessly	2.565
 wordlist	3.555
 wordlists	3.178
 wordprocessor	2.398
-words	6.300
+words	6.302
 wordsmith	1.386
 wordsmiths	1.386
 wordwrap	2.565
@@ -70789,7 +70798,7 @@ workbenches	1.609
 workbooks	1.386
 workday	1.386
 workdays	1.386
-worked	4.341
+worked	4.354
 worker	4.868
 workers	7.218
 workfare	1.386
@@ -70819,12 +70828,12 @@ workrooms	1.386
 works	7.620
 worksheet	3.497
 worksheets	2.996
-workshop	4.595
+workshop	4.654
 workshops	2.639
 workshy	1.386
 worksite	1.386
 worksites	1.386
-workspace	5.056
+workspace	5.063
 workspaces	4.167
 workstation	4.043
 workstations	3.526
@@ -71001,21 +71010,21 @@ wristwatch	2.565
 wristwatches	1.386
 writ	2.639
 writable	3.332
-write	7.606
+write	7.607
 writedown	5.707
 writedowns	4.654
 writeoff	4.575
 writeoffs	2.565
-writer	5.202
+writer	5.224
 writers	5.892
 writes	5.288
 writhe	2.565
 writhed	1.386
 writhes	1.386
 writhing	2.565
-writing	7.432
+writing	7.439
 writings	2.890
-written	8.045
+written	8.046
 wrong	7.255
 wrongdoer	1.386
 wrongdoers	1.386
@@ -71196,7 +71205,7 @@ yeggs	1.386
 yell	2.639
 yelled	2.639
 yelling	2.639
-yellow	5.875
+yellow	5.878
 yellowed	1.386
 yellower	1.386
 yellowest	1.386
@@ -71347,10 +71356,10 @@ zeolite	1.386
 zeolites	1.386
 zephyrs	1.386
 zeppelins	1.386
-zero	6.252
+zero	6.254
 zeroed	1.386
 zeroes	1.609
-zeros	2.773
+zeros	2.833
 zeroth	1.386
 zest	2.565
 zestful	1.386
@@ -71372,7 +71381,7 @@ zincked	1.386
 zincking	1.386
 zincs	1.386
 zine	1.386
-zines	1.386
+zines	1.609
 zing	2.565
 zinged	1.386
 zinger	1.386
