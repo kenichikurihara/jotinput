@@ -103,9 +103,9 @@ flowchart TD
 | **Tier 1** | **NLTK 一般英語散文シード + Aspell + FUTO** | 日常英語の基本語・活用形・縮約形（`I'm`, `don't`, `let's`）・略語 EOS 確率・文字バイグラム LM の不変ベースライン | 不変（年 1 回見直し） | リポジトリ内シード（`tools/models/english_spelling/nltk_*_seed.*`, `tools/futo_swipe/vocab.txt`）＋ CI 環境の `aspell -d en_US dump master` | `4.0`（散文） |
 | **Tier 2A** | **Debian `Translation-en` & `Packages` 説明文** | Linux / ネットワーク / セキュリティ / 開発ツール / 科学技術ソフトウェアの英語自然文（例: `Tailscale`, `WireGuard`, `Wayland`, `PostgreSQL`, `systemd`） | 毎日〜毎週 | 公式ミラー `https://deb.debian.org/debian/dists/trixie/main/i18n/Translation-en.xz`（および `sid/main`）を `tools/fetch_english_upstream_corpora.py` で `tools/data_sources/english_corpora/` へダウンロード | `1.0` |
 | **Tier 2B** | **Homebrew Core / Cask メタデータ (`formulae.brew.sh`)** | macOS / Linux / クラウド開発者が日常利用する最新 CLI・SaaS・デスクトップアプリ名と 1 行英語説明文（例: `Cloudflare`, `Terraform`, `FastAPI`, `Ollama`, `Bun`, `Ruff`, `Raycast`, `OrbStack`） | 毎日 | `https://formulae.brew.sh/api/formula.jws.json` および `cask.jws.json` から `name`, `full_name`, `desc` の自然文を抽出 | `1.0` |
-| **Tier 3A** | **Mozc OSS 英語表記 (`google/mozc`)** | 日本語 IME ユーザーが頻繁に入力する定番の英語固有名詞・略語・製品名 | 月 1〜数回 | `tools/mozc/src/data/dictionary_oss/dictionary00..09.txt`（または `google/mozc` `master` ブランチ） | `2.0` |
+| **Tier 3A** | **Mozc OSS 英語表記 (`google/mozc`)** | 日本語 IME ユーザーが頻繁に入力する定番の英語固有名詞・略語・製品名 | 月 1〜数回 | `fetch_english_upstream_corpora.py` で `google/mozc` `master` から `tools/data_sources/english_corpora/mozc_oss/dictionary00..09.txt` を取得（未取得時はローカル `tools/mozc/src/data/dictionary_oss/` にフォールバック） | `2.0` |
 | **Tier 3B** | **Mozc-UT 最新リリース（`jawiki` / `sudachidict`）の ASCII 表記** | Wikipedia 日本語版や SudachiDict に毎月新規追加される最新トレンド固有名詞・ブランド名・サービス名の英語表記 | **毎月 1 日** | `utuhiro78/mozcdic-ut-jawiki` および `mozcdic-ut-sudachidict` の最新 `.txt.bz2` から、表記カラム（第 5 カラム）が純粋な英単語（`WORD_RE` 合致かつ非全小文字または高頻度）のエントリを抽出 | `1.5` |
-| **Tier 4** | **マルチ LLM トークナイザ合意 (`ggml-vocab-*.gguf`)** | 大規模 Web コーパスで学習された複数ファミリーの LLM（Llama, Qwen, Gemma, DeepSeek, Mistral 等）が独立に単一トークンとして割り当てた現代語・CamelCase 語 | 新 LLM 登場時（四半期） | `tools/llama_cpp_src/models/ggml-vocab-*.gguf` で単語先頭マーカー（`\u2581` / `\u0120`）を持ち、**3 モデル以上**で一致するトークン | `0.5 × N` |
+| **Tier 4** | **マルチ LLM トークナイザ合意 (`ggml-vocab-*.gguf`)** | 大規模 Web コーパスで学習された複数ファミリーの LLM（Llama, Qwen, Gemma, DeepSeek, Mistral 等）が独立に単一トークンとして割り当てた現代語・CamelCase 語 | 新 LLM 登場時（四半期） | `fetch_english_upstream_corpora.py` がローカル `tools/llama_cpp_src/models/ggml-vocab-*.gguf`（または CI の `actions/cache/restore@v4` キャッシュ）を再利用、未存在時は `ggml-org/llama.cpp` から sparse-checkout で `tools/data_sources/english_corpora/gguf_vocabs/` へ取得し、単語先頭マーカー（`\u2581` / `\u0120`）を持ち **3 モデル以上**で一致するトークンを抽出 | `0.5 × N` |
 | **Tier 5** | **プロジェクト技術散文 (`docs/*.md`)** | 音声認識・機械学習・モバイル開発ドメインの専門用語（例: `ReazonSpeech`, `Zipformer`, `Truecasing`, `SymSpell`） | 随時 | `docs/*.md` からコードブロック・インラインコード・Markdown 表・Kotlin クラス接尾辞（`Activity`, `Service` 等）を除いた自然文中で 3 回以上出現する混合ケース語 | `0.5`（上限 `5.0`） |
 
 ---
@@ -239,32 +239,50 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends aspell aspell-en xz-utils bzip2
 
-      - name: Fetch Upstream Corpora (Debian Translation-en, Homebrew, Mozc-UT)
-        run: python3 tools/fetch_english_upstream_corpora.py
+      - name: Restore llama.cpp GGUF Vocab Cache (read-only)
+        uses: actions/cache/restore@v4
+        with:
+          path: tools/llama_cpp_src
+          key: llama-cpp-${{ hashFiles('tools/setup_native_deps.sh') }}
+
+      - name: Fetch Upstream Corpora (Debian, Homebrew, Mozc OSS, Mozc-UT, GGUF Vocabs)
+        run: python3 tools/fetch_english_upstream_corpora.py --strict
 
       - name: Rebuild English Case & Prefix/Typo Lexicon
-        run: python3 tools/build_english_case_model.py
+        run: python3 tools/build_english_case_model.py --strict
 
-      - name: Audit Lexicon Diff & Check Safety Thresholds
-        run: python3 tools/audit_english_lexicon_diff.py --output /tmp/lexicon_diff_report.md
+      - name: Audit Lexicon Diff & Safety Thresholds
+        run: python3 tools/audit_english_lexicon_diff.py --max-removal-pct 0.5 --output /tmp/lexicon_diff_report.md
 
-      - name: Set up JDK 17 & Run Full Unit / Quality Gate Tests
-        uses: actions/setup-java@v5
+      - name: Publish Lexicon Audit Summary
+        if: always()
+        run: |
+          if [ -f /tmp/lexicon_diff_report.md ]; then
+            cat /tmp/lexicon_diff_report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Set up Android Build Environment (Unit Tests)
+        uses: ./.github/actions/setup-android-build
         with:
-          distribution: 'temurin'
-          java-version: '17'
+          cache-read-only: true
+          with-native: false
 
-      - name: Run Unit Tests (Truecasing, Prefix Rank-1, Latency, Punctuation, Konsist, Alloy)
-        run: ./gradlew testDebugUnitTest --max-workers=2 --stacktrace
+      - name: Run Focused English, DDD, Alloy & Pipeline Unit Tests
+        run: ./gradlew testDebugUnitTest --max-workers=2 --stacktrace ...
 
       - name: Open Automated Pull Request with Audit Report
         if: github.event.inputs.dry_run != 'true'
         uses: peter-evans/create-pull-request@v7
         with:
           branch: auto/monthly-lexicon-update
+          delete-branch: true
           title: "chore(lexicon): monthly corpus-driven vocabulary update"
           body-path: /tmp/lexicon_diff_report.md
           commit-message: "chore(lexicon): monthly corpus-driven vocabulary update"
+          add-paths: |
+            app/src/main/resources/english/english_case_lexicon.tsv
+            app/src/main/resources/english/english_lower_vocab.txt
+            tools/models/english_spelling/vocab.txt
 ```
 
 ---

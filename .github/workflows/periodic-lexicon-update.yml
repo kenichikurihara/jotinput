@@ -32,35 +32,46 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends aspell aspell-en xz-utils bzip2
 
-      - name: Fetch Upstream Corpora (Debian Translation-en, Homebrew, Mozc-UT)
+      - name: Restore llama.cpp GGUF Vocab Cache (read-only)
+        uses: actions/cache/restore@v4
+        with:
+          path: tools/llama_cpp_src
+          key: llama-cpp-${{ hashFiles('tools/setup_native_deps.sh') }}
+
+      - name: Fetch Upstream Corpora (Debian, Homebrew, Mozc OSS, Mozc-UT, GGUF Vocabs)
         run: python3 tools/fetch_english_upstream_corpora.py --strict
 
       - name: Rebuild English Case & Prefix/Typo Lexicon
-        run: python3 tools/build_english_case_model.py
+        run: python3 tools/build_english_case_model.py --strict
 
       - name: Audit Lexicon Diff & Safety Thresholds
         run: python3 tools/audit_english_lexicon_diff.py --max-removal-pct 0.5 --output /tmp/lexicon_diff_report.md
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v5
-        with:
-          distribution: 'temurin'
-          java-version: '17'
+      - name: Publish Lexicon Audit Summary
+        if: always()
+        run: |
+          if [ -f /tmp/lexicon_diff_report.md ]; then
+            cat /tmp/lexicon_diff_report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Set up Android Build Environment (Unit Tests)
+        uses: ./.github/actions/setup-android-build
         with:
           cache-read-only: true
+          with-native: false
 
-      - name: Run Focused English, DDD & Alloy Unit Tests
+      - name: Run Focused English, DDD, Alloy & Pipeline Unit Tests
         run: |
           ./gradlew testDebugUnitTest --max-workers=2 --stacktrace \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:+UseParallelGC -Dfile.encoding=UTF-8" \
+            -Dkotlin.daemon.jvmargs="-Xmx2g -XX:+UseParallelGC" \
             --tests "com.example.myasr.EnglishTruecasingEvaluationTest" \
             --tests "com.example.myasr.SpanAwareBayesianRerankingEvaluationTest" \
             --tests "com.example.myasr.context.english.domain.EnglishAssistJudgementTest" \
             --tests "com.example.myasr.EnglishOtaOverlayTest" \
             --tests "com.example.myasr.ddd.DddArchitectureKonsistTest" \
-            --tests "com.example.myasr.formal.AlloyVerificationTest"
+            --tests "com.example.myasr.formal.AlloyVerificationTest" \
+            --tests "com.example.myasr.PeriodicLexiconPipelineContractTest"
 
       - name: Open Automated Pull Request with Audit Report
         if: github.event.inputs.dry_run != 'true'
