@@ -24,6 +24,7 @@ unified prefix/typo vocabulary:
      for native C++ EnglishSpellEngine SymSpell & prefix completion.
 """
 
+import argparse
 import bz2
 import glob
 import json
@@ -33,6 +34,7 @@ import os
 import re
 import struct
 import subprocess
+import sys
 from collections import Counter, defaultdict
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -49,6 +51,9 @@ OUT_DIR = os.path.join(REPO_ROOT, "app", "src", "main", "resources", "english")
 MAX_CASE_LEXICON_ENTRIES = 45_000
 MAX_LOWER_VOCAB_ENTRIES = 85_000
 MAX_SPELL_VOCAB_ENTRIES = 120_000
+MIN_STRICT_GGUF_FILES = 3
+MIN_STRICT_MOZC_OSS_FILES = 10
+MIN_STRICT_MOZC_UT_FILES = 2
 
 WORD_RE = re.compile(r"^[A-Za-z][A-Za-z0-9'\-]{1,28}$")
 ALPHA_ONLY_RE = re.compile(r"^[A-Za-z]+$")
@@ -99,6 +104,84 @@ def is_all_caps_headline(tokens):
 
 def is_camel_or_mixed(word):
     return any(c.islower() for c in word) and any(c.isupper() for c in word[1:])
+
+
+def resolve_gguf_files(upstream_dir=None, legacy_glob=None):
+    """Resolve Tier 4 GGUF vocab files, preferring fetched corpora over legacy local llama.cpp."""
+    up_dir = UPSTREAM_CORPORA_DIR if upstream_dir is None else upstream_dir
+    leg_glob = GGUF_VOCAB_GLOB if legacy_glob is None else legacy_glob
+    fetched = sorted(
+        p for p in glob.glob(os.path.join(up_dir, "gguf_vocabs", "ggml-vocab-*.gguf"))
+        if os.path.isfile(p) and os.path.getsize(p) > 0
+    )
+    if len(fetched) >= MIN_STRICT_GGUF_FILES:
+        return fetched, "fetched"
+    legacy = sorted(
+        p for p in glob.glob(leg_glob)
+        if os.path.isfile(p) and os.path.getsize(p) > 0
+    )
+    if legacy:
+        return legacy, "local_llama_cpp"
+    return [], "missing"
+
+
+def resolve_mozc_oss_files(upstream_dir=None, legacy_dir=None):
+    """Resolve Tier 3A Mozc OSS dictionary files, preferring fetched corpora over legacy local mozc."""
+    up_dir = UPSTREAM_CORPORA_DIR if upstream_dir is None else upstream_dir
+    leg_dir = MOZC_OSS_DIR if legacy_dir is None else legacy_dir
+    fetched = sorted(
+        p for p in glob.glob(os.path.join(up_dir, "mozc_oss", "dictionary*.txt"))
+        if os.path.isfile(p) and os.path.getsize(p) > 0
+    )
+    if fetched:
+        return fetched, "fetched"
+    legacy = sorted(
+        p for p in glob.glob(os.path.join(leg_dir, "dictionary*.txt"))
+        if os.path.isfile(p) and os.path.getsize(p) > 0
+    )
+    if legacy:
+        return legacy, "local_mozc"
+    return [], "missing"
+
+
+def validate_strict_sources(stats):
+    """Return failure messages when any required corpus tier is missing or incomplete."""
+    failures = []
+    if not stats.get("used_live_nltk") and (
+        stats.get("nltk_lex_seed", 0) <= 0 or stats.get("nltk_lower_seed", 0) <= 0
+    ):
+        failures.append(
+            f"Tier 1 NLTK seed missing/empty (lex={stats.get('nltk_lex_seed', 0)}, lower={stats.get('nltk_lower_seed', 0)})"
+        )
+    if stats.get("futo_words", 0) <= 0 or stats.get("aspell_words", 0) <= 0:
+        failures.append(
+            f"Tier 1 FUTO/Aspell missing/empty (futo={stats.get('futo_words', 0)}, aspell={stats.get('aspell_words', 0)})"
+        )
+    if stats.get("debian_source") != "fetched_xz" or stats.get("debian_files", 0) < 1:
+        failures.append(
+            f"Tier 2A Debian Translation-en.xz required in --strict mode (source={stats.get('debian_source')}, files={stats.get('debian_files', 0)})"
+        )
+    if stats.get("homebrew_formulas", 0) <= 0 or stats.get("homebrew_casks", 0) <= 0:
+        failures.append(
+            f"Tier 2B Homebrew metadata missing/empty (formulas={stats.get('homebrew_formulas', 0)}, casks={stats.get('homebrew_casks', 0)})"
+        )
+    if stats.get("mozc_oss_files", 0) < MIN_STRICT_MOZC_OSS_FILES:
+        failures.append(
+            f"Tier 3A Mozc OSS requires >= {MIN_STRICT_MOZC_OSS_FILES} files, got {stats.get('mozc_oss_files', 0)} (source={stats.get('mozc_oss_source')})"
+        )
+    if stats.get("mozc_ut_files", 0) < MIN_STRICT_MOZC_UT_FILES:
+        failures.append(
+            f"Tier 3B Mozc-UT requires >= {MIN_STRICT_MOZC_UT_FILES} files, got {stats.get('mozc_ut_files', 0)}"
+        )
+    if stats.get("gguf_files", 0) < MIN_STRICT_GGUF_FILES:
+        failures.append(
+            f"Tier 4 GGUF vocabs require >= {MIN_STRICT_GGUF_FILES} files, got {stats.get('gguf_files', 0)} (source={stats.get('gguf_source')})"
+        )
+    if stats.get("docs_files", 0) < 1:
+        failures.append(
+            f"Tier 5 Docs prose requires >= 1 markdown file, got {stats.get('docs_files', 0)}"
+        )
+    return failures
 
 
 def read_gguf_tokens(path):
@@ -220,6 +303,8 @@ def load_nltk_live(case_counts, lower_prose_counts, seed_lower_set, contraction_
 
 
 def load_nltk_seed(case_counts, lower_prose_counts, seed_lower_set, contraction_keys):
+    lex_seed_count = 0
+    lower_seed_count = 0
     if os.path.exists(SEED_LEXICON_PATH):
         with open(SEED_LEXICON_PATH, "r", encoding="utf-8") as f:
             for line in f:
@@ -227,6 +312,7 @@ def load_nltk_seed(case_counts, lower_prose_counts, seed_lower_set, contraction_
                 if len(parts) < 3:
                     continue
                 low, log_freq, var_str = parts[0], float(parts[1]), parts[2]
+                lex_seed_count += 1
                 tot = max(2.0, math.expm1(log_freq)) * NLTK_PROSE_WEIGHT
                 for vp in var_str.split(","):
                     colon = vp.rfind(":")
@@ -247,9 +333,11 @@ def load_nltk_seed(case_counts, lower_prose_counts, seed_lower_set, contraction_
                 if not w:
                     continue
                 seed_lower_set.add(w)
+                lower_seed_count += 1
                 if w not in case_counts:
                     case_counts[w][w] += 3.0 * NLTK_PROSE_WEIGHT
                 lower_prose_counts[w] += 3.0 * NLTK_PROSE_WEIGHT
+    return lex_seed_count, lower_seed_count
 
 
 def process_prose_text(raw_text, case_counts, lower_prose_counts, contraction_keys):
@@ -296,10 +384,10 @@ def parse_debian_description_lines(lines_iter, case_counts, lower_prose_counts, 
 
 def load_debian_prose(case_counts, lower_prose_counts, contraction_keys):
     fetched_xz = os.path.join(UPSTREAM_CORPORA_DIR, "debian_translation_en.xz")
-    if os.path.exists(fetched_xz):
+    if os.path.exists(fetched_xz) and os.path.getsize(fetched_xz) > 0:
         with lzma.open(fetched_xz, "rt", encoding="utf-8", errors="ignore") as f:
             parse_debian_description_lines(f, case_counts, lower_prose_counts, contraction_keys)
-        return
+        return ("fetched_xz", 1)
 
     apt_files = sorted(glob.glob("/var/lib/apt/lists/*Translation-en"))
     for p in sorted(glob.glob("/var/lib/apt/lists/*Packages*")):
@@ -309,9 +397,14 @@ def load_debian_prose(case_counts, lower_prose_counts, contraction_keys):
     for p in apt_files:
         with open(p, "r", encoding="utf-8", errors="ignore") as f:
             parse_debian_description_lines(f, case_counts, lower_prose_counts, contraction_keys)
+    if apt_files:
+        return ("apt_lists", len(apt_files))
+    return ("missing", 0)
 
 
 def load_homebrew_metadata(case_counts, lower_prose_counts, contraction_keys, seed_lower_set, aspell_low_set):
+    formula_count = 0
+    cask_count = 0
     formula_path = os.path.join(UPSTREAM_CORPORA_DIR, "homebrew_formula.json")
     if os.path.exists(formula_path):
         try:
@@ -320,6 +413,7 @@ def load_homebrew_metadata(case_counts, lower_prose_counts, contraction_keys, se
             for item in formulas:
                 if not isinstance(item, dict):
                     continue
+                formula_count += 1
                 desc = item.get("desc")
                 if isinstance(desc, str) and desc:
                     process_prose_text(desc, case_counts, lower_prose_counts, contraction_keys)
@@ -343,6 +437,7 @@ def load_homebrew_metadata(case_counts, lower_prose_counts, contraction_keys, se
             for item in casks:
                 if not isinstance(item, dict):
                     continue
+                cask_count += 1
                 desc = item.get("desc")
                 if isinstance(desc, str) and desc:
                     process_prose_text(desc, case_counts, lower_prose_counts, contraction_keys)
@@ -367,6 +462,7 @@ def load_homebrew_metadata(case_counts, lower_prose_counts, contraction_keys, se
                                 case_counts[low][tok] += 3.5
         except Exception:
             pass
+    return formula_count, cask_count
 
 
 def load_mozc_ut_english(case_counts, contraction_keys, seed_lower_set, aspell_low_set):
@@ -374,6 +470,7 @@ def load_mozc_ut_english(case_counts, contraction_keys, seed_lower_set, aspell_l
         os.path.join(UPSTREAM_CORPORA_DIR, "mozcdic-ut-jawiki.txt.bz2"),
         os.path.join(UPSTREAM_CORPORA_DIR, "mozcdic-ut-sudachidict.txt.bz2"),
     ]
+    ut_file_count = 0
     for path in ut_files:
         if not os.path.exists(path):
             continue
@@ -410,13 +507,16 @@ def load_mozc_ut_english(case_counts, contraction_keys, seed_lower_set, aspell_l
                         case_counts[low][surf] += 2.0
                     elif surf[0].isupper() and low not in seed_lower_set and low not in aspell_low_set:
                         case_counts[low][surf] += 1.5
+            ut_file_count += 1
         except Exception:
             pass
+    return ut_file_count
 
 
 def load_gguf_and_docs(case_counts, contraction_keys):
+    gguf_files, gguf_source_kind = resolve_gguf_files()
     gguf_surf_files = Counter()
-    for path in sorted(glob.glob(GGUF_VOCAB_GLOB)):
+    for path in gguf_files:
         seen = set()
         for t in read_gguf_tokens(path):
             if t.startswith("\u2581") or t.startswith("\u0120"):
@@ -436,8 +536,9 @@ def load_gguf_and_docs(case_counts, contraction_keys):
         elif low not in case_counts and w.islower():
             case_counts[low][low] += cnt * 0.5
 
+    docs_files = sorted(glob.glob(DOCS_GLOB))
     docs_mixed = Counter()
-    for path in sorted(glob.glob(DOCS_GLOB)):
+    for path in docs_files:
         with open(path, "r", encoding="utf-8", errors="ignore") as f:
             txt = CODE_AND_QUOTES_RE.sub(" ", f.read())
         for sent in re.split(r"(?<=[.!?])\s+|\n", txt):
@@ -456,10 +557,12 @@ def load_gguf_and_docs(case_counts, contraction_keys):
             low = tok.lower()
             if low not in contraction_keys:
                 case_counts[low][tok] += min(cnt * 0.5, 5.0)
+    return len(gguf_files), gguf_source_kind, len(docs_files)
 
 
 def load_mozc_oss_english(case_counts, contraction_keys):
-    for p in sorted(glob.glob(os.path.join(MOZC_OSS_DIR, "dictionary*.txt"))):
+    mozc_files, mozc_source_kind = resolve_mozc_oss_files()
+    for p in mozc_files:
         with open(p, "r", encoding="utf-8", errors="ignore") as f:
             for line in f:
                 parts = line.rstrip("\n").split("\t")
@@ -469,15 +572,18 @@ def load_mozc_oss_english(case_counts, contraction_keys):
                         low = surf.lower()
                         if low not in contraction_keys:
                             case_counts[low][surf] += 2.0
+    return len(mozc_files), mozc_source_kind
 
 
 def load_futo_and_aspell(case_counts, lower_prose_counts, seed_lower_set):
+    futo_word_count = 0
     if os.path.exists(FUTO_VOCAB_PATH):
         with open(FUTO_VOCAB_PATH, "r", encoding="utf-8") as f:
             for rank, line in enumerate(f):
                 w = line.strip()
                 if not w or not WORD_RE.match(w):
                     continue
+                futo_word_count += 1
                 pseudo_count = max(1.0, 1500.0 / (rank + 10))
                 low = w.lower()
                 if w[0].isupper() or ("'" in w and low in VALID_CONTRACTIONS):
@@ -495,12 +601,14 @@ def load_futo_and_aspell(case_counts, lower_prose_counts, seed_lower_set):
                         case_counts[low][low] += pseudo_count
 
     aspell_low_set = set()
+    aspell_word_count = 0
     try:
         out = subprocess.check_output(["aspell", "-d", "en_US", "dump", "master"], text=True)
         for line in out.splitlines():
             w = line.strip()
             if not w or not WORD_RE.match(w):
                 continue
+            aspell_word_count += 1
             if w.endswith("'s") and w.lower() not in VALID_CONTRACTIONS:
                 continue
             low = w.lower()
@@ -513,7 +621,7 @@ def load_futo_and_aspell(case_counts, lower_prose_counts, seed_lower_set):
                 case_counts[low][w] += 2.0
     except Exception:
         pass
-    return aspell_low_set
+    return aspell_low_set, futo_word_count, aspell_word_count
 
 
 def write_nltk_derived_auxiliary_models(acro_types, word_types, period_mid_counts, period_eos_counts):
@@ -564,6 +672,14 @@ def write_nltk_derived_auxiliary_models(acro_types, word_types, period_mid_count
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Build corpus-derived English case and spelling lexicons")
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Fail non-zero before writing outputs if any required corpus tier is missing or incomplete",
+    )
+    args = parser.parse_args()
+
     os.makedirs(OUT_DIR, exist_ok=True)
     os.makedirs(os.path.dirname(SPELL_VOCAB_PATH), exist_ok=True)
 
@@ -581,15 +697,57 @@ def main():
         case_counts, lower_prose_counts, seed_lower_set, contraction_keys,
         acro_types, word_types, period_mid_counts, period_eos_counts
     )
+    nltk_lex_seed = 0
+    nltk_lower_seed = 0
     if not used_live_nltk:
-        load_nltk_seed(case_counts, lower_prose_counts, seed_lower_set, contraction_keys)
+        nltk_lex_seed, nltk_lower_seed = load_nltk_seed(
+            case_counts, lower_prose_counts, seed_lower_set, contraction_keys
+        )
 
-    load_debian_prose(case_counts, lower_prose_counts, contraction_keys)
-    load_gguf_and_docs(case_counts, contraction_keys)
-    load_mozc_oss_english(case_counts, contraction_keys)
-    aspell_low_set = load_futo_and_aspell(case_counts, lower_prose_counts, seed_lower_set)
-    load_homebrew_metadata(case_counts, lower_prose_counts, contraction_keys, seed_lower_set, aspell_low_set)
-    load_mozc_ut_english(case_counts, contraction_keys, seed_lower_set, aspell_low_set)
+    debian_source, debian_files = load_debian_prose(case_counts, lower_prose_counts, contraction_keys)
+    gguf_files, gguf_source, docs_files = load_gguf_and_docs(case_counts, contraction_keys)
+    mozc_oss_files, mozc_oss_source = load_mozc_oss_english(case_counts, contraction_keys)
+    aspell_low_set, futo_words, aspell_words = load_futo_and_aspell(
+        case_counts, lower_prose_counts, seed_lower_set
+    )
+    homebrew_formulas, homebrew_casks = load_homebrew_metadata(
+        case_counts, lower_prose_counts, contraction_keys, seed_lower_set, aspell_low_set
+    )
+    mozc_ut_files = load_mozc_ut_english(case_counts, contraction_keys, seed_lower_set, aspell_low_set)
+
+    stats = {
+        "used_live_nltk": used_live_nltk,
+        "nltk_lex_seed": nltk_lex_seed,
+        "nltk_lower_seed": nltk_lower_seed,
+        "futo_words": futo_words,
+        "aspell_words": aspell_words,
+        "debian_source": debian_source,
+        "debian_files": debian_files,
+        "homebrew_formulas": homebrew_formulas,
+        "homebrew_casks": homebrew_casks,
+        "mozc_oss_files": mozc_oss_files,
+        "mozc_oss_source": mozc_oss_source,
+        "mozc_ut_files": mozc_ut_files,
+        "gguf_files": gguf_files,
+        "gguf_source": gguf_source,
+        "docs_files": docs_files,
+    }
+    print("[SOURCES] Tier 1 NLTK:     " + ("live" if used_live_nltk else f"seed (lex={nltk_lex_seed}, lower={nltk_lower_seed})"))
+    print(f"[SOURCES] Tier 1 FUTO/Asp: futo={futo_words}, aspell={aspell_words}")
+    print(f"[SOURCES] Tier 2A Debian:  source={debian_source}, files={debian_files}")
+    print(f"[SOURCES] Tier 2B Homebrw: formulas={homebrew_formulas}, casks={homebrew_casks}")
+    print(f"[SOURCES] Tier 3A MozcOSS: source={mozc_oss_source}, files={mozc_oss_files}")
+    print(f"[SOURCES] Tier 3B Mozc-UT: files={mozc_ut_files}")
+    print(f"[SOURCES] Tier 4 GGUF:     source={gguf_source}, files={gguf_files}")
+    print(f"[SOURCES] Tier 5 Docs:     files={docs_files}")
+
+    if args.strict:
+        strict_failures = validate_strict_sources(stats)
+        if strict_failures:
+            sys.stderr.write("Strict source validation failed:\n")
+            for msg in strict_failures:
+                sys.stderr.write(f"  - {msg}\n")
+            sys.exit(1)
 
     lexicon_path = os.path.join(OUT_DIR, "english_case_lexicon.tsv")
     lower_vocab_path = os.path.join(OUT_DIR, "english_lower_vocab.txt")

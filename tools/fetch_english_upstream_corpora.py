@@ -5,13 +5,18 @@ for periodic vocabulary ingestion:
   1. Debian Testing/Stable Translation-en.xz (OSS/tech English package prose)
   2. Homebrew Core formula.json & cask.json (modern CLI/SaaS/desktop tool metadata)
   3. Mozc-UT jawiki & sudachidict .txt.bz2 (monthly Japanese-English Wikipedia & modern entities)
+  4. Mozc OSS dictionary00..09.txt (canonical Japanese IME English vocabulary)
+  5. Multi-LLM GGUF tokenizer vocabs via llama.cpp sparse checkout (or cached local clone)
 """
 
 import argparse
 import datetime
+import glob
 import gzip
 import json
 import os
+import shutil
+import subprocess
 import sys
 import time
 import urllib.error
@@ -20,6 +25,20 @@ import urllib.request
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(REPO_ROOT, "tools", "data_sources", "english_corpora")
 MANIFEST_PATH = os.path.join(OUT_DIR, "manifest.json")
+MIN_GGUF_FILES = 3
+LLAMA_CPP_REPO_URL = "https://github.com/ggml-org/llama.cpp.git"
+
+MOZC_OSS_SOURCES = [
+    {
+        "name": f"mozc_oss_dictionary{i:02d}",
+        "filename": f"mozc_oss/dictionary{i:02d}.txt",
+        "urls": [
+            f"https://raw.githubusercontent.com/google/mozc/master/src/data/dictionary_oss/dictionary{i:02d}.txt",
+        ],
+        "gunzip": True,
+    }
+    for i in range(10)
+]
 
 SOURCES = [
     {
@@ -60,7 +79,7 @@ SOURCES = [
         ],
         "gunzip": False,
     },
-]
+] + MOZC_OSS_SOURCES
 
 
 def is_fresh(path, max_age_hours):
@@ -126,6 +145,78 @@ def fetch_url(url, dest_path, allow_gunzip=False, timeout=60):
         raise
 
 
+def fetch_gguf_vocabs(out_dir, repo_root, force=False, max_age_hours=24.0):
+    """Acquire Multi-LLM GGUF tokenizer vocabs via local clone reuse or sparse checkout."""
+    local_glob = os.path.join(repo_root, "tools", "llama_cpp_src", "models", "ggml-vocab-*.gguf")
+    local_files = sorted(p for p in glob.glob(local_glob) if os.path.isfile(p) and os.path.getsize(p) > 0)
+    if not force and len(local_files) >= MIN_GGUF_FILES:
+        total_bytes = sum(os.path.getsize(p) for p in local_files)
+        print(f"[SKIP local] llama.cpp GGUF vocabs ({len(local_files)} files, {total_bytes} bytes)")
+        return {
+            "status": "reused_local_llama_cpp",
+            "files": len(local_files),
+            "bytes": total_bytes,
+            "dir": "tools/llama_cpp_src/models",
+        }
+
+    gguf_dir = os.path.join(out_dir, "gguf_vocabs")
+    cached_files = sorted(glob.glob(os.path.join(gguf_dir, "ggml-vocab-*.gguf")))
+    if not force and len(cached_files) >= MIN_GGUF_FILES and all(is_fresh(p, max_age_hours) for p in cached_files):
+        total_bytes = sum(os.path.getsize(p) for p in cached_files)
+        print(f"[SKIP fresh] gguf_vocabs/ ({len(cached_files)} files, {total_bytes} bytes)")
+        return {
+            "status": "cached_fresh",
+            "files": len(cached_files),
+            "bytes": total_bytes,
+            "dir": os.path.relpath(gguf_dir, repo_root),
+        }
+
+    tmp_clone = gguf_dir + ".clone.tmp"
+    stage_dir = gguf_dir + ".stage.tmp"
+    shutil.rmtree(tmp_clone, ignore_errors=True)
+    shutil.rmtree(stage_dir, ignore_errors=True)
+
+    try:
+        print(f"[FETCH] Sparse-cloning {LLAMA_CPP_REPO_URL} (/models/ggml-vocab-*.gguf) ...")
+        subprocess.run(
+            ["git", "clone", "--quiet", "--depth", "1", "--filter=blob:none", "--no-checkout", LLAMA_CPP_REPO_URL, tmp_clone],
+            check=True,
+        )
+        subprocess.run(["git", "-C", tmp_clone, "sparse-checkout", "init", "--no-cone"], check=True)
+        subprocess.run(["git", "-C", tmp_clone, "sparse-checkout", "set", "/models/ggml-vocab-*.gguf"], check=True)
+        subprocess.run(["git", "-C", tmp_clone, "checkout", "--quiet"], check=True)
+
+        cloned_files = sorted(
+            p for p in glob.glob(os.path.join(tmp_clone, "models", "ggml-vocab-*.gguf"))
+            if os.path.isfile(p) and os.path.getsize(p) > 0
+        )
+        if len(cloned_files) < MIN_GGUF_FILES:
+            raise RuntimeError(
+                f"Expected >= {MIN_GGUF_FILES} ggml-vocab-*.gguf files, found {len(cloned_files)}"
+            )
+
+        os.makedirs(stage_dir, exist_ok=True)
+        for src_file in cloned_files:
+            shutil.copy2(src_file, os.path.join(stage_dir, os.path.basename(src_file)))
+
+        if os.path.exists(gguf_dir):
+            shutil.rmtree(gguf_dir)
+        os.replace(stage_dir, gguf_dir)
+        staged_files = sorted(glob.glob(os.path.join(gguf_dir, "ggml-vocab-*.gguf")))
+        total_bytes = sum(os.path.getsize(p) for p in staged_files)
+        print(f"  [OK] gguf_vocabs/ ({len(staged_files)} files, {total_bytes} bytes)")
+        return {
+            "status": "downloaded",
+            "files": len(staged_files),
+            "bytes": total_bytes,
+            "dir": os.path.relpath(gguf_dir, repo_root),
+            "url": LLAMA_CPP_REPO_URL,
+        }
+    finally:
+        shutil.rmtree(tmp_clone, ignore_errors=True)
+        shutil.rmtree(stage_dir, ignore_errors=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Fetch upstream English corpora for periodic ingestion")
     parser.add_argument("--force", action="store_true", help="Re-download even if cached files are fresh")
@@ -149,6 +240,7 @@ def main():
     for src in SOURCES:
         name = src["name"]
         dest_path = os.path.join(OUT_DIR, src["filename"])
+        os.makedirs(os.path.dirname(dest_path), exist_ok=True)
         if not args.force and is_fresh(dest_path, args.max_age_hours):
             cached = dict(prev_manifest.get(name, {}))
             cached.update({
@@ -187,6 +279,28 @@ def main():
                 "status": "failed",
                 "error": str(last_err),
             }
+
+    try:
+        gguf_meta = fetch_gguf_vocabs(
+            OUT_DIR,
+            REPO_ROOT,
+            force=args.force,
+            max_age_hours=args.max_age_hours,
+        )
+        if gguf_meta.get("files", 0) < MIN_GGUF_FILES:
+            raise RuntimeError(
+                f"Expected >= {MIN_GGUF_FILES} GGUF vocab files, got {gguf_meta.get('files', 0)}"
+            )
+        if gguf_meta.get("status") == "downloaded":
+            gguf_meta["fetched_at"] = now_iso
+        manifest_sources["llama_cpp_gguf_vocabs"] = gguf_meta
+    except Exception as exc:
+        print(f"  [WARN] Failed llama_cpp_gguf_vocabs: {exc}", file=sys.stderr)
+        failures.append(("llama_cpp_gguf_vocabs", str(exc)))
+        manifest_sources["llama_cpp_gguf_vocabs"] = {
+            "status": "failed",
+            "error": str(exc),
+        }
 
     manifest = {
         "generated_at": now_iso,

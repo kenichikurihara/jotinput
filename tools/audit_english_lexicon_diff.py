@@ -217,8 +217,7 @@ def main():
         os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
         with open(args.output, "w", encoding="utf-8") as f:
             f.write(text)
-    else:
-        print(text)
+    print(text)
 
     if cap_failures or canary_failures or (removal_failed and not args.allow_large_drop):
         sys.stderr.write("Audit failed:\n" + "\n".join(cap_failures + canary_failures) + "\n")
