@@ -3,6 +3,7 @@ package com.example.myasr.context.reranking.infrastructure
 import com.example.myasr.context.english.domain.EnglishCaseModel
 import com.example.myasr.context.ime.presentation.KeyboardHeightManager
 import com.example.myasr.context.kanakanji.domain.ConversionCandidate
+import com.example.myasr.context.kanakanji.domain.JapaneseDateCandidateGenerator
 import com.example.myasr.context.kanakanji.domain.JapaneseKanaUtils
 import com.example.myasr.context.kanakanji.domain.diversifyByFirstStem
 import com.example.myasr.context.reranking.domain.CandidateRerankingService
@@ -1231,19 +1232,22 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                 val isRedundantHiragana = !isParticleExact && !it.isPrediction && JapaneseKanaUtils.isAllHiragana(it.surface) && it.surface == it.reading
                 !isRedundantHiragana
             }
-            if (nonHiraganaCandidates.size <= 1) {
+            val (dateCands, scorableCandidates) = nonHiraganaCandidates.partition {
+                it.source == JapaneseDateCandidateGenerator.SOURCE_DATE
+            }
+            if (scorableCandidates.size <= 1) {
                 return null
             }
 
-            val fullCands = nonHiraganaCandidates.filter {
+            val fullCands = scorableCandidates.filter {
                 !it.isPrediction && (it.reading.isEmpty() || it.source != "viterbi_prefix")
             }
-            val prefixCands = nonHiraganaCandidates.filter {
+            val prefixCands = scorableCandidates.filter {
                 it.source == "viterbi_prefix" || it.isPrediction
             }
             val topPool = mutableListOf<ConversionCandidate>()
             val topPoolSurfaces = HashSet<String>()
-            for (c in nonHiraganaCandidates.filter { it.historyCount >= 2 }.sortedByDescending { it.historyCount }.take(4)) {
+            for (c in scorableCandidates.filter { it.historyCount >= 2 }.sortedByDescending { it.historyCount }.take(4)) {
                 if (topPoolSurfaces.add(c.surface)) topPool.add(c)
             }
             val prioritizedFullCands = fullCands.filter { it.source != "system" } + fullCands.filter { it.source == "system" }
@@ -1274,11 +1278,11 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                 if (topPool.size >= 16) break
                 if (topPoolSurfaces.add(c.surface)) topPool.add(c)
             }
-            for (c in nonHiraganaCandidates) {
+            for (c in scorableCandidates) {
                 if (topPool.size >= 16) break
                 if (topPoolSurfaces.add(c.surface)) topPool.add(c)
             }
-            val restPool = nonHiraganaCandidates.filter { cand -> topPool.none { it.surface == cand.surface } }
+            val restPool = scorableCandidates.filter { cand -> topPool.none { it.surface == cand.surface } }
 
             val trimmedContext = ContextWindowTrimmer.trimToOptimalContextSticky(contextPrefix)
             val effectiveContext = if (trimmedContext.isBlank()) "<s>" else trimmedContext
@@ -1377,8 +1381,9 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                 hasExactFullSpanStage2 = needsExactStage2
             )
 
+            val mergedCandidates = JapaneseDateCandidateGenerator.insertDateCandidates(sortedPool + restPool, dateCands)
             return FastRerankResult(
-                candidates = sortedPool + restPool,
+                candidates = mergedCandidates,
                 isFullyComplete = isFullyComplete,
                 slmUsed = true
             )
@@ -1414,20 +1419,23 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                 val isRedundantHiragana = !isParticleExact && !it.isPrediction && JapaneseKanaUtils.isAllHiragana(it.surface) && it.surface == it.reading
                 !isRedundantHiragana
             }
-            if (nonHiraganaCandidates.size <= 1) {
+            val (dateCands, scorableCandidates) = nonHiraganaCandidates.partition {
+                it.source == JapaneseDateCandidateGenerator.SOURCE_DATE
+            }
+            if (scorableCandidates.size <= 1) {
                 return Pair(nonHiraganaCandidates, false)
             }
 
-            val fullCands = nonHiraganaCandidates.filter {
+            val fullCands = scorableCandidates.filter {
                 !it.isPrediction && (it.reading.isEmpty() || it.source != "viterbi_prefix")
             }
-            val prefixCands = nonHiraganaCandidates.filter {
+            val prefixCands = scorableCandidates.filter {
                 it.source == "viterbi_prefix" || it.isPrediction
             }
             val topPool = mutableListOf<ConversionCandidate>()
             val topPoolSurfaces = HashSet<String>()
             // Ensure high-frequency history candidates (both full-span and predictions) enter topPool
-            for (c in nonHiraganaCandidates.filter { it.historyCount >= 2 }.sortedByDescending { it.historyCount }.take(4)) {
+            for (c in scorableCandidates.filter { it.historyCount >= 2 }.sortedByDescending { it.historyCount }.take(4)) {
                 if (topPoolSurfaces.add(c.surface)) topPool.add(c)
             }
             val prioritizedFullCands = fullCands.filter { it.source != "system" } + fullCands.filter { it.source == "system" }
@@ -1458,11 +1466,11 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                 if (topPool.size >= 16) break
                 if (topPoolSurfaces.add(c.surface)) topPool.add(c)
             }
-            for (c in nonHiraganaCandidates) {
+            for (c in scorableCandidates) {
                 if (topPool.size >= 16) break
                 if (topPoolSurfaces.add(c.surface)) topPool.add(c)
             }
-            val restPool = nonHiraganaCandidates.filter { cand -> topPool.none { it.surface == cand.surface } }
+            val restPool = scorableCandidates.filter { cand -> topPool.none { it.surface == cand.surface } }
 
             val evalSurfaces = Array(topPool.size) { i ->
                 val c = topPool[i]
@@ -1546,9 +1554,9 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
 
             if (uniqueScores == null || uniqueScores.size != uniqueSurfaces.size) {
                 // Safe fallback: user entries first
-                val userFallback = nonHiraganaCandidates.filter { it.source == "user" || it.source == "user_english" }
-                val otherFallback = nonHiraganaCandidates.filter { it.source != "user" && it.source != "user_english" }
-                return Pair(userFallback + otherFallback, false)
+                val userFallback = scorableCandidates.filter { it.source == "user" || it.source == "user_english" }
+                val otherFallback = scorableCandidates.filter { it.source != "user" && it.source != "user_english" }
+                return Pair(JapaneseDateCandidateGenerator.insertDateCandidates(userFallback + otherFallback, dateCands), false)
             }
 
             // Memoize completed scores in Kotlin cache for fast 0ms retrieval on subsequent typing
@@ -1590,7 +1598,7 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                 hasExactFullSpanStage2 = needsExactStage2
             )
 
-            return Pair(sortedPool + restPool, true)
+            return Pair(JapaneseDateCandidateGenerator.insertDateCandidates(sortedPool + restPool, dateCands), true)
         } catch (e: Exception) {
             Log.w(TAG, "Reranking failed: ${e.message}, falling back to original candidates.")
             val userFallback = candidates.filter { it.source == "user" || it.source == "user_english" }
