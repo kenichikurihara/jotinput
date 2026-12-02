@@ -23,6 +23,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.InputStream
 import java.io.InputStreamReader
+import java.time.LocalDate
 import java.util.zip.GZIPInputStream
 
 /** Clause-start / topic context (affects B3 tail ordering); shared by cache key and chunk synthesis. */
@@ -125,6 +126,8 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
 
     @Volatile
     private var isInitialized = false
+
+    internal var currentDateProvider: () -> LocalDate = { LocalDate.now() }
 
     init {
         if (historyFile != null) {
@@ -848,7 +851,13 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
         val normalized = JapaneseKanaUtils.normalizeReading(rawReading)
         val contextKey = if (contextPrefix.isNotEmpty()) JapaneseKanaUtils.extractLastWordOrParticle(contextPrefix) else ""
         val clauseMarker = if (isClauseStartOrTopicContext(contextPrefix)) "|c" else ""
-        val cacheKey = if (contextKey.isEmpty()) "$normalized$clauseMarker" else "$normalized|$contextKey$clauseMarker"
+        val today = if (JapaneseDateCandidateGenerator.isDateTriggerReading(normalized)) {
+            currentDateProvider()
+        } else {
+            null
+        }
+        val baseCacheKey = if (contextKey.isEmpty()) "$normalized$clauseMarker" else "$normalized|$contextKey$clauseMarker"
+        val cacheKey = if (today != null) "$baseCacheKey|d=$today" else baseCacheKey
 
         // Retrieve base candidates from queryCache or generate them
         val cached = synchronized(queryCache) { queryCache[cacheKey] }
@@ -1268,7 +1277,13 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
 
             // Sort non-user exact matches by selection history
             val ranked = prioritizeByHistory(result, targetReading = normalized)
-            val finalCandidates = interleavePredictiveCandidates(ranked, normalized)
+            val interleaved = interleavePredictiveCandidates(ranked, normalized)
+            val dateCandidates = if (today != null) {
+                JapaneseDateCandidateGenerator.generateDateCandidates(normalized, today)
+            } else {
+                emptyList()
+            }
+            val finalCandidates = JapaneseDateCandidateGenerator.insertDateCandidates(interleaved, dateCandidates)
             synchronized(queryCache) {
                 if (queryCache.size >= 300) {
                     val oldestKey = queryCache.keys.firstOrNull()
@@ -1607,6 +1622,9 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
      * Records candidate selection in LRU history to prioritize frequent words.
      */
     fun commitCandidate(candidate: ConversionCandidate) {
+        if (candidate.source == JapaneseDateCandidateGenerator.SOURCE_DATE) {
+            return
+        }
         ensureHistoryLoaded()
         val key = "${candidate.reading}:${candidate.surface}"
         val nowMs = System.currentTimeMillis()

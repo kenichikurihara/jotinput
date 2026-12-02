@@ -24,6 +24,7 @@ import com.example.myasr.context.ime.presentation.FlickKeyboardView
 import com.example.myasr.context.ime.presentation.KeyboardHeightManager
 import com.example.myasr.context.kanakanji.application.UserHistorySyncManager
 import com.example.myasr.context.kanakanji.domain.ConversionCandidate
+import com.example.myasr.context.kanakanji.domain.JapaneseDateCandidateGenerator
 import com.example.myasr.context.kanakanji.domain.JapaneseKanaUtils
 import com.example.myasr.context.kanakanji.domain.KanaKanjiEngine
 import com.example.myasr.context.kanakanji.domain.NextPhrasePredictor
@@ -917,7 +918,7 @@ class VoiceInputMethodService : InputMethodService() {
                 if (!candidate.isPrediction) {
                     kanaKanjiEngine.commitCandidate(candidate)
                 }
-                val rollbackToken = if (prevPhrase.isNotEmpty()) {
+                val rollbackToken = if (prevPhrase.isNotEmpty() && candidate.source != JapaneseDateCandidateGenerator.SOURCE_DATE) {
                     nextPhrasePredictor.recordTransitionWithToken(
                         prevPhrase,
                         committedSurface,
@@ -1464,7 +1465,7 @@ class VoiceInputMethodService : InputMethodService() {
             var isPhase1Rendered = false
             var phase1DisplayCandidates: List<ConversionCandidate> = emptyList()
             val heroReservedCharCount = baseCandidates
-                .filter { !it.isPrediction && it.reading.length == reading.length }
+                .filter { !it.isPrediction && it.reading.length == reading.length && it.source != JapaneseDateCandidateGenerator.SOURCE_DATE }
                 .maxOfOrNull { it.surface.length }
                 ?.coerceIn(2, 4) ?: 2
 
