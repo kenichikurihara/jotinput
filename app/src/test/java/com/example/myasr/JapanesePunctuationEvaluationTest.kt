@@ -1,14 +1,17 @@
 package com.example.myasr
 
+import com.example.myasr.context.speech.domain.JapaneseMorphologicalAnalyzer
 import com.example.myasr.context.speech.domain.JapanesePunctuationEngine
 import com.example.myasr.context.speech.domain.ProsodyBoundaryMetadata
 import com.example.myasr.context.speech.domain.ProsodyPitchEstimator
 import com.example.myasr.context.speech.domain.StreamingVadProcessor
 
+import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * Comprehensive Evaluation Test Suite for Japanese Punctuation Engine
@@ -364,5 +367,101 @@ class JapanesePunctuationEvaluationTest {
         val formattedNoun = JapanesePunctuationEngine.formatPunctuation(nounText, nounPauseMeta).formattedText
         assertEquals("本日の議題は以上。", formattedNoun)
         assertTrue(JapanesePunctuationEngine.isSentenceEnding("本日の議題は以上", nounPauseMeta))
+    }
+
+    // =========================================================================
+    // 13. Morphological Comma Safety & Unnatural Comma Elimination (166 Cases)
+    // =========================================================================
+
+    private fun resolveEvalDatasetFile(): File {
+        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
+        while (dir != null) {
+            val candidate = File(dir, "eval/japanese_punctuation_eval_dataset.json")
+            if (candidate.isFile) return candidate
+            dir = dir.parentFile
+        }
+        throw IllegalStateException("Cannot locate eval/japanese_punctuation_eval_dataset.json")
+    }
+
+    @Test
+    fun testUserReportedUnnaturalCommaExamples() {
+        assertEquals(
+            "サイバーセキュリティーは自分の会社を守ればいいというものではない。",
+            JapanesePunctuationEngine.formatPunctuation("サイバーセキュリティーは自分の会社を守ればいいというものではない。")
+        )
+        assertEquals(
+            "そこから始まった",
+            JapanesePunctuationEngine.formatPunctuation("そこから始まった")
+        )
+    }
+
+    @Test
+    fun testMorphologicalPunctuationComprehensive166Cases() {
+        val datasetFile = resolveEvalDatasetFile()
+        val arr = JSONArray(datasetFile.readText(Charsets.UTF_8))
+        assertTrue("Expected at least 160 evaluation cases, got ${arr.length()}", arr.length() >= 160)
+
+        val failures = mutableListOf<String>()
+        for (i in 0 until arr.length()) {
+            val item = arr.getJSONObject(i)
+            val id = item.getString("id")
+            val category = item.getString("category")
+            val input = item.getString("input")
+            val expected = item.getString("expected")
+            val actual = JapanesePunctuationEngine.formatPunctuation(input)
+            if (actual != expected) {
+                failures.add("[$id/$category] input='$input' expected='$expected' actual='$actual'")
+            }
+        }
+        assertTrue(
+            "All ${arr.length()} morphological punctuation evaluation cases must pass 100%, failures:\n${failures.joinToString("\n")}",
+            failures.isEmpty()
+        )
+    }
+
+    @Test
+    fun testCrossChunkMorphologicalGuardsAndLongestMatch() {
+        val meta = ProsodyBoundaryMetadata(precedingCommittedTail = "確認しました。")
+
+        // Longest-match connective particle "けれども" must not split into "けれど、"
+        val keredomoRes = JapanesePunctuationEngine.formatPunctuation("けれども修正が必要です", meta)
+        assertEquals(1, keredomoRes.deletePrecedingChars)
+        assertEquals("けれども、修正が必要です。", keredomoRes.formattedText)
+
+        // Negative traps: non-particle leading morphemes must NOT retroactively delete preceding period
+        val tameikeRes = JapanesePunctuationEngine.formatPunctuation("ため池があります", meta)
+        assertEquals(0, tameikeRes.deletePrecedingChars)
+        assertEquals("ため池があります。", tameikeRes.formattedText)
+
+        val shiwasureRes = JapanesePunctuationEngine.formatPunctuation("し忘れました", meta)
+        assertEquals(0, shiwasureRes.deletePrecedingChars)
+        assertEquals("し忘れました。", shiwasureRes.formattedText)
+    }
+
+    @Test
+    fun testTier1InflectionalFallbackWhenMorphMatrixUnavailable() {
+        JapaneseMorphologicalAnalyzer.setForceUnavailableForTesting(true)
+        try {
+            val fallbackCases = listOf(
+                "サイバーセキュリティーは自分の会社を守ればいいというものではない。" to
+                    "サイバーセキュリティーは自分の会社を守ればいいというものではない。",
+                "そこから始まった" to "そこから始まった",
+                "意味がわからないです" to "意味がわからないです。",
+                "朝早くに出さなければならない" to "朝早くに出さなければならない",
+                "難しいけれども頑張ります" to "難しいけれども、頑張ります。",
+                "またはメールでご連絡ください" to "またはメールでご連絡ください。",
+                "そのために準備を進めています" to "そのために準備を進めています。",
+                "雨が降るので傘を持参します" to "雨が降るので、傘を持参します。"
+            )
+            for ((input, expected) in fallbackCases) {
+                assertEquals(
+                    "Tier-1 fallback failed on '$input'",
+                    expected,
+                    JapanesePunctuationEngine.formatPunctuation(input)
+                )
+            }
+        } finally {
+            JapaneseMorphologicalAnalyzer.setForceUnavailableForTesting(false)
+        }
     }
 }

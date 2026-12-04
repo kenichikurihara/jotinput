@@ -2615,6 +2615,34 @@ During long continuous streaming dictation (`isStreamingVoiceInputEnabled = true
    - Extended [`voice_touch_arbitration.als`](app/src/test/resources/alloy/voice_touch_arbitration.als) (`StreamingPrefixNeverDuplicates`, `FrozenPrefixClearedWhenKeyboardTakesOver`, `canFreezeSurviveDriftAndRollover`) and [`docs/ddd/alloy_formal_verification.md`](docs/ddd/alloy_formal_verification.md).
    - Added [`StreamingPrefixAlignerTest.kt`](app/src/test/java/com/example/myasr/StreamingPrefixAlignerTest.kt) and end-to-end BizReach regression coverage in [`VoiceInputArbitratorTest.kt`](app/src/test/java/com/example/myasr/VoiceInputArbitratorTest.kt).
 
+---
+
+## Finding 66 & ADR-030: Algorithmic Fix for Unnatural Voice Commas via Mozc Surface Viterbi + DMN + Alloy
+
+### 1. Root Cause Analysis
+- ReazonSpeech (`tokens.txt`) outputs zero punctuation; 100% of voice punctuation is restored by [`JapanesePunctuationEngine`](app/src/main/java/com/example/myasr/context/speech/domain/JapanesePunctuationEngine.kt).
+- The legacy regex rules in Stage 4 (`(?<=[\u3040-\u309F])(?<!で)(ので|から|けれど|けれども|けど|のに|たら|なら)(?=[^、。！？\n])`, `connectivesPattern`) and Stage 1 (`てん`/`点`/`まる`/`丸`) operated on raw character substrings without morphological segmentation or POS tagging, causing 6 structural error classes (baseline accuracy **29.52%** = 49/166 on [`eval/japanese_punctuation_eval_dataset.json`](eval/japanese_punctuation_eval_dataset.json)):
+  1. **Cross-morpheme re-bracketing**: `という[も][の][で][はない]` matched `(?<=も)(ので)(?=は)` $\to$ `というもので、はない`.
+  2. **Case particle vs. conjunctive particle `から`**: `そこ` + `から` (`そこから、始まった`), `渡邉さんから` (`渡邉さんから、資料`), `古くから`, `引き出しから`, `3月くらいから`.
+  3. **Morpheme-internal substring collisions**: `わからない` (`わから、ない`), `もたらした` (`もたら、した`), `ならない` (`なら、ない`), `のみならず` (`のみなら、ず`), `けれども` (`けれど、も`).
+  4. **Tight modal & purpose nominalizer splits**: `見れたらいい`, `どうしよう`, `放ったらかし`, `のみこむのに苦労した`.
+  5. **Connective prefix splits**: `または` (`また、は`), `まずは` (`まず、は`), `しかしながら` (`しかし、ながら`), `そのために` (`そのため、に`), `さらに言えば` (`さらに、言えば`).
+  6. **Spoken command false positives**: `点眼薬` (`、眼薬`), `点在` (`、在`), `この点について` (`この、について`), `はじまる` (`はじ。`), `丸をつける` (`。をつける`).
+
+### 2. Algorithmic Solution & Architecture
+1. **Corpus-Driven Compact Mozc Surface Lexicon + Bundled Connection Matrix ([`tools/build_jp_morph_lexicon.py`](tools/build_jp_morph_lexicon.py), [`JapaneseMorphologicalAnalyzer`](app/src/main/java/com/example/myasr/context/speech/domain/JapaneseMorphologicalAnalyzer.kt))**:
+   - Compiled `app/src/main/resources/speech/jp_morph_lexicon.bin` systematically from `tools/mozc/src/data/dictionary_oss/` (46,435 surfaces / 51,934 entries, **893.5 KB raw / 361.2 KB APK-deflated**, zero hand-tuned overrides) keeping closed-class/functional POS tags (`助詞`, `助動詞`, `接続詞`, `非自立動詞/名詞`) in a separate bucket from content words so functional entries are never evicted.
+   - Reuses JotInput's already-bundled 2672×2672 [`connection_data.bin`](app/src/main/assets/mozc/connection_data.bin) via `MorphologicalTransitionMatrix` wired in [`AsrApp`](app/src/main/java/com/example/myasr/AsrApp.kt) and pre-warmed asynchronously in [`ModelWarmUpManager`](app/src/main/java/com/example/myasr/context/provisioning/domain/ModelWarmUpManager.kt), keeping `speech.domain` 100% pure Kotlin.
+2. **DMN Decision Table + Alloy 6 Formal Verification ([`JapanesePunctuationDecisionModel`](app/src/main/java/com/example/myasr/context/speech/domain/JapanesePunctuationDecisionModel.kt), [`japanese_punctuation_comma_safety.als`](app/src/test/resources/alloy/japanese_punctuation_comma_safety.als))**:
+   - Modeled comma arbitration (`JapaneseCommaBoundaryDecisionTable`, `HitPolicy.FIRST`) cleanly in pure domain and formally proved totality, bound-right protection, non-predicate left suppression, tight-modal/purpose-`のに` safety, dense/short suppression, and long-span (`>= 18` chars) topic-marker invariants in Alloy 6.
+3. **Morphological Stage 1 / Stage 2 / Stage 4 + Inflectional Tier-1 Fallback ([`JapanesePunctuationEngine`](app/src/main/java/com/example/myasr/context/speech/domain/JapanesePunctuationEngine.kt))**:
+   - Replaced substring regexes with Viterbi morpheme & POS-role disambiguation (with a strengthened inflectional Tier-1 fallback when the transition matrix is unavailable), and fixed `insertLongSpanBreathingCommas` to insert strictly inside the long segment rather than via global `replace()`.
+
+### 3. Benchmark Results ([`eval/evaluate_japanese_punctuation.py`](eval/evaluate_japanese_punctuation.py) & [`eval/japanese_punctuation_eval_results.json`](eval/japanese_punctuation_eval_results.json))
+- **166-case Diagnostic & Positive Dataset (`eval/japanese_punctuation_eval_dataset.json`)**: **29.52% (49/166) $\to$ 100.0% (166/166)** across all 10 categories (verified in both Python and JVM `JapanesePunctuationEvaluationTest`).
+- **1,000-sentence Corpus (`eval/dataset.json`)**: Extra commas reduced **-44.19%** (43 $\to$ 24, eliminating 100% of unnatural splits while keeping legitimate subordinate clause commas).
+- **7,501-text Real Japanese Corpus (`tools/eval_dataset_10000.jsonl`)**: Non-GT commas reduced **-50.28%** (354 $\to$ 176, precision **47.40% $\to$ 63.41%**).
+- **JVM Latency**: `< 0.3 ms/sentence` average across all 166 cases (`< 2.0 ms/sentence` budget asserted in [`JapaneseMorphologicalAnalyzerTest`](app/src/test/java/com/example/myasr/JapaneseMorphologicalAnalyzerTest.kt)).
 
 
 

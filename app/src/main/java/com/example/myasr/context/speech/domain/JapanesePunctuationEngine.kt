@@ -398,6 +398,80 @@ object JapanesePunctuationEngine {
         return res
     }
 
+    private val SPOKEN_KANJI_BLOCKED_LEFT_ROLES = setOf(
+        MorphPosRole.RENTAISHI,
+        MorphPosRole.ADJ_BASE,
+        MorphPosRole.ADJ_OTHER,
+        MorphPosRole.VERB_BASE,
+        MorphPosRole.PREFIX,
+        MorphPosRole.NOUN_GENERAL
+    )
+
+    private val SPOKEN_KANJI_BLOCKED_RIGHT_ROLES = setOf(
+        MorphPosRole.CASE_PARTICLE,
+        MorphPosRole.BOUND_PARTICLE,
+        MorphPosRole.AUX_VERB,
+        MorphPosRole.NOUN_SUFFIX
+    )
+
+    private val SPOKEN_HIRA_BLOCKED_LEFT_ROLES = setOf(
+        MorphPosRole.ADJ_OTHER,
+        MorphPosRole.PREFIX,
+        MorphPosRole.RENTAISHI
+    )
+
+    private fun isKanjiOrNumericChar(c: Char): Boolean {
+        return c in '\u4E00'..'\u9FFF' ||
+            c in '\u3400'..'\u4DBF' ||
+            c in '0'..'9' ||
+            c in '０'..'９' ||
+            c in "一二三四五六七八九〇零十百千万億"
+    }
+
+    private fun shouldReplaceSpokenTenOrMaruToken(tokens: List<MorphToken>, idx: Int): Boolean {
+        val tok = tokens[idx]
+        val surface = tok.surface
+        if (surface != "てん" && surface != "点" && surface != "まる" && surface != "丸") {
+            return false
+        }
+        val prev = if (idx > 0) tokens[idx - 1] else null
+        val next = if (idx + 1 < tokens.size) tokens[idx + 1] else null
+
+        if (surface == "点" || surface == "丸") {
+            if (prev != null) {
+                val lastChar = prev.surface.lastOrNull()
+                if (lastChar != null && isKanjiOrNumericChar(lastChar)) {
+                    return false
+                }
+                if (prev.rightRole in SPOKEN_KANJI_BLOCKED_LEFT_ROLES) {
+                    return false
+                }
+            }
+            if (next != null) {
+                val firstChar = next.surface.firstOrNull()
+                if (firstChar != null && isKanjiOrNumericChar(firstChar)) {
+                    return false
+                }
+                if (next.leftRole in SPOKEN_KANJI_BLOCKED_RIGHT_ROLES) {
+                    return false
+                }
+            }
+            return true
+        }
+
+        // Hiragana "てん" / "まる"
+        if (prev != null) {
+            if (prev.rightRole in SPOKEN_HIRA_BLOCKED_LEFT_ROLES) {
+                return false
+            }
+            // Reject single-char bound/inflectional verb stems (e.g. き+まる, せ+まる)
+            if (prev.rightRole == MorphPosRole.VERB_OTHER && prev.surface.length == 1 && prev.surface != "し") {
+                return false
+            }
+        }
+        return true
+    }
+
     private fun convertSpokenPunctuationCommands(text: String): String {
         var res = text
 
@@ -426,13 +500,38 @@ object JapanesePunctuationEngine {
         // 5. Spoken comma: "とうてん" / "読点"
         res = res.replace(Regex("\\s*(?:とうてん|読点)"), "、")
 
-        // 6. Spoken comma "てん" / "点":
-        // Must NOT be preceded by Kanji (e.g. 満点, 交差点, 視点) or digits (e.g. 10点)
-        res = res.replace(Regex("(?<![\\p{IsHan}0-9０-９一二三四五六七八九〇零])\\s*(?:てん|点)(?=$|[^\u3040-\u309F]|\\s|[ぁ-ん])"), "、")
-
-        // 7. Spoken period "まる" / "丸":
-        // Must NOT be preceded by Kanji (e.g. 一丸, 弾丸, 日の丸) or digits
-        res = res.replace(Regex("(?<![\\p{IsHan}0-9０-９一二三四五六七八九〇零])\\s*(?:まる|丸)(?=$|[^\u3040-\u309F]|\\s|[あ-ん])"), "。")
+        // 6 & 7. Short ambiguous spoken commands ("てん"/"点" -> "、", "まる"/"丸" -> "。")
+        // Disambiguate via Mozc morphological tokenization whenever any candidate exists
+        if (res.contains("てん") || res.contains("点") || res.contains("まる") || res.contains("丸")) {
+            val tokens = JapaneseMorphologicalAnalyzer.tokenize(res)
+            if (tokens != null) {
+                val sb = StringBuilder(res.length)
+                for (i in tokens.indices) {
+                    val tok = tokens[i]
+                    if (shouldReplaceSpokenTenOrMaruToken(tokens, i)) {
+                        // Trim whitespace immediately preceding the spoken punctuation command
+                        while (sb.isNotEmpty() && sb[sb.length - 1].isWhitespace()) {
+                            sb.setLength(sb.length - 1)
+                        }
+                        val punct = if (tok.surface == "てん" || tok.surface == "点") "、" else "。"
+                        sb.append(punct)
+                    } else {
+                        sb.append(tok.surface)
+                    }
+                }
+                res = sb.toString()
+            } else {
+                // Tier-1 fallback when morphological matrix is unavailable
+                res = res.replace(
+                    Regex("(?<![\\p{IsHan}0-9０-９一二三四五六七八九〇零])\\s*(?:てん|点)(?=$|\\s|[^\\p{IsHan}\\u3040-\\u309F])"),
+                    "、"
+                )
+                res = res.replace(
+                    Regex("(?<![\\p{IsHan}0-9０-９一二三四五六七八九〇零])\\s*(?:まる|丸)(?=$|\\s|[^\\p{IsHan}\\u3040-\\u309F])"),
+                    "。"
+                )
+            }
+        }
 
         // Restore masked preserved words
         for ((placeholder, word) in masks) {
@@ -456,11 +555,29 @@ object JapanesePunctuationEngine {
         }
 
         // Check if text begins with subordinate conjunctives or connective particles
-        // e.g. "が", "ので", "から", "けど", "けれど", "けれども", "のに", "し", "ため"
-        val connectiveRegex = Regex("^(が|ので|から|けど|けれど|けれども|のに|し|ため)(?=[^ぁ-んァ-ン]|$)")
+        // Longest match first so "けれども" / "けれど" never truncate to "けど"
+        val connectiveRegex = Regex("^(けれども|けれど|けど|が|ので|から|のに|し|ため)(?=[^ぁ-んァ-ン]|$)")
         val match = connectiveRegex.find(text)
         if (match != null) {
             val particle = match.groupValues[1]
+            val tokens = JapaneseMorphologicalAnalyzer.tokenize(text)
+            if (tokens != null && tokens.isNotEmpty()) {
+                val firstTok = tokens[0]
+                if (firstTok.surface != particle) {
+                    return Pair(text, 0)
+                }
+                val validLeadingRole = when (particle) {
+                    "ため" -> firstTok.leftRole == MorphPosRole.NOUN_NON_INDEP
+                    "が", "から" -> firstTok.leftRole == MorphPosRole.CONJ_PARTICLE ||
+                        firstTok.leftRole == MorphPosRole.CASE_PARTICLE
+                    "けど", "けれど", "けれども" -> firstTok.leftRole == MorphPosRole.CONJ_PARTICLE ||
+                        firstTok.leftRole == MorphPosRole.CONNECTIVE
+                    else -> firstTok.leftRole == MorphPosRole.CONJ_PARTICLE
+                }
+                if (!validLeadingRole) {
+                    return Pair(text, 0)
+                }
+            }
             val remainder = text.substring(particle.length).trimStart()
             val linkedText = if (remainder.startsWith("、") || remainder.startsWith("。")) {
                 "$particle$remainder"
@@ -562,16 +679,276 @@ object JapanesePunctuationEngine {
         return res
     }
 
+    private val CLAUSE_START_CONNECTIVES = setOf(
+        "しかし", "しかしながら", "そして", "また", "ただし", "そのため", "したがって",
+        "ですから", "ですが", "ですので", "さらに", "ちなみに", "ところで", "さて",
+        "まず", "次に", "最後に", "実は", "もちろん", "幸い", "あいにく", "例えば",
+        "はい", "いいえ", "ええ"
+    )
+
+    private val TWO_TOKEN_CONNECTIVES = setOf(
+        "そのため", "ですから", "ですが", "ですので", "ところで", "最後に", "次に", "実は"
+    )
+
+    private val CONJ_TRIGGER_SURFACES = setOf(
+        "ので", "から", "けど", "けれど", "けれども", "のに"
+    )
+
+    private val CONJ_TRIGGER_RIDS = setOf(
+        JapaneseMorphologicalAnalyzer.POS_CONJ_NODE,
+        JapaneseMorphologicalAnalyzer.POS_CONJ_KARA,
+        JapaneseMorphologicalAnalyzer.POS_CONJ_KEDO,
+        JapaneseMorphologicalAnalyzer.POS_CONJ_KEREDO,
+        JapaneseMorphologicalAnalyzer.POS_CONJ_KEREDOMO,
+        JapaneseMorphologicalAnalyzer.POS_CONJ_NONI
+    )
+
+    private val COND_TRIGGER_RIDS = setOf(
+        JapaneseMorphologicalAnalyzer.POS_AUX_TARA,
+        JapaneseMorphologicalAnalyzer.POS_AUX_DARA,
+        JapaneseMorphologicalAnalyzer.POS_AUX_NARA
+    )
+
+    private val PREDICATE_OR_AUX_LEFT_ROLES = setOf(
+        MorphPosRole.VERB_BASE,
+        MorphPosRole.VERB_OTHER,
+        MorphPosRole.ADJ_BASE,
+        MorphPosRole.ADJ_OTHER,
+        MorphPosRole.AUX_VERB
+    )
+
+    private val BOUND_RIGHT_ROLES = setOf(
+        MorphPosRole.CONJ_PARTICLE,
+        MorphPosRole.CASE_PARTICLE,
+        MorphPosRole.BOUND_PARTICLE,
+        MorphPosRole.OTHER_PARTICLE,
+        MorphPosRole.AUX_VERB,
+        MorphPosRole.AUX_TARA,
+        MorphPosRole.AUX_NARA,
+        MorphPosRole.SYMBOL
+    )
+
+    private val ALWAYS_BOUND_FINAL_PARTICLES = setOf(
+        "なあ", "なぁ", "ねえ", "ねぇ", "よね", "かな", "かしら"
+    )
+
+    private val TIGHT_MODAL_COMPLEMENTS = setOf(
+        "いい", "よい", "良い", "どう", "どうしよ", "どうしよう", "どうする", "どうなる",
+        "だめ", "ダメ", "ともかく", "まだしも", "みたい", "らしい"
+    )
+
+    private val SARANI_IDIOMS = setOf("言え", "いえ", "言う", "いう")
+
+    private val PURPOSE_NONI_EXEMPT_VERBS = setOf("いる", "ある", "できる", "おる")
+
+    private fun isBoundOrSymbolRightToken(tokens: List<MorphToken>, nextIdx: Int): Boolean {
+        if (nextIdx >= tokens.size) return true
+        val next = tokens[nextIdx]
+        val firstChar = next.surface.firstOrNull() ?: return true
+        if (firstChar in "、。！？\n」』）】)〜～…・,.") return true
+        if (next.leftRole in BOUND_RIGHT_ROLES) return true
+        if (next.leftRole == MorphPosRole.FINAL_PARTICLE) {
+            if (next.surface in ALWAYS_BOUND_FINAL_PARTICLES) return true
+            if (nextIdx + 1 >= tokens.size) return true
+            val after = tokens[nextIdx + 1]
+            val afterChar = after.surface.firstOrNull()
+            if (afterChar != null && afterChar in "、。！？\n」』）】)〜～…・,.") return true
+            if (after.leftRole == MorphPosRole.FINAL_PARTICLE ||
+                after.leftRole == MorphPosRole.CASE_PARTICLE ||
+                after.leftRole == MorphPosRole.BOUND_PARTICLE ||
+                after.leftRole == MorphPosRole.SYMBOL
+            ) {
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun isValidPastAdversativePrefix(prev: MorphToken): Boolean {
+        return prev.rid == JapaneseMorphologicalAnalyzer.POS_AUX_TA_PAST_BASE ||
+            prev.rightRole == MorphPosRole.ADJ_BASE ||
+            prev.surface.endsWith("た") ||
+            prev.surface.endsWith("だ") ||
+            prev.surface == "な"
+    }
+
     private fun insertClauseCommas(
+        text: String,
+        metadata: ProsodyBoundaryMetadata? = null
+    ): String {
+        val tokens = JapaneseMorphologicalAnalyzer.tokenize(text)
+            ?: return insertClauseCommasFallback(text, metadata)
+
+        val hasPauseHint = metadata != null && metadata.trailingPauseMs >= 250L
+        val insertPositions = ArrayList<Int>()
+        var lastBoundaryPos = 0
+        var lastCommaPos = -1
+
+        var idx = 0
+        while (idx < tokens.size) {
+            val tok = tokens[idx]
+            if (tok.surface == "、") {
+                lastCommaPos = tok.start
+                idx++
+                continue
+            }
+            if (tok.surface == "。" || tok.surface == "！" || tok.surface == "？" || tok.surface == "\n") {
+                lastBoundaryPos = tok.end
+                lastCommaPos = -1
+                idx++
+                continue
+            }
+
+            val atClauseStart = idx == 0 || tokens[idx - 1].surface in setOf("。", "！", "？", "\n")
+
+            var category = JapanesePunctuationDecisionModel.CommaBoundaryCategory.NON_BOUNDARY
+            var boundaryEndOffset = tok.end
+            var nextIdx = idx + 1
+            var precedingPredicateValid = true
+            var nextTokenIsTightModalComplement = false
+            var isPurposeNominalizerNoni = false
+            var advanceSteps = 1
+
+            // 1. Clause/sentence-initial connectives (1-token or 2-token compound)
+            if (atClauseStart) {
+                val twoTokSurface = if (idx + 1 < tokens.size) tok.surface + tokens[idx + 1].surface else null
+                if (twoTokSurface != null && twoTokSurface in TWO_TOKEN_CONNECTIVES && idx + 2 < tokens.size) {
+                    category = JapanesePunctuationDecisionModel.CommaBoundaryCategory.SENTENCE_INITIAL_CONNECTIVE
+                    boundaryEndOffset = tokens[idx + 1].end
+                    nextIdx = idx + 2
+                    advanceSteps = 2
+                } else if (tok.surface in CLAUSE_START_CONNECTIVES && idx + 1 < tokens.size) {
+                    category = JapanesePunctuationDecisionModel.CommaBoundaryCategory.SENTENCE_INITIAL_CONNECTIVE
+                    boundaryEndOffset = tok.end
+                    nextIdx = idx + 1
+                }
+            }
+
+            // 2. Subordinate conjunctive particles (ので, から, けど, けれど, けれども, のに)
+            if (category == JapanesePunctuationDecisionModel.CommaBoundaryCategory.NON_BOUNDARY &&
+                idx + 1 < tokens.size &&
+                tok.rid in CONJ_TRIGGER_RIDS &&
+                CONJ_TRIGGER_SURFACES.any { tok.surface.endsWith(it) }
+            ) {
+                category = JapanesePunctuationDecisionModel.CommaBoundaryCategory.SUBORDINATE_CONJUNCTIVE
+                boundaryEndOffset = tok.end
+                nextIdx = idx + 1
+                if (tok.rid == JapaneseMorphologicalAnalyzer.POS_CONJ_KARA && tok.surface == "から") {
+                    precedingPredicateValid = idx > 0 && tokens[idx - 1].rightRole in PREDICATE_OR_AUX_LEFT_ROLES
+                }
+                if (tok.rid == JapaneseMorphologicalAnalyzer.POS_CONJ_NONI && idx > 0) {
+                    val prevTok = tokens[idx - 1]
+                    isPurposeNominalizerNoni = prevTok.rightRole == MorphPosRole.VERB_BASE &&
+                        prevTok.surface !in PURPOSE_NONI_EXEMPT_VERBS
+                }
+            }
+
+            // 2b. Split adversative "の (2080) + に (372)" after past/adj/copula (excluding "もの" 2090)
+            if (category == JapanesePunctuationDecisionModel.CommaBoundaryCategory.NON_BOUNDARY &&
+                idx > 0 &&
+                idx + 2 < tokens.size &&
+                tok.rid == JapaneseMorphologicalAnalyzer.POS_NOUN_NON_INDEP_NO &&
+                tok.surface == "の" &&
+                tokens[idx + 1].lid == JapaneseMorphologicalAnalyzer.POS_CASE_NI &&
+                tokens[idx + 1].surface == "に"
+            ) {
+                val prevTok = tokens[idx - 1]
+                if (isValidPastAdversativePrefix(prevTok)) {
+                    category = JapanesePunctuationDecisionModel.CommaBoundaryCategory.SUBORDINATE_CONJUNCTIVE
+                    boundaryEndOffset = tokens[idx + 1].end
+                    nextIdx = idx + 2
+                    isPurposeNominalizerNoni = prevTok.rightRole == MorphPosRole.VERB_BASE &&
+                        prevTok.surface !in PURPOSE_NONI_EXEMPT_VERBS
+                    advanceSteps = 2
+                }
+            }
+
+            // 3. Conditional auxiliaries (たら / だら / なら)
+            if (category == JapanesePunctuationDecisionModel.CommaBoundaryCategory.NON_BOUNDARY &&
+                idx + 1 < tokens.size &&
+                tok.rid in COND_TRIGGER_RIDS &&
+                (tok.surface.endsWith("たら") || tok.surface.endsWith("だら") || tok.surface.endsWith("なら"))
+            ) {
+                category = JapanesePunctuationDecisionModel.CommaBoundaryCategory.CONDITIONAL_AUXILIARY
+                boundaryEndOffset = tok.end
+                nextIdx = idx + 1
+                val nextTok = tokens[nextIdx]
+                nextTokenIsTightModalComplement = nextTok.surface in TIGHT_MODAL_COMPLEMENTS ||
+                    ((tok.rid == JapaneseMorphologicalAnalyzer.POS_AUX_TARA ||
+                        tok.rid == JapaneseMorphologicalAnalyzer.POS_AUX_DARA) && nextTok.surface == "かし")
+            }
+
+            if (category != JapanesePunctuationDecisionModel.CommaBoundaryCategory.NON_BOUNDARY) {
+                val isSaraniIdiom = category == JapanesePunctuationDecisionModel.CommaBoundaryCategory.SENTENCE_INITIAL_CONNECTIVE &&
+                    tok.surface == "さらに" &&
+                    nextIdx < tokens.size &&
+                    tokens[nextIdx].surface in SARANI_IDIOMS
+                val nextBound = isSaraniIdiom || isBoundOrSymbolRightToken(tokens, nextIdx)
+                val lastBoundaryOrComma = maxOf(lastBoundaryPos, lastCommaPos)
+                val leftSegmentLength = boundaryEndOffset - lastBoundaryOrComma
+                val distanceSinceLastComma = if (lastCommaPos >= 0) {
+                    boundaryEndOffset - lastCommaPos
+                } else {
+                    Int.MAX_VALUE
+                }
+
+                val decision = JapanesePunctuationDecisionModel.evaluateCommaBoundary(
+                    JapanesePunctuationDecisionModel.CommaBoundaryInput(
+                        category = category,
+                        precedingPredicateValid = precedingPredicateValid,
+                        nextTokenIsBoundOrSymbol = nextBound,
+                        nextTokenIsTightModalComplement = nextTokenIsTightModalComplement,
+                        isPurposeNominalizerNoni = isPurposeNominalizerNoni,
+                        leftSegmentLength = leftSegmentLength,
+                        distanceSinceLastComma = distanceSinceLastComma,
+                        hasPauseHint = hasPauseHint,
+                        isLongSpanSegment = false
+                    )
+                )
+                if (decision.result.shouldInsertComma) {
+                    insertPositions.add(boundaryEndOffset)
+                    lastCommaPos = boundaryEndOffset
+                }
+            }
+
+            idx += advanceSteps
+        }
+
+        var res = if (insertPositions.isEmpty()) {
+            text
+        } else {
+            val sb = StringBuilder(text.length + insertPositions.size)
+            var prevOff = 0
+            for (pos in insertPositions) {
+                if (pos > prevOff && pos <= text.length) {
+                    sb.append(text, prevOff, pos)
+                    sb.append('、')
+                    prevOff = pos
+                }
+            }
+            if (prevOff < text.length) {
+                sb.append(text, prevOff, text.length)
+            }
+            sb.toString()
+        }
+
+        // 4. Long-Span Breathing Comma (>=18 characters without punctuation)
+        res = insertLongSpanBreathingCommas(res)
+        return res
+    }
+
+    /**
+     * Inflectional Tier-1 fallback used only if Mozc transition matrix / lexicon cannot be loaded.
+     */
+    private fun insertClauseCommasFallback(
         text: String,
         metadata: ProsodyBoundaryMetadata? = null
     ): String {
         var res = text
 
-        // 1. Connective words at clause or sentence start
-        // e.g. "しかし", "そして", "また", "まず", "次に", "最後に", "実は", "もちろん", "そのため", "したがって", "ですから", "ですが", "さらに"
+        // 1. Connective words at clause or sentence start (block bound suffixes like または/まずは/しかしながら/そのために)
         val connectivesPattern = Pattern.compile(
-            "(^|[。！？\n\\s])(しかし|そして|また|ただし|そのため|したがって|ですから|ですが|さらに|ちなみに|ところで|さて|まず|次に|最後に|実は|もちろん|幸い|あいにく|例えば|はい|いいえ|ええ)(?=[^、。！？\n])"
+            "(^|[。！？\n\\s])(しかしながら|しかし|そして|また|ただし|そのため|したがって|ですから|ですが|ですので|さらに|ちなみに|ところで|さて|まず|次に|最後に|実は|もちろん|幸い|あいにく|例えば|はい|いいえ|ええ)(?![はもにをのへがでと、。！？\n\\s]|ながら|です|だ|な|い|り)"
         )
         val m1 = connectivesPattern.matcher(res)
         val sb1 = StringBuffer()
@@ -583,27 +960,58 @@ object JapanesePunctuationEngine {
         m1.appendTail(sb1)
         res = sb1.toString()
 
-        // 2. Subordinate clause conjunctive particles: "ので", "から", "けど", "けれど", "けれども", "のに", "たら", "なら"
-        // Only insert comma when preceded by Hiragana predicate endings (e.g. 降るから, だったから),
-        // avoiding nominal case particles (e.g. 結論から, 東京から, 9時から).
+        // 2. Subordinate clause conjunctive particles with inflectional left & bound right guards
+        // Match longest particles first (けれども before けれど before けど)
         val clausePattern = Pattern.compile(
-            "(?<=[\\u3040-\\u309F])(?<!で)(ので|から|けれど|けれども|けど|のに|たら|なら)(?=[^、。！？\n])"
+            "(?<=[\\u3040-\\u309F])(けれども|けれど|けど|ので|から|のに|たら|なら)(?=[^、。！？\n])"
         )
         val m2 = clausePattern.matcher(res)
         val sb2 = StringBuffer()
         var lastCommaPos = -1
+        val hasPause = metadata != null && metadata.trailingPauseMs >= 250L
+        val rentaikeiEnds = "うくぐすつぬぶむるいただな"
+        val shushikeiEnds = "うくぐすつぬぶむるいただ"
+        val renyokeiTaraEnds = "っいきぎしじちぢにひびぴみりえけげせぜてでねへべぺめれ"
+        val boundRightPrefixes = listOf(
+            "は", "も", "の", "に", "を", "が", "で", "へ", "と", "か",
+            "こそ", "まで", "だけ", "しか", "だって", "でも", "って",
+            "です", "でした", "だ", "ね", "よ", "な", "さ", "わ",
+            "ない", "なく", "なかっ", "ず", "ぬ", "ん", "れ", "せ",
+            "いい", "よい", "良い", "どう", "だめ", "ダメ", "かし"
+        )
+
         while (m2.find()) {
-            val particle = m2.group(1)
-            val pos = m2.start()
-            // Anti-overpunctuation: If another comma was placed within 5 chars, suppress redundant comma
-            // unless separated by significant pause (>= 250ms)
-            val tooClose = lastCommaPos >= 0 && (pos - lastCommaPos) < 5
-            val hasPause = metadata != null && metadata.trailingPauseMs >= 250L
-            if (tooClose && !hasPause) {
-                m2.appendReplacement(sb2, java.util.regex.Matcher.quoteReplacement(particle ?: ""))
-            } else {
+            val particle = m2.group(1) ?: ""
+            val start = m2.start()
+            val end = m2.end()
+            val leftChar = if (start > 0) res[start - 1] else '\u0000'
+            val leftContext = res.substring(0, start)
+            val rightContext = res.substring(end)
+
+            val validLeft = when (particle) {
+                "ので", "のに" -> leftChar != 'で' && (
+                    leftChar in rentaikeiEnds || leftContext.endsWith("ません")
+                    ) && (particle != "のに" || leftChar !in "うくぐすつぬぶむ")
+                "たら" -> leftChar != 'に' && leftChar in renyokeiTaraEnds
+                else -> leftChar in shushikeiEnds || leftContext.endsWith("ません")
+            }
+            val rightBound = boundRightPrefixes.any { rightContext.startsWith(it) } ||
+                (particle == "ので" && (rightContext.startsWith("す") || rightContext.startsWith("した") || rightContext.startsWith("しょう")))
+            val lastPunct = maxOf(
+                leftContext.lastIndexOf('、'),
+                leftContext.lastIndexOf('。'),
+                leftContext.lastIndexOf('！'),
+                leftContext.lastIndexOf('？'),
+                leftContext.lastIndexOf('\n')
+            )
+            val leftSegLen = end - (lastPunct + 1)
+            val tooClose = lastCommaPos >= 0 && (end - lastCommaPos) < 5
+
+            if (validLeft && !rightBound && leftSegLen >= 4 && (!tooClose || hasPause)) {
                 m2.appendReplacement(sb2, java.util.regex.Matcher.quoteReplacement("$particle、"))
-                lastCommaPos = pos
+                lastCommaPos = end
+            } else {
+                m2.appendReplacement(sb2, java.util.regex.Matcher.quoteReplacement(particle))
             }
         }
         m2.appendTail(sb2)
@@ -611,27 +1019,66 @@ object JapanesePunctuationEngine {
 
         // 3. Long-Span Breathing Comma (>=18 characters without punctuation)
         res = insertLongSpanBreathingCommas(res)
-
         return res
     }
 
     private fun insertLongSpanBreathingCommas(text: String): String {
-        val spanBoundaryRegex = Regex("[、。！？\n]")
-        val segments = text.split(spanBoundaryRegex)
-        var res = text
-
         val topicMarkers = listOf("については", "に関しては", "に対しては", "においては")
-        for (seg in segments) {
-            if (seg.length >= 18) {
+        val threshold = JapanesePunctuationDecisionModel.LONG_SPAN_BREATHING_THRESHOLD_CHARS
+        val sb = StringBuilder(text.length + 4)
+        var segStart = 0
+        val n = text.length
+
+        while (segStart <= n) {
+            var segEnd = segStart
+            while (segEnd < n && text[segEnd] !in "、。！？\n") {
+                segEnd++
+            }
+            val segment = text.substring(segStart, segEnd)
+            var insertedInSeg = false
+            if (segment.length >= threshold) {
                 for (marker in topicMarkers) {
-                    if (seg.contains(marker) && !seg.contains("$marker、")) {
-                        res = res.replace(marker, "$marker、")
-                        break
+                    val localIdx = segment.indexOf(marker)
+                    val afterOffset = localIdx + marker.length
+                    if (localIdx >= 0 && afterOffset < segment.length) {
+                        val rightRest = segment.substring(afterOffset)
+                        val rightBound = rightRest.startsWith("ない") ||
+                            rightRest.startsWith("なく") ||
+                            rightRest.startsWith("ず")
+                        val decision = JapanesePunctuationDecisionModel.evaluateCommaBoundary(
+                            JapanesePunctuationDecisionModel.CommaBoundaryInput(
+                                category = JapanesePunctuationDecisionModel.CommaBoundaryCategory.LONG_SPAN_TOPIC_MARKER,
+                                precedingPredicateValid = true,
+                                nextTokenIsBoundOrSymbol = rightBound,
+                                nextTokenIsTightModalComplement = false,
+                                isPurposeNominalizerNoni = false,
+                                leftSegmentLength = afterOffset,
+                                distanceSinceLastComma = Int.MAX_VALUE,
+                                hasPauseHint = false,
+                                isLongSpanSegment = true
+                            )
+                        )
+                        if (decision.result.shouldInsertComma) {
+                            sb.append(segment, 0, afterOffset)
+                            sb.append('、')
+                            sb.append(segment, afterOffset, segment.length)
+                            insertedInSeg = true
+                            break
+                        }
                     }
                 }
             }
+            if (!insertedInSeg) {
+                sb.append(segment)
+            }
+            if (segEnd < n) {
+                sb.append(text[segEnd])
+                segStart = segEnd + 1
+            } else {
+                break
+            }
         }
-        return res
+        return sb.toString()
     }
 
     private fun cleanupPunctuation(text: String): String {

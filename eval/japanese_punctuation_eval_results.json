@@ -1,0 +1,79 @@
+{
+  "diagnostic_166": {
+    "total": 166,
+    "baseline_passed": 49,
+    "baseline_accuracy_pct": 29.52,
+    "morphological_passed": 166,
+    "morphological_accuracy_pct": 100.0,
+    "by_category": {
+      "user_reported": {
+        "total": 7,
+        "baseline_ok": 0,
+        "new_ok": 7
+      },
+      "rebracketing_node_monode": {
+        "total": 19,
+        "baseline_ok": 0,
+        "new_ok": 19
+      },
+      "case_particle_kara": {
+        "total": 20,
+        "baseline_ok": 2,
+        "new_ok": 20
+      },
+      "morpheme_internal_kara_tara_nara": {
+        "total": 21,
+        "baseline_ok": 6,
+        "new_ok": 21
+      },
+      "nominal_noni_and_purpose_noni": {
+        "total": 14,
+        "baseline_ok": 0,
+        "new_ok": 14
+      },
+      "tight_modal_tara_nara": {
+        "total": 14,
+        "baseline_ok": 2,
+        "new_ok": 14
+      },
+      "connective_word_boundary_traps": {
+        "total": 19,
+        "baseline_ok": 4,
+        "new_ok": 19
+      },
+      "spoken_command_false_positive_traps": {
+        "total": 18,
+        "baseline_ok": 4,
+        "new_ok": 18
+      },
+      "valid_subordinate_clause_commas": {
+        "total": 18,
+        "baseline_ok": 16,
+        "new_ok": 18
+      },
+      "valid_connective_and_long_span_commas": {
+        "total": 16,
+        "baseline_ok": 15,
+        "new_ok": 16
+      }
+    },
+    "remaining_misses": []
+  },
+  "eval_dataset_1000": {
+    "total_sentences": 1000,
+    "baseline_extra_commas": 43,
+    "morphological_extra_commas": 24,
+    "extra_comma_reduction_pct": 44.19
+  },
+  "eval_corpus_7501": {
+    "total_texts": 7501,
+    "elapsed_sec": 1.2,
+    "baseline_tp": 319,
+    "baseline_fp": 354,
+    "baseline_precision_pct": 47.4,
+    "morphological_tp": 305,
+    "morphological_fp": 176,
+    "morphological_precision_pct": 63.41,
+    "fp_reduction_pct": 50.28
+  }
+}
