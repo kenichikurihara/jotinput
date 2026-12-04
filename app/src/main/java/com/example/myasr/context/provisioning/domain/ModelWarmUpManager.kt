@@ -10,6 +10,7 @@ import com.example.myasr.context.kanakanji.domain.KanaKanjiEngine
 import com.example.myasr.context.kanakanji.domain.NextPhrasePredictor
 import com.example.myasr.context.reranking.infrastructure.LlmReranker
 import com.example.myasr.context.speech.domain.AsrLanguage
+import com.example.myasr.context.speech.domain.JapaneseMorphologicalAnalyzer
 import com.example.myasr.context.speech.infrastructure.AsrManager
 
 import android.content.Context
@@ -92,6 +93,7 @@ class ModelWarmUpManager private constructor(private val context: Context) {
                         val k0 = System.currentTimeMillis()
                         withTimeout(5000L) {
                             KanaKanjiEngine.getInstance(context).warmUp()
+                            JapaneseMorphologicalAnalyzer.warmUp()
                         }
                         kanaKanjiStatus = Status.READY
                         Log.i(TAG, "KanaKanjiEngine warmed up in ${System.currentTimeMillis() - k0}ms")

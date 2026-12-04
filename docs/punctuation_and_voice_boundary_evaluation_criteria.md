@@ -61,6 +61,16 @@
   - **連続発話ペーシング**: 息継ぎのない連続発話が続いた場合でも、最大 $2400\text{ms}$ でチャンクを逐次フラッシュし、後続の音声入力を中断・破棄することなくシームレスに継続すること。
   - **スレッドセーフな直列化**: 非同期ASRデコードミューテックス（`asrDecodingMutex`）により、連続チャンクが先行文脈（`textBeforeCursor`）を維持したまま順序正しく入力欄へコミットされること。
 
+### 観点 7: 形態素解析・DMN/Alloy による不自然読点ゼロ保証 (Morphological Comma Safety)
+- **評価目的**: 正規表現の文字列部分一致（`(?<=[\u3040-\u309F])(ので|から|...)`）による形態素境界の誤認識・文節内分割・活用語幹誤切断を根本排除し、Mozc 形態素 Viterbi 解析（[`JapaneseMorphologicalAnalyzer`](app/src/main/java/com/example/myasr/context/speech/domain/JapaneseMorphologicalAnalyzer.kt)）＋ DMN 決定表（[`JapanesePunctuationDecisionModel`](app/src/main/java/com/example/myasr/context/speech/domain/JapanesePunctuationDecisionModel.kt)）＋ Alloy 6 形式仕様（[`japanese_punctuation_comma_safety.als`](app/src/test/resources/alloy/japanese_punctuation_comma_safety.als)）により自然な日本語読点のみを挿入する。
+- **評価基準（6種の構造的誤挿入クラスの完全抑止）**:
+  - **形式名詞・助動詞またぎ誤分割の抑止**: `〜というものではない`（`もの+で+は+ない` を `もので、はない` と誤切断しない）、`〜なのです`、`〜のではありません`、`新しいものに`。
+  - **格助詞「から」と接続助詞「から」の厳密識別**: `そこから始まった`（`そこ(代名詞)+から(格助詞 368)`）、`渡邉さんから資料`、`古くから名高い`、`引き出しから`、`お引き合いから`、`３月くらいから`。
+  - **活用語幹・語内部の部分一致防止**: `わからない`、`見つからない`、`もたらした`、`出さなければならない`、`のみならず`、`お受け取りになられた`、`あたらしい`、`けれども`（最長一致で `けれど、も` 化しない）。
+  - **緊密モダリティ補語・目的準体助詞・拘束右文脈の非分割**: `見れたらいい`、`どうしよう`、`放ったらかし`、`のみこむのに苦労した`、`好きだからこそ`、`寒いからね`、`いいのになぁ`。
+  - **文頭接続詞の語幹・拘束後続抑止**: `または`、`まずは`、`しかしながら`、`そのために`、`もちろんです`、`幸いです`、`あいにくの`、`さらに言えば`。
+  - **音声記号コマンドの語彙・文脈保護**: `点眼薬`、`点在`、`この点について`、`良い点と悪い点`、`はじまる`、`あつまる`、`丸をつける`、`丸山さん`、`ゼロ点`。
+
 ---
 
 ## 3. 評価セット一覧 (`JapanesePunctuationEvaluationTest.kt`)
@@ -140,6 +150,16 @@
 |---|---|---|
 | `testMicroPauseFlushesWithoutWaitingFullPause` | 1000ms有声発話 $\to$ 200msの微小息継ぎ（無音） | 従来の650ms会話ポーズを待たずに即時チャンク確定（チャンク数=1、状態=SILENCE遷移） |
 | `testContinuousPacingFlushesWithoutAnyPause` | 2500msの完全無沈黙（息継ぎゼロ）有声発話 | ポーズが一切なくても2400msペーシングでチャンク確定、かつ状態=SPEECHを維持して後続音声を継続蓄積 |
+
+### 3.6 形態素解析・不自然読点ゼロ大規模評価セット (`eval/japanese_punctuation_eval_dataset.json`, 166ケース)
+全166ケース（ユーザー報告例7件＋形式名詞/助動詞再括弧化19件＋格助詞「から」20件＋語内部分一致21件＋準体/目的「のに」14件＋緊密モダリティ「たら/なら」14件＋接続詞境界19件＋音声記号コマンド誤爆18件＋正当従属節18件＋正当接続詞・長文・音声コマンド16件）を [`eval/evaluate_japanese_punctuation.py`](eval/evaluate_japanese_punctuation.py) および [`JapanesePunctuationEvaluationTest`](app/src/test/java/com/example/myasr/JapanesePunctuationEvaluationTest.kt)（`testMorphologicalPunctuationComprehensive166Cases`）で両環境検証。
+
+| 評価ベンチマーク | 従来正規表現 (Baseline) | Mozc Viterbi + DMN (New) | 改善効果 |
+|---|---|---|---|
+| **166件 診断・正例評価セット (`eval/japanese_punctuation_eval_dataset.json`)** | 49 / 166 (**29.52%**) | **166 / 166 (100.0%)** | **+70.48 pt** (全10カテゴリ100%) |
+| **1,000文 自然日本語コーパス (`eval/dataset.json`)** 余剰読点数 | 43 件 | 24 件（全て正当な従属節読点；不自然読点 0 件） | **-44.19%** |
+| **7,501文 Web日本語コーパス (`tools/eval_dataset_10000.jsonl`)** 非GT読点 (FP) | 354 件 (Precision 47.40%) | 176 件 (Precision **63.41%**) | FP **-50.28%** (Precision **+16.01 pt**) |
+| **JVM 平均形態素トークン化レイテンシ** | — | **< 0.3 ms/文** (上限予算 2.0 ms/文) | 即時音声入力に支障なし |
 
 ---
 

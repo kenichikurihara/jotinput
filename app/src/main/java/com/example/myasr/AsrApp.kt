@@ -6,6 +6,7 @@ import com.example.myasr.context.english.infrastructure.EnglishSpellEngine
 import com.example.myasr.context.english.infrastructure.FutoSwipeEngine
 import com.example.myasr.context.english.infrastructure.SwipeAdaptiveCacheRepository
 import com.example.myasr.context.kanakanji.application.KanaKanjiVocabularySyncAdapter
+import com.example.myasr.context.kanakanji.domain.ConnectionMatrix
 import com.example.myasr.context.kanakanji.domain.KanaKanjiEngine
 import com.example.myasr.context.kanakanji.domain.NextPhrasePredictor
 import com.example.myasr.context.provisioning.domain.DictionaryUpdateTracker
@@ -19,6 +20,8 @@ import com.example.myasr.context.speech.application.DictionaryPostProcessor
 import com.example.myasr.context.speech.application.HotwordsGenerator
 import com.example.myasr.context.speech.domain.AsrLanguage
 import com.example.myasr.context.speech.domain.ContextAwareProcessor
+import com.example.myasr.context.speech.domain.JapaneseMorphologicalAnalyzer
+import com.example.myasr.context.speech.domain.MorphologicalTransitionMatrix
 import com.example.myasr.context.speech.infrastructure.AsrManager
 import com.example.myasr.context.speech.infrastructure.VoiceCorrectionRepository
 import com.example.myasr.context.vocabulary.domain.DictionaryEntry
@@ -111,6 +114,22 @@ class AsrApp : Application() {
         clipboardHistoryRepository = ClipboardHistoryRepository.getInstance(this)
         swipeAdaptiveCacheRepository = SwipeAdaptiveCacheRepository(this)
 
+        JapaneseMorphologicalAnalyzer.setTransitionMatrixProvider {
+            val mat = kanaKanjiEngine.getConnectionMatrix() ?: connectionDataManager.getConnectionMatrix()
+                ?: return@setTransitionMatrixProvider null
+            val cached = cachedMorphMatrixAdapter
+            if (cached != null && cached.first === mat) {
+                return@setTransitionMatrixProvider cached.second
+            }
+            val adapter = object : MorphologicalTransitionMatrix {
+                override val matrixSize: Int get() = mat.matrixSize
+                override fun getTransitionCost(leftRid: Int, rightLid: Int): Int =
+                    mat.getTransitionCost(leftRid, rightLid)
+            }
+            cachedMorphMatrixAdapter = mat to adapter
+            adapter
+        }
+
         eventBus.subscribe<VoiceCorrectionLearnedEvent> { event ->
             CoroutineScope(Dispatchers.Default).launch {
                 if (event.language == InputLanguage.JAPANESE) {
@@ -151,6 +170,9 @@ class AsrApp : Application() {
 
     @Volatile
     private var lastSyncedDictionarySignature: Int? = null
+
+    @Volatile
+    private var cachedMorphMatrixAdapter: Pair<ConnectionMatrix, MorphologicalTransitionMatrix>? = null
 
     fun buildCombinedEnglishSwipeEntries(): List<DictionaryEntry> {
         return buildCombinedEnglishEntries(dictionaryRepository.getActive())

@@ -165,6 +165,15 @@ QWERTY 数字行スワイプ対応の DMN 決定表（[`SwipeVocabularyJudgement
 - **`DigitStartAlwaysRoutesAlnumPrimary` / `DigitStartAlwaysPrefersAlnum`**: 数字キー始動（`1on1` 等）は常に 4 行英数字復号へルーティングされ、英数字候補が最優先採用されること。
 - **`UserOrLexiconAlnumWinsWhenSpatialValid` / `NearCertainAlphaNeverOverriddenByOpenAlnum`**: ユーザー辞書・コーパス既知英数字語を優先しつつ、高確信英字（`the` 等）の上段オーバーシュートがオープン CTC 誤認識で上書きされないこと。
 
+### 3.19 [`japanese_punctuation_comma_safety.als`](app/src/test/resources/alloy/japanese_punctuation_comma_safety.als)
+日本語音声入力の読点（「、」）境界裁定 DMN 決定表（[`JapanesePunctuationDecisionModel`](app/src/main/java/com/example/myasr/context/speech/domain/JapanesePunctuationDecisionModel.kt) `JapaneseCommaBoundaryDecisionTable`）をモデル化し、以下を検証する：
+- **`CommaTableIsTotal`**: 全入力組み合わせに対して一意の抑止／挿入アクションへ解決されること。
+- **`NonBoundaryNeverInsertsComma`**: 非境界トークン列に読点が挿入されないこと。
+- **`BoundRightContextNeverSplitsBunsetsu`**: 拘束右文脈（助詞・助動詞・記号等：`ものではない`, `そのために`）で文節内分割しないこと。
+- **`NonPredicateLeftNeverInsertsSubordinateComma`**: 非用言・体言左文脈（`そこから`, `3月くらいから`）に誤って接続助詞読点を挿入しないこと。
+- **`TightModalAndPurposeNoniNeverSplit`**: 緊密モダリティ補語（`見れたらいい` 等）や目的準体助詞 `のに`（`のみこむのに苦労した`）を分割しないこと。
+- **`DenseClauseCommaSuppressedWithoutPause` / `LongSpanTopicOnlyWhenLong`**: ポーズなし過密読点・短節読点を抑止し、長文主題境界（`については` 等）は 18 文字以上の無句読点区間でのみ挿入すること。
+
 ---
 
 ## 4. 自動同期ルール
