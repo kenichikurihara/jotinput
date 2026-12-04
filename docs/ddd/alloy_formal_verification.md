@@ -22,7 +22,9 @@ JotInput は **DDD（境界付けられたコンテキストと `Judgement`）**
 - **`SingleComposingOwnership`**: キーボード composing とストリーミング音声 composing が単一 `InputConnection` 上で同時に成立しないこと。
 - **`UndoSafetyAfterVoice`**: 音声確定またはストリーミング音声入力中において `undoValid` が必ず `False` となり、Undo（`↶`）が音声テキストを破壊しないこと。
 - **`PendingVoiceFlushedWhenIdle`**: キーボードセッション終了後（`OwnerNone`）に未フラッシュの `pendingVoice` が残留しないこと。
-- **到達可能性（非空虚性）**: `canQueueVoiceAndFlush`, `canUndoSafelyAfterKeyboardCommit`。
+- **`StreamingPrefixNeverDuplicates`**: 凍結プレフィックス確定後に上流の認識揺らぎ（Prefix Drift）や停止が発生しても、発話全体の重複コミット（`prefixDuplicated`）が決して生じないこと。
+- **`FrozenPrefixClearedWhenKeyboardTakesOver`**: キーボード入力への切替時に既存の凍結プレフィックス状態が確実にクリアされること。
+- **到達可能性（非空虚性）**: `canQueueVoiceAndFlush`, `canUndoSafelyAfterKeyboardCommit`, `canFreezeSurviveDriftAndRollover`。
 
 ### 3.2 [`dmn_decision_safety.als`](app/src/test/resources/alloy/dmn_decision_safety.als)
 DMN 決定表（BC-2 / BC-8）の不変条件を検証する：

@@ -331,6 +331,22 @@ class StreamingVadProcessor(
     }
 
     /**
+     * Returns the duration (in milliseconds) of trailing silence accumulated while in SPEECH state.
+     */
+    @Synchronized
+    fun getCurrentSilenceDurationMs(): Long {
+        return (silenceSampleCount * 1000L) / sampleRate
+    }
+
+    /**
+     * Returns the duration (in milliseconds) of speech accumulated in the current utterance.
+     */
+    @Synchronized
+    fun getCurrentSpeechDurationMs(): Long {
+        return (speechSampleCount * 1000L) / sampleRate
+    }
+
+    /**
      * Discards any currently accumulated speech and resets to SILENCE without emitting a chunk.
      * Used when confirming/resetting a streaming utterance or cancelling speech on backspace.
      */

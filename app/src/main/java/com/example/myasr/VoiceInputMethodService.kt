@@ -121,6 +121,8 @@ class VoiceInputMethodService : InputMethodService() {
     private var streamingJob: Job? = null
     private var isCurrentlySpeaking = false
     private var restartListeningAfterDecode = false
+    private var lastStreamingAppliedCorrections: List<VoiceCorrectionSuggestion> = emptyList()
+    private var lastStreamingSuggestedChips: List<VoiceCorrectionSuggestion> = emptyList()
 
     // UI elements
     private var keyboardRoot: View? = null
@@ -720,29 +722,21 @@ class VoiceInputMethodService : InputMethodService() {
         return result to deletePreceding
     }
 
-    private fun formatVoiceText(
-        text: String,
-        textBeforeCursor: String = "",
-        language: AsrLanguage = resolveCurrentAsrLanguage()
-    ): String {
-        return formatVoiceTextWithCorrections(
-            text = text,
-            textBeforeCursor = textBeforeCursor,
-            language = language,
-            useSlmGate = false
-        ).formattedText
-    }
-
     private fun flushPreTypingSpeechIfNeeded() {
         if (currentState == State.RECORDING) {
             if (isStreamingActive) {
-                if (!arbitrator.isStreamingComposing() && audioRecorder.hasUnflushedSpeech()) {
+                if (!arbitrator.hasStreamingSessionOutput() && audioRecorder.hasUnflushedSpeech()) {
                     val snapshot = audioRecorder.getSnapshotSamples()
                     audioRecorder.resetStreamingUtterance()
                     arbitrator.resetStreamingSessionState()
                     if (snapshot.isNotEmpty()) {
                         decodeSpeechChunkAsync(snapshot)
                     }
+                } else if (arbitrator.hasStreamingSessionOutput() && !arbitrator.isStreamingComposing()) {
+                    arbitrator.commitActiveStreamingComposing(
+                        editor = editorBridge,
+                        onResetAudioUtterance = { resetStreamingUtteranceInRecorder() }
+                    )
                 }
             } else {
                 audioRecorder.flushPendingSpeechChunk(invokeCallback = true)
@@ -751,6 +745,8 @@ class VoiceInputMethodService : InputMethodService() {
     }
 
     private fun resetStreamingUtteranceInRecorder() {
+        lastStreamingAppliedCorrections = emptyList()
+        lastStreamingSuggestedChips = emptyList()
         if (currentState == State.RECORDING && isStreamingActive) {
             audioRecorder.resetStreamingUtterance()
         }
@@ -909,8 +905,7 @@ class VoiceInputMethodService : InputMethodService() {
                     hasUnflushedSpeech = hadUnflushed,
                     candidateReading = candidate.reading,
                     onFlushPreTypingSpeech = { flushPreTypingSpeechIfNeeded() },
-                    onResetStreamingUtterance = { resetStreamingUtteranceInRecorder() },
-                    formatStreamingFn = { formatVoiceText(it) }
+                    onResetStreamingUtterance = { resetStreamingUtteranceInRecorder() }
                 )
                 audioRecorder.notifyUserTyping()
 
@@ -1119,8 +1114,7 @@ class VoiceInputMethodService : InputMethodService() {
                     autoPeriodEnabled = autoPeriodEnabled,
                     bypassAutoAssist = shouldBypassEnglishAutoAssist(),
                     onFlushPreTypingSpeech = { flushPreTypingSpeechIfNeeded() },
-                    onResetStreamingUtterance = { resetStreamingUtteranceInRecorder() },
-                    formatStreamingFn = { formatVoiceText(it) }
+                    onResetStreamingUtterance = { resetStreamingUtteranceInRecorder() }
                 )
                 audioRecorder.notifyUserTyping()
                 phase1TimerJob?.cancel()
@@ -1163,8 +1157,7 @@ class VoiceInputMethodService : InputMethodService() {
                     editor = editorBridge,
                     hasUnflushedSpeech = hadUnflushed,
                     onFlushPreTypingSpeech = { flushPreTypingSpeechIfNeeded() },
-                    onResetStreamingUtterance = { resetStreamingUtteranceInRecorder() },
-                    formatStreamingFn = { formatVoiceText(it) }
+                    onResetStreamingUtterance = { resetStreamingUtteranceInRecorder() }
                 )
                 audioRecorder.notifyUserTyping()
                 phase1TimerJob?.cancel()
@@ -1221,8 +1214,7 @@ class VoiceInputMethodService : InputMethodService() {
                     isCursorMove = true,
                     hasUnflushedSpeech = hadUnflushed,
                     onFlushPreTypingSpeech = { flushPreTypingSpeechIfNeeded() },
-                    onResetStreamingUtterance = { resetStreamingUtteranceInRecorder() },
-                    formatStreamingFn = { formatVoiceText(it) }
+                    onResetStreamingUtterance = { resetStreamingUtteranceInRecorder() }
                 )
                 audioRecorder.notifyUserTyping()
                 phase1TimerJob?.cancel()
@@ -1242,8 +1234,7 @@ class VoiceInputMethodService : InputMethodService() {
                     isCursorMove = true,
                     hasUnflushedSpeech = hadUnflushed,
                     onFlushPreTypingSpeech = { flushPreTypingSpeechIfNeeded() },
-                    onResetStreamingUtterance = { resetStreamingUtteranceInRecorder() },
-                    formatStreamingFn = { formatVoiceText(it) }
+                    onResetStreamingUtterance = { resetStreamingUtteranceInRecorder() }
                 )
                 audioRecorder.notifyUserTyping()
                 phase1TimerJob?.cancel()
@@ -1350,8 +1341,7 @@ class VoiceInputMethodService : InputMethodService() {
                     isCursorMove = false,
                     hasUnflushedSpeech = hadUnflushed,
                     onFlushPreTypingSpeech = { flushPreTypingSpeechIfNeeded() },
-                    onResetStreamingUtterance = { resetStreamingUtteranceInRecorder() },
-                    formatStreamingFn = { formatVoiceText(it) }
+                    onResetStreamingUtterance = { resetStreamingUtteranceInRecorder() }
                 )
                 audioRecorder.notifyUserTyping()
                 phase1TimerJob?.cancel()
@@ -1703,11 +1693,10 @@ class VoiceInputMethodService : InputMethodService() {
         LlmReranker.getInstance(this).requestAbortScoring()
         isCurrentCandidatesReranked = false
         updateDebugSlmBadge(null)
-        if (arbitrator.isStreamingComposing()) {
+        if (arbitrator.hasStreamingSessionOutput()) {
             arbitrator.commitActiveStreamingComposing(
                 editor = editorBridge,
-                onResetAudioUtterance = { resetStreamingUtteranceInRecorder() },
-                formatFn = { formatVoiceText(it) }
+                onResetAudioUtterance = { resetStreamingUtteranceInRecorder() }
             )
             syncKeyboardState()
             triggerSpeculativeContextWarm(CandidateRerankJudgement.WarmTrigger.TEXT_COMMITTED)
@@ -2653,6 +2642,8 @@ class VoiceInputMethodService : InputMethodService() {
         audioRecorder.isStreamingMode = isStreaming
         isCurrentlySpeaking = false
         restartListeningAfterDecode = false
+        lastStreamingAppliedCorrections = emptyList()
+        lastStreamingSuggestedChips = emptyList()
         arbitrator.resetStreamingSessionState()
 
         val started = audioRecorder.start()
@@ -2671,6 +2662,76 @@ class VoiceInputMethodService : InputMethodService() {
         }
     }
 
+    private fun recordCommittedStreamingSideEffects(
+        committedText: String,
+        applied: List<VoiceCorrectionSuggestion>,
+        chips: List<VoiceCorrectionSuggestion>,
+        asrLanguage: AsrLanguage
+    ) {
+        if (asrLanguage == AsrLanguage.ENGLISH && committedText.isNotEmpty()) {
+            recordEnglishForAdaptiveSwipe(
+                committedText,
+                SwipeVocabularyJudgement.SwipeLearnSource.VOICE_ENGLISH_COMMITTED
+            )
+        }
+        if (applied.isNotEmpty()) {
+            synchronized(recentAutoAppliedCorrections) {
+                for (a in applied) {
+                    recentAutoAppliedCorrections[a.correctedSurface] = Pair(a.originalSurface, asrLanguage)
+                }
+            }
+        }
+        if (!arbitrator.isKeyboardComposing()) {
+            if (chips.isNotEmpty()) {
+                renderVoiceCorrectionSuggestions(chips, asrLanguage)
+            } else if (arbitrator.previousCommittedPhrase.isNotEmpty()) {
+                showNextPhrasePredictions(arbitrator.previousCommittedPhrase)
+            }
+        }
+    }
+
+    private fun maybeRolloverStreamingUtterance(
+        snapshot: AudioRecorder.AudioSnapshot,
+        asrLanguage: AsrLanguage
+    ) {
+        val resetAudioOnCommit: Boolean = when {
+            snapshot.audioDurationMs >= STREAMING_ROLLOVER_MAX_AUDIO_MS -> true
+            else -> {
+                val requiredSilenceMs: Long? = when {
+                    snapshot.audioDurationMs >= STREAMING_ROLLOVER_EXTENDED_AUDIO_MS -> STREAMING_ROLLOVER_EXTENDED_SILENCE_MS
+                    snapshot.audioDurationMs >= STREAMING_ROLLOVER_LONG_AUDIO_MS -> STREAMING_ROLLOVER_LONG_SILENCE_MS
+                    snapshot.audioDurationMs >= STREAMING_ROLLOVER_NORMAL_AUDIO_MS -> STREAMING_ROLLOVER_NORMAL_SILENCE_MS
+                    else -> null
+                }
+                if (requiredSilenceMs != null &&
+                    snapshot.trailingSilenceMs >= requiredSilenceMs &&
+                    audioRecorder.tryRolloverStreamingUtteranceIfQuiet(
+                        expectedLastSpeechCursor = snapshot.lastSpeechEndSampleIndex,
+                        minSilenceMs = requiredSilenceMs
+                    )
+                ) {
+                    false
+                } else {
+                    return
+                }
+            }
+        }
+
+        val applied = lastStreamingAppliedCorrections
+        val chips = lastStreamingSuggestedChips
+        lastStreamingAppliedCorrections = emptyList()
+        lastStreamingSuggestedChips = emptyList()
+        val committedTail = arbitrator.commitActiveStreamingComposing(
+            editor = editorBridge,
+            onResetAudioUtterance = {
+                if (resetAudioOnCommit) resetStreamingUtteranceInRecorder()
+            },
+            formatFn = { it }
+        ) ?: ""
+        recordCommittedStreamingSideEffects(committedTail, applied, chips, asrLanguage)
+        syncKeyboardState()
+    }
+
     private fun startStreamingLoop() {
         streamingJob?.cancel()
         streamingJob = serviceScope.launch(Dispatchers.Default) {
@@ -2685,10 +2746,10 @@ class VoiceInputMethodService : InputMethodService() {
 
             while (isActive && currentState == State.RECORDING && isStreamingActive) {
                 // Suspend streaming ASR updates while user is actively composing on the keyboard
-                val (isKeyComposing, textBeforeCursor, asrLanguage) = withContext(Dispatchers.Main) {
+                val (isKeyComposing, baseContextBefore, asrLanguage) = withContext(Dispatchers.Main) {
                     Triple(
                         arbitrator.isKeyboardComposing(),
-                        currentInputConnection?.getTextBeforeCursor(500, 0)?.toString() ?: "",
+                        arbitrator.resolveStreamingBaseContext(editorBridge),
                         resolveCurrentAsrLanguage()
                     )
                 }
@@ -2698,10 +2759,10 @@ class VoiceInputMethodService : InputMethodService() {
                 }
 
                 val genId = arbitrator.streamingGenerationId
-                val hasSpeech = audioRecorder.hasUnflushedSpeech() || arbitrator.isStreamingComposing()
-                val samples = if (hasSpeech) audioRecorder.getSnapshotSamples() else FloatArray(0)
+                val hasSpeech = audioRecorder.hasUnflushedSpeech() || arbitrator.hasStreamingSessionOutput()
+                val snapshot = if (hasSpeech) audioRecorder.getSnapshotWithMetadata() else null
 
-                if (samples.size >= 3200 && genId == arbitrator.streamingGenerationId) { // At least 200ms of audio
+                if (snapshot != null && snapshot.samples.size >= 3200 && genId == arbitrator.streamingGenerationId) { // At least 200ms of audio
                     try {
                         val rawText = asrDecodingMutex.withLock {
                             if (!app.ensureModelInitialized(asrLanguage)) {
@@ -2713,50 +2774,59 @@ class VoiceInputMethodService : InputMethodService() {
                                 } else {
                                     ""
                                 }
-                                app.asrManager.transcribe(samples, 16000, hotwordsStr, asrLanguage)
+                                app.asrManager.transcribe(snapshot.samples, 16000, hotwordsStr, asrLanguage)
                             }
                         }
 
                         if (rawText.isNotBlank() && genId == arbitrator.streamingGenerationId) {
-                            val formatted = formatVoiceTextWithCorrections(
+                            val formattedResult = formatVoiceTextWithCorrections(
                                 text = rawText,
-                                textBeforeCursor = textBeforeCursor,
+                                textBeforeCursor = baseContextBefore,
                                 language = asrLanguage,
                                 useSlmGate = true
-                            ).formattedText
+                            )
+                            val formatted = formattedResult.formattedText
 
                             withContext(Dispatchers.Main) {
                                 if (currentState == State.RECORDING && isStreamingActive && genId == arbitrator.streamingGenerationId && !arbitrator.isKeyboardComposing()) {
-                                    arbitrator.streamingInferenceHistory.add(formatted)
-                                    if (arbitrator.streamingInferenceHistory.size > 8) {
-                                        arbitrator.streamingInferenceHistory.removeAt(0)
-                                    }
+                                    arbitrator.lockStreamingBaseContextIfUnset(baseContextBefore)
+                                    lastStreamingAppliedCorrections = formattedResult.appliedCorrections
+                                    lastStreamingSuggestedChips = formattedResult.suggestedChips
 
-                                    // Hybrid Morpheme/Word-Aware Horizon partitioning:
+                                    val projection = arbitrator.projectUncommittedTail(formatted)
+                                    arbitrator.recordUncommittedTailHistory(projection.uncommittedTail)
+
+                                    // Hybrid Morpheme/Word-Aware Horizon partitioning over the uncommitted tail:
                                     // Combines N-Step LCP stability agreement, boundary snapping,
                                     // and active horizon clamping (protects trailing ~12 chars).
-                                    val (frozen, active) = if (asrLanguage == AsrLanguage.ENGLISH) {
+                                    val (tailFrozen, tailActive) = if (asrLanguage == AsrLanguage.ENGLISH) {
                                         EnglishVoicePostProcessor.extractWordAwareFreezePrefix(
                                             history = arbitrator.streamingInferenceHistory,
-                                            currentFormatted = formatted,
+                                            currentFormatted = projection.uncommittedTail,
                                             minConsecutiveSteps = 3,
                                             protectTrailingChars = 12
                                         )
                                     } else {
                                         JapanesePunctuationEngine.extractMorphemeAwareFreezePrefix(
                                             history = arbitrator.streamingInferenceHistory,
-                                            currentFormatted = formatted,
+                                            currentFormatted = projection.uncommittedTail,
                                             minConsecutiveSteps = 3,
                                             protectTrailingChars = 12
                                         )
+                                    }
+
+                                    val fullFrozen = if (tailFrozen.isNotEmpty()) {
+                                        formatted.substring(0, projection.effectiveStart + tailFrozen.length)
+                                    } else {
+                                        ""
                                     }
 
                                     val changed = arbitrator.onStreamingStepResult(
                                         editor = editorBridge,
                                         formattedText = formatted,
                                         generationId = genId,
-                                        frozenPrefix = frozen,
-                                        activeSuffix = active
+                                        frozenPrefix = fullFrozen,
+                                        activeSuffix = tailActive
                                     )
                                     if (changed) {
                                         val activeComp = arbitrator.streamingLastComposingText
@@ -2765,6 +2835,8 @@ class VoiceInputMethodService : InputMethodService() {
                                         }
                                         syncKeyboardState()
                                     }
+
+                                    maybeRolloverStreamingUtterance(snapshot, asrLanguage)
                                 }
                             }
                         }
@@ -2783,49 +2855,37 @@ class VoiceInputMethodService : InputMethodService() {
         streamingJob = null
         isCurrentlySpeaking = false
 
-        val textBeforeCursor = currentInputConnection?.getTextBeforeCursor(500, 0)?.toString() ?: ""
+        val textBeforeCursor = if (wasStreaming) {
+            arbitrator.resolveStreamingBaseContext(editorBridge)
+        } else {
+            currentInputConnection?.getTextBeforeCursor(500, 0)?.toString() ?: ""
+        }
         val asrLanguage = resolveCurrentAsrLanguage()
-        val hadStreamingComposing = wasStreaming && arbitrator.isStreamingComposing()
+        val hadStreamingOutput = wasStreaming && arbitrator.hasStreamingSessionOutput()
         val hadUnflushedBeforeStop = audioRecorder.hasUnflushedSpeech()
 
-        // If streaming composing text is already on screen, commit it immediately on stop so
-        // any subsequent keystrokes typed during State.DECODING appear strictly after it.
-        if (hadStreamingComposing) {
-            var streamingChips: List<VoiceCorrectionSuggestion> = emptyList()
-            var streamingApplied: List<VoiceCorrectionSuggestion> = emptyList()
-            var streamingFormattedText = ""
-            arbitrator.commitActiveStreamingComposing(
+        // If streaming composing text (or an already-frozen streaming prefix) is on screen,
+        // commit/finalize it immediately on stop so subsequent keystrokes appear strictly after it
+        // and the underlying audio buffer is never re-decoded.
+        if (hadStreamingOutput) {
+            val streamingApplied = lastStreamingAppliedCorrections
+            val streamingChips = lastStreamingSuggestedChips
+            lastStreamingAppliedCorrections = emptyList()
+            lastStreamingSuggestedChips = emptyList()
+            val committedTail = arbitrator.commitActiveStreamingComposing(
                 editor = editorBridge,
                 onResetAudioUtterance = {},
-                formatFn = { raw ->
-                    val res = formatVoiceTextWithCorrections(raw, textBeforeCursor, asrLanguage, useSlmGate = false)
-                    streamingChips = res.suggestedChips
-                    streamingApplied = res.appliedCorrections
-                    streamingFormattedText = res.formattedText
-                    res.formattedText
-                }
+                formatFn = { it }
+            ) ?: ""
+            recordCommittedStreamingSideEffects(
+                committedText = committedTail,
+                applied = streamingApplied,
+                chips = streamingChips,
+                asrLanguage = asrLanguage
             )
-            if (asrLanguage == AsrLanguage.ENGLISH && streamingFormattedText.isNotEmpty()) {
-                recordEnglishForAdaptiveSwipe(
-                    streamingFormattedText,
-                    SwipeVocabularyJudgement.SwipeLearnSource.VOICE_ENGLISH_COMMITTED
-                )
-            }
-            if (streamingApplied.isNotEmpty()) {
-                synchronized(recentAutoAppliedCorrections) {
-                    for (a in streamingApplied) {
-                        recentAutoAppliedCorrections[a.correctedSurface] = Pair(a.originalSurface, asrLanguage)
-                    }
-                }
-            }
-            if (!arbitrator.isKeyboardComposing()) {
-                if (streamingChips.isNotEmpty()) {
-                    renderVoiceCorrectionSuggestions(streamingChips, asrLanguage)
-                } else if (arbitrator.previousCommittedPhrase.isNotEmpty()) {
-                    showNextPhrasePredictions(arbitrator.previousCommittedPhrase)
-                }
-            }
         } else if (wasStreaming) {
+            lastStreamingAppliedCorrections = emptyList()
+            lastStreamingSuggestedChips = emptyList()
             arbitrator.resetStreamingSessionState()
         }
 
@@ -2835,12 +2895,12 @@ class VoiceInputMethodService : InputMethodService() {
 
         // Determine if we need to run a final ASR pass on remaining samples:
         // - In non-streaming mode: whenever samples is non-empty.
-        // - In streaming mode: if user spoke a short utterance (< 250ms) and tapped Stop before
-        //   the first streaming loop iteration rendered streamingLastComposingText.
+        // - In streaming mode: only if nothing from this utterance has streamed to screen yet
+        //   (e.g. short utterance < 250ms before the first streaming loop iteration ran).
         val shouldDecodeFinalSamples = if (!wasStreaming) {
             samples.isNotEmpty()
         } else {
-            !hadStreamingComposing && hadUnflushedBeforeStop && samples.isNotEmpty()
+            !hadStreamingOutput && hadUnflushedBeforeStop && samples.isNotEmpty()
         }
 
         val decodeId = if (shouldDecodeFinalSamples) arbitrator.onSpeechChunkCapturedForDecode() else -1L
@@ -2944,6 +3004,8 @@ class VoiceInputMethodService : InputMethodService() {
         streamingJob = null
         isCurrentlySpeaking = false
         restartListeningAfterDecode = false
+        lastStreamingAppliedCorrections = emptyList()
+        lastStreamingSuggestedChips = emptyList()
         if (isStreamingActive && arbitrator.isStreamingComposing() && !arbitrator.isKeyboardComposing()) {
             currentInputConnection?.setComposingText("", 0)
         }
@@ -3100,8 +3162,7 @@ class VoiceInputMethodService : InputMethodService() {
                 hasUnflushedSpeech = hadUnflushed,
                 isSensitiveOrPasswordContext = suppressLearning,
                 onFlushPreTypingSpeech = { flushPreTypingSpeechIfNeeded() },
-                onResetStreamingUtterance = { resetStreamingUtteranceInRecorder() },
-                formatStreamingFn = { formatVoiceText(it) }
+                onResetStreamingUtterance = { resetStreamingUtteranceInRecorder() }
             )
             audioRecorder.notifyUserTyping()
             phase1TimerJob?.cancel()
@@ -3247,5 +3308,12 @@ class VoiceInputMethodService : InputMethodService() {
         private const val SLM_RERANK_TIMEOUT_MS = 2500L
         private const val ASR_TRANSCRIBE_TIMEOUT_MS = 3000L
         private const val CORRECTION_MAX_TAIL_CHARS = 32
+        private const val STREAMING_ROLLOVER_NORMAL_AUDIO_MS = 10_000L
+        private const val STREAMING_ROLLOVER_NORMAL_SILENCE_MS = 900L
+        private const val STREAMING_ROLLOVER_LONG_AUDIO_MS = 18_000L
+        private const val STREAMING_ROLLOVER_LONG_SILENCE_MS = 300L
+        private const val STREAMING_ROLLOVER_EXTENDED_AUDIO_MS = 30_000L
+        private const val STREAMING_ROLLOVER_EXTENDED_SILENCE_MS = 120L
+        private const val STREAMING_ROLLOVER_MAX_AUDIO_MS = 40_000L
     }
 }

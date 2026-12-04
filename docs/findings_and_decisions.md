@@ -2584,6 +2584,38 @@ Analysis of GitHub Actions (`Android CI`, `Release Build & GitHub Release`) and 
    - Updated [`ProvisioningForegroundService`](app/src/main/java/com/example/myasr/context/provisioning/infrastructure/ProvisioningForegroundService.kt) with synchronous optimistic queue emission in `enqueue()`, per-dictionary progress fields (`activeDictId`, `activeDictProgress`, `activeDictStatusText`, `pendingBatchDictIds`, `completedDictCount`), and deduplicated outdated-batch error reporting.
    - Added row-level progress indicators and immediate `"取得中..."` / `"待機中..."` button states in [`item_multi_dict.xml`](app/src/main/res/layout/item_multi_dict.xml), [`MainActivity.kt`](app/src/main/java/com/example/myasr/MainActivity.kt), and [`OnboardingActivity.kt`](app/src/main/java/com/example/myasr/OnboardingActivity.kt).
 
+---
+
+## Finding 65: Long-Utterance Streaming Voice Prefix Drift & Full-Utterance Duplication Post-Mortem
+
+### 1. Symptom & Reproduction
+During long continuous streaming dictation (`isStreamingVoiceInputEnabled = true`), if an earlier part of the utterance had already been frozen via `commitText` (e.g. `"...たくさんの再発業者に対して"`) and a subsequent re-decode of the accumulated audio buffer changed any character inside that frozen prefix (e.g. `"再発業者"` $\to$ `"左圧業者"`), the IME duplicated the entire utterance from index 0 (`"ビズリーチは...再発業者に対してビズリーチは...左圧業者に対してセキュリティーチェックシートを送っていた"`).
+
+### 2. Root Causes Identified
+1. **Strict `startsWith` Fallback & Raw-Index Slicing (`VoiceTouchInputArbitrator.onStreamingStepResult`)**:
+   - When `formattedText.startsWith(streamingCommittedPrefix)` failed due to an upstream mutation, the `else` branch assigned the entire `formattedText` from index 0 to `setComposingText`, duplicating the already-committed utterance.
+   - Similarly, `frozenPrefix.substring(streamingCommittedPrefix.length)` assumed identical character lengths across re-decodes, corrupting boundaries on punctuation/character-length shifts, while `commitText` + `setComposingText` ran outside `beginBatchEdit()`/`endBatchEdit()`.
+2. **Freeze Progression Stall on Full-Utterance History**:
+   - `streamingInferenceHistory` stored full-utterance strings from index 0, stalling LCP freeze progression whenever any upstream mutation occurred inside the committed prefix.
+3. **Unbounded Audio Accumulation in Streaming Mode**:
+   - `AudioRecorder.recordedPcmData` was never rolled over after speech onset in streaming mode, driving linear $O(T)$ decode latency and acoustic drift on long utterances.
+4. **Self-Context Pollution & Double-Formatting**:
+   - `startStreamingLoop()` re-read `getTextBeforeCursor(500, 0)` (which included the utterance's own frozen prefix) on every tick, and `commitActiveStreamingComposing` re-ran `formatVoiceText()` on already-formatted `streamingLastComposingText`.
+5. **Stop / Pre-Typing Flush Duplication When Active Suffix Was Empty**:
+   - `finishListeningAndDecode()` and `flushPreTypingSpeechIfNeeded()` checked only `isStreamingComposing()` (`streamingLastComposingText.isNotEmpty()`), ignoring non-empty `streamingCommittedPrefix` and re-decoding the entire audio buffer from $t = 0$.
+
+### 3. Architectural Resolution
+1. **Pure Domain Prefix Alignment ([`StreamingPrefixAligner`](app/src/main/java/com/example/myasr/context/ime/domain/StreamingPrefixAligner.kt))**:
+   - Implemented semi-global weighted edit-distance DP (`alignCommittedPrefixEnd`, treating punctuation/spaces separately from Katakana prolonged sound mark `'ー'`), English boundary spacing preservation (`shouldPreserveLeadingSpace`), and redundant whitespace advancement (`advancePastRedundantBoundaryWhitespace`).
+2. **Uncommitted-Tail Projection, Batch Edits & Pinned Base Context ([`VoiceTouchInputArbitrator`](app/src/main/java/com/example/myasr/context/ime/domain/VoiceTouchInputArbitrator.kt))**:
+   - Added `hasStreamingSessionOutput()`, `streamingUtteranceBaseContext` pinning (`resolveStreamingBaseContext` / `lockStreamingBaseContextIfUnset`), `projectUncommittedTail()`, `recordUncommittedTailHistory()` + `trimStreamingHistoryPrefix()`, and wrapped freeze `commitText` + `setComposingText` inside `beginBatchEdit()`/`endBatchEdit()`.
+3. **Atomic Silence-Gated Audio Rollover & Double-Format Elimination ([`StreamingVadProcessor`](app/src/main/java/com/example/myasr/context/speech/domain/StreamingVadProcessor.kt), [`AudioRecorder`](app/src/main/java/com/example/myasr/context/speech/infrastructure/AudioRecorder.kt), [`VoiceInputMethodService`](app/src/main/java/com/example/myasr/VoiceInputMethodService.kt))**:
+   - Added `getSnapshotWithMetadata()` and `tryRolloverStreamingUtteranceIfQuiet()` under strict `vadProcessor` $\to$ `recordedPcmData` lock hierarchy so long utterances roll over cleanly on natural pauses without losing in-flight speech, and eliminated redundant `formatVoiceText()` re-formatting on commit plus stop/pre-typing re-decode guards when `hasStreamingSessionOutput()` is true.
+4. **Formal Alloy & Regression Tests**:
+   - Extended [`voice_touch_arbitration.als`](app/src/test/resources/alloy/voice_touch_arbitration.als) (`StreamingPrefixNeverDuplicates`, `FrozenPrefixClearedWhenKeyboardTakesOver`, `canFreezeSurviveDriftAndRollover`) and [`docs/ddd/alloy_formal_verification.md`](docs/ddd/alloy_formal_verification.md).
+   - Added [`StreamingPrefixAlignerTest.kt`](app/src/test/java/com/example/myasr/StreamingPrefixAlignerTest.kt) and end-to-end BizReach regression coverage in [`VoiceInputArbitratorTest.kt`](app/src/test/java/com/example/myasr/VoiceInputArbitratorTest.kt).
+
+
 
 
 

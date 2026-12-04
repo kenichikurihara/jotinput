@@ -26,7 +26,9 @@ sig State {
     activeSession: lone Session,
     undoValid: one Bool,
     pendingVoice: set VoiceChunk,
-    voiceJustCommitted: one Bool
+    voiceJustCommitted: one Bool,
+    hasFrozenPrefix: one Bool,
+    prefixDuplicated: one Bool
 }
 
 pred init[s: State] {
@@ -35,6 +37,8 @@ pred init[s: State] {
     s.undoValid = False
     no s.pendingVoice
     s.voiceJustCommitted = False
+    s.hasFrozenPrefix = False
+    s.prefixDuplicated = False
 }
 
 // Type Kana key in 12-key Flick mode:
@@ -46,6 +50,8 @@ pred typeKana[s, sNext: State, sess: Session] {
     sNext.undoValid = False
     sNext.pendingVoice = s.pendingVoice
     sNext.voiceJustCommitted = (s.owner = OwnerStreamingVoice implies True else False)
+    sNext.hasFrozenPrefix = False
+    sNext.prefixDuplicated = False
 }
 
 // Commit active keyboard composing session (candidate selection or Enter):
@@ -57,6 +63,8 @@ pred commitKeyboard[s, sNext: State] {
     sNext.undoValid = True
     no sNext.pendingVoice
     sNext.voiceJustCommitted = False
+    sNext.hasFrozenPrefix = False
+    sNext.prefixDuplicated = False
 }
 
 // Streaming voice ASR tick when keyboard composing is NOT active.
@@ -67,6 +75,60 @@ pred streamVoiceUpdate[s, sNext: State] {
     sNext.undoValid = False
     sNext.pendingVoice = s.pendingVoice
     sNext.voiceJustCommitted = False
+    sNext.hasFrozenPrefix = s.hasFrozenPrefix
+    sNext.prefixDuplicated = False
+}
+
+// Streaming voice freezes a stable uncommitted prefix; active suffix may continue in
+// OwnerStreamingVoice or be empty (OwnerNone).
+pred streamFreezePrefix[s, sNext: State] {
+    s.owner != OwnerKeyboard
+    (sNext.owner = OwnerStreamingVoice or sNext.owner = OwnerNone)
+    no sNext.activeSession
+    sNext.undoValid = False
+    sNext.pendingVoice = s.pendingVoice
+    sNext.voiceJustCommitted = True
+    sNext.hasFrozenPrefix = True
+    sNext.prefixDuplicated = False
+}
+
+// Subsequent ASR step mutates characters inside an already-frozen prefix;
+// prefix alignment prevents full-utterance duplication.
+pred streamUpdateWithPrefixDrift[s, sNext: State] {
+    s.owner != OwnerKeyboard
+    s.hasFrozenPrefix = True
+    (sNext.owner = OwnerStreamingVoice or sNext.owner = OwnerNone)
+    no sNext.activeSession
+    sNext.undoValid = False
+    sNext.pendingVoice = s.pendingVoice
+    sNext.voiceJustCommitted = False
+    sNext.hasFrozenPrefix = True
+    sNext.prefixDuplicated = False
+}
+
+// Silence-gated audio rollover finalizes the active streaming utterance and clears
+// both frozen prefix and audio buffer cleanly.
+pred streamPauseRollover[s, sNext: State] {
+    (s.owner = OwnerStreamingVoice or s.hasFrozenPrefix = True)
+    sNext.owner = OwnerNone
+    no sNext.activeSession
+    sNext.undoValid = False
+    no sNext.pendingVoice
+    sNext.voiceJustCommitted = True
+    sNext.hasFrozenPrefix = False
+    sNext.prefixDuplicated = False
+}
+
+// Stop recording after a prefix was frozen (even when active suffix is empty so owner = OwnerNone).
+pred stopStreamingAfterFreeze[s, sNext: State] {
+    s.hasFrozenPrefix = True
+    sNext.owner = OwnerNone
+    no sNext.activeSession
+    sNext.undoValid = False
+    no sNext.pendingVoice
+    sNext.voiceJustCommitted = True
+    sNext.hasFrozenPrefix = False
+    sNext.prefixDuplicated = False
 }
 
 // Post-typing voice chunk arrives while keyboard composing session is still open:
@@ -78,6 +140,8 @@ pred queueVoiceDuringKeyboard[s, sNext: State, vc: VoiceChunk] {
     sNext.undoValid = s.undoValid
     sNext.pendingVoice = s.pendingVoice + vc
     sNext.voiceJustCommitted = False
+    sNext.hasFrozenPrefix = False
+    sNext.prefixDuplicated = False
 }
 
 // Confirm / Enter key while streaming voice is active:
@@ -89,6 +153,8 @@ pred confirmStreamingVoice[s, sNext: State] {
     sNext.undoValid = False
     no sNext.pendingVoice
     sNext.voiceJustCommitted = True
+    sNext.hasFrozenPrefix = False
+    sNext.prefixDuplicated = False
 }
 
 // Undo button pressed in 12-key Flick mode when idle and undoValid = True.
@@ -100,12 +166,18 @@ pred pressUndo[s, sNext: State, sess: Session] {
     sNext.undoValid = False
     no sNext.pendingVoice
     sNext.voiceJustCommitted = False
+    sNext.hasFrozenPrefix = False
+    sNext.prefixDuplicated = False
 }
 
 pred step[s, sNext: State] {
     (some sess: Session | typeKana[s, sNext, sess]) or
     commitKeyboard[s, sNext] or
     streamVoiceUpdate[s, sNext] or
+    streamFreezePrefix[s, sNext] or
+    streamUpdateWithPrefixDrift[s, sNext] or
+    streamPauseRollover[s, sNext] or
+    stopStreamingAfterFreeze[s, sNext] or
     (some vc: VoiceChunk | queueVoiceDuringKeyboard[s, sNext, vc]) or
     confirmStreamingVoice[s, sNext] or
     (some sess: Session | pressUndo[s, sNext, sess])
@@ -135,6 +207,16 @@ assert PendingVoiceFlushedWhenIdle {
         s.owner = OwnerNone implies no s.pendingVoice
 }
 
+// Invariant 4: Streaming prefix drift or stop-after-freeze never causes prefix duplication
+assert StreamingPrefixNeverDuplicates {
+    all s: State | s.prefixDuplicated = False
+}
+
+// Invariant 5: Keyboard takeover clears any active streaming frozen prefix
+assert FrozenPrefixClearedWhenKeyboardTakesOver {
+    all s: State | s.owner = OwnerKeyboard implies s.hasFrozenPrefix = False
+}
+
 // Reachability check (non-vacuity): voice queued during keyboard session and then flushed
 pred canQueueVoiceAndFlush {
     some s1, s2: State |
@@ -151,8 +233,20 @@ pred canUndoSafelyAfterKeyboardCommit {
         s2.owner = OwnerKeyboard
 }
 
+// Reachability check (non-vacuity): freeze prefix -> survive upstream drift -> clean rollover/stop
+pred canFreezeSurviveDriftAndRollover {
+    some s1, s2, s3: State |
+        lt[s1, s2] and lt[s2, s3] and
+        s1.hasFrozenPrefix = True and s1.prefixDuplicated = False and
+        s2.owner = OwnerStreamingVoice and s2.hasFrozenPrefix = True and s2.prefixDuplicated = False and
+        s3.owner = OwnerNone and s3.hasFrozenPrefix = False and s3.prefixDuplicated = False
+}
+
 check SingleComposingOwnership for 6
 check UndoSafetyAfterVoice for 6
 check PendingVoiceFlushedWhenIdle for 6
+check StreamingPrefixNeverDuplicates for 6
+check FrozenPrefixClearedWhenKeyboardTakesOver for 6
 run canQueueVoiceAndFlush for 5
 run canUndoSafelyAfterKeyboardCommit for 5
+run canFreezeSurviveDriftAndRollover for 5

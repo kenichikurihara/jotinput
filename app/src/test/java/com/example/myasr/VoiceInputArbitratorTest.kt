@@ -6,6 +6,7 @@ import com.example.myasr.context.kanakanji.domain.ConversionCandidate
 import com.example.myasr.context.kanakanji.domain.JapaneseKanaUtils
 import com.example.myasr.context.kanakanji.domain.NextPhrasePredictor
 import com.example.myasr.context.reranking.domain.CandidateRerankJudgement
+import com.example.myasr.context.speech.domain.JapanesePunctuationEngine
 import com.example.myasr.context.speech.domain.StreamingVadProcessor
 import com.example.myasr.context.speech.infrastructure.AudioRecorder
 
@@ -938,5 +939,65 @@ class VoiceInputArbitratorTest {
         assertTrue(JapaneseKanaUtils.hasTrailingPredictablePhrase("明日の"))
         assertFalse(JapaneseKanaUtils.hasTrailingPredictablePhrase("明日の "))
         assertFalse(JapaneseKanaUtils.hasTrailingPredictablePhrase("完了しました。"))
+    }
+
+    @Test
+    fun testLongStreamingUtteranceWithUpstreamPrefixDriftNeverDuplicatesAndSetsExactAnchor() {
+        val editor = RealisticMockEditorBridge()
+        val arbitrator = VoiceTouchInputArbitrator()
+        val genId = arbitrator.streamingGenerationId
+
+        val basePrefix = "ビズリーチはたくさんの会社からセキュリティーチェックシートを受け取って返信していたしまた使用しているたくさんの再発業者に対して"
+        val driftedPrefix = "ビズリーチはたくさんの会社からセキュリティーチェックシートを受け取って返信していたしまた使用しているたくさんの左圧業者に対して"
+
+        val stepOutputs = listOf(
+            basePrefix + "セキュリティーチェックシート",
+            basePrefix + "セキュリティーチェックシートを",
+            basePrefix + "セキュリティーチェックシートを送",
+            driftedPrefix + "セキュリティーチェックシートを送って",
+            driftedPrefix + "セキュリティーチェックシートを送っていた"
+        )
+
+        for ((idx, formatted) in stepOutputs.withIndex()) {
+            val projection = arbitrator.projectUncommittedTail(formatted)
+            arbitrator.recordUncommittedTailHistory(projection.uncommittedTail)
+            val (tailFrozen, tailActive) = JapanesePunctuationEngine.extractMorphemeAwareFreezePrefix(
+                history = arbitrator.streamingInferenceHistory,
+                currentFormatted = projection.uncommittedTail,
+                minConsecutiveSteps = 3,
+                protectTrailingChars = 12
+            )
+            val fullFrozen = if (tailFrozen.isNotEmpty()) {
+                formatted.substring(0, projection.effectiveStart + tailFrozen.length)
+            } else {
+                ""
+            }
+            arbitrator.onStreamingStepResult(
+                editor = editor,
+                formattedText = formatted,
+                generationId = genId,
+                frozenPrefix = fullFrozen,
+                activeSuffix = tailActive
+            )
+            if (idx == 2) {
+                assertEquals(basePrefix, arbitrator.streamingCommittedPrefix)
+                assertEquals(basePrefix, editor.committedText)
+            }
+        }
+
+        val expectedTail = "セキュリティーチェックシートを送っていた"
+        val expectedFullEditorText = basePrefix + expectedTail
+        assertEquals(expectedFullEditorText, editor.fullVisibleText)
+
+        // User stops recording -> commitActiveStreamingComposing finalizes composing and creates exact VoiceCommitAnchor
+        val committedTail = arbitrator.commitActiveStreamingComposing(
+            editor = editor,
+            formatFn = { it }
+        )
+        assertNotNull(committedTail)
+        assertEquals(expectedFullEditorText, editor.committedText)
+        assertEquals("", editor.composingSpan)
+        assertFalse(arbitrator.hasStreamingSessionOutput())
+        assertEquals(expectedFullEditorText, arbitrator.activeVoiceAnchor?.committedText)
     }
 }

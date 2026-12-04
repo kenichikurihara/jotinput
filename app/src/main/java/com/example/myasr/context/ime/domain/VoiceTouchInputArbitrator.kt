@@ -205,10 +205,17 @@ class VoiceTouchInputArbitrator {
         private set
     private var composingSessionCounter: Long = 0L
 
+    data class AlignedStreamingTail(
+        val effectiveStart: Int,
+        val uncommittedTail: String
+    )
+
     // Streaming voice input state
     var streamingCommittedPrefix: String = ""
         private set
     var streamingLastComposingText: String = ""
+        private set
+    var streamingUtteranceBaseContext: String? = null
         private set
     private val streamingAnchorBuffer = StringBuilder()
     val streamingInferenceHistory = mutableListOf<String>()
@@ -257,6 +264,60 @@ class VoiceTouchInputArbitrator {
 
     fun isStreamingComposing(): Boolean = streamingLastComposingText.isNotEmpty()
 
+    fun hasStreamingSessionOutput(): Boolean =
+        streamingLastComposingText.isNotEmpty() || streamingCommittedPrefix.isNotEmpty()
+
+    fun resolveStreamingBaseContext(editor: EditorBridge?): String =
+        streamingUtteranceBaseContext ?: (editor?.getTextBeforeCursor(500, 0) ?: "")
+
+    fun lockStreamingBaseContextIfUnset(baseContext: String) {
+        if (streamingUtteranceBaseContext == null) {
+            streamingUtteranceBaseContext = baseContext
+        }
+    }
+
+    fun projectUncommittedTail(formattedText: String): AlignedStreamingTail {
+        val alignedEnd = StreamingPrefixAligner.alignCommittedPrefixEnd(streamingCommittedPrefix, formattedText)
+        val effectiveStart = StreamingPrefixAligner.advancePastRedundantBoundaryWhitespace(
+            streamingCommittedPrefix,
+            formattedText,
+            alignedEnd
+        )
+        return AlignedStreamingTail(
+            effectiveStart = effectiveStart,
+            uncommittedTail = formattedText.substring(effectiveStart)
+        )
+    }
+
+    fun recordUncommittedTailHistory(uncommittedTail: String) {
+        if (uncommittedTail.isNotEmpty()) {
+            streamingInferenceHistory.add(uncommittedTail)
+            if (streamingInferenceHistory.size > 8) {
+                streamingInferenceHistory.removeAt(0)
+            }
+        }
+    }
+
+    private fun trimStreamingHistoryPrefix(newlyFrozen: String) {
+        if (newlyFrozen.isEmpty() || streamingInferenceHistory.isEmpty()) return
+        val trimmed = ArrayList<String>(streamingInferenceHistory.size)
+        for (h in streamingInferenceHistory) {
+            if (h.startsWith(newlyFrozen)) {
+                val rawRem = h.substring(newlyFrozen.length)
+                val rem = if (StreamingPrefixAligner.shouldPreserveLeadingSpace(newlyFrozen, rawRem)) {
+                    rawRem
+                } else {
+                    rawRem.trimStart()
+                }
+                if (rem.isNotEmpty()) {
+                    trimmed.add(rem)
+                }
+            }
+        }
+        streamingInferenceHistory.clear()
+        streamingInferenceHistory.addAll(trimmed)
+    }
+
     fun canUndo(): Boolean =
         lastCommittedReading.isNotEmpty() &&
             lastCommittedSurface.isNotEmpty() &&
@@ -297,6 +358,7 @@ class VoiceTouchInputArbitrator {
         streamingGenerationId++
         streamingCommittedPrefix = ""
         streamingLastComposingText = ""
+        streamingUtteranceBaseContext = null
         streamingAnchorBuffer.clear()
         streamingInferenceHistory.clear()
         pendingImeSelectionDelta = 0
@@ -489,6 +551,7 @@ class VoiceTouchInputArbitrator {
         streamingGenerationId++
         streamingCommittedPrefix = ""
         streamingLastComposingText = ""
+        streamingUtteranceBaseContext = null
         streamingAnchorBuffer.clear()
         streamingInferenceHistory.clear()
     }
@@ -508,6 +571,7 @@ class VoiceTouchInputArbitrator {
 
         if (streamingLastComposingText.isEmpty()) {
             streamingCommittedPrefix = ""
+            streamingUtteranceBaseContext = null
             if (streamingAnchorBuffer.isNotEmpty()) {
                 val fullFrozen = streamingAnchorBuffer.toString()
                 streamingAnchorBuffer.clear()
@@ -521,6 +585,7 @@ class VoiceTouchInputArbitrator {
         streamingAnchorBuffer.clear()
         streamingCommittedPrefix = ""
         streamingLastComposingText = ""
+        streamingUtteranceBaseContext = null
         clearUndoState()
 
         if (finalized.isNotEmpty()) {
@@ -823,6 +888,8 @@ class VoiceTouchInputArbitrator {
             streamingGenerationId++
             streamingCommittedPrefix = ""
             streamingLastComposingText = ""
+            streamingUtteranceBaseContext = null
+            streamingAnchorBuffer.clear()
             streamingInferenceHistory.clear()
             onResetStreamingUtterance()
 
@@ -1181,30 +1248,67 @@ class VoiceTouchInputArbitrator {
         }
         clearUndoState()
 
-        if (frozenPrefix.isNotEmpty() && frozenPrefix.length > streamingCommittedPrefix.length) {
-            val newlyFrozen = frozenPrefix.substring(streamingCommittedPrefix.length)
-            editor?.commitText(newlyFrozen, 1)
-            streamingAnchorBuffer.append(newlyFrozen)
-            streamingCommittedPrefix = frozenPrefix
-            streamingLastComposingText = activeSuffix
-            lastImeComposingEditTimeMs = System.currentTimeMillis()
-            if (activeSuffix.isNotEmpty()) {
-                editor?.setComposingText(activeSuffix, 1)
+        val alignedPrefixEnd = StreamingPrefixAligner.alignCommittedPrefixEnd(streamingCommittedPrefix, formattedText)
+        val effectiveStart = StreamingPrefixAligner.advancePastRedundantBoundaryWhitespace(
+            streamingCommittedPrefix,
+            formattedText,
+            alignedPrefixEnd
+        )
+
+        val proposedFrozenEnd = when {
+            frozenPrefix.isEmpty() -> 0
+            formattedText.startsWith(frozenPrefix) -> frozenPrefix.length
+            else -> StreamingPrefixAligner.alignCommittedPrefixEnd(frozenPrefix, formattedText)
+        }
+
+        if (proposedFrozenEnd > effectiveStart) {
+            val newlyFrozen = formattedText.substring(effectiveStart, proposedFrozenEnd)
+            val newFullCommitted = formattedText.substring(0, proposedFrozenEnd)
+            val formattedRemainder = formattedText.substring(proposedFrozenEnd)
+            val nextActive = if (activeSuffix.isNotEmpty() && formattedRemainder.trimStart() == activeSuffix.trimStart()) {
+                if (StreamingPrefixAligner.shouldPreserveLeadingSpace(newFullCommitted, activeSuffix)) {
+                    activeSuffix
+                } else {
+                    activeSuffix.trimStart()
+                }
             } else {
-                editor?.setComposingText("", 0)
+                val activeStart = StreamingPrefixAligner.advancePastRedundantBoundaryWhitespace(
+                    newFullCommitted,
+                    formattedText,
+                    proposedFrozenEnd
+                )
+                formattedText.substring(activeStart)
             }
+
+            lastImeComposingEditTimeMs = System.currentTimeMillis()
+            editor?.beginBatchEdit()
+            try {
+                editor?.commitText(newlyFrozen, 1)
+                if (nextActive.isNotEmpty()) {
+                    editor?.setComposingText(nextActive, 1)
+                } else {
+                    editor?.setComposingText("", 0)
+                }
+            } finally {
+                editor?.endBatchEdit()
+            }
+
+            streamingAnchorBuffer.append(newlyFrozen)
+            streamingCommittedPrefix = newFullCommitted
+            streamingLastComposingText = nextActive
+            trimStreamingHistoryPrefix(newlyFrozen)
             previousCommittedPhrase = newlyFrozen.takeLast(6)
             return true
         } else {
-            val activeText = if (streamingCommittedPrefix.isNotEmpty() && formattedText.startsWith(streamingCommittedPrefix)) {
-                formattedText.substring(streamingCommittedPrefix.length).trimStart()
-            } else {
-                formattedText
-            }
+            val activeText = formattedText.substring(effectiveStart)
             if (activeText != streamingLastComposingText) {
                 streamingLastComposingText = activeText
                 lastImeComposingEditTimeMs = System.currentTimeMillis()
-                editor?.setComposingText(activeText, 1)
+                if (activeText.isNotEmpty()) {
+                    editor?.setComposingText(activeText, 1)
+                } else {
+                    editor?.setComposingText("", 0)
+                }
                 return true
             }
             return false
