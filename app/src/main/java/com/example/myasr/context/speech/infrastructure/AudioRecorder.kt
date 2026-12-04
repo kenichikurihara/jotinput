@@ -20,11 +20,20 @@ class AudioRecorder(
     var onSpeechStateChanged: ((isSpeaking: Boolean) -> Unit)? = null,
     var onStreamingAudioCaptured: ((ShortArray, Int) -> Unit)? = null
 ) {
+    data class AudioSnapshot(
+        val samples: FloatArray,
+        val audioDurationMs: Long,
+        val trailingSilenceMs: Long,
+        val lastSpeechEndSampleIndex: Long
+    )
+
     private val TAG = "AudioRecorder"
     private var audioRecord: AudioRecord? = null
     private var recordingThread: Thread? = null
     private val isRecording = AtomicBoolean(false)
     private val recordedPcmData = ByteArrayOutputStream()
+    private var sessionSampleCursor: Long = 0L
+    private var lastActiveSpeechSampleCursor: Long = 0L
 
     var isStreamingMode: Boolean
         get() = vadProcessor.isStreamingMode
@@ -52,6 +61,8 @@ class AudioRecorder(
             Log.d(TAG, "Speech chunk #$capturedChunksCount captured by VAD (${chunk.size} samples, ${chunk.size / sampleRate.toFloat()}s)")
             synchronized(recordedPcmData) {
                 recordedPcmData.reset()
+                sessionSampleCursor = 0L
+                lastActiveSpeechSampleCursor = 0L
             }
             onSpeechChunkCaptured?.invoke(chunk)
         },
@@ -83,11 +94,19 @@ class AudioRecorder(
         for (i in 0 until readSamples) {
             byteBuffer.putShort(buffer[i])
         }
-        synchronized(recordedPcmData) {
-            recordedPcmData.write(byteBuffer.array(), 0, readSamples * 2)
-            // In streaming mode, prevent unbounded silence accumulation before speech onset
-            if (isStreamingMode && vadProcessor.state == StreamingVadProcessor.State.SILENCE && recordedPcmData.size() > sampleRate * 2) {
-                trimAccumulatedAudio(0.5f)
+        synchronized(vadProcessor) {
+            val isActiveSpeechChunk = vadProcessor.state == StreamingVadProcessor.State.SPEECH &&
+                vadProcessor.getCurrentSilenceDurationMs() == 0L
+            synchronized(recordedPcmData) {
+                recordedPcmData.write(byteBuffer.array(), 0, readSamples * 2)
+                sessionSampleCursor += readSamples
+                if (isActiveSpeechChunk) {
+                    lastActiveSpeechSampleCursor = sessionSampleCursor
+                }
+                // In streaming mode, prevent unbounded silence accumulation before speech onset
+                if (isStreamingMode && vadProcessor.state == StreamingVadProcessor.State.SILENCE && recordedPcmData.size() > sampleRate * 2) {
+                    trimAccumulatedAudio(0.5f)
+                }
             }
         }
     }
@@ -105,12 +124,19 @@ class AudioRecorder(
      */
     fun flushPendingSpeechChunk(invokeCallback: Boolean = true): FloatArray? {
         if (isStreamingMode) return null
-        val chunk = vadProcessor.flushAndReset()
-        if (chunk != null && chunk.isNotEmpty()) {
-            capturedChunksCount++
-            synchronized(recordedPcmData) {
-                recordedPcmData.reset()
+        val chunk = synchronized(vadProcessor) {
+            val flushed = vadProcessor.flushAndReset()
+            if (flushed != null && flushed.isNotEmpty()) {
+                capturedChunksCount++
+                synchronized(recordedPcmData) {
+                    recordedPcmData.reset()
+                    sessionSampleCursor = 0L
+                    lastActiveSpeechSampleCursor = 0L
+                }
             }
+            flushed
+        }
+        if (chunk != null && chunk.isNotEmpty()) {
             if (invokeCallback) {
                 onSpeechChunkCaptured?.invoke(chunk)
             }
@@ -125,10 +151,40 @@ class AudioRecorder(
      * ensuring the already-committed speech is never re-decoded or duplicated.
      */
     fun resetStreamingUtterance() {
-        capturedChunksCount++
-        vadProcessor.discardCurrentSpeech()
-        synchronized(recordedPcmData) {
-            recordedPcmData.reset()
+        synchronized(vadProcessor) {
+            synchronized(recordedPcmData) {
+                capturedChunksCount++
+                vadProcessor.discardCurrentSpeech()
+                recordedPcmData.reset()
+                sessionSampleCursor = 0L
+                lastActiveSpeechSampleCursor = 0L
+            }
+        }
+    }
+
+    /**
+     * Atomically rolls over the accumulated streaming audio buffer if no new speech arrived
+     * since [expectedLastSpeechCursor] and trailing silence is at least [minSilenceMs].
+     */
+    fun tryRolloverStreamingUtteranceIfQuiet(
+        expectedLastSpeechCursor: Long,
+        minSilenceMs: Long
+    ): Boolean {
+        synchronized(vadProcessor) {
+            synchronized(recordedPcmData) {
+                if (lastActiveSpeechSampleCursor != expectedLastSpeechCursor) {
+                    return false
+                }
+                if (vadProcessor.getCurrentSilenceDurationMs() < minSilenceMs) {
+                    return false
+                }
+                capturedChunksCount++
+                vadProcessor.discardCurrentSpeech()
+                recordedPcmData.reset()
+                sessionSampleCursor = 0L
+                lastActiveSpeechSampleCursor = 0L
+                return true
+            }
         }
     }
 
@@ -137,21 +193,17 @@ class AudioRecorder(
      * (e.g., when the user presses Backspace to cancel/delete while speaking).
      */
     fun discardCurrentSpeech() {
-        vadProcessor.discardCurrentSpeech()
-        synchronized(recordedPcmData) {
-            recordedPcmData.reset()
+        synchronized(vadProcessor) {
+            synchronized(recordedPcmData) {
+                vadProcessor.discardCurrentSpeech()
+                recordedPcmData.reset()
+                sessionSampleCursor = 0L
+                lastActiveSpeechSampleCursor = 0L
+            }
         }
     }
 
-    /**
-     * Obtains a snapshot of all accumulated audio samples in the current recording session
-     * as normalized FloatArray (-1.0 to 1.0) without resetting the underlying buffer.
-     */
-    fun getSnapshotSamples(): FloatArray {
-        val pcmBytes: ByteArray
-        synchronized(recordedPcmData) {
-            pcmBytes = recordedPcmData.toByteArray()
-        }
+    private fun pcmBytesToFloatArray(pcmBytes: ByteArray): FloatArray {
         val numSamples = pcmBytes.size / 2
         if (numSamples <= 0) return FloatArray(0)
 
@@ -162,6 +214,37 @@ class AudioRecorder(
         }
         return floatSamples
     }
+
+    /**
+     * Obtains a snapshot of all accumulated audio samples along with utterance duration
+     * and trailing silence metadata under a consistent lock hierarchy.
+     */
+    fun getSnapshotWithMetadata(): AudioSnapshot {
+        val pcmBytes: ByteArray
+        val trailingSilenceMs: Long
+        val lastSpeechCursor: Long
+        synchronized(vadProcessor) {
+            synchronized(recordedPcmData) {
+                pcmBytes = recordedPcmData.toByteArray()
+                trailingSilenceMs = vadProcessor.getCurrentSilenceDurationMs()
+                lastSpeechCursor = lastActiveSpeechSampleCursor
+            }
+        }
+        val floatSamples = pcmBytesToFloatArray(pcmBytes)
+        val audioDurationMs = (floatSamples.size * 1000L) / sampleRate
+        return AudioSnapshot(
+            samples = floatSamples,
+            audioDurationMs = audioDurationMs,
+            trailingSilenceMs = trailingSilenceMs,
+            lastSpeechEndSampleIndex = lastSpeechCursor
+        )
+    }
+
+    /**
+     * Obtains a snapshot of all accumulated audio samples in the current recording session
+     * as normalized FloatArray (-1.0 to 1.0) without resetting the underlying buffer.
+     */
+    fun getSnapshotSamples(): FloatArray = getSnapshotWithMetadata().samples
 
     /**
      * Resets or trims the accumulated PCM data buffer, typically called when a stabilized
@@ -206,7 +289,11 @@ class AudioRecorder(
                 return false
             }
 
-            recordedPcmData.reset()
+            synchronized(recordedPcmData) {
+                recordedPcmData.reset()
+                sessionSampleCursor = 0L
+                lastActiveSpeechSampleCursor = 0L
+            }
             audioRecord?.startRecording()
             isRecording.set(true)
 
@@ -258,6 +345,8 @@ class AudioRecorder(
         if (inFlightChunk != null && inFlightChunk.isNotEmpty()) {
             synchronized(recordedPcmData) {
                 recordedPcmData.reset()
+                sessionSampleCursor = 0L
+                lastActiveSpeechSampleCursor = 0L
             }
             return inFlightChunk
         }
@@ -268,6 +357,8 @@ class AudioRecorder(
         if (capturedChunksCount > 0) {
             synchronized(recordedPcmData) {
                 recordedPcmData.reset()
+                sessionSampleCursor = 0L
+                lastActiveSpeechSampleCursor = 0L
             }
             Log.d(TAG, "Recording stopped: $capturedChunksCount streaming chunk(s) already delivered; no in-flight speech.")
             return FloatArray(0)
@@ -278,14 +369,11 @@ class AudioRecorder(
         synchronized(recordedPcmData) {
             pcmBytes = recordedPcmData.toByteArray()
             recordedPcmData.reset()
+            sessionSampleCursor = 0L
+            lastActiveSpeechSampleCursor = 0L
         }
 
-        val numSamples = pcmBytes.size / 2
-        val floatSamples = FloatArray(numSamples)
-        val shortBuffer = ByteBuffer.wrap(pcmBytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
-        for (i in 0 until numSamples) {
-            floatSamples[i] = shortBuffer.get(i) / 32768.0f
-        }
+        val floatSamples = pcmBytesToFloatArray(pcmBytes)
 
         Log.d(TAG, "Captured ${floatSamples.size} audio samples (${floatSamples.size / sampleRate.toFloat()}s)")
         return floatSamples
