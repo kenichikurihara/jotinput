@@ -174,6 +174,15 @@ QWERTY 数字行スワイプ対応の DMN 決定表（[`SwipeVocabularyJudgement
 - **`TightModalAndPurposeNoniNeverSplit`**: 緊密モダリティ補語（`見れたらいい` 等）や目的準体助詞 `のに`（`のみこむのに苦労した`）を分割しないこと。
 - **`DenseClauseCommaSuppressedWithoutPause` / `LongSpanTopicOnlyWhenLong`**: ポーズなし過密読点・短節読点を抑止し、長文主題境界（`については` 等）は 18 文字以上の無句読点区間でのみ挿入すること。
 
+### 3.20 [`japanese_numeral_normalization.als`](app/src/test/resources/alloy/japanese_numeral_normalization.als)
+日本語音声入力の数値表記正規化 DMN 決定表（[`JapaneseNumeralDecisionModel`](app/src/main/java/com/example/myasr/context/kanakanji/domain/JapaneseNumeralDecisionModel.kt) `NumeralFormatStylePolicy`, `NumeralConversionContextPolicy`）をモデル化し、以下を検証する：
+- **`StylePolicyIsTotal` / `ContextPolicyIsTotal`**: 両決定表が全入力組み合わせに対して一意のルール・アクションへ解決されること。
+- **`LargeScaleNeverExpandsToPlainArabic` / `LargeOrPureManNeverExpandsToPlainArabic`**: 億・兆または10万以上の万単位・端数ゼロの万単位（`二兆円`, `一億円`, `百万円`, `250万円` 等）が 13 桁等の裸アラビア数字列（`2000000000000円`）へ決して展開されないこと。
+- **`ExistingArabicMyriadNeverDowngradesToKanji`**: 既存のアラビア/全角数字＋万億兆（`2兆円`, `１００万円`）が漢数字へ逆戻りしないこと。
+- **`SubMyriadNonZeroPaddedAlwaysArabicPlain`**: 1万未満かつゼロ埋めコードでない数値（`千円`, `CT二十六`, `2026年`）が常に半角アラビア数字へ統一されること。
+- **`ProtectedOrIndefiniteOrHomographNeverConverts` / `PrefixLexicalCompoundNeverConverts`**: 保護慣用句・不定数量詞（`数百万件`, `数十人`）・非数値同形異義語（`十分に検証`, `一時停止`, `二度寝`）・接頭辞後続複合語（`API一覧`, `JR九州`, `PC 一つ`, `バージョン一覧`）が決して誤変換されないこと。
+- **到達可能性（非空虚性）**: `canPreserveSimpleLargeKanji`, `canRenderHybridComplexMyriad`, `canConvertSubMyriadAndAlnumCode`, `canPreservePrefixLexicalCompound`。
+
 ---
 
 ## 4. 自動同期ルール
