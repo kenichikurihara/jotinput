@@ -534,4 +534,127 @@ class CandidateRerankJudgementTest {
         assertEquals("SLM_GATE_DEFAULT", explicitTrace.selectedRuleId)
         assertTrue(explicitTrace.result.shouldInvokeSlm)
     }
+
+    @Test
+    fun `extensionSlot1PromotionPolicy exercises all rules and blocks incoherent slot 1 hijack`() {
+        val base = CandidateRerankJudgement.ExtensionSlot1PromotionInput(
+            isEnglishPool = false,
+            readingLength = 2,
+            isContextCollocation = false,
+            isHistoryPreferred = false,
+            isStrictCoherent = true,
+            isDeadEndReading = false,
+            utilityExceedsMargin = false,
+            deadEndPositiveUtility = false,
+            historyBaseScoreBetter = false
+        )
+
+        // R1: English protects Slot 1
+        val r1 = CandidateRerankJudgement.judgeExtensionSlot1PromotionWithTrace(base.copy(isEnglishPool = true, isContextCollocation = true))
+        assertEquals("EXT_SLOT1_R1", r1.selectedRuleId)
+        assertEquals(CandidateRerankJudgement.ExtensionSlot1PromotionAction.KEEP_FULL_SPAN_TOP1, r1.result.action)
+
+        // R2a / R2b: Out-of-range reading (<=0 or >4)
+        val r2a = CandidateRerankJudgement.judgeExtensionSlot1PromotionWithTrace(base.copy(readingLength = 5, isHistoryPreferred = true))
+        assertEquals("EXT_SLOT1_R2A", r2a.selectedRuleId)
+        assertEquals(CandidateRerankJudgement.ExtensionSlot1PromotionAction.PLACE_SLOT2, r2a.result.action)
+
+        val r2b = CandidateRerankJudgement.judgeExtensionSlot1PromotionWithTrace(base.copy(readingLength = 5))
+        assertEquals("EXT_SLOT1_R2B", r2b.selectedRuleId)
+        assertEquals(CandidateRerankJudgement.ExtensionSlot1PromotionAction.KEEP_FULL_SPAN_TOP1, r2b.result.action)
+
+        // R3a / R3b: Incoherent extension blocked outside dead-end reading
+        val r3a = CandidateRerankJudgement.judgeExtensionSlot1PromotionWithTrace(base.copy(isStrictCoherent = false, isHistoryPreferred = true))
+        assertEquals("EXT_SLOT1_R3A", r3a.selectedRuleId)
+        assertEquals(CandidateRerankJudgement.ExtensionSlot1PromotionAction.PLACE_SLOT2, r3a.result.action)
+
+        val r3b = CandidateRerankJudgement.judgeExtensionSlot1PromotionWithTrace(base.copy(isStrictCoherent = false, utilityExceedsMargin = true))
+        assertEquals("EXT_SLOT1_R3B", r3b.selectedRuleId)
+        assertEquals(CandidateRerankJudgement.ExtensionSlot1PromotionAction.KEEP_FULL_SPAN_TOP1, r3b.result.action)
+
+        // R4 / R5 / R6: Single-mora handling ("歌川広重" + "てん")
+        val r4 = CandidateRerankJudgement.judgeExtensionSlot1PromotionWithTrace(base.copy(readingLength = 1, isContextCollocation = true))
+        assertEquals("EXT_SLOT1_R4", r4.selectedRuleId)
+        assertEquals(CandidateRerankJudgement.ExtensionSlot1PromotionAction.PROMOTE_SLOT1, r4.result.action)
+
+        val r5 = CandidateRerankJudgement.judgeExtensionSlot1PromotionWithTrace(base.copy(readingLength = 1, isHistoryPreferred = true))
+        assertEquals("EXT_SLOT1_R5", r5.selectedRuleId)
+        assertEquals(CandidateRerankJudgement.ExtensionSlot1PromotionAction.PLACE_SLOT2, r5.result.action)
+
+        val r6 = CandidateRerankJudgement.judgeExtensionSlot1PromotionWithTrace(base.copy(readingLength = 1, utilityExceedsMargin = true))
+        assertEquals("EXT_SLOT1_R6", r6.selectedRuleId)
+        assertEquals(CandidateRerankJudgement.ExtensionSlot1PromotionAction.KEEP_FULL_SPAN_TOP1, r6.result.action)
+
+        // R7: Coherent extension wins Slot 1
+        val r7 = CandidateRerankJudgement.judgeExtensionSlot1PromotionWithTrace(base.copy(utilityExceedsMargin = true))
+        assertEquals("EXT_SLOT1_R7", r7.selectedRuleId)
+        assertEquals(CandidateRerankJudgement.ExtensionSlot1PromotionAction.PROMOTE_SLOT1, r7.result.action)
+
+        // R8 / R9 / Default
+        val r8 = CandidateRerankJudgement.judgeExtensionSlot1PromotionWithTrace(base.copy(isHistoryPreferred = true))
+        assertEquals("EXT_SLOT1_R8", r8.selectedRuleId)
+        assertEquals(CandidateRerankJudgement.ExtensionSlot1PromotionAction.PLACE_SLOT2, r8.result.action)
+
+        val r9 = CandidateRerankJudgement.judgeExtensionSlot1PromotionWithTrace(base.copy(isPhraseChunk = true))
+        assertEquals("EXT_SLOT1_R9", r9.selectedRuleId)
+        assertEquals(CandidateRerankJudgement.ExtensionSlot1PromotionAction.PLACE_SLOT2, r9.result.action)
+
+        val r9BlockedIncoherent = CandidateRerankJudgement.judgeExtensionSlot1PromotionWithTrace(
+            base.copy(readingLength = 1, isPhraseChunk = true, isStrictCoherent = false, isDeadEndReading = false)
+        )
+        assertEquals("EXT_SLOT1_R3B", r9BlockedIncoherent.selectedRuleId)
+        assertEquals(CandidateRerankJudgement.ExtensionSlot1PromotionAction.KEEP_FULL_SPAN_TOP1, r9BlockedIncoherent.result.action)
+
+        val rDef = CandidateRerankJudgement.judgeExtensionSlot1PromotionWithTrace(base)
+        assertEquals("EXT_SLOT1_DEFAULT", rDef.selectedRuleId)
+        assertEquals(CandidateRerankJudgement.ExtensionSlot1PromotionAction.KEEP_FULL_SPAN_TOP1, rDef.result.action)
+    }
+
+    @Test
+    fun `stage2VerificationPolicy exercises all rules`() {
+        // R1: Typo competition forces exact full-span Stage-2 before fast rendering
+        val r1 = CandidateRerankJudgement.judgeStage2VerificationWithTrace(
+            CandidateRerankJudgement.Stage2VerificationInput(
+                isEnglishPool = false,
+                hasTypoCompetition = true,
+                hasSingleUncontestedUserExact = true,
+                fullSpanTargetCount = 3
+            )
+        )
+        assertEquals("STAGE2_VER_R1", r1.selectedRuleId)
+        assertEquals(CandidateRerankJudgement.Stage2VerificationAction.FORCE_TYPO_FULL_SPAN, r1.result.action)
+        assertEquals(10, r1.result.maxForcedFullSpan)
+        assertTrue(r1.result.requireExactBeforeFastRender)
+
+        // R2: English pool skips
+        val r2 = CandidateRerankJudgement.judgeStage2VerificationWithTrace(
+            CandidateRerankJudgement.Stage2VerificationInput(false, false, false, 4).copy(isEnglishPool = true)
+        )
+        assertEquals("STAGE2_VER_R2", r2.selectedRuleId)
+        assertEquals(CandidateRerankJudgement.Stage2VerificationAction.SKIP_STAGE2, r2.result.action)
+        assertEquals(0, r2.result.maxForcedFullSpan)
+
+        // R3: Single uncontested user exact skips
+        val r3 = CandidateRerankJudgement.judgeStage2VerificationWithTrace(
+            CandidateRerankJudgement.Stage2VerificationInput(false, false, true, 4)
+        )
+        assertEquals("STAGE2_VER_R3", r3.selectedRuleId)
+        assertEquals(CandidateRerankJudgement.Stage2VerificationAction.SKIP_STAGE2, r3.result.action)
+
+        // R4: Competing Japanese full-span contenders run Adaptive BnB Stage-2
+        val r4 = CandidateRerankJudgement.judgeStage2VerificationWithTrace(
+            CandidateRerankJudgement.Stage2VerificationInput(false, false, false, 3)
+        )
+        assertEquals("STAGE2_VER_R4", r4.selectedRuleId)
+        assertEquals(CandidateRerankJudgement.Stage2VerificationAction.ADAPTIVE_BNB_FULL_SPAN, r4.result.action)
+        assertEquals(8, r4.result.maxForcedFullSpan)
+        assertFalse(r4.result.requireExactBeforeFastRender)
+
+        // Default: <= 1 full-span target skips
+        val rDef = CandidateRerankJudgement.judgeStage2VerificationWithTrace(
+            CandidateRerankJudgement.Stage2VerificationInput(false, false, false, 1)
+        )
+        assertEquals("STAGE2_VER_DEFAULT", rDef.selectedRuleId)
+        assertEquals(CandidateRerankJudgement.Stage2VerificationAction.SKIP_STAGE2, rDef.result.action)
+    }
 }

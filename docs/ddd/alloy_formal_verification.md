@@ -35,6 +35,8 @@ DMN 決定表（BC-2 / BC-8）の不変条件を検証する：
 - **`NeverPinsHighUtilityPredictionWhenNotTouching` / `PinsPredictionWhenUserTouchingAfterWindow`**: 非タッチ時は高効用予測候補（`TAP_SAFE_R4`）の Slot 1 昇格を許可し、タッチ中は 100ms ウィンドウ経過後の予測昇格を確実にピン留め阻止すること。
 - **`ViewportTableIsTotal` / `MicroWaitBypassesPlaceholder` / `ActiveTouchDefersUpdate` / `Phase2PreservesViewportWhenNotTouching`**: ゼロ・ジッター候補UI（`ViewportAwareCandidateOrdering`）の 50ms マイクロ待機バイパス・タッチ中更新保留・可視領域凍結（画面外のみリランク）を網羅的に検証すること。
 - **`SlmGateTableIsTotal` / `SlmGateNeverInvokesWhenUnreadyOrSingle` / `SlmGateAlwaysSkipsUncontestedUserDictWithoutTypo` / `SlmGateNeverSkipsExplicitKanjiHomophone` / `SlmGateNeverSkipsCompetingUserOrTypo`**: Idea A1 動的 SLM 起動ゲート（`SlmInvocationGate`）の網羅性・単一/未準備スキップ・無競合ユーザー辞書Top1保護・明示的漢字同音異義語およびタイポ/競合ユーザー辞書の不変保証を検証すること。
+- **`ExtSlot1TableIsTotal` / `IncoherentExtensionNeverPromotesSlot1UnlessDeadEnd` / `EnglishNeverPromotesExtensionSlot1` / `SingleMoraNonCollocationNeverPromotesSlot1` / `IncoherentPhraseChunkNeverPromotes`**: `ExtensionSlot1PromotionPolicy` の網羅性・SLM 非整合拡張の Slot 1 昇格禁止・非整合フレーズチャンク昇格抑止・英語保護・1モーラ非コロケーション保護を検証すること。
+- **`Stage2VerTableIsTotal` / `TypoAlwaysForcesFullSpanStage2` / `EnglishAndSingleUserExactSkipStage2` / `AmbiguousJapaneseFullSpanUsesAdaptiveBnb`**: `Stage2VerificationPolicy` の網羅性およびタイポ強制・英語/単一ユーザー辞書スキップ・競合日本語同音異義語に対する `ADAPTIVE_BNB` Stage-2 検証適用不変条件を検証すること。
 - **`ClipboardNeverIntrudesDuringActiveInput`**: 入力中・音声アクティブ時にクリップボード提案が割り込まないこと。
 
 ### 3.3 [`custom_dictionary_ui.als`](app/src/test/resources/alloy/custom_dictionary_ui.als)

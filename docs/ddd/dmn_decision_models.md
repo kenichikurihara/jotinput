@@ -41,6 +41,8 @@ JotInput では、DDD の `Judgement<in I, out O>` 契約によってドメイ�
 | **BC-2: Neural Reranking** | `CandidateRerankJudgement` | `SpeculativeContextWarming` | `FIRST` | 文節確定・起動・カーソル移動・キー押下・Composing安定時の投機的 KV ウォーミング可否 |
 | **BC-2: Neural Reranking** | `CandidateRerankJudgement` | `PredictionRestorationPolicy` | `FIRST` | バックスペース削除・カーソル復帰時のチェックポイント予測候補復元／再計算／空ステータス裁定 |
 | **BC-2: Neural Reranking** | `CandidateRerankJudgement` | `SlmInvocationGate` | `FIRST` | Idea A1 動的 SLM 実行ゲート（非競合語・単一ユーザー辞書Top1のスキップ、競合漢字同音異義語・タイポ・複数ユーザー辞書の保護） |
+| **BC-2: Neural Reranking** | `CandidateRerankJudgement` | `ExtensionSlot1PromotionPolicy` | `FIRST` | 多文節・予測拡張候補の Slot 1 昇格裁定（SLM 文脈非整合な拡張の Slot 1 乗っ取り抑止と正当文脈コロケーションの保護） |
+| **BC-2: Neural Reranking** | `CandidateRerankJudgement` | `Stage2VerificationPolicy` | `FIRST` | 日本語同音異義語・BPE 1-token vs 2-token 衝突・フルスパンタイポに対する `ADAPTIVE_BNB` Stage-2 厳密対数尤度検証方針の裁定 |
 | **BC-4: English Typing** | `EnglishAssistJudgement` | `EnglishAutoAssistBypass` | `FIRST` | QWERTY モード・対象フィールドによる英語アシストバイパス判定 |
 | **BC-4: English Typing** | `EnglishAssistJudgement` | `EnglishWordCandidateEligibility` | `FIRST` | 英語単語候補生成の適格性判定 |
 | **BC-4: English Typing** | `EnglishAssistJudgement` | `EnglishGecClauseEligibility` | `FIRST` | GEC（文法/文脈修正）対象節の抽出と適格性判定 |

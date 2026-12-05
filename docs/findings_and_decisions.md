@@ -2644,6 +2644,53 @@ During long continuous streaming dictation (`isStreamingVoiceInputEnabled = true
 - **7,501-text Real Japanese Corpus (`tools/eval_dataset_10000.jsonl`)**: Non-GT commas reduced **-50.28%** (354 $\to$ 176, precision **47.40% $\to$ 63.41%**).
 - **JVM Latency**: `< 0.3 ms/sentence` average across all 166 cases (`< 2.0 ms/sentence` budget asserted in [`JapaneseMorphologicalAnalyzerTest`](app/src/test/java/com/example/myasr/JapaneseMorphologicalAnalyzerTest.kt)).
 
+---
+
+## Finding 67 & ADR-031: Algorithmic Fix for GitHub Issue #11 (Kana-Kanji Conversion Failures)
+
+### 1. Root Cause Analysis (GitHub Issue `kenichikurihara/jotinput#11`)
+All 4 reported conversion failures stemmed from structural algorithmic bottlenecks rather than individual unigram dictionary costs:
+1. **`さんにゅうしょうへき` $\to$ `3入賞壁` (Expected `参入障壁`)**:
+   - Token-0 scoring favored the single ASCII digit `'3'` over rare/split first kanji, while Stage-2 was skipped (`NEVER_TOKEN0_ONLY`) and Step-4 lattice merge allowed multi-bunsetsu Viterbi combinations at wide cost margins without best-anchor gating. Furthermore, 4-token compounds like `参入障壁` require `max_stage2_tree_depth >= 3` (`effective_max_toks >= 4`) to score the 4th token without truncated tail artifacts.
+2. **`つうきん` $\to$ `通勤手当` / `通金` (Expected `通勤`)**:
+   - Length-normalized surprisal in [`LlmReranker.scoreAndRankPool`](app/src/main/java/com/example/myasr/context/reranking/infrastructure/LlmReranker.kt) allowed predictive superstrings (`通勤手当`) to score above their exact base stem (`通勤`), while Stage-2 skipped 1-token vs. 2-token BPE collisions (`通勤` 1 token vs. `通金` 2 tokens).
+3. **`歌川広重` + `てん` $\to$ `天気が良いですね` (Expected `展`)**:
+   - `synthesizeDynamicMultiBunsetsuChunks()` emitted unconditioned `CANONICAL_COLLOCATIONS` (`天気が良い`, `天気が良いですね`) even when `contextPrefix` ended in a bare Kanji/Katakana content noun (`endsWithBareContentNoun`), and Slot-1 extension promotion lacked a declarative DMN coherence gate (`ExtensionSlot1PromotionPolicy`).
+4. **`うきよえ` $\to$ `う聖恵` (Expected `浮世絵`)**:
+   - External UT dictionaries imported with `(lid=0, rid=0)` bypassed noun POS normalization (`MultiDictionaryManager.parseStandardMozcLine` / `KanaKanjiEngine` external UT lookup), and `NEVER_TOKEN0_ONLY` scored only the leading hiragana token (`う`) instead of verifying multi-token Kanji compounds via Stage-2.
+
+### 2. Algorithmic Solution & Architecture
+1. **Lattice & POS Fixes (Zero Anecdotal Cost Overrides)** ([`MozcPosCatalog.kt`](app/src/main/java/com/example/myasr/context/kanakanji/domain/MozcPosCatalog.kt), [`MultiDictionaryManager.kt`](app/src/main/java/com/example/myasr/context/provisioning/infrastructure/MultiDictionaryManager.kt), [`KanaKanjiEngine.kt`](app/src/main/java/com/example/myasr/context/kanakanji/domain/KanaKanjiEngine.kt)):
+   - Added `POS_NUMERAL = 2044` and normalized `lid <= 0` / `rid <= 0` on external UT dictionaries to `POS_NOUN_GENERAL`.
+   - Added `endsWithBareContentNoun()`, `resolveContextRid()` (`CANONICAL_PARTICLE_RID_MAP` fallback + `|bn` cache key marker), bounded Step-4 merge (`maxExactMergeMargin`), and best-anchor gating (`bestAnchorWordCost`) for `viterbi_prefix` emission (`>= 2` non-functional morphemes).
+2. **Kolmogorov Superstring Monotonicity, DMN & Alloy 6 Formal Verification** ([`LlmReranker.kt`](app/src/main/java/com/example/myasr/context/reranking/infrastructure/LlmReranker.kt), [`CandidateRerankJudgement.kt`](app/src/main/java/com/example/myasr/context/reranking/domain/CandidateRerankJudgement.kt), [`dmn_decision_safety.als`](app/src/test/resources/alloy/dmn_decision_safety.als)):
+   - Enforced Kolmogorov prefix monotonicity $P(AB \mid C) \le P(A \mid C)\exp(-\mathrm{NLL}(B \mid C, A))$ on `logPostScores` so continuations never dominate exact full-span stems.
+   - Added DMN tables `ExtensionSlot1PromotionPolicy` (incl. `EXT_SLOT1_R9` for SLM-coherent `phrase_chunk` Slot-2 placement without Slot-1 hijack) and `Stage2VerificationPolicy` (`STAGE2_VER_R4` `maxForcedFullSpan = 8`), and formally verified all safety/reachability invariants in `dmn_decision_safety.als` (`IncoherentExtensionNeverPromotesSlot1UnlessDeadEnd`, `SingleMoraNonCollocationNeverPromotesSlot1`, `IncoherentPhraseChunkNeverPromotes`, `Stage2VerTableIsTotal`, `TypoAlwaysForcesFullSpanStage2`, `EnglishAndSingleUserExactSkipStage2`, `AmbiguousJapaneseFullSpanUsesAdaptiveBnb`).
+3. **Unified `Stage2Policy::ADAPTIVE_BNB` with Recurrent State Safety** ([`llm_reranker.h`](app/src/main/cpp/llm_reranker.h), [`llm_reranker.cc`](app/src/main/cpp/llm_reranker.cc), [`llm_reranker_jni.cc`](app/src/main/cpp/llm_reranker_jni.cc)):
+   - Enabled `cparams.kv_unified = true` and `partial_seq_rm_supported_ = !(llama_model_is_recurrent || llama_model_is_hybrid)` so Qwen3.5 Gated DeltaNet / M-RoPE hybrid recurrent layers isolate Stage-2 branches on `seq 1..B` (`seq_cp(0, s, -1, -1)` / `seq_rm(s, -1, -1)`) with `seq 0` untouched (`diff = 0`, `err = 0` under ASan+UBSan).
+   - Added 4-condition safe Stage-2 skip gate (**C1** rarer multi-token vs. lower-prior 1-token incumbent, **C2** token-0 prefix collision, **C3** close multi-token race `< 1.6` nats, **C4** ASCII-digit/Kana multi-token leader vs. Kanji contender within `12.0` nats), `max_stage2_tree_depth = 3` (`effective_max_toks = 4`, typo depth `5`), explicit `require_full_stage2_depth` JNI flag, and empirical context-calibrated scale-consistency guard (without polluting `cached_exact_candidate_nlls_`).
+
+### 3. Verified BEFORE vs. AFTER Results (Qwen3.5-0.8B-Q4_K_M, `dictCost = 3000` on `lm_first`)
+
+| Benchmark / Metric | BEFORE (`NEVER_TOKEN0_ONLY`) | AFTER (`ADAPTIVE_BNB`) | Delta |
+|---|---|---|---|
+| **Issue #11 Case 1** (`さんにゅうしょうへき` $\to$ `参入障壁`) | Rank 7 (`['3入賞壁', ...]`, 43.34ms) | **Rank 1** (`['参入障壁', ...]`, 233.25ms) | Fixed (+6 ranks) |
+| **Issue #11 Case 2** (`つうきん` $\to$ `通勤`) | Rank 3 (`['通勤手当', '通金', '通勤']`, 42.15ms) | **Rank 1** (`['通勤', '通金', ...]`, 108.80ms) | Fixed (+2 ranks) |
+| **Issue #11 Case 3** (`歌川広重`+`てん` $\to$ `展`) | Rank 2 (`['天気が良いですね', '展', ...]`, 56.64ms) | **Rank 1** (`['展', '天', '点']`, 100.09ms) | Fixed (+1 rank) |
+| **Issue #11 Case 4 (ext UT)** (`う聖恵` cost=4200 vs `浮世絵` 5377) | Rank 2 (`['う聖恵', '浮世絵', ...]`, 48.6ms) | **Rank 1** (`['浮世絵', 'ウキヨエ', ...]`, 234.5ms) | Fixed (+1 rank) |
+| **Generalization Stress Suite** (28 cases) | 12 / 28 | **25 / 28** | **+13 cases** |
+| **`eval/lm_first_eval_dataset.json`** (247) Top-1 / Top-3 / MRR | 86.23% / 98.79% / 0.9241 | **91.90% / 99.19% / 0.9561** | **+5.67pp Top-1** |
+| **`lm_first` Held-Out Test Split** (69) Top-1 / Top-3 / MRR | 79.71% / 98.55% / 0.8829 | **88.41% / 100.0% / 0.9396** | **+8.70pp Top-1** |
+| **`lm_first` Latency & CUJ-2 Flick EIS** | 58.37ms / EIS 120.969 | 96.29ms (p50 83.99ms) / Pixel **121.160** / Warm-KV **121.538** (host cold 120.638) | **+0.19 / +0.57 cpm** |
+| **`tools/eval_500_natural_empty.tsv`** (409) Top-1 / Top-3 / MRR | 38.63% / 60.39% / 0.5262 | **61.12% / 79.22% / 0.7136** | **+22.49pp Top-1** |
+| **`tools/eval_1000_cases.tsv`** (250 ctx) Top-1 / Top-3 / MRR | 66.0% / 78.4% / 0.7341 | **79.6% / 86.8% / 0.8353** | **+13.60pp Top-1** |
+| **`tools/eval_nbest_diversity.py`** (350) Top-1 / Top-3 / Recall@6 | 90.9% / 94.9% / 92.9% | **90.9% / 94.9% / 92.9%** (stems 4.58) | **0 regression** |
+| **Native Safety (`bench_asan_after`, ASan+UBSan)** | — | **Exit 0, 0 sanitizer errors** | **Verified** |
+
+- Production-parity check (`NextPhrasePredictor(null)` attached on [`tools/eval/reference_bigram_prediction_golden_set.json`](tools/eval/reference_bigram_prediction_golden_set.json), 30 JP cases): `one_char` 29/30 Top-1 & Top-3 (BEFORE 29/30; mean latency 47.1ms $\to$ 41.3ms), `two_char` 25/30 Top-1 & Top-3 (BEFORE 27/30; delta from `後` vs. `のち` on `明日` and `場合` vs. `はぁ` on `質問`).
+
+
+
 
 
 

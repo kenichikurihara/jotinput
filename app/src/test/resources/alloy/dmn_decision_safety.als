@@ -349,6 +349,290 @@ pred canInvokeOnAmbiguousHomophone {
         evalSlmGateRule[g] = SlmGateDefault and shouldInvokeSlmGate[g] = True
 }
 
+// --- Part 5: ExtensionSlot1PromotionPolicy (BC-2 Finding 67) ---
+
+abstract sig ExtSlot1Action {}
+one sig ActPromoteSlot1, ActPlaceSlot2, ActKeepFullTop1 extends ExtSlot1Action {}
+
+abstract sig ExtSlot1Rule {}
+one sig ExtSlot1R1, ExtSlot1R2a, ExtSlot1R2b, ExtSlot1R3a, ExtSlot1R3b,
+    ExtSlot1R4, ExtSlot1R5, ExtSlot1R6, ExtSlot1R7, ExtSlot1R8, ExtSlot1R9, ExtSlot1Default extends ExtSlot1Rule {}
+
+sig ExtSlot1Input {
+    isEnglishPool: one Bool,
+    readingZeroOrOver4: one Bool,
+    readingOne: one Bool,
+    isContextCollocation: one Bool,
+    isHistoryPreferred: one Bool,
+    isStrictCoherent: one Bool,
+    isDeadEndReading: one Bool,
+    utilityExceedsMargin: one Bool,
+    deadEndPositiveUtility: one Bool,
+    historyBaseScoreBetter: one Bool,
+    isPhraseChunk: one Bool
+}
+
+fact ExtSlot1InputConsistent {
+    all x: ExtSlot1Input |
+        not (x.readingZeroOrOver4 = True and x.readingOne = True)
+}
+
+pred extSlot1R1Matches[x: ExtSlot1Input] {
+    x.isEnglishPool = True
+}
+
+pred extSlot1R2aMatches[x: ExtSlot1Input] {
+    not extSlot1R1Matches[x] and
+    x.readingZeroOrOver4 = True and x.isHistoryPreferred = True
+}
+
+pred extSlot1R2bMatches[x: ExtSlot1Input] {
+    not extSlot1R1Matches[x] and
+    not extSlot1R2aMatches[x] and
+    x.readingZeroOrOver4 = True
+}
+
+pred extSlot1R3aMatches[x: ExtSlot1Input] {
+    not extSlot1R1Matches[x] and
+    not extSlot1R2aMatches[x] and
+    not extSlot1R2bMatches[x] and
+    x.isStrictCoherent = False and x.isDeadEndReading = False and x.isHistoryPreferred = True
+}
+
+pred extSlot1R3bMatches[x: ExtSlot1Input] {
+    not extSlot1R1Matches[x] and
+    not extSlot1R2aMatches[x] and
+    not extSlot1R2bMatches[x] and
+    not extSlot1R3aMatches[x] and
+    x.isStrictCoherent = False and x.isDeadEndReading = False
+}
+
+pred extSlot1R4Matches[x: ExtSlot1Input] {
+    not extSlot1R1Matches[x] and
+    not extSlot1R2aMatches[x] and
+    not extSlot1R2bMatches[x] and
+    not extSlot1R3aMatches[x] and
+    not extSlot1R3bMatches[x] and
+    x.readingOne = True and x.isContextCollocation = True
+}
+
+pred extSlot1R5Matches[x: ExtSlot1Input] {
+    not extSlot1R1Matches[x] and
+    not extSlot1R2aMatches[x] and
+    not extSlot1R2bMatches[x] and
+    not extSlot1R3aMatches[x] and
+    not extSlot1R3bMatches[x] and
+    not extSlot1R4Matches[x] and
+    x.readingOne = True and x.isHistoryPreferred = True
+}
+
+pred extSlot1R6Matches[x: ExtSlot1Input] {
+    not extSlot1R1Matches[x] and
+    not extSlot1R2aMatches[x] and
+    not extSlot1R2bMatches[x] and
+    not extSlot1R3aMatches[x] and
+    not extSlot1R3bMatches[x] and
+    not extSlot1R4Matches[x] and
+    not extSlot1R5Matches[x] and
+    x.readingOne = True
+}
+
+pred extSlot1R7Matches[x: ExtSlot1Input] {
+    not extSlot1R1Matches[x] and
+    not extSlot1R2aMatches[x] and
+    not extSlot1R2bMatches[x] and
+    not extSlot1R3aMatches[x] and
+    not extSlot1R3bMatches[x] and
+    not extSlot1R4Matches[x] and
+    not extSlot1R5Matches[x] and
+    not extSlot1R6Matches[x] and
+    (x.isContextCollocation = True or
+     x.utilityExceedsMargin = True or
+     (x.isDeadEndReading = True and x.deadEndPositiveUtility = True) or
+     (x.isHistoryPreferred = True and x.historyBaseScoreBetter = True))
+}
+
+pred extSlot1R8Matches[x: ExtSlot1Input] {
+    not extSlot1R1Matches[x] and
+    not extSlot1R2aMatches[x] and
+    not extSlot1R2bMatches[x] and
+    not extSlot1R3aMatches[x] and
+    not extSlot1R3bMatches[x] and
+    not extSlot1R4Matches[x] and
+    not extSlot1R5Matches[x] and
+    not extSlot1R6Matches[x] and
+    not extSlot1R7Matches[x] and
+    x.isHistoryPreferred = True
+}
+
+pred extSlot1R9Matches[x: ExtSlot1Input] {
+    not extSlot1R1Matches[x] and
+    not extSlot1R2aMatches[x] and
+    not extSlot1R2bMatches[x] and
+    not extSlot1R3aMatches[x] and
+    not extSlot1R3bMatches[x] and
+    not extSlot1R4Matches[x] and
+    not extSlot1R5Matches[x] and
+    not extSlot1R6Matches[x] and
+    not extSlot1R7Matches[x] and
+    not extSlot1R8Matches[x] and
+    x.isPhraseChunk = True and
+    x.isStrictCoherent = True
+}
+
+fun evalExtSlot1Rule[x: ExtSlot1Input]: one ExtSlot1Rule {
+    extSlot1R1Matches[x] => ExtSlot1R1 else
+    extSlot1R2aMatches[x] => ExtSlot1R2a else
+    extSlot1R2bMatches[x] => ExtSlot1R2b else
+    extSlot1R3aMatches[x] => ExtSlot1R3a else
+    extSlot1R3bMatches[x] => ExtSlot1R3b else
+    extSlot1R4Matches[x] => ExtSlot1R4 else
+    extSlot1R5Matches[x] => ExtSlot1R5 else
+    extSlot1R6Matches[x] => ExtSlot1R6 else
+    extSlot1R7Matches[x] => ExtSlot1R7 else
+    extSlot1R8Matches[x] => ExtSlot1R8 else
+    extSlot1R9Matches[x] => ExtSlot1R9 else
+    ExtSlot1Default
+}
+
+fun evalExtSlot1Action[x: ExtSlot1Input]: one ExtSlot1Action {
+    (evalExtSlot1Rule[x] = ExtSlot1R4 or evalExtSlot1Rule[x] = ExtSlot1R7) => ActPromoteSlot1 else
+    (evalExtSlot1Rule[x] = ExtSlot1R2a or evalExtSlot1Rule[x] = ExtSlot1R3a or
+     evalExtSlot1Rule[x] = ExtSlot1R5 or evalExtSlot1Rule[x] = ExtSlot1R8 or
+     evalExtSlot1Rule[x] = ExtSlot1R9) => ActPlaceSlot2 else
+    ActKeepFullTop1
+}
+
+// Assertion 15: ExtensionSlot1PromotionPolicy is total
+assert ExtSlot1TableIsTotal {
+    all x: ExtSlot1Input | one evalExtSlot1Rule[x]
+}
+
+// Assertion 16: Incoherent non-dead-end extensions never promote to Slot 1
+assert IncoherentExtensionNeverPromotesSlot1UnlessDeadEnd {
+    all x: ExtSlot1Input |
+        (x.isStrictCoherent = False and x.isDeadEndReading = False) implies
+            evalExtSlot1Action[x] != ActPromoteSlot1
+}
+
+// Assertion 17: English pool never promotes extension over full-span Top-1
+assert EnglishNeverPromotesExtensionSlot1 {
+    all x: ExtSlot1Input |
+        x.isEnglishPool = True implies evalExtSlot1Action[x] = ActKeepFullTop1
+}
+
+// Assertion 18: Single-mora reading without genuine context collocation never promotes phrase_chunk to Slot 1
+assert SingleMoraNonCollocationNeverPromotesSlot1 {
+    all x: ExtSlot1Input |
+        (x.readingOne = True and x.isContextCollocation = False) implies
+            evalExtSlot1Action[x] != ActPromoteSlot1
+}
+
+// Assertion 18b: Incoherent phrase chunk never promotes or captures Slot 2 without history/dead-end
+assert IncoherentPhraseChunkNeverPromotes {
+    all x: ExtSlot1Input |
+        (x.isPhraseChunk = True and x.isStrictCoherent = False and
+         x.isDeadEndReading = False and x.isHistoryPreferred = False) implies
+            evalExtSlot1Action[x] = ActKeepFullTop1
+}
+
+pred canPromoteCoherentOrCollocationSlot1 {
+    some x1, x2: ExtSlot1Input |
+        evalExtSlot1Rule[x1] = ExtSlot1R4 and evalExtSlot1Action[x1] = ActPromoteSlot1 and
+        evalExtSlot1Rule[x2] = ExtSlot1R7 and evalExtSlot1Action[x2] = ActPromoteSlot1 and
+        x2.readingZeroOrOver4 = False and x2.readingOne = False and x2.isStrictCoherent = True
+}
+
+pred canPlaceCoherentPhraseChunkSlot2 {
+    some x: ExtSlot1Input |
+        evalExtSlot1Rule[x] = ExtSlot1R9 and evalExtSlot1Action[x] = ActPlaceSlot2
+}
+
+// --- Part 6: Stage2VerificationPolicy (BC-2 Adaptive BnB) ---
+
+abstract sig Stage2VerAction {}
+one sig ActForceTypoFull, ActAdaptiveBnbFull, ActSkipStage2 extends Stage2VerAction {}
+
+abstract sig Stage2VerRule {}
+one sig Stage2VerR1, Stage2VerR2, Stage2VerR3, Stage2VerR4, Stage2VerDefault extends Stage2VerRule {}
+
+sig Stage2VerInput {
+    isEnglishPool: one Bool,
+    hasTypoCompetition: one Bool,
+    hasSingleUncontestedUserExact: one Bool,
+    hasMultiFullSpanTargets: one Bool
+}
+
+pred stage2VerR1Matches[s: Stage2VerInput] {
+    s.hasTypoCompetition = True
+}
+
+pred stage2VerR2Matches[s: Stage2VerInput] {
+    not stage2VerR1Matches[s] and
+    s.isEnglishPool = True
+}
+
+pred stage2VerR3Matches[s: Stage2VerInput] {
+    not stage2VerR1Matches[s] and
+    not stage2VerR2Matches[s] and
+    s.hasSingleUncontestedUserExact = True
+}
+
+pred stage2VerR4Matches[s: Stage2VerInput] {
+    not stage2VerR1Matches[s] and
+    not stage2VerR2Matches[s] and
+    not stage2VerR3Matches[s] and
+    s.hasMultiFullSpanTargets = True
+}
+
+fun evalStage2VerRule[s: Stage2VerInput]: one Stage2VerRule {
+    stage2VerR1Matches[s] => Stage2VerR1 else
+    stage2VerR2Matches[s] => Stage2VerR2 else
+    stage2VerR3Matches[s] => Stage2VerR3 else
+    stage2VerR4Matches[s] => Stage2VerR4 else
+    Stage2VerDefault
+}
+
+fun evalStage2VerAction[s: Stage2VerInput]: one Stage2VerAction {
+    evalStage2VerRule[s] = Stage2VerR1 => ActForceTypoFull else
+    evalStage2VerRule[s] = Stage2VerR4 => ActAdaptiveBnbFull else
+    ActSkipStage2
+}
+
+// Assertion 19: Stage2VerificationPolicy is total
+assert Stage2VerTableIsTotal {
+    all s: Stage2VerInput | one evalStage2VerRule[s]
+}
+
+// Assertion 20: Typo competition always forces full-span Stage-2 verification
+assert TypoAlwaysForcesFullSpanStage2 {
+    all s: Stage2VerInput |
+        s.hasTypoCompetition = True implies evalStage2VerAction[s] = ActForceTypoFull
+}
+
+// Assertion 21: English pool or uncontested user exact skips Stage-2 when no typo competition exists
+assert EnglishAndSingleUserExactSkipStage2 {
+    all s: Stage2VerInput |
+        (s.hasTypoCompetition = False and
+         (s.isEnglishPool = True or s.hasSingleUncontestedUserExact = True)) implies
+            evalStage2VerAction[s] = ActSkipStage2
+}
+
+// Assertion 22: Competing Japanese full-span homophones always select Adaptive BnB Stage-2
+assert AmbiguousJapaneseFullSpanUsesAdaptiveBnb {
+    all s: Stage2VerInput |
+        (s.hasTypoCompetition = False and s.isEnglishPool = False and
+         s.hasSingleUncontestedUserExact = False and s.hasMultiFullSpanTargets = True) implies
+            evalStage2VerAction[s] = ActAdaptiveBnbFull
+}
+
+pred canSelectAllStage2VerificationModes {
+    some s1, s2, s3: Stage2VerInput |
+        evalStage2VerAction[s1] = ActForceTypoFull and
+        evalStage2VerAction[s2] = ActAdaptiveBnbFull and
+        evalStage2VerAction[s3] = ActSkipStage2
+}
+
 check TapSafeTableIsTotal for 4
 check NeverPinsWhenTop1UnchangedOrAbsent for 4
 check NeverPinsWithinWindowUnlessTouching for 4
@@ -365,10 +649,22 @@ check SlmGateNeverInvokesWhenUnreadyOrSingle for 4
 check SlmGateAlwaysSkipsUncontestedUserDictWithoutTypo for 4
 check SlmGateNeverSkipsExplicitKanjiHomophone for 4
 check SlmGateNeverSkipsCompetingUserOrTypo for 4
+check ExtSlot1TableIsTotal for 4
+check IncoherentExtensionNeverPromotesSlot1UnlessDeadEnd for 4
+check EnglishNeverPromotesExtensionSlot1 for 4
+check SingleMoraNonCollocationNeverPromotesSlot1 for 4
+check IncoherentPhraseChunkNeverPromotes for 4
+check Stage2VerTableIsTotal for 4
+check TypoAlwaysForcesFullSpanStage2 for 4
+check EnglishAndSingleUserExactSkipStage2 for 4
+check AmbiguousJapaneseFullSpanUsesAdaptiveBnb for 4
 run canPinTop1Safely for 3
 run canPromoteHighUtilityPrediction for 3
 run canShowClipboardSuggestion for 3
 run canApplyPhase2HeroAndOffscreen for 3
 run canSkipNonCompetingOrComposingSafely for 4
 run canInvokeOnAmbiguousHomophone for 4
+run canPromoteCoherentOrCollocationSlot1 for 4
+run canPlaceCoherentPhraseChunkSlot2 for 4
+run canSelectAllStage2VerificationModes for 4
 

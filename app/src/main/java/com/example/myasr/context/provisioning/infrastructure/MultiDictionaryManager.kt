@@ -677,8 +677,8 @@ class MultiDictionaryManager(private val context: Context) {
         if (parts.size >= 5) {
             // reading, left_id, right_id, cost, surface
             val reading = JapaneseKanaUtils.normalizeReading(parts[0])
-            val lid = parts[1].toIntOrNull() ?: MozcPosCatalog.POS_NOUN_GENERAL
-            val rid = parts[2].toIntOrNull() ?: MozcPosCatalog.POS_NOUN_GENERAL
+            val lid = parts[1].toIntOrNull()?.takeIf { it > 0 } ?: MozcPosCatalog.POS_NOUN_GENERAL
+            val rid = parts[2].toIntOrNull()?.takeIf { it > 0 } ?: MozcPosCatalog.POS_NOUN_GENERAL
             val cost = parts[3].toIntOrNull() ?: 8000
             val surface = parts[4]
             if (reading.isNotBlank() && surface.isNotBlank()) {

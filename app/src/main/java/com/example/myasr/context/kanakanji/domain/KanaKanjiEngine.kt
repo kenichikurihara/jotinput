@@ -32,6 +32,20 @@ internal fun isClauseStartOrTopicContext(contextPrefix: String): Boolean {
     return last == null || last in listOf('、', '。', '！', '？', 'は', 'が', 'も', '\n')
 }
 
+/** Returns true when context ends with a bare Kanji/Katakana content noun without a trailing particle/punctuation (e.g. "歌川広重"). */
+internal fun endsWithBareContentNoun(contextPrefix: String): Boolean {
+    val trimmed = contextPrefix.trimEnd()
+    val last = trimmed.lastOrNull() ?: return false
+    if (isClauseStartOrTopicContext(trimmed)) return false
+    if (last in "、。！？「」『』（）()[]【】・：；…―—,.!?;:\"' \t\r\n") return false
+    if (last in '\u3040'..'\u309F') return false // Hiragana (particles, inflections, kana)
+    if (last.isDigit() || last in 'A'..'Z' || last in 'a'..'z') return false
+    if (last == '\u30FC') {
+        return trimmed.length >= 2 && trimmed[trimmed.length - 2] in '\u30A0'..'\u30FF'
+    }
+    return (last in '\u4E00'..'\u9FFF') || (last in '\u30A0'..'\u30FF') || last == '々'
+}
+
 /**
  * Stem round-robin: among phrase_chunk entries carrying a stem, the first occurrence of each stem
  * comes first, then the remaining ones (stable). Other entries keep their positions.
@@ -340,11 +354,46 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
         clearMemoryCache()
     }
 
+    internal fun resolveContextRid(contextKey: String): Int {
+        if (contextKey.isEmpty()) return 0
+        return surfaceToRidMap[contextKey]?.takeIf { it > 0 }
+            ?: CANONICAL_PARTICLE_RID_MAP[contextKey]
+            ?: 0
+    }
+
     companion object {
         const val MAX_HISTORY_WORDS = 10_000
         internal const val BOUNDARY_PARTICLE_CHARS = "とはがをにでものかねよ"
         internal const val DEFAULT_LENGTH_BONUS_PER_CHAR = 1000
         internal const val RARITY_HINGE_THRESHOLD = 6200
+
+        internal val EXTERNAL_UT_DICT_SOURCES = setOf(
+            "sudachidict",
+            "jawiki",
+            "place_names",
+            "personal_names"
+        )
+
+        internal val CANONICAL_PARTICLE_RID_MAP: Map<String, Int> = mapOf(
+            "は" to 283,
+            "が" to 369,
+            "を" to 379,
+            "に" to 372,
+            "で" to 370,
+            "と" to 371,
+            "の" to 433,
+            "も" to 284,
+            "か" to 325,
+            "から" to 368,
+            "まで" to 314,
+            "です" to 172,
+            "ます" to 240,
+            "でした" to 172,
+            "ました" to 240,
+            "た" to 142,
+            "だ" to 165,
+            "て" to 348
+        )
 
         @Volatile
         private var instance: KanaKanjiEngine? = null
@@ -851,12 +900,13 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
         val normalized = JapaneseKanaUtils.normalizeReading(rawReading)
         val contextKey = if (contextPrefix.isNotEmpty()) JapaneseKanaUtils.extractLastWordOrParticle(contextPrefix) else ""
         val clauseMarker = if (isClauseStartOrTopicContext(contextPrefix)) "|c" else ""
+        val bareNounMarker = if (endsWithBareContentNoun(contextPrefix)) "|bn" else ""
         val today = if (JapaneseDateCandidateGenerator.isDateTriggerReading(normalized)) {
             currentDateProvider()
         } else {
             null
         }
-        val baseCacheKey = if (contextKey.isEmpty()) "$normalized$clauseMarker" else "$normalized|$contextKey$clauseMarker"
+        val baseCacheKey = if (contextKey.isEmpty()) "$normalized$clauseMarker$bareNounMarker" else "$normalized|$contextKey$clauseMarker$bareNounMarker"
         val cacheKey = if (today != null) "$baseCacheKey|d=$today" else baseCacheKey
 
         // Retrieve base candidates from queryCache or generate them
@@ -940,7 +990,7 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
             }
 
             // 2. Base in-memory Trie & MmapDictionary exact matches
-            val contextRid = if (contextKey.isNotEmpty()) surfaceToRidMap[contextKey] ?: 0 else 0
+            val contextRid = resolveContextRid(contextKey)
             val matrix = connectionMatrix
             val connRid = if (contextRid > 0) contextRid else 0
 
@@ -1144,6 +1194,7 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
                     // phrases are not buried behind homophonic proper nouns (e.g. "浅野", "朝乃", "麻野", "家野").
                     val bestStep2Cost = step2ViterbiCosts.values.minOrNull() ?: Int.MAX_VALUE
                     val hasVoicedExpansion = voicedPaths.isNotEmpty()
+                    val maxExactMergeMargin = if (hasVoicedExpansion) 2500 else 4500
                     val mergedFull = result.subList(step2StartIndex, step2EndIndex).toMutableList()
                     val remainingViterbi = mutableListOf<ConversionCandidate>()
                     for (cand in viterbiCandidates) {
@@ -1152,7 +1203,7 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
                         val allowPromotion = if (isTypo) {
                             vCost <= bestStep2Cost - 2500
                         } else {
-                            !hasVoicedExpansion || vCost <= bestStep2Cost + 2500
+                            vCost <= bestStep2Cost + maxExactMergeMargin
                         }
                         if (!cand.isPrediction && cand.source != "viterbi_prefix" && allowPromotion) {
                             val isParticleExact = JapaneseKanaUtils.isCommonParticle(cand.surface) && cand.surface == normalized
@@ -1944,13 +1995,16 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
                     tok.surface.length == 1 &&
                     tok.surface[0] in '\u4E00'..'\u9FFF'
                 val effectiveCost = if (isLegacySingleKanji) maxOf(tok.cost, 7500) else tok.cost
+                val isExternalUt = entry.sourceId in EXTERNAL_UT_DICT_SOURCES
+                val effectiveLid = if (isExternalUt && tok.lid <= 0) MozcPosCatalog.POS_NOUN_GENERAL else tok.lid
+                val effectiveRid = if (isExternalUt && tok.rid <= 0) MozcPosCatalog.POS_NOUN_GENERAL else tok.rid
                 result.add(
                     WordEntry(
                         surface = tok.surface,
                         cost = effectiveCost,
                         source = entry.sourceId,
-                        lid = tok.lid,
-                        rid = tok.rid
+                        lid = effectiveLid,
+                        rid = effectiveRid
                     )
                 )
             }
@@ -2251,7 +2305,8 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
         sourceOverride: String? = null,
         obsPenalty: Float = 0.0f,
         bestLatticeCost: Int? = null,
-        eosCost: Int = 0
+        eosCost: Int = 0,
+        bestAnchorWordCost: Int? = null
     ): ConversionCandidate {
         val fb = path.firstBunsetsuSurface.ifEmpty { path.surface }
         val lastCw = if (path.lastContentWordSurface.isNotEmpty() && path.lastContentWordSurface != fb) {
@@ -2267,11 +2322,18 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
         } else {
             ""
         }
-        // Idea R1: Propagate structured lattice excess cost relative to best lattice path
+        // Idea R1 + Finding 67: Propagate structured lattice excess cost anchored at best lattice word cost
+        // so split multi-content-word paths never undercut lower-word-count lattice paths via average dilution,
+        // while preserving genuine low-cost functional particle/auxiliary bunsetsu (e.g. "朝" + "の").
         val effDictCost = if (bestLatticeCost != null) {
             val ownAvgWordCost = if (path.wordCount > 0) path.wordCostSum / path.wordCount else 5000
+            val anchoredBase = if (bestAnchorWordCost != null && path.wordCount >= 2 && !isFunctionalWord(path.lastRid)) {
+                maxOf(ownAvgWordCost, bestAnchorWordCost)
+            } else {
+                ownAvgWordCost
+            }
             val excessOverBest = maxOf(0, (path.cost + eosCost) - bestLatticeCost)
-            (ownAvgWordCost + excessOverBest).coerceIn(1, 15000)
+            (anchoredBase + excessOverBest).coerceIn(1, 15000)
         } else {
             val avgWordCost = if (path.wordCount > 0) path.wordCostSum / path.wordCount else 5000
             val maxExcess = maxOf(0, path.maxWordCost - 4500) / 2
@@ -2575,8 +2637,15 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
             }
         }
 
-        val bestAdmittedTypoCost = admittedTypoEntries.minOfOrNull { it.second } ?: Int.MAX_VALUE
+        val bestTypoEntry = admittedTypoEntries.minByOrNull { it.second }
+        val bestAdmittedTypoCost = bestTypoEntry?.second ?: Int.MAX_VALUE
         val bestLatticeCost = minOf(bestExactCost, bestAdmittedTypoCost).takeIf { it < Int.MAX_VALUE }
+        val bestAnchorPath = if (bestTypoEntry != null && bestTypoEntry.second < bestExactCost) {
+            bestTypoEntry.first
+        } else {
+            finalPaths.firstOrNull()
+        }
+        val bestAnchorWordCost = bestAnchorPath?.let { p -> if (p.wordCount > 0) p.wordCostSum / p.wordCount else null }
 
         val fullCandidates = scoredFullCandidates.map { sc ->
             val eos = matrix?.getTransitionCost(sc.path.lastRid, 0) ?: 0
@@ -2584,7 +2653,8 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
                 path = sc.path,
                 reading = reading,
                 bestLatticeCost = bestLatticeCost,
-                eosCost = eos
+                eosCost = eos,
+                bestAnchorWordCost = bestAnchorWordCost
             )
         }
 
@@ -2600,7 +2670,8 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
                 sourceOverride = "viterbi_typo",
                 obsPenalty = path.typoPenalty.toFloat() / 1000.0f,
                 bestLatticeCost = bestLatticeCost,
-                eosCost = eos
+                eosCost = eos,
+                bestAnchorWordCost = bestAnchorWordCost
             )
             admittedTypoCosts[cand.surface] = effCost
             when {
@@ -2918,46 +2989,50 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
         val matrix = connectionMatrix
 
         // 1. Canonical Collocations from NextPhrasePredictor (Highest priority = 3.5f)
-        // Collect up to 2 tails per matching stem, then flatten breadth-first (round-robin)
-        val canonicalPerStem = mutableListOf<List<ConversionCandidate>>()
-        for ((stemSurface, stemReading) in NextPhrasePredictor.CANONICAL_STEM_READINGS) {
-            if (stemReading.startsWith(normalized) || normalized.startsWith(stemReading)) {
-                val continuations = NextPhrasePredictor.CANONICAL_COLLOCATIONS[stemSurface] ?: continue
-                val stemList = ArrayList<ConversionCandidate>(2)
-                for (entry in continuations) {
-                    val fullSurface = stemSurface + entry.surface
-                    val fullReading = stemReading + entry.reading
-                    if (fullReading.startsWith(normalized) && fullSurface != normalized) {
-                        stemList.add(
-                            ConversionCandidate(
-                                surface = fullSurface,
-                                reading = fullReading,
-                                isPrediction = true,
-                                source = "phrase_chunk",
-                                priority = 3.5f,
-                                firstBunsetsuSurface = stemSurface
+        // Only emit unconditioned canonical clause continuations when context does not end
+        // in a bare Kanji/Katakana content noun (e.g. skip "天気が良い" after "歌川広重").
+        if (!endsWithBareContentNoun(contextPrefix)) {
+            // Collect up to 2 tails per matching stem, then flatten breadth-first (round-robin)
+            val canonicalPerStem = mutableListOf<List<ConversionCandidate>>()
+            for ((stemSurface, stemReading) in NextPhrasePredictor.CANONICAL_STEM_READINGS) {
+                if (stemReading.startsWith(normalized) || normalized.startsWith(stemReading)) {
+                    val continuations = NextPhrasePredictor.CANONICAL_COLLOCATIONS[stemSurface] ?: continue
+                    val stemList = ArrayList<ConversionCandidate>(2)
+                    for (entry in continuations) {
+                        val fullSurface = stemSurface + entry.surface
+                        val fullReading = stemReading + entry.reading
+                        if (fullReading.startsWith(normalized) && fullSurface != normalized) {
+                            stemList.add(
+                                ConversionCandidate(
+                                    surface = fullSurface,
+                                    reading = fullReading,
+                                    isPrediction = true,
+                                    source = "phrase_chunk",
+                                    priority = 3.5f,
+                                    firstBunsetsuSurface = stemSurface
+                                )
                             )
-                        )
-                        if (stemList.size >= 2) break
+                            if (stemList.size >= 2) break
+                        }
                     }
-                }
-                if (stemList.isNotEmpty()) {
-                    canonicalPerStem.add(stemList)
-                }
-            }
-        }
-        val canonicalChunks = mutableListOf<ConversionCandidate>()
-        for (pass in 0 until 2) {
-            for (stemList in canonicalPerStem) {
-                if (pass < stemList.size && canonicalChunks.size < 5) {
-                    val cand = stemList[pass]
-                    if (seenSurfaces.add(cand.surface)) {
-                        canonicalChunks.add(cand)
+                    if (stemList.isNotEmpty()) {
+                        canonicalPerStem.add(stemList)
                     }
                 }
             }
+            val canonicalChunks = mutableListOf<ConversionCandidate>()
+            for (pass in 0 until 2) {
+                for (stemList in canonicalPerStem) {
+                    if (pass < stemList.size && canonicalChunks.size < 5) {
+                        val cand = stemList[pass]
+                        if (seenSurfaces.add(cand.surface)) {
+                            canonicalChunks.add(cand)
+                        }
+                    }
+                }
+            }
+            results.addAll(canonicalChunks)
         }
-        results.addAll(canonicalChunks)
 
         // 2. Dynamic Functional & Auxiliary Tail Rollout for Content Stems (Priority = 3.3f)
         val candidateStems = mutableListOf<Pair<String, WordEntry>>()

@@ -223,6 +223,7 @@ void LlmReranker::Release() {
   valid_token_ids_.clear();
   token_cache_.clear();
   partial_seq_rm_supported_ = true;
+  tree_batch_supported_ = true;
   seq_pos_add_supported_ = true;
   has_checkpoint_ = false;
   kv_cache_synced_with_context_ = true;
@@ -461,6 +462,7 @@ bool LlmReranker::Initialize(const std::string& model_path, int n_threads) {
   cparams.n_threads = config_.n_threads;
   cparams.n_threads_batch = config_.n_threads_batch;
   cparams.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
+  cparams.kv_unified = true;
   if (config_.use_q8_kv_cache) {
     cparams.type_k = GGML_TYPE_Q8_0;
     cparams.type_v = GGML_TYPE_Q8_0;
@@ -496,7 +498,9 @@ bool LlmReranker::Initialize(const std::string& model_path, int n_threads) {
   cached_candidate_nlls_.clear();
   cached_exact_candidate_nlls_.clear();
   token_cache_.clear();
-  partial_seq_rm_supported_ = true;
+  const bool is_recurrent_or_hybrid = llama_model_is_recurrent(model_) || llama_model_is_hybrid(model_);
+  partial_seq_rm_supported_ = !is_recurrent_or_hybrid;
+  tree_batch_supported_ = true;
   seq_pos_add_supported_ = true;
   has_checkpoint_ = false;
   kv_cache_synced_with_context_ = true;
@@ -1023,10 +1027,20 @@ bool LlmReranker::TryFastScoreCandidates(
 
   for (size_t i = 0; i < candidates.size(); ++i) {
     const std::string& cand_str = candidates[i];
+    auto exact_it = snap->exact_candidate_nlls.find(cand_str);
+    if (exact_it != snap->exact_candidate_nlls.end()) {
+      (*out_neg_logprobs)[i] = exact_it->second;
+      (*out_is_complete)[i] = true;
+      surrogate_nlls[i] = exact_it->second;
+      continue;
+    }
     auto it = snap->candidate_nlls.find(cand_str);
     if (it != snap->candidate_nlls.end()) {
       (*out_neg_logprobs)[i] = it->second;
-      (*out_is_complete)[i] = true;
+      (*out_is_complete)[i] = (config_.stage2_policy != Stage2Policy::ADAPTIVE_BNB);
+      if (!(*out_is_complete)[i]) {
+        has_incomplete = true;
+      }
       surrogate_nlls[i] = it->second;
       continue;
     }
@@ -1126,7 +1140,8 @@ bool LlmReranker::ScoreCandidatesWithPriors(
     const std::vector<std::string>& candidates,
     const std::vector<float>& prior_penalties,
     std::vector<float>* out_neg_logprobs,
-    int force_stage2_prefix_count) {
+    int force_stage2_prefix_count,
+    bool require_full_stage2_depth) {
   abort_prediction_.store(true);
   abort_scoring_.store(false);
 
@@ -1150,13 +1165,26 @@ bool LlmReranker::ScoreCandidatesWithPriors(
 
   out_neg_logprobs->assign(candidates.size(), 20.0f);
 
-  const int forced_limit = std::clamp(force_stage2_prefix_count, 0, static_cast<int>(candidates.size()));
+  const bool is_adaptive_bnb = (config_.stage2_policy == Stage2Policy::ADAPTIVE_BNB);
+  const bool explicit_skip_stage2 = (force_stage2_prefix_count < 0);
+  int forced_limit = 0;
+  if (!explicit_skip_stage2) {
+    if (force_stage2_prefix_count > 0) {
+      forced_limit = std::clamp(force_stage2_prefix_count, 0, static_cast<int>(candidates.size()));
+    } else if (is_adaptive_bnb) {
+      forced_limit = std::min(static_cast<int>(candidates.size()),
+                              std::max(1, config_.max_stage2_candidates));
+    }
+  }
 
   struct CandidateInfo {
     int index = 0;
     std::string surface;
     std::vector<llama_token> tokens;
     float token0_nll = 20.0f;
+    float exact_prefix_nll = 20.0f;
+    float exact_decoded_nll = 20.0f;
+    int prefix_scored_depth = 0;
     float surrogate_nll = 20.0f;
     float prior_penalty = 0.0f;
     float lower_bound_total = 20.0f;
@@ -1170,6 +1198,7 @@ bool LlmReranker::ScoreCandidatesWithPriors(
   std::vector<CandidateInfo> cand_infos;
   cand_infos.reserve(candidates.size());
   float best_completed_total_score = 999.0f;
+  float best_completed_prior = 0.0f;
   const bool use_approx_policy = (config_.stage2_policy != Stage2Policy::ALWAYS_FULL);
   bool has_pending_forced = false;
 
@@ -1181,17 +1210,26 @@ bool LlmReranker::ScoreCandidatesWithPriors(
     info.prior_penalty = (i < prior_penalties.size()) ? prior_penalties[i] : 0.0f;
     info.force_full_stage2 = (static_cast<int>(i) < forced_limit);
 
-    const auto& lookup_map = info.force_full_stage2 ? cached_exact_candidate_nlls_ : cached_candidate_nlls_;
+    const auto& lookup_map = (info.force_full_stage2 || is_adaptive_bnb)
+        ? cached_exact_candidate_nlls_
+        : cached_candidate_nlls_;
     auto it = lookup_map.find(info.surface);
+    if (it == lookup_map.end() && !info.force_full_stage2 && !is_adaptive_bnb) {
+      it = cached_candidate_nlls_.find(info.surface);
+    }
     if (it != lookup_map.end()) {
       info.token0_nll = it->second;
+      info.exact_prefix_nll = it->second;
+      info.exact_decoded_nll = it->second;
       info.surrogate_nll = it->second;
       info.lower_bound_total = it->second + info.prior_penalty;
       info.surrogate_total = info.lower_bound_total;
       info.is_complete = true;
       (*out_neg_logprobs)[i] = it->second;
-      if (info.lower_bound_total < best_completed_total_score) {
+      if ((info.force_full_stage2 || forced_limit == 0) &&
+          info.lower_bound_total < best_completed_total_score) {
         best_completed_total_score = info.lower_bound_total;
+        best_completed_prior = info.prior_penalty;
       }
       cand_infos.push_back(std::move(info));
       continue;
@@ -1218,6 +1256,9 @@ bool LlmReranker::ScoreCandidatesWithPriors(
     }
 
     info.token0_nll = best_t0_nll;
+    info.exact_prefix_nll = best_t0_nll;
+    info.exact_decoded_nll = best_t0_nll;
+    info.prefix_scored_depth = 0;
     info.lower_bound_total = best_t0_nll + info.prior_penalty;
     if (info.tokens.size() <= 1) {
       info.surrogate_nll = best_t0_nll;
@@ -1226,8 +1267,10 @@ bool LlmReranker::ScoreCandidatesWithPriors(
       (*out_neg_logprobs)[i] = best_t0_nll;
       cached_candidate_nlls_[info.surface] = best_t0_nll;
       cached_exact_candidate_nlls_[info.surface] = best_t0_nll;
-      if (info.lower_bound_total < best_completed_total_score) {
+      if ((info.force_full_stage2 || forced_limit == 0) &&
+          info.lower_bound_total < best_completed_total_score) {
         best_completed_total_score = info.lower_bound_total;
+        best_completed_prior = info.prior_penalty;
       }
     } else {
       if (info.force_full_stage2) {
@@ -1241,12 +1284,20 @@ bool LlmReranker::ScoreCandidatesWithPriors(
     cand_infos.push_back(std::move(info));
   }
 
+  const bool is_typo_forced = has_pending_forced && require_full_stage2_depth;
+
   // --- IDEA 3: Best-First Ordering & Decisive Top-1 Early Exit ---
   std::vector<int> eval_order(cand_infos.size());
   for (size_t i = 0; i < cand_infos.size(); ++i) eval_order[i] = static_cast<int>(i);
   std::sort(eval_order.begin(), eval_order.end(), [&](int a, int b) {
     if (cand_infos[a].force_full_stage2 != cand_infos[b].force_full_stage2) {
       return cand_infos[a].force_full_stage2;
+    }
+    if (is_adaptive_bnb && best_completed_total_score > 100.0f &&
+        cand_infos[a].force_full_stage2 && cand_infos[b].force_full_stage2) {
+      bool a_anchor = (!cand_infos[a].is_complete && cand_infos[a].index == 0);
+      bool b_anchor = (!cand_infos[b].is_complete && cand_infos[b].index == 0);
+      if (a_anchor != b_anchor) return a_anchor;
     }
     if (use_approx_policy) {
       return cand_infos[a].surrogate_total < cand_infos[b].surrogate_total;
@@ -1268,8 +1319,10 @@ bool LlmReranker::ScoreCandidatesWithPriors(
     }
   }
 
-  // --- IDEA A2: Zero-Stage-2 / Collision-Only Stage 2 Gating ---
-  if (config_.stage2_policy == Stage2Policy::NEVER_TOKEN0_ONLY && !has_pending_forced) {
+  // --- IDEA A2: Zero-Stage-2 / Collision-Only Stage 2 Gating / Explicit Skip ---
+  if (explicit_skip_stage2 ||
+      (is_adaptive_bnb && !has_pending_forced) ||
+      (config_.stage2_policy == Stage2Policy::NEVER_TOKEN0_ONLY && !has_pending_forced)) {
     for (const auto& info : cand_infos) {
       if (!info.is_complete) {
         cached_candidate_nlls_[info.surface] = info.surrogate_nll;
@@ -1281,6 +1334,121 @@ bool LlmReranker::ScoreCandidatesWithPriors(
                      cached_context_log_denom_, cached_candidate_nlls_, cached_exact_candidate_nlls_);
     }
     return true;
+  } else if (is_adaptive_bnb && has_pending_forced && !is_typo_forced) {
+    std::vector<int> forced_order;
+    forced_order.reserve(cand_infos.size());
+    for (int idx : eval_order) {
+      if (cand_infos[idx].force_full_stage2) {
+        forced_order.push_back(idx);
+      }
+    }
+    std::sort(forced_order.begin(), forced_order.end(), [&](int a, int b) {
+      return cand_infos[a].surrogate_total < cand_infos[b].surrogate_total;
+    });
+
+    bool need_stage2 = false;
+    const float best_forced_surr =
+        !forced_order.empty() ? cand_infos[forced_order[0]].surrogate_total : 0.0f;
+
+    // C1: Rarer multi-token Viterbi split strictly beating a lower-prior 1-token exact incumbent
+    if (best_completed_total_score < 100.0f) {
+      for (int idx : forced_order) {
+        const auto& c = cand_infos[idx];
+        if (!c.is_complete && c.tokens.size() >= 2 &&
+            c.surrogate_total < best_completed_total_score &&
+            c.prior_penalty > best_completed_prior + 0.5f) {
+          need_stage2 = true;
+          break;
+        }
+      }
+    }
+
+    // C2: Token-0 prefix collision among close forced contenders
+    for (size_t a = 0; a < forced_order.size() && !need_stage2; ++a) {
+      const auto& ca = cand_infos[forced_order[a]];
+      if (ca.tokens.empty() || ca.surrogate_total > best_forced_surr + config_.stage2_prune_margin_nats) {
+        continue;
+      }
+      for (size_t b = a + 1; b < forced_order.size(); ++b) {
+        const auto& cb = cand_infos[forced_order[b]];
+        if (cb.tokens.empty() || cb.surrogate_total > best_forced_surr + config_.stage2_prune_margin_nats) {
+          break;
+        }
+        if (ca.tokens[0] == cb.tokens[0] && (!ca.is_complete || !cb.is_complete)) {
+          need_stage2 = true;
+          break;
+        }
+      }
+    }
+
+    // C3: Close ambiguous race involving at least one multi-token contender
+    if (!need_stage2 && forced_order.size() >= 2 &&
+        (cand_infos[forced_order[1]].surrogate_total - best_forced_surr) < config_.stage2_close_gap_nats) {
+      for (int idx : forced_order) {
+        const auto& c = cand_infos[idx];
+        if (c.surrogate_total > best_forced_surr + config_.stage2_close_gap_nats) break;
+        if (!c.is_complete && c.tokens.size() >= 2) {
+          need_stage2 = true;
+          break;
+        }
+      }
+    }
+
+    // C4: Unverified ASCII-digit or Kana-initial multi-token leader beating a Kanji contender
+    if (!need_stage2 && !forced_order.empty()) {
+      auto StartsWithAsciiDigitOrKana = [](const std::string& s) -> bool {
+        if (s.empty()) return false;
+        unsigned char b0 = static_cast<unsigned char>(s[0]);
+        if (b0 >= '0' && b0 <= '9') return true;
+        if (s.size() >= 3 && b0 == 0xE3) {
+          unsigned char b1 = static_cast<unsigned char>(s[1]);
+          if (b1 >= 0x81 && b1 <= 0x83) return true;
+        }
+        if (s.size() >= 3 && b0 == 0xEF) {
+          unsigned char b1 = static_cast<unsigned char>(s[1]);
+          if (b1 == 0xBD || b1 == 0xBE) return true;
+        }
+        return false;
+      };
+      auto StartsWithKanji = [](const std::string& s) -> bool {
+        if (s.size() < 3) return false;
+        unsigned char b0 = static_cast<unsigned char>(s[0]);
+        return b0 >= 0xE4 && b0 <= 0xE9;
+      };
+      auto ContainsKanji = [](const std::string& s) -> bool {
+        for (size_t i = 0; i + 2 < s.size(); ++i) {
+          unsigned char b0 = static_cast<unsigned char>(s[i]);
+          if (b0 >= 0xE4 && b0 <= 0xE9) return true;
+        }
+        return false;
+      };
+      const auto& top0 = cand_infos[forced_order[0]];
+      if (!top0.is_complete && top0.tokens.size() >= 2 && StartsWithAsciiDigitOrKana(top0.surface)) {
+        const bool top0_has_kanji = ContainsKanji(top0.surface);
+        for (size_t k = 1; k < forced_order.size(); ++k) {
+          const auto& c = cand_infos[forced_order[k]];
+          if (c.surrogate_total > best_forced_surr + 12.0f) break;
+          if (StartsWithKanji(c.surface) || (!top0_has_kanji && ContainsKanji(c.surface))) {
+            need_stage2 = true;
+            break;
+          }
+        }
+      }
+    }
+
+    if (!need_stage2) {
+      for (const auto& info : cand_infos) {
+        if (!info.is_complete) {
+          cached_candidate_nlls_[info.surface] = info.surrogate_nll;
+        }
+      }
+      stats_.stage2_skipped_calls++;
+      if (kv_cache_synced_with_context_) {
+        UpsertSnapshot(cached_context_hash_, cached_context_tokens_, cached_context_logits_,
+                       cached_context_log_denom_, cached_candidate_nlls_, cached_exact_candidate_nlls_);
+      }
+      return true;
+    }
   }
 
   llama_token exact_collision_filter_tok = -1;
@@ -1379,9 +1547,13 @@ bool LlmReranker::ScoreCandidatesWithPriors(
     const float* exact_logits = cached_context_logits_.data();
     const float exact_denom = cached_context_log_denom_;
     best_completed_total_score = 999.0f;
+    best_completed_prior = 0.0f;
     for (auto& info : cand_infos) {
       if (!info.tokens.empty() && !info.is_complete) {
         info.token0_nll = std::max(0.0f, -(exact_logits[info.tokens[0]] - exact_denom));
+        info.exact_prefix_nll = info.token0_nll;
+        info.exact_decoded_nll = info.token0_nll;
+        info.prefix_scored_depth = 0;
         info.lower_bound_total = info.token0_nll + info.prior_penalty;
         if (info.tokens.size() <= 1) {
           info.surrogate_nll = info.token0_nll;
@@ -1390,8 +1562,10 @@ bool LlmReranker::ScoreCandidatesWithPriors(
           (*out_neg_logprobs)[info.index] = info.token0_nll;
           cached_candidate_nlls_[info.surface] = info.token0_nll;
           cached_exact_candidate_nlls_[info.surface] = info.token0_nll;
-          if (info.lower_bound_total < best_completed_total_score) {
+          if ((info.force_full_stage2 || forced_limit == 0) &&
+              info.lower_bound_total < best_completed_total_score) {
             best_completed_total_score = info.lower_bound_total;
+            best_completed_prior = info.prior_penalty;
           }
         } else {
           size_t extra_toks = std::min<size_t>(3, info.tokens.size() - 1);
@@ -1399,11 +1573,21 @@ bool LlmReranker::ScoreCandidatesWithPriors(
           info.surrogate_total = info.surrogate_nll + info.prior_penalty;
           (*out_neg_logprobs)[info.index] = use_approx_policy ? info.surrogate_nll : info.token0_nll;
         }
+      } else if (info.is_complete && (info.force_full_stage2 || forced_limit == 0) &&
+                 info.lower_bound_total < best_completed_total_score) {
+        best_completed_total_score = info.lower_bound_total;
+        best_completed_prior = info.prior_penalty;
       }
     }
     std::sort(eval_order.begin(), eval_order.end(), [&](int a, int b) {
       if (cand_infos[a].force_full_stage2 != cand_infos[b].force_full_stage2) {
         return cand_infos[a].force_full_stage2;
+      }
+      if (is_adaptive_bnb && best_completed_total_score > 100.0f &&
+          cand_infos[a].force_full_stage2 && cand_infos[b].force_full_stage2) {
+        bool a_anchor = (!cand_infos[a].is_complete && cand_infos[a].index == 0);
+        bool b_anchor = (!cand_infos[b].is_complete && cand_infos[b].index == 0);
+        if (a_anchor != b_anchor) return a_anchor;
       }
       if (use_approx_policy) {
         return cand_infos[a].surrogate_total < cand_infos[b].surrogate_total;
@@ -1412,8 +1596,12 @@ bool LlmReranker::ScoreCandidatesWithPriors(
     });
   }
 
-  float dynamic_prune_cutoff = best_completed_total_score + config_.stage2_prune_margin_nats;
-  if (best_completed_total_score > 100.0f && !eval_order.empty()) {
+  float dynamic_prune_cutoff = is_adaptive_bnb
+      ? ((best_completed_total_score < 100.0f)
+             ? (best_completed_total_score + config_.stage2_bnb_margin_nats)
+             : 1.0e9f)
+      : (best_completed_total_score + config_.stage2_prune_margin_nats);
+  if (!is_adaptive_bnb && best_completed_total_score > 100.0f && !eval_order.empty()) {
     const auto& best_cand = cand_infos[eval_order[0]];
     size_t bounded_len = std::min<size_t>(4, std::max<size_t>(1, best_cand.tokens.size()));
     float est_best_total = best_cand.lower_bound_total + 2.2f * static_cast<float>(bounded_len - 1);
@@ -1431,16 +1619,23 @@ bool LlmReranker::ScoreCandidatesWithPriors(
   int next_branch_seq_id = 1;  // Branch seq_ids: 1 .. (kCheckpointSeqId - 1) = 1..14
   const int max_branch_seqs = kCheckpointSeqId - 1;
   const int effective_max_cands = has_pending_forced
-      ? std::min(max_branch_seqs, std::max(8, forced_limit))
+      ? std::min(max_branch_seqs, std::max(config_.max_stage2_candidates, forced_limit))
       : (use_approx_policy ? std::min(max_branch_seqs, std::max(1, config_.max_stage2_candidates)) : max_branch_seqs);
-  const size_t effective_max_toks = has_pending_forced
-      ? static_cast<size_t>(8)
-      : (use_approx_policy ? static_cast<size_t>(std::max(2, config_.max_stage2_tree_depth + 1)) : static_cast<size_t>(8));
+  const size_t effective_max_toks = (is_adaptive_bnb && !is_typo_forced)
+      ? static_cast<size_t>(std::max(2, config_.max_stage2_tree_depth + 1))
+      : (is_typo_forced
+             ? static_cast<size_t>(std::max(5, config_.max_stage2_tree_depth + 2))
+             : (has_pending_forced
+                    ? static_cast<size_t>(8)
+                    : (use_approx_policy ? static_cast<size_t>(std::max(2, config_.max_stage2_tree_depth + 1))
+                                         : static_cast<size_t>(8))));
 
   for (int ord_idx : eval_order) {
     auto& info = cand_infos[ord_idx];
     if (info.is_complete || info.tokens.size() <= 1) continue;
-    if (has_pending_forced && config_.stage2_policy == Stage2Policy::NEVER_TOKEN0_ONLY && !info.force_full_stage2) {
+    if (has_pending_forced &&
+        (config_.stage2_policy == Stage2Policy::NEVER_TOKEN0_ONLY || is_adaptive_bnb) &&
+        !info.force_full_stage2) {
       cached_candidate_nlls_[info.surface] = info.surrogate_nll;
       continue;
     }
@@ -1450,7 +1645,13 @@ bool LlmReranker::ScoreCandidatesWithPriors(
       continue;
     }
 
-    if (!info.force_full_stage2 && info.lower_bound_total > dynamic_prune_cutoff) {
+    if (is_adaptive_bnb) {
+      if (best_completed_total_score < 100.0f &&
+          (info.exact_prefix_nll + info.prior_penalty) >
+              (best_completed_total_score + config_.stage2_bnb_margin_nats)) {
+        continue;
+      }
+    } else if (!info.force_full_stage2 && info.lower_bound_total > dynamic_prune_cutoff) {
       cached_candidate_nlls_[info.surface] = use_approx_policy ? info.surrogate_nll : info.token0_nll;
       continue;
     }
@@ -1526,14 +1727,14 @@ bool LlmReranker::ScoreCandidatesWithPriors(
     llama_memory_t mem = llama_get_memory(ctx_);
     const int start_pos = cached_context_n_tokens_;
     const int num_assigned_seqs = next_branch_seq_id - 1;
-    const bool use_tree_batch = partial_seq_rm_supported_;
+    const bool use_tree_batch = tree_batch_supported_;
 
     if (use_tree_batch) {
-      if (num_assigned_seqs > 1) {
-        for (int s = 1; s <= num_assigned_seqs; ++s) {
-          llama_memory_seq_rm(mem, s, -1, -1);
-          llama_memory_seq_cp(mem, 0, s, -1, -1);
-        }
+      // Keep seq 0 pure at all times: even a single speculative branch decodes onto seq 1..B
+      // so recurrent / M-RoPE state on seq 0 never mutates during Stage 2.
+      for (int s = 1; s <= num_assigned_seqs; ++s) {
+        llama_memory_seq_rm(mem, s, -1, -1);
+        llama_memory_seq_cp(mem, 0, s, -1, -1);
       }
 
       const int n_batch_nodes = static_cast<int>(tree_nodes.size());
@@ -1546,14 +1747,9 @@ bool LlmReranker::ScoreCandidatesWithPriors(
         node.batch_order_idx = idx;
         tree_batch.token[idx] = node.token;
         tree_batch.pos[idx] = start_pos + node.depth;
-        if (num_assigned_seqs == 1) {
-          tree_batch.n_seq_id[idx] = 1;
-          tree_batch.seq_id[idx][0] = 0;
-        } else {
-          tree_batch.n_seq_id[idx] = static_cast<int32_t>(node.seq_ids.size());
-          for (size_t s = 0; s < node.seq_ids.size(); ++s) {
-            tree_batch.seq_id[idx][s] = node.seq_ids[s];
-          }
+        tree_batch.n_seq_id[idx] = static_cast<int32_t>(node.seq_ids.size());
+        for (size_t s = 0; s < node.seq_ids.size(); ++s) {
+          tree_batch.seq_id[idx][s] = node.seq_ids[s];
         }
         tree_batch.logits[idx] = node.needs_logits;
       }
@@ -1578,6 +1774,7 @@ bool LlmReranker::ScoreCandidatesWithPriors(
             llama_token next_tok = info.tokens[d + 1];
             total_nll += std::max(0.0f, -(step_logits[next_tok] - node.computed_log_denom));
           }
+          info.exact_decoded_nll = total_nll;
           if (use_approx_policy && info.tokens.size() > static_cast<size_t>(n_prefix + 1)) {
             total_nll += config_.token0_extra_token_nll_prior *
                          static_cast<float>(info.tokens.size() - static_cast<size_t>(n_prefix + 1));
@@ -1585,33 +1782,70 @@ bool LlmReranker::ScoreCandidatesWithPriors(
           (*out_neg_logprobs)[info.index] = total_nll;
           cached_candidate_nlls_[info.surface] = total_nll;
           cached_exact_candidate_nlls_[info.surface] = total_nll;
+          info.exact_prefix_nll = total_nll;
+          info.prefix_scored_depth = n_prefix;
           info.scored_in_stage2 = true;
+          if ((info.force_full_stage2 || forced_limit == 0) &&
+              (total_nll + info.prior_penalty) < best_completed_total_score) {
+            best_completed_total_score = total_nll + info.prior_penalty;
+          }
+        }
+
+        // Zero-copy prefix-tree sharing for remaining non-active candidates whose prefix is already in tree_nodes
+        if (is_adaptive_bnb) {
+          for (auto& other : cand_infos) {
+            if (other.is_complete || other.scored_in_stage2 || other.tokens.size() <= 1) continue;
+            int curr_node = -1;
+            int max_steps = static_cast<int>(other.tokens.size()) - 1;
+            for (int d = 0; d < max_steps; ++d) {
+              const std::vector<int>& siblings = (curr_node == -1)
+                  ? root_children
+                  : tree_nodes[curr_node].child_node_indices;
+              int match_node = -1;
+              for (int sib : siblings) {
+                if (tree_nodes[sib].token == other.tokens[d]) {
+                  match_node = sib;
+                  break;
+                }
+              }
+              if (match_node < 0) break;
+              const auto& node = tree_nodes[match_node];
+              float* step_logits = node.needs_logits ? llama_get_logits_ith(ctx_, node.batch_order_idx) : nullptr;
+              if (!step_logits) break;
+              float ldenom = node.computed_log_denom;
+              if (!node.log_denom_ready) {
+                ldenom = ComputeLogDenominatorAdaptive(step_logits, n_vocab);
+              }
+              other.exact_prefix_nll += std::max(0.0f, -(step_logits[other.tokens[d + 1]] - ldenom));
+              other.prefix_scored_depth = d + 1;
+              curr_node = match_node;
+            }
+            if (static_cast<size_t>(other.prefix_scored_depth + 1) >= other.tokens.size()) {
+              (*out_neg_logprobs)[other.index] = other.exact_prefix_nll;
+              cached_candidate_nlls_[other.surface] = other.exact_prefix_nll;
+              cached_exact_candidate_nlls_[other.surface] = other.exact_prefix_nll;
+              other.exact_decoded_nll = other.exact_prefix_nll;
+              other.scored_in_stage2 = true;
+              if ((other.force_full_stage2 || forced_limit == 0) &&
+                  (other.exact_prefix_nll + other.prior_penalty) < best_completed_total_score) {
+                best_completed_total_score = other.exact_prefix_nll + other.prior_penalty;
+              }
+            }
+          }
         }
       } else if (!abort_scoring_.load()) {
-        // Hybrid recurrent models may fail multi-seq tree batch before partial seq_rm is flagged false
-        partial_seq_rm_supported_ = false;
+        tree_batch_supported_ = false;
         need_sequential_fallback = true;
       }
       llama_batch_free(tree_batch);
 
-      if (num_assigned_seqs == 1) {
-        if (!RollbackOrRestoreContextState()) {
-          cached_context_hash_ = 0;
-          cached_context_n_tokens_ = 0;
-          cached_context_tokens_.clear();
-          has_checkpoint_ = false;
-          kv_cache_synced_with_context_ = false;
-          llama_memory_clear(mem, true);
-        }
-      } else {
-        for (int s = 1; s <= num_assigned_seqs; ++s) {
-          llama_memory_seq_rm(mem, s, -1, -1);
-        }
-        if (need_sequential_fallback && !has_checkpoint_) {
-          llama_memory_seq_rm(mem, kCheckpointSeqId, -1, -1);
-          llama_memory_seq_cp(mem, 0, kCheckpointSeqId, -1, -1);
-          has_checkpoint_ = true;
-        }
+      for (int s = 1; s <= num_assigned_seqs; ++s) {
+        llama_memory_seq_rm(mem, s, -1, -1);
+      }
+      if (need_sequential_fallback && !has_checkpoint_) {
+        llama_memory_seq_rm(mem, kCheckpointSeqId, -1, -1);
+        llama_memory_seq_cp(mem, 0, kCheckpointSeqId, -1, -1);
+        has_checkpoint_ = true;
       }
     } else {
       need_sequential_fallback = true;
@@ -1628,6 +1862,15 @@ bool LlmReranker::ScoreCandidatesWithPriors(
       for (int ord_idx : active_cand_indices) {
         if (abort_scoring_.load()) break;
         auto& info = cand_infos[ord_idx];
+        if (info.is_complete || info.scored_in_stage2) continue;
+
+        if (is_adaptive_bnb && best_completed_total_score < 100.0f) {
+          float exact_lb_total = info.exact_prefix_nll + info.prior_penalty;
+          if (exact_lb_total > best_completed_total_score + config_.stage2_bnb_margin_nats) {
+            continue;  // Admissible BnB lower bound exceeds incumbent + margin
+          }
+        }
+
         int n_prefix = static_cast<int>(info.tree_node_path.size());
         stats_.stage2_tree_nodes_decoded += static_cast<uint64_t>(n_prefix);
         ApplyThreadAffinityAndScaling(n_prefix);
@@ -1648,8 +1891,42 @@ bool LlmReranker::ScoreCandidatesWithPriors(
             float* step_logits = llama_get_logits_ith(ctx_, d);
             if (!step_logits) continue;
             float s_denom = ComputeLogDenominatorAdaptive(step_logits, n_vocab);
-            total_nll += std::max(0.0f, -(step_logits[info.tokens[d + 1]] - s_denom));
+            float step_nll = std::max(0.0f, -(step_logits[info.tokens[d + 1]] - s_denom));
+            total_nll += step_nll;
+
+            // Zero-copy cross-candidate prefix sharing: share depth-(d+1) logits with
+            // any pending candidate whose token prefix [0..d] equals info.tokens[0..d].
+            if (is_adaptive_bnb) {
+              for (size_t k = 0; k < cand_infos.size(); ++k) {
+                auto& other = cand_infos[k];
+                if (other.index == info.index || other.is_complete || other.scored_in_stage2) continue;
+                if (other.prefix_scored_depth != d || other.tokens.size() <= static_cast<size_t>(d + 1)) continue;
+                bool prefix_match = true;
+                for (int p = 0; p <= d; ++p) {
+                  if (other.tokens[p] != info.tokens[p]) {
+                    prefix_match = false;
+                    break;
+                  }
+                }
+                if (!prefix_match) continue;
+                float o_step_nll = std::max(0.0f, -(step_logits[other.tokens[d + 1]] - s_denom));
+                other.exact_prefix_nll += o_step_nll;
+                other.prefix_scored_depth = d + 1;
+                if (static_cast<size_t>(other.prefix_scored_depth + 1) >= other.tokens.size()) {
+                  (*out_neg_logprobs)[other.index] = other.exact_prefix_nll;
+                  cached_candidate_nlls_[other.surface] = other.exact_prefix_nll;
+                  cached_exact_candidate_nlls_[other.surface] = other.exact_prefix_nll;
+                  other.exact_decoded_nll = other.exact_prefix_nll;
+                  other.scored_in_stage2 = true;
+                  if ((other.force_full_stage2 || forced_limit == 0) &&
+                      (other.exact_prefix_nll + other.prior_penalty) < best_completed_total_score) {
+                    best_completed_total_score = other.exact_prefix_nll + other.prior_penalty;
+                  }
+                }
+              }
+            }
           }
+          info.exact_decoded_nll = total_nll;
           if (use_approx_policy && info.tokens.size() > static_cast<size_t>(n_prefix + 1)) {
             total_nll += config_.token0_extra_token_nll_prior *
                          static_cast<float>(info.tokens.size() - static_cast<size_t>(n_prefix + 1));
@@ -1657,7 +1934,13 @@ bool LlmReranker::ScoreCandidatesWithPriors(
           (*out_neg_logprobs)[info.index] = total_nll;
           cached_candidate_nlls_[info.surface] = total_nll;
           cached_exact_candidate_nlls_[info.surface] = total_nll;
+          info.exact_prefix_nll = total_nll;
+          info.prefix_scored_depth = n_prefix;
           info.scored_in_stage2 = true;
+          if ((info.force_full_stage2 || forced_limit == 0) &&
+              (total_nll + info.prior_penalty) < best_completed_total_score) {
+            best_completed_total_score = total_nll + info.prior_penalty;
+          }
         }
         llama_batch_free(b);
         if (!RollbackOrRestoreContextState()) {
@@ -1682,20 +1965,43 @@ bool LlmReranker::ScoreCandidatesWithPriors(
     stats_.stage2_skipped_calls++;
   }
 
-  // Scale-consistency guard for any forced candidate not decoded in Stage 2
-  if (has_pending_forced) {
+  // Empirical context-calibrated scale-consistency guard for un-decoded / BnB-pruned contenders
+  if (!active_cand_indices.empty() &&
+      (has_pending_forced || (is_adaptive_bnb && !explicit_skip_stage2))) {
     float max_forced_scored_nll = 0.0f;
+    float min_decoded_extra_per_tok = 999.0f;
+    bool has_decoded_multi = false;
     for (const auto& info : cand_infos) {
       if (info.force_full_stage2 && (info.is_complete || info.scored_in_stage2)) {
         max_forced_scored_nll = std::max(max_forced_scored_nll, (*out_neg_logprobs)[info.index]);
       }
+      if (info.force_full_stage2 && info.scored_in_stage2 && info.prefix_scored_depth >= 1) {
+        float rate = std::max(0.0f,
+            (info.exact_decoded_nll - info.token0_nll) /
+                static_cast<float>(info.prefix_scored_depth));
+        min_decoded_extra_per_tok = std::min(min_decoded_extra_per_tok, rate);
+        has_decoded_multi = true;
+      }
     }
+    const float calibrated_per_tok = has_decoded_multi
+        ? std::clamp(min_decoded_extra_per_tok + 0.5f, 3.0f, 5.5f)
+        : 4.5f;
     for (auto& info : cand_infos) {
-      if (info.force_full_stage2 && !info.is_complete && !info.scored_in_stage2) {
+      if (!info.is_complete && !info.scored_in_stage2 && info.tokens.size() > 1) {
         size_t tok_count = std::max<size_t>(1, info.tokens.size());
-        (*out_neg_logprobs)[info.index] = std::max(
-            max_forced_scored_nll + 4.0f,
-            info.token0_nll + 5.5f * static_cast<float>(tok_count - 1));
+        size_t scored_toks = static_cast<size_t>(info.prefix_scored_depth + 1);
+        size_t rem_toks = (tok_count > scored_toks) ? (tok_count - scored_toks) : 0;
+        if (info.force_full_stage2) {
+          float prefix_floor = info.exact_prefix_nll +
+                               std::max(4.5f, calibrated_per_tok) * static_cast<float>(rem_toks);
+          float bnb_floor = (is_adaptive_bnb && best_completed_total_score < 100.0f)
+              ? (best_completed_total_score + config_.stage2_bnb_margin_nats - info.prior_penalty + 0.5f)
+              : (max_forced_scored_nll + 4.0f);
+          (*out_neg_logprobs)[info.index] = std::max(bnb_floor, prefix_floor);
+        } else if (is_adaptive_bnb) {
+          float scaled = info.exact_prefix_nll + calibrated_per_tok * static_cast<float>(rem_toks);
+          (*out_neg_logprobs)[info.index] = std::max(info.surrogate_nll, scaled);
+        }
       }
     }
   }
