@@ -369,9 +369,10 @@ object JapanesePunctuationEngine {
         res = res.replace("．", "。")
 
         // 2. Normalize half-width commas and periods (e.g. Whisper / Seq2Seq outputs)
-        // Protect comma and dot between digits: e.g. "1,000" or "3.14"
+        // Protect comma and dot between digits (e.g. "1,000", "3.14") and alphanumeric abbreviations (e.g. "No.3", "Ver.3.5", "Fig. 2")
         res = res.replace(Regex("(?<=\\d),(?=\\d)"), "\uE102")
         res = res.replace(Regex("(?<=\\d)\\.(?=\\d)"), "\uE103")
+        res = res.replace(Regex("(?<=[A-Za-z])\\.(?=\\s*\\d)"), "\uE103")
 
         // Repeated dots e.g. "..." -> "…"
         res = res.replace(Regex("\\.{2,}"), "…")

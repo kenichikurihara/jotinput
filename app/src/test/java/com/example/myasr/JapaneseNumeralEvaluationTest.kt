@@ -2,7 +2,9 @@ package com.example.myasr
 
 import com.example.myasr.context.kanakanji.domain.JapaneseNumeralUtils
 import com.example.myasr.context.kanakanji.domain.KanaKanjiEngine
+import com.example.myasr.context.speech.domain.ContextAwareProcessor
 
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -203,5 +205,132 @@ class JapaneseNumeralEvaluationTest {
         println("================================================")
 
         assertEquals("All ${imeTestCases.size} IME phonetic cases must have Arabic numeral candidate in top 3", 0, imeFailures.size)
+    }
+
+    private fun resolveRepoRoot(): File {
+        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
+        while (dir != null) {
+            if (File(dir, "eval/voice_numeral_eval_dataset.json").isFile) {
+                return dir
+            }
+            dir = dir.parentFile
+        }
+        throw IllegalStateException("Cannot locate repo root containing eval/voice_numeral_eval_dataset.json from ${System.getProperty("user.dir")}")
+    }
+
+    @Test
+    fun evaluateNaturalVoiceNumeralDataset() {
+        val datasetFile = File(resolveRepoRoot(), "eval/voice_numeral_eval_dataset.json")
+        val rootJson = JSONObject(datasetFile.readText(Charsets.UTF_8))
+        val casesArray = rootJson.getJSONArray("cases")
+        assertTrue("Expected at least 150 voice numeral evaluation cases", casesArray.length() >= 150)
+
+        val contextAwareProcessor = ContextAwareProcessor()
+        val categoryTotals = linkedMapOf<String, Int>()
+        val categoryPassed = linkedMapOf<String, Int>()
+        val failures = mutableListOf<String>()
+
+        var totalPassed = 0
+        val totalCases = casesArray.length()
+        for (i in 0 until totalCases) {
+            val item = casesArray.getJSONObject(i)
+            val id = item.getString("id")
+            val category = item.getString("category")
+            val rawAsr = item.getString("raw_asr")
+            val expected = item.getString("expected")
+            val mode = item.optString("mode", "normalize")
+
+            val actual = when (mode) {
+                "context_aware" -> contextAwareProcessor.process(rawAsr, "", emptyList())
+                else -> JapaneseNumeralUtils.normalizeNumeralsWithUnits(rawAsr)
+            }
+
+            categoryTotals[category] = (categoryTotals[category] ?: 0) + 1
+            if (actual == expected) {
+                totalPassed++
+                categoryPassed[category] = (categoryPassed[category] ?: 0) + 1
+            } else {
+                failures.add("[$id][$category][$mode] Input: '$rawAsr' -> Got: '$actual', Expected: '$expected'")
+            }
+        }
+
+        println("=== NATURAL VOICE NUMERAL EVALUATION REPORT ===")
+        println("Dataset: ${datasetFile.path} ($totalCases cases)")
+        for ((cat, count) in categoryTotals) {
+            val passed = categoryPassed[cat] ?: 0
+            val pct = (passed.toDouble() / count) * 100.0
+            println(String.format("  %-38s %3d / %3d (%6.2f%%)", cat, passed, count, pct))
+        }
+        val overallPct = (totalPassed.toDouble() / totalCases) * 100.0
+        println(String.format("OVERALL: %d / %d (%.2f%%)", totalPassed, totalCases, overallPct))
+
+        if (failures.isNotEmpty()) {
+            println("--- FAILURES (${failures.size}) ---")
+            failures.forEach { println("  $it") }
+        }
+        println("=================================================")
+
+        assertEquals("All $totalCases natural voice numeral cases must pass 100%", 0, failures.size)
+    }
+
+    @Test
+    fun verifyRealReazonSpeechCorpusZeroCorruptions() {
+        val checkpointFile = File(resolveRepoRoot(), "eval/eval_checkpoint.json")
+        val root = JSONObject(checkpointFile.readText(Charsets.UTF_8))
+        val baseline = root.getJSONObject("test_predictions").getJSONObject("baseline")
+
+        val expectedSubstrings = mapOf(
+            "item_0367" to "十分に検証",
+            "item_0420" to "十分に勘案",
+            "item_0445" to "十分にある",
+            "item_0862" to "いつもより10分ほど遅れて",
+            "item_0460" to "一時的に停止",
+            "item_0205" to "迅速な一時対応",
+            "item_0375" to "緊急に一時召喚",
+            "item_0713" to "毎秒数百万件",
+            "item_0694" to "世界中の数千万人",
+            "item_0398" to "一人称と二人称",
+            "item_0869" to "危うく二度寝",
+            "item_0765" to "一度に送信",
+            "item_0750" to "一度のログイン操作",
+            "item_0742" to "HTTP-2を基盤として",
+            "item_0768" to "HTTP3の基盤となった",
+            "item_0832" to "8ビット整数",
+            "item_0993" to "1ページ目に",
+            "item_0440" to "創業50周年",
+            "item_0314" to "1カ月間",
+            "item_0659" to "2週間ごと",
+            "item_0280" to "1年間にわたり",
+            "item_0854" to "毎朝6時に起きて",
+            "item_0991" to "朝一番に"
+        )
+
+        val keys = baseline.keys().asSequence().toList().sorted()
+        var auditedCount = 0
+        val changedLogs = mutableListOf<String>()
+
+        for (k in keys) {
+            val raw = baseline.getJSONObject(k).getString("text")
+            val normalized = JapaneseNumeralUtils.normalizeNumeralsWithUnits(raw)
+            auditedCount++
+            if (normalized != raw) {
+                changedLogs.add("$k: '$raw' -> '$normalized'")
+            }
+            val expectedSub = expectedSubstrings[k]
+            if (expectedSub != null) {
+                assertTrue(
+                    "Real ASR utterance $k ('$raw') -> '$normalized' must contain '$expectedSub'",
+                    normalized.contains(expectedSub)
+                )
+            }
+            // Global invariant: indefinite quantifiers and long raw zeros must never appear
+            assertTrue("Unexpected million/billion zero expansion in $k: '$normalized'", !Regex("\\d{6,}").containsMatchIn(normalized))
+        }
+
+        println("=== REAL REAZONSPEECH CORPUS AUDIT ($auditedCount utterances) ===")
+        println("Modified utterances (${changedLogs.size}):")
+        changedLogs.forEach { println("  $it") }
+        println("===========================================================")
+        assertEquals(expectedSubstrings.size, expectedSubstrings.keys.count { baseline.has(it) })
     }
 }

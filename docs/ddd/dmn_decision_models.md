@@ -68,6 +68,8 @@ JotInput では、DDD の `Judgement<in I, out O>` 契約によってドメイ�
 | **BC-7: IME Session & UI** | `OnboardingDecisionModel` | `OnboardingSlmProposalDecisionTable` | `FIRST` | オンボーディング Step 1 における Qwen3.5 モデル取得提案状態決定 |
 | **BC-1: Kana-Kanji & Sync** | `HistorySyncDecisionModel` | `SyncScheduleDecisionTable` | `FIRST` | 定期バックグラウンド同期ジョブの登録・停止方針決定 |
 | **BC-1: Kana-Kanji & Sync** | `HistorySyncDecisionModel` | `SettingsSyncCardDecisionTable` | `FIRST` | 設定タブ Google Drive 同期カードのUI状態・操作可否決定 |
+| **BC-1: Kana-Kanji & Sync** | `JapaneseNumeralDecisionModel` | `NumeralFormatStylePolicy` | `FIRST` | 音声・日本語テキスト数値の表記スタイル（アラビア数字・ゼロ埋めコード・万億兆ハイブリッド・単純大数漢数字保持）裁定 |
+| **BC-1: Kana-Kanji & Sync** | `JapaneseNumeralDecisionModel` | `NumeralConversionContextPolicy` | `FIRST` | 慣用句・不定数量詞（数十人・数百万件）・助数詞形態素・同形異義語（十分・一時・一度/二度）・英数字/キーワード接頭辞複合語（API一覧・JR九州）の数値変換適格性裁定 |
 | **BC-6: Provisioning** | `AppUpdateDecisionModel` | `AppBuildFreshnessDecisionTable` | `FIRST` | 実行中ビルドと公開 GitHub Releases (`RELEASE`: SemVer/versionCode) またはローリング `main-head` (`REMOTE_HEAD`: SHA/runId/時刻) の新旧判定 |
 | **BC-6: Provisioning** | `AppUpdateDecisionModel` | `AppUpdateUiDecisionTable` | `FIRST` | Debug/Release 両対応・トークン不要 GitHub 更新カードのチャネル切替ロック・Fail-Safe 状態・CTA・進捗表示決定 |
 | **BC-6: Provisioning** | `AppUpdateDecisionModel` | `ApkInstallCompatibilityDecisionTable` | `FIRST` | ダウンロード済みAPKのインストール前整合性（読込可否・パッケージID・ダウングレード・署名証明書SHA-256一致）判定 |

@@ -1,0 +1,1535 @@
+{
+  "version": 1,
+  "description": "Comprehensive evaluation benchmark for natural Japanese voice numeral normalization (myriad scale, alphanumeric codes, keyword prefixes, technical units, ranges/fractions/decimals, indefinite quantifiers, homographs, lexical compounds, and ContextAwareProcessor E2E).",
+  "total_cases": 191,
+  "cases": [
+    {
+      "id": "num_001",
+      "category": "large_myriad_simple",
+      "spoken_reading": "にちょうえん",
+      "raw_asr": "二兆円",
+      "expected": "二兆円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_002",
+      "category": "large_myriad_simple",
+      "spoken_reading": "よさんはにちょうえんです",
+      "raw_asr": "予算は二兆円です",
+      "expected": "予算は二兆円です",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_003",
+      "category": "large_myriad_simple",
+      "spoken_reading": "いちおくえん",
+      "raw_asr": "一億円",
+      "expected": "一億円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_004",
+      "category": "large_myriad_simple",
+      "spoken_reading": "じゅうおくえん",
+      "raw_asr": "十億円",
+      "expected": "十億円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_005",
+      "category": "large_myriad_simple",
+      "spoken_reading": "さんびゃくおくえん",
+      "raw_asr": "三百億円",
+      "expected": "三百億円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_006",
+      "category": "large_myriad_simple",
+      "spoken_reading": "ひゃくまんえん",
+      "raw_asr": "百万円",
+      "expected": "百万円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_007",
+      "category": "large_myriad_simple",
+      "spoken_reading": "さんぜんまんえん",
+      "raw_asr": "三千万円",
+      "expected": "三千万円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_008",
+      "category": "large_myriad_simple",
+      "spoken_reading": "いっちょうごせんおくえん",
+      "raw_asr": "一兆五千億円",
+      "expected": "一兆五千億円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_009",
+      "category": "large_myriad_simple",
+      "spoken_reading": "さんおくごせんまんえん",
+      "raw_asr": "三億五千万円",
+      "expected": "三億五千万円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_010",
+      "category": "large_myriad_simple",
+      "spoken_reading": "はちじゅうおくにん",
+      "raw_asr": "八十億人",
+      "expected": "八十億人",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_011",
+      "category": "large_myriad_simple",
+      "spoken_reading": "ごじゅうまんにん",
+      "raw_asr": "五十万人",
+      "expected": "五十万人",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_012",
+      "category": "large_myriad_simple",
+      "spoken_reading": "いちまんえんさつ",
+      "raw_asr": "一万円札",
+      "expected": "一万円札",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_013",
+      "category": "large_myriad_simple",
+      "spoken_reading": "いちまんえん",
+      "raw_asr": "一万円",
+      "expected": "一万円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_014",
+      "category": "large_myriad_simple",
+      "spoken_reading": "にちょうどる",
+      "raw_asr": "二兆ドル",
+      "expected": "二兆ドル",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_015",
+      "category": "large_myriad_compound_and_decimal",
+      "spoken_reading": "にひゃくごじゅうまんえん",
+      "raw_asr": "二百五十万円",
+      "expected": "250万円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_016",
+      "category": "large_myriad_compound_and_decimal",
+      "spoken_reading": "ひゃくにじゅうさんおくえん",
+      "raw_asr": "百二十三億円",
+      "expected": "123億円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_017",
+      "category": "large_myriad_compound_and_decimal",
+      "spoken_reading": "じゅうにまんはっせんえん",
+      "raw_asr": "十二万八千円",
+      "expected": "12万8000円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_018",
+      "category": "large_myriad_compound_and_decimal",
+      "spoken_reading": "いちおくにせんごひゃくまんにん",
+      "raw_asr": "一億二千五百万人",
+      "expected": "1億2500万人",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_019",
+      "category": "large_myriad_compound_and_decimal",
+      "spoken_reading": "にじゅうごまんにん",
+      "raw_asr": "二十五万人",
+      "expected": "25万人",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_020",
+      "category": "large_myriad_compound_and_decimal",
+      "spoken_reading": "せんにひゃくはちじゅうまんえん",
+      "raw_asr": "千二百八十万円",
+      "expected": "1280万円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_021",
+      "category": "large_myriad_compound_and_decimal",
+      "spoken_reading": "にてんごちょうえん",
+      "raw_asr": "二点五兆円",
+      "expected": "2.5兆円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_022",
+      "category": "large_myriad_compound_and_decimal",
+      "spoken_reading": "いってんはちおくえん",
+      "raw_asr": "一点八億円",
+      "expected": "1.8億円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_023",
+      "category": "large_myriad_compound_and_decimal",
+      "spoken_reading": "さんてんごまんえん",
+      "raw_asr": "三点五万円",
+      "expected": "3.5万円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_024",
+      "category": "large_myriad_compound_and_decimal",
+      "spoken_reading": "にちょうえん",
+      "raw_asr": "2兆円",
+      "expected": "2兆円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_025",
+      "category": "large_myriad_compound_and_decimal",
+      "spoken_reading": "にちょうえん",
+      "raw_asr": "２兆円",
+      "expected": "2兆円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_026",
+      "category": "large_myriad_compound_and_decimal",
+      "spoken_reading": "ひゃくまんえん",
+      "raw_asr": "１００万円",
+      "expected": "100万円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_027",
+      "category": "compact_sub_myriad_and_5digit",
+      "spoken_reading": "せんえん",
+      "raw_asr": "千円",
+      "expected": "1000円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_028",
+      "category": "compact_sub_myriad_and_5digit",
+      "spoken_reading": "ごひゃくえん",
+      "raw_asr": "五百円",
+      "expected": "500円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_029",
+      "category": "compact_sub_myriad_and_5digit",
+      "spoken_reading": "せんごひゃくえん",
+      "raw_asr": "千五百円",
+      "expected": "1500円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_030",
+      "category": "compact_sub_myriad_and_5digit",
+      "spoken_reading": "きゅうせんはっぴゃくえん",
+      "raw_asr": "九千八百円",
+      "expected": "9800円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_031",
+      "category": "compact_sub_myriad_and_5digit",
+      "spoken_reading": "さんまんごせんえん",
+      "raw_asr": "三万五千円",
+      "expected": "35000円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_032",
+      "category": "compact_sub_myriad_and_5digit",
+      "spoken_reading": "いちまんにせんはっぴゃくえん",
+      "raw_asr": "一万二千八百円",
+      "expected": "12800円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_033",
+      "category": "compact_sub_myriad_and_5digit",
+      "spoken_reading": "よんまんにせんひゃくきゅうじゅうごめーとる",
+      "raw_asr": "四万二千百九十五メートル",
+      "expected": "42195メートル",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_034",
+      "category": "compact_sub_myriad_and_5digit",
+      "spoken_reading": "ぜろえん",
+      "raw_asr": "零円",
+      "expected": "0円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_035",
+      "category": "compact_sub_myriad_and_5digit",
+      "spoken_reading": "にせんにじゅうろくねん",
+      "raw_asr": "二千二十六年",
+      "expected": "2026年",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_036",
+      "category": "compact_sub_myriad_and_5digit",
+      "spoken_reading": "ごきろ",
+      "raw_asr": "五キロ",
+      "expected": "5キロ",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_037",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "しーてぃーにじゅうろく",
+      "raw_asr": "CT二十六",
+      "expected": "CT26",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_038",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "しーてぃーにーろく",
+      "raw_asr": "CT二六",
+      "expected": "CT26",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_039",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "しーてぃーぜろいち",
+      "raw_asr": "CT〇一",
+      "expected": "CT01",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_040",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "しーてぃーぜろぜろなな",
+      "raw_asr": "CT〇〇七",
+      "expected": "CT007",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_041",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "しーてぃーはいふんにじゅうろく",
+      "raw_asr": "CT−二十六",
+      "expected": "CT-26",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_042",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "しーてぃーにじゅうろくのけんさ",
+      "raw_asr": "CT二十六の検査",
+      "expected": "CT26の検査",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_043",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "しーてぃーにーろく",
+      "raw_asr": "CT２６",
+      "expected": "CT26",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_044",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "えいちてぃーてぃーぴーすりー",
+      "raw_asr": "HTTP三",
+      "expected": "HTTP3",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_045",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "えいちてぃーてぃーぴーつー",
+      "raw_asr": "HTTP−二",
+      "expected": "HTTP-2",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_046",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "じーぴーてぃーふぉー",
+      "raw_asr": "GPT四",
+      "expected": "GPT4",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_047",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "じーぴーてぃーふぉーおー",
+      "raw_asr": "GPT四o",
+      "expected": "GPT4o",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_048",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "じーぴーてぃーふぉーてんご",
+      "raw_asr": "GPT四点五",
+      "expected": "GPT4.5",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_049",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "あいふぉんじゅうろく",
+      "raw_asr": "iPhone十六",
+      "expected": "iPhone16",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_050",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "あいふぉんじゅうろく",
+      "raw_asr": "iPhone 十六",
+      "expected": "iPhone 16",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_051",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "ぴくせるてん",
+      "raw_asr": "Pixel十",
+      "expected": "Pixel10",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_052",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "あんどろいどじゅうご",
+      "raw_asr": "Android十五",
+      "expected": "Android15",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_053",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "うぃんどうずじゅういち",
+      "raw_asr": "Windows十一",
+      "expected": "Windows11",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_054",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "ゆーてぃーえふえいと",
+      "raw_asr": "UTF−八",
+      "expected": "UTF-8",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_055",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "こびっどないんてぃーん",
+      "raw_asr": "COVID−十九",
+      "expected": "COVID-19",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_056",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "てぃーえるえすいってんさん",
+      "raw_asr": "TLS一点三",
+      "expected": "TLS1.3",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_057",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "ゆーえすびーさんてんに",
+      "raw_asr": "USB三点二",
+      "expected": "USB3.2",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_058",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "えいちでぃーえむあいにーてんいち",
+      "raw_asr": "HDMI二点一",
+      "expected": "HDMI2.1",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_059",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "ぱいそんさんてんじゅうに",
+      "raw_asr": "Python三点十二",
+      "expected": "Python3.12",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_060",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "ぶいにーてんじゅうてんいち",
+      "raw_asr": "v二点十点一",
+      "expected": "v2.10.1",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_061",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "あいぴーぶいしっくす",
+      "raw_asr": "IPv六",
+      "expected": "IPv6",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_062",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "えーよんようし",
+      "raw_asr": "A四用紙",
+      "expected": "A4用紙",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_063",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "びーごさいず",
+      "raw_asr": "B五サイズ",
+      "expected": "B5サイズ",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_064",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "えむふぉーちっぷ",
+      "raw_asr": "M四チップ",
+      "expected": "M4チップ",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_065",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "じーせぶんさみっと",
+      "raw_asr": "G七サミット",
+      "expected": "G7サミット",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_066",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "しーおーつーはいしゅつりょう",
+      "raw_asr": "CO二排出量",
+      "expected": "CO2排出量",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_067",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "ぴーえむにてんご",
+      "raw_asr": "PM二点五",
+      "expected": "PM2.5",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_068",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "えむぴーすりーふぁいる",
+      "raw_asr": "MP三ファイル",
+      "expected": "MP3ファイル",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_069",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "なんばーすりー",
+      "raw_asr": "No.三",
+      "expected": "No.3",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_070",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "ばーじょんさんてんご",
+      "raw_asr": "Ver.三点五",
+      "expected": "Ver.3.5",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_071",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "あーるえふしーきゅういちいちぜろ",
+      "raw_asr": "RFC 九一一〇",
+      "expected": "RFC 9110",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_072",
+      "category": "alphanumeric_codes_and_versions",
+      "spoken_reading": "あいえすおーきゅうまるまるいち",
+      "raw_asr": "ISO 九〇〇一",
+      "expected": "ISO 9001",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_073",
+      "category": "alphanumeric_false_positive_protection",
+      "spoken_reading": "えーぴーあいいちらん",
+      "raw_asr": "API一覧",
+      "expected": "API一覧",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_074",
+      "category": "alphanumeric_false_positive_protection",
+      "spoken_reading": "じぇいあーるきゅうしゅう",
+      "raw_asr": "JR九州",
+      "expected": "JR九州",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_075",
+      "category": "alphanumeric_false_positive_protection",
+      "spoken_reading": "じぇいあーるしこく",
+      "raw_asr": "JR四国",
+      "expected": "JR四国",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_076",
+      "category": "alphanumeric_false_positive_protection",
+      "spoken_reading": "ぴーでぃーえふいっかつ",
+      "raw_asr": "PDF一括",
+      "expected": "PDF一括",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_077",
+      "category": "alphanumeric_false_positive_protection",
+      "spoken_reading": "ゆーあーるえるいっち",
+      "raw_asr": "URL一致",
+      "expected": "URL一致",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_078",
+      "category": "alphanumeric_false_positive_protection",
+      "spoken_reading": "えすでぃーけーいっしき",
+      "raw_asr": "SDK一式",
+      "expected": "SDK一式",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_079",
+      "category": "alphanumeric_false_positive_protection",
+      "spoken_reading": "しーぴーゆーにじゅうか",
+      "raw_asr": "CPU二重化",
+      "expected": "CPU二重化",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_080",
+      "category": "alphanumeric_false_positive_protection",
+      "spoken_reading": "えーあいいっしょ",
+      "raw_asr": "AI一緒",
+      "expected": "AI一緒",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_081",
+      "category": "alphanumeric_false_positive_protection",
+      "spoken_reading": "あいてぃーいっぱん",
+      "raw_asr": "IT一般",
+      "expected": "IT一般",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_082",
+      "category": "alphanumeric_false_positive_protection",
+      "spoken_reading": "おーえすいちぶ",
+      "raw_asr": "OS一部",
+      "expected": "OS一部",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_083",
+      "category": "alphanumeric_false_positive_protection",
+      "spoken_reading": "えーあいいってい",
+      "raw_asr": "AI一定",
+      "expected": "AI一定",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_084",
+      "category": "alphanumeric_false_positive_protection",
+      "spoken_reading": "えるえるえむいっかん",
+      "raw_asr": "LLM一貫",
+      "expected": "LLM一貫",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_085",
+      "category": "alphanumeric_false_positive_protection",
+      "spoken_reading": "えーあいいったく",
+      "raw_asr": "AI一択",
+      "expected": "AI一択",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_086",
+      "category": "alphanumeric_false_positive_protection",
+      "spoken_reading": "ぴーしーいちばん",
+      "raw_asr": "PC一番",
+      "expected": "PC一番",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_087",
+      "category": "alphanumeric_false_positive_protection",
+      "spoken_reading": "ぴーしーひとつ",
+      "raw_asr": "PC 一つ",
+      "expected": "PC 一つ",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_088",
+      "category": "alphanumeric_false_positive_protection",
+      "spoken_reading": "えぬじーいちらん",
+      "raw_asr": "NG 一覧",
+      "expected": "NG 一覧",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_089",
+      "category": "numeric_keyword_prefixes",
+      "spoken_reading": "ばーじょんさんてんご",
+      "raw_asr": "バージョン三点五",
+      "expected": "バージョン3.5",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_090",
+      "category": "numeric_keyword_prefixes",
+      "spoken_reading": "ばーじょんにてんじゅう",
+      "raw_asr": "バージョン二点十",
+      "expected": "バージョン2.10",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_091",
+      "category": "numeric_keyword_prefixes",
+      "spoken_reading": "すてっぷつー",
+      "raw_asr": "ステップ二",
+      "expected": "ステップ2",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_092",
+      "category": "numeric_keyword_prefixes",
+      "spoken_reading": "ふぇーずすりー",
+      "raw_asr": "フェーズ三",
+      "expected": "フェーズ3",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_093",
+      "category": "numeric_keyword_prefixes",
+      "spoken_reading": "れべるごじゅう",
+      "raw_asr": "レベル五十",
+      "expected": "レベル50",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_094",
+      "category": "numeric_keyword_prefixes",
+      "spoken_reading": "まいなすじゅう",
+      "raw_asr": "マイナス十",
+      "expected": "マイナス10",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_095",
+      "category": "numeric_keyword_prefixes",
+      "spoken_reading": "ぷらすご",
+      "raw_asr": "プラス五",
+      "expected": "プラス5",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_096",
+      "category": "numeric_keyword_prefixes",
+      "spoken_reading": "るーとろくじゅうろく",
+      "raw_asr": "ルート六十六",
+      "expected": "ルート66",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_097",
+      "category": "numeric_keyword_prefixes",
+      "spoken_reading": "えらーよんまるよん",
+      "raw_asr": "エラー四〇四",
+      "expected": "エラー404",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_098",
+      "category": "numeric_keyword_prefixes",
+      "spoken_reading": "ぽーとはちぜろはちぜろ",
+      "raw_asr": "ポート八〇八〇",
+      "expected": "ポート8080",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_099",
+      "category": "numeric_keyword_prefixes",
+      "spoken_reading": "げーとじゅうに",
+      "raw_asr": "ゲート十二",
+      "expected": "ゲート12",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_100",
+      "category": "numeric_keyword_prefixes",
+      "spoken_reading": "ちゃんねるはち",
+      "raw_asr": "チャンネル八",
+      "expected": "チャンネル8",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_101",
+      "category": "numeric_keyword_prefixes",
+      "spoken_reading": "ばーじょんいちらん",
+      "raw_asr": "バージョン一覧",
+      "expected": "バージョン一覧",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_102",
+      "category": "numeric_keyword_prefixes",
+      "spoken_reading": "れべるひとつあげる",
+      "raw_asr": "レベル一つ上げる",
+      "expected": "レベル一つ上げる",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_103",
+      "category": "numeric_keyword_prefixes",
+      "spoken_reading": "れべるいってい",
+      "raw_asr": "レベル一定",
+      "expected": "レベル一定",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_104",
+      "category": "expanded_technical_and_everyday_units",
+      "spoken_reading": "はちびっとせいすう",
+      "raw_asr": "八ビット整数",
+      "expected": "8ビット整数",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_105",
+      "category": "expanded_technical_and_everyday_units",
+      "spoken_reading": "ろくじゅうよんぎがばいと",
+      "raw_asr": "六十四ギガバイト",
+      "expected": "64ギガバイト",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_106",
+      "category": "expanded_technical_and_everyday_units",
+      "spoken_reading": "いちてらばいと",
+      "raw_asr": "一テラバイト",
+      "expected": "1テラバイト",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_107",
+      "category": "expanded_technical_and_everyday_units",
+      "spoken_reading": "じゅうろくこあ",
+      "raw_asr": "十六コア",
+      "expected": "16コア",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_108",
+      "category": "expanded_technical_and_everyday_units",
+      "spoken_reading": "ごじゅうみりびょう",
+      "raw_asr": "五十ミリ秒",
+      "expected": "50ミリ秒",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_109",
+      "category": "expanded_technical_and_everyday_units",
+      "spoken_reading": "いちぺーじめ",
+      "raw_asr": "一ページ目",
+      "expected": "1ページ目",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_110",
+      "category": "expanded_technical_and_everyday_units",
+      "spoken_reading": "そうぎょうごじゅっしゅうねん",
+      "raw_asr": "創業五十周年",
+      "expected": "創業50周年",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_111",
+      "category": "expanded_technical_and_everyday_units",
+      "spoken_reading": "いっかげつかん",
+      "raw_asr": "一カ月間",
+      "expected": "1カ月間",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_112",
+      "category": "expanded_technical_and_everyday_units",
+      "spoken_reading": "にばいのそくど",
+      "raw_asr": "二倍の速度",
+      "expected": "2倍の速度",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_113",
+      "category": "expanded_technical_and_everyday_units",
+      "spoken_reading": "いってんごばい",
+      "raw_asr": "一点五倍",
+      "expected": "1.5倍",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_114",
+      "category": "expanded_technical_and_everyday_units",
+      "spoken_reading": "にじゅういっせいき",
+      "raw_asr": "二十一世紀",
+      "expected": "21世紀",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_115",
+      "category": "expanded_technical_and_everyday_units",
+      "spoken_reading": "だいさんしょう",
+      "raw_asr": "第三章",
+      "expected": "第3章",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_116",
+      "category": "expanded_technical_and_everyday_units",
+      "spoken_reading": "さんけたのすうじ",
+      "raw_asr": "三桁の数字",
+      "expected": "3桁の数字",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_117",
+      "category": "expanded_technical_and_everyday_units",
+      "spoken_reading": "ごせんぽあるいた",
+      "raw_asr": "五千歩歩いた",
+      "expected": "5000歩歩いた",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_118",
+      "category": "ranges_fractions_decimals_ratios",
+      "spoken_reading": "さんからごきろ",
+      "raw_asr": "三〜五キロ",
+      "expected": "3〜5キロ",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_119",
+      "category": "ranges_fractions_decimals_ratios",
+      "spoken_reading": "じゅうからにじゅっぱーせんと",
+      "raw_asr": "十から二十パーセント",
+      "expected": "10から20パーセント",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_120",
+      "category": "ranges_fractions_decimals_ratios",
+      "spoken_reading": "にからさんじかん",
+      "raw_asr": "二〜三時間",
+      "expected": "2〜3時間",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_121",
+      "category": "ranges_fractions_decimals_ratios",
+      "spoken_reading": "ごからろくにん",
+      "raw_asr": "五〜六人",
+      "expected": "5〜6人",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_122",
+      "category": "ranges_fractions_decimals_ratios",
+      "spoken_reading": "さんぶんのいち",
+      "raw_asr": "三分の一",
+      "expected": "3分の1",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_123",
+      "category": "ranges_fractions_decimals_ratios",
+      "spoken_reading": "よんぶんのさん",
+      "raw_asr": "四分の三",
+      "expected": "4分の3",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_124",
+      "category": "ranges_fractions_decimals_ratios",
+      "spoken_reading": "じゅうぶんのいち",
+      "raw_asr": "十分の一",
+      "expected": "10分の1",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_125",
+      "category": "ranges_fractions_decimals_ratios",
+      "spoken_reading": "ひゃくぶんのいち",
+      "raw_asr": "百分の一",
+      "expected": "100分の1",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_126",
+      "category": "ranges_fractions_decimals_ratios",
+      "spoken_reading": "えんしゅうりつはさんてんいちよんです",
+      "raw_asr": "円周率は三点一四です",
+      "expected": "円周率は3.14です",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_127",
+      "category": "ranges_fractions_decimals_ratios",
+      "spoken_reading": "へいきんはよんてんごです",
+      "raw_asr": "平均は四点五です",
+      "expected": "平均は4.5です",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_128",
+      "category": "ranges_fractions_decimals_ratios",
+      "spoken_reading": "かくりつはれいてんれいごです",
+      "raw_asr": "確率は零点〇五です",
+      "expected": "確率は0.05です",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_129",
+      "category": "ranges_fractions_decimals_ratios",
+      "spoken_reading": "さんたいにでしょうり",
+      "raw_asr": "三対二で勝利",
+      "expected": "3対2で勝利",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_130",
+      "category": "ranges_fractions_decimals_ratios",
+      "spoken_reading": "せんきゅうひゃくにじゅうかけるせんはちじゅう",
+      "raw_asr": "千九百二十×千八十",
+      "expected": "1920×1080",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_131",
+      "category": "ranges_fractions_decimals_ratios",
+      "spoken_reading": "よういちからさんつう",
+      "raw_asr": "洋一から三通",
+      "expected": "洋一から3通",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_132",
+      "category": "indefinite_quantifiers",
+      "spoken_reading": "すうじゅうにん",
+      "raw_asr": "数十人",
+      "expected": "数十人",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_133",
+      "category": "indefinite_quantifiers",
+      "spoken_reading": "すうひゃくえん",
+      "raw_asr": "数百円",
+      "expected": "数百円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_134",
+      "category": "indefinite_quantifiers",
+      "spoken_reading": "すうせんにん",
+      "raw_asr": "数千人",
+      "expected": "数千人",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_135",
+      "category": "indefinite_quantifiers",
+      "spoken_reading": "すうまんえん",
+      "raw_asr": "数万円",
+      "expected": "数万円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_136",
+      "category": "indefinite_quantifiers",
+      "spoken_reading": "まいびょうすうひゃくまんけん",
+      "raw_asr": "毎秒数百万件",
+      "expected": "毎秒数百万件",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_137",
+      "category": "indefinite_quantifiers",
+      "spoken_reading": "せかいじゅうのすうせんまんにん",
+      "raw_asr": "世界中の数千万人",
+      "expected": "世界中の数千万人",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_138",
+      "category": "indefinite_quantifiers",
+      "spoken_reading": "すうおくえん",
+      "raw_asr": "数億円",
+      "expected": "数億円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_139",
+      "category": "indefinite_quantifiers",
+      "spoken_reading": "すうちょうえん",
+      "raw_asr": "数兆円",
+      "expected": "数兆円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_140",
+      "category": "indefinite_quantifiers",
+      "spoken_reading": "なんまんえん",
+      "raw_asr": "何万円",
+      "expected": "何万円",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_141",
+      "category": "indefinite_quantifiers",
+      "spoken_reading": "なんびゃっかい",
+      "raw_asr": "何百回",
+      "expected": "何百回",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_142",
+      "category": "indefinite_quantifiers",
+      "spoken_reading": "いくせんねん",
+      "raw_asr": "幾千年",
+      "expected": "幾千年",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_143",
+      "category": "indefinite_quantifiers",
+      "spoken_reading": "かいすうさんかい",
+      "raw_asr": "回数三回",
+      "expected": "回数3回",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_144",
+      "category": "indefinite_quantifiers",
+      "spoken_reading": "てんすうじゅってん",
+      "raw_asr": "点数十点",
+      "expected": "点数10点",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_145",
+      "category": "indefinite_quantifiers",
+      "spoken_reading": "けんすうごじゅっけん",
+      "raw_asr": "件数五十件",
+      "expected": "件数50件",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_146",
+      "category": "homograph_disambiguation",
+      "spoken_reading": "じぎょうのさいさんせいをじゅうぶんにけんしょうする",
+      "raw_asr": "事業の採算性を十分に検証する",
+      "expected": "事業の採算性を十分に検証する",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_147",
+      "category": "homograph_disambiguation",
+      "spoken_reading": "しょうさんはじゅうぶんにある",
+      "raw_asr": "勝算は十分にある",
+      "expected": "勝算は十分にある",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_148",
+      "category": "homograph_disambiguation",
+      "spoken_reading": "ふじゅうぶんなけっか",
+      "raw_asr": "不十分な結果",
+      "expected": "不十分な結果",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_149",
+      "category": "homograph_disambiguation",
+      "spoken_reading": "いつもよりじゅっぷんほどおくれた",
+      "raw_asr": "いつもより十分ほど遅れた",
+      "expected": "いつもより10分ほど遅れた",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_150",
+      "category": "homograph_disambiguation",
+      "spoken_reading": "ごごさんじじゅっぷん",
+      "raw_asr": "午後三時十分",
+      "expected": "午後3時10分",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_151",
+      "category": "homograph_disambiguation",
+      "spoken_reading": "じゅっぷんまえにしゅっぱつ",
+      "raw_asr": "十分前に出発",
+      "expected": "10分前に出発",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_152",
+      "category": "homograph_disambiguation",
+      "spoken_reading": "じゅっぷんかんまつ",
+      "raw_asr": "十分間待つ",
+      "expected": "10分間待つ",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_153",
+      "category": "homograph_disambiguation",
+      "spoken_reading": "うんこうをいちじてきにていし",
+      "raw_asr": "運行を一時的に停止",
+      "expected": "運行を一時的に停止",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_154",
+      "category": "homograph_disambiguation",
+      "spoken_reading": "じんそくないちじたいおう",
+      "raw_asr": "迅速な一時対応",
+      "expected": "迅速な一時対応",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_155",
+      "category": "homograph_disambiguation",
+      "spoken_reading": "ふぁいるをいちじほぞん",
+      "raw_asr": "ファイルを一時保存",
+      "expected": "ファイルを一時保存",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_156",
+      "category": "homograph_disambiguation",
+      "spoken_reading": "いちじきりゅうこうした",
+      "raw_asr": "一時期流行した",
+      "expected": "一時期流行した",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_157",
+      "category": "homograph_disambiguation",
+      "spoken_reading": "ごごいちじにしゅうごう",
+      "raw_asr": "午後一時に集合",
+      "expected": "午後1時に集合",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_158",
+      "category": "homograph_disambiguation",
+      "spoken_reading": "いちじはんにかいし",
+      "raw_asr": "一時半に開始",
+      "expected": "1時半に開始",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_159",
+      "category": "homograph_disambiguation",
+      "spoken_reading": "いちどにそうしんできる",
+      "raw_asr": "一度に送信できる",
+      "expected": "一度に送信できる",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_160",
+      "category": "homograph_disambiguation",
+      "spoken_reading": "にどとわすれない",
+      "raw_asr": "二度と忘れない",
+      "expected": "二度と忘れない",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_161",
+      "category": "homograph_disambiguation",
+      "spoken_reading": "あやうくにどねした",
+      "raw_asr": "危うく二度寝した",
+      "expected": "危うく二度寝した",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_162",
+      "category": "homograph_disambiguation",
+      "spoken_reading": "もういちどかくにんする",
+      "raw_asr": "もう一度確認する",
+      "expected": "もう一度確認する",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_163",
+      "category": "homograph_disambiguation",
+      "spoken_reading": "きおんはにどです",
+      "raw_asr": "気温は二度です",
+      "expected": "気温は2度です",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_164",
+      "category": "homograph_disambiguation",
+      "spoken_reading": "たいおんがいちどあがった",
+      "raw_asr": "体温が一度上がった",
+      "expected": "体温が1度上がった",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_165",
+      "category": "lexical_compounds_proper_nouns_daiji",
+      "spoken_reading": "どういつじんぶつです",
+      "raw_asr": "同一人物です",
+      "expected": "同一人物です",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_166",
+      "category": "lexical_compounds_proper_nouns_daiji",
+      "spoken_reading": "はつさんせんのたいかい",
+      "raw_asr": "初参戦の大会",
+      "expected": "初参戦の大会",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_167",
+      "category": "lexical_compounds_proper_nouns_daiji",
+      "spoken_reading": "ろっぽんぎひるず",
+      "raw_asr": "六本木ヒルズ",
+      "expected": "六本木ヒルズ",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_168",
+      "category": "lexical_compounds_proper_nouns_daiji",
+      "spoken_reading": "よっかいちし",
+      "raw_asr": "四日市市",
+      "expected": "四日市市",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_169",
+      "category": "lexical_compounds_proper_nouns_daiji",
+      "spoken_reading": "ちくまがわぞい",
+      "raw_asr": "千曲川沿い",
+      "expected": "千曲川沿い",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_170",
+      "category": "lexical_compounds_proper_nouns_daiji",
+      "spoken_reading": "しんちとせくうこう",
+      "raw_asr": "新千歳空港",
+      "expected": "新千歳空港",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_171",
+      "category": "lexical_compounds_proper_nouns_daiji",
+      "spoken_reading": "にかいどうさん",
+      "raw_asr": "二階堂さん",
+      "expected": "二階堂さん",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_172",
+      "category": "lexical_compounds_proper_nouns_daiji",
+      "spoken_reading": "かみしちけん",
+      "raw_asr": "上七軒",
+      "expected": "上七軒",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_173",
+      "category": "lexical_compounds_proper_nouns_daiji",
+      "spoken_reading": "せいいっぱいがんばる",
+      "raw_asr": "精一杯頑張る",
+      "expected": "精一杯頑張る",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_174",
+      "category": "lexical_compounds_proper_nouns_daiji",
+      "spoken_reading": "ひととおりかくにんする",
+      "raw_asr": "一通り確認する",
+      "expected": "一通り確認する",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_175",
+      "category": "lexical_compounds_proper_nouns_daiji",
+      "spoken_reading": "ひゃくにんいっしゅ",
+      "raw_asr": "百人一首",
+      "expected": "百人一首",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_176",
+      "category": "lexical_compounds_proper_nouns_daiji",
+      "spoken_reading": "にそくほこうろぼっと",
+      "raw_asr": "二足歩行ロボット",
+      "expected": "二足歩行ロボット",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_177",
+      "category": "lexical_compounds_proper_nouns_daiji",
+      "spoken_reading": "いちにんしょうとににんしょう",
+      "raw_asr": "一人称と二人称",
+      "expected": "一人称と二人称",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_178",
+      "category": "lexical_compounds_proper_nouns_daiji",
+      "spoken_reading": "ばんざいさんしょう",
+      "raw_asr": "万歳三唱",
+      "expected": "万歳三唱",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_179",
+      "category": "lexical_compounds_proper_nouns_daiji",
+      "spoken_reading": "ひといちばいどりょくする",
+      "raw_asr": "人一倍努力する",
+      "expected": "人一倍努力する",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_180",
+      "category": "lexical_compounds_proper_nouns_daiji",
+      "spoken_reading": "さんみいったいかいかく",
+      "raw_asr": "三位一体改革",
+      "expected": "三位一体改革",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_181",
+      "category": "lexical_compounds_proper_nouns_daiji",
+      "spoken_reading": "ごがつばれ",
+      "raw_asr": "五月晴れ",
+      "expected": "五月晴れ",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_182",
+      "category": "lexical_compounds_proper_nouns_daiji",
+      "spoken_reading": "あざぶじゅうばん",
+      "raw_asr": "麻布十番",
+      "expected": "麻布十番",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_183",
+      "category": "lexical_compounds_proper_nouns_daiji",
+      "spoken_reading": "だいいちはっぴょう",
+      "raw_asr": "第一発表",
+      "expected": "第一発表",
+      "mode": "normalize"
+    },
+    {
+      "id": "num_184",
+      "category": "context_aware_e2e_integration",
+      "spoken_reading": "よさんはにちょうえんです",
+      "raw_asr": "予算は二兆円です",
+      "expected": "予算は二兆円です。",
+      "mode": "context_aware"
+    },
+    {
+      "id": "num_185",
+      "category": "context_aware_e2e_integration",
+      "spoken_reading": "しーてぃーにじゅうろくのけっかをかくにんしました",
+      "raw_asr": "CT二十六の結果を確認しました",
+      "expected": "CT26の結果を確認しました。",
+      "mode": "context_aware"
+    },
+    {
+      "id": "num_186",
+      "category": "context_aware_e2e_integration",
+      "spoken_reading": "らんちはせんえんでした",
+      "raw_asr": "ランチは千円でした",
+      "expected": "ランチは1000円でした。",
+      "mode": "context_aware"
+    },
+    {
+      "id": "num_187",
+      "category": "context_aware_e2e_integration",
+      "spoken_reading": "なんばーすりーをかくにんします",
+      "raw_asr": "No.三を確認します",
+      "expected": "No.3を確認します。",
+      "mode": "context_aware"
+    },
+    {
+      "id": "num_188",
+      "category": "context_aware_e2e_integration",
+      "spoken_reading": "ばーじょんさんてんごをりりーすしました",
+      "raw_asr": "Ver.三点五をリリースしました",
+      "expected": "Ver.3.5をリリースしました。",
+      "mode": "context_aware"
+    },
+    {
+      "id": "num_189",
+      "category": "context_aware_e2e_integration",
+      "spoken_reading": "えんしゅうりつはさんてんいちよんです",
+      "raw_asr": "円周率は三点一四です",
+      "expected": "円周率は3.14です。",
+      "mode": "context_aware"
+    },
+    {
+      "id": "num_190",
+      "category": "context_aware_e2e_integration",
+      "spoken_reading": "えいちてぃーてぃーぴーつーをきばんとします",
+      "raw_asr": "HTTP−二を基盤とします",
+      "expected": "HTTP-2を基盤とします。",
+      "mode": "context_aware"
+    },
+    {
+      "id": "num_191",
+      "category": "context_aware_e2e_integration",
+      "spoken_reading": "じぎょうのさいさんせいをじゅうぶんにけんしょうします",
+      "raw_asr": "事業の採算性を十分に検証します",
+      "expected": "事業の採算性を十分に検証します。",
+      "mode": "context_aware"
+    }
+  ]
+}
