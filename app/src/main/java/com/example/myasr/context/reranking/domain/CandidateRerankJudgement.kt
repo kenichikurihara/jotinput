@@ -662,6 +662,262 @@ object CandidateRerankJudgement {
         )
     }
 
+    enum class ExtensionSlot1PromotionAction {
+        PROMOTE_SLOT1,
+        PLACE_SLOT2,
+        KEEP_FULL_SPAN_TOP1
+    }
+
+    data class ExtensionSlot1PromotionInput(
+        val isEnglishPool: Boolean,
+        val readingLength: Int,
+        val isContextCollocation: Boolean,
+        val isHistoryPreferred: Boolean,
+        val isStrictCoherent: Boolean,
+        val isDeadEndReading: Boolean,
+        val utilityExceedsMargin: Boolean,
+        val deadEndPositiveUtility: Boolean,
+        val historyBaseScoreBetter: Boolean,
+        val isPhraseChunk: Boolean = false
+    )
+
+    data class ExtensionSlot1PromotionDecision(
+        val action: ExtensionSlot1PromotionAction,
+        val ruleId: String,
+        val reason: String
+    )
+
+    /**
+     * DMN Decision Table (BC-2): ExtensionSlot1PromotionPolicy
+     *
+     * Arbitrates whether a multi-bunsetsu / predictive extension promotes to Slot 1,
+     * drops to Slot 2 (for user history), or yields Slot 1 to the best full-span candidate.
+     * Incoherent extensions never capture Slot 1 outside dead-end readings.
+     */
+    val extensionSlot1PromotionDecisionTable: DecisionTable<ExtensionSlot1PromotionInput, ExtensionSlot1PromotionDecision> =
+        decisionTable(
+            name = "ExtensionSlot1PromotionPolicy",
+            hitPolicy = HitPolicy.FIRST
+        ) {
+            rule(id = "EXT_SLOT1_R1", description = "English QWERTY protects full-span raw/corrected word at Slot 1") {
+                `when` { it.isEnglishPool }
+                thenValue(
+                    ExtensionSlot1PromotionDecision(
+                        action = ExtensionSlot1PromotionAction.KEEP_FULL_SPAN_TOP1,
+                        ruleId = "EXT_SLOT1_R1",
+                        reason = "english_pool_protects_slot1"
+                    )
+                )
+            }
+            rule(id = "EXT_SLOT1_R2A", description = "Out-of-range reading with history preference places history at Slot 2") {
+                `when` { (it.readingLength <= 0 || it.readingLength > 4) && it.isHistoryPreferred }
+                thenValue(
+                    ExtensionSlot1PromotionDecision(
+                        action = ExtensionSlot1PromotionAction.PLACE_SLOT2,
+                        ruleId = "EXT_SLOT1_R2A",
+                        reason = "out_of_range_history_slot2"
+                    )
+                )
+            }
+            rule(id = "EXT_SLOT1_R2B", description = "Out-of-range reading keeps full-span at Slot 1") {
+                `when` { it.readingLength <= 0 || it.readingLength > 4 }
+                thenValue(
+                    ExtensionSlot1PromotionDecision(
+                        action = ExtensionSlot1PromotionAction.KEEP_FULL_SPAN_TOP1,
+                        ruleId = "EXT_SLOT1_R2B",
+                        reason = "out_of_range_keep_full"
+                    )
+                )
+            }
+            rule(id = "EXT_SLOT1_R3A", description = "Incoherent non-dead-end history extension demotes to Slot 2") {
+                `when` { !it.isStrictCoherent && !it.isDeadEndReading && it.isHistoryPreferred }
+                thenValue(
+                    ExtensionSlot1PromotionDecision(
+                        action = ExtensionSlot1PromotionAction.PLACE_SLOT2,
+                        ruleId = "EXT_SLOT1_R3A",
+                        reason = "incoherent_history_demoted_slot2"
+                    )
+                )
+            }
+            rule(id = "EXT_SLOT1_R3B", description = "Incoherent non-dead-end extension never promotes to Slot 1") {
+                `when` { !it.isStrictCoherent && !it.isDeadEndReading }
+                thenValue(
+                    ExtensionSlot1PromotionDecision(
+                        action = ExtensionSlot1PromotionAction.KEEP_FULL_SPAN_TOP1,
+                        ruleId = "EXT_SLOT1_R3B",
+                        reason = "incoherent_extension_blocked"
+                    )
+                )
+            }
+            rule(id = "EXT_SLOT1_R4", description = "1-mora genuine context collocation promotes to Slot 1") {
+                `when` { it.readingLength == 1 && it.isContextCollocation }
+                thenValue(
+                    ExtensionSlot1PromotionDecision(
+                        action = ExtensionSlot1PromotionAction.PROMOTE_SLOT1,
+                        ruleId = "EXT_SLOT1_R4",
+                        reason = "single_mora_context_collocation"
+                    )
+                )
+            }
+            rule(id = "EXT_SLOT1_R5", description = "1-mora non-collocation history preference places at Slot 2") {
+                `when` { it.readingLength == 1 && it.isHistoryPreferred }
+                thenValue(
+                    ExtensionSlot1PromotionDecision(
+                        action = ExtensionSlot1PromotionAction.PLACE_SLOT2,
+                        ruleId = "EXT_SLOT1_R5",
+                        reason = "single_mora_history_slot2"
+                    )
+                )
+            }
+            rule(id = "EXT_SLOT1_R6", description = "1-mora non-collocation keeps full-span at Slot 1") {
+                `when` { it.readingLength == 1 }
+                thenValue(
+                    ExtensionSlot1PromotionDecision(
+                        action = ExtensionSlot1PromotionAction.KEEP_FULL_SPAN_TOP1,
+                        ruleId = "EXT_SLOT1_R6",
+                        reason = "single_mora_keep_full"
+                    )
+                )
+            }
+            rule(id = "EXT_SLOT1_R7", description = "Coherent extension winning utility, collocation, dead-end, or history promotes to Slot 1") {
+                `when` {
+                    it.isContextCollocation ||
+                        it.utilityExceedsMargin ||
+                        (it.isDeadEndReading && it.deadEndPositiveUtility) ||
+                        (it.isHistoryPreferred && it.historyBaseScoreBetter)
+                }
+                thenValue(
+                    ExtensionSlot1PromotionDecision(
+                        action = ExtensionSlot1PromotionAction.PROMOTE_SLOT1,
+                        ruleId = "EXT_SLOT1_R7",
+                        reason = "coherent_extension_wins_slot1"
+                    )
+                )
+            }
+            rule(id = "EXT_SLOT1_R8", description = "History preference below Slot 1 threshold places at Slot 2") {
+                `when` { it.isHistoryPreferred }
+                thenValue(
+                    ExtensionSlot1PromotionDecision(
+                        action = ExtensionSlot1PromotionAction.PLACE_SLOT2,
+                        ruleId = "EXT_SLOT1_R8",
+                        reason = "history_fallback_slot2"
+                    )
+                )
+            }
+            rule(id = "EXT_SLOT1_R9", description = "SLM-coherent canonical phrase chunk places at Slot 2 without overriding Slot 1") {
+                `when` { it.isPhraseChunk && it.isStrictCoherent }
+                thenValue(
+                    ExtensionSlot1PromotionDecision(
+                        action = ExtensionSlot1PromotionAction.PLACE_SLOT2,
+                        ruleId = "EXT_SLOT1_R9",
+                        reason = "coherent_phrase_chunk_slot2"
+                    )
+                )
+            }
+            defaultValue(
+                id = "EXT_SLOT1_DEFAULT",
+                description = "Keep full-span candidate at Slot 1 when extension margin is not met",
+                value = ExtensionSlot1PromotionDecision(
+                    action = ExtensionSlot1PromotionAction.KEEP_FULL_SPAN_TOP1,
+                    ruleId = "EXT_SLOT1_DEFAULT",
+                    reason = "keep_full_span_default"
+                )
+            )
+        }
+
+    enum class Stage2VerificationAction {
+        FORCE_TYPO_FULL_SPAN,
+        ADAPTIVE_BNB_FULL_SPAN,
+        SKIP_STAGE2
+    }
+
+    data class Stage2VerificationInput(
+        val isEnglishPool: Boolean,
+        val hasTypoCompetition: Boolean,
+        val hasSingleUncontestedUserExact: Boolean,
+        val fullSpanTargetCount: Int
+    )
+
+    data class Stage2VerificationDecision(
+        val action: Stage2VerificationAction,
+        val maxForcedFullSpan: Int,
+        val requireExactBeforeFastRender: Boolean,
+        val ruleId: String,
+        val reason: String
+    )
+
+    /**
+     * DMN Decision Table (BC-2): Stage2VerificationPolicy
+     *
+     * Determines multi-token Stage-2 exact NLL verification budget for Japanese
+     * full-span homophones, BPE multi-token vs 1-token collisions, and typo paths.
+     */
+    val stage2VerificationDecisionTable: DecisionTable<Stage2VerificationInput, Stage2VerificationDecision> =
+        decisionTable(
+            name = "Stage2VerificationPolicy",
+            hitPolicy = HitPolicy.FIRST
+        ) {
+            rule(id = "STAGE2_VER_R1", description = "Full-span typo competition forces exact multi-token Stage-2 before fast rendering") {
+                `when` { it.hasTypoCompetition }
+                thenValue(
+                    Stage2VerificationDecision(
+                        action = Stage2VerificationAction.FORCE_TYPO_FULL_SPAN,
+                        maxForcedFullSpan = 10,
+                        requireExactBeforeFastRender = true,
+                        ruleId = "STAGE2_VER_R1",
+                        reason = "full_span_typo_competition"
+                    )
+                )
+            }
+            rule(id = "STAGE2_VER_R2", description = "English pool skips multi-token Stage-2 verification") {
+                `when` { it.isEnglishPool }
+                thenValue(
+                    Stage2VerificationDecision(
+                        action = Stage2VerificationAction.SKIP_STAGE2,
+                        maxForcedFullSpan = 0,
+                        requireExactBeforeFastRender = false,
+                        ruleId = "STAGE2_VER_R2",
+                        reason = "english_pool_skip_stage2"
+                    )
+                )
+            }
+            rule(id = "STAGE2_VER_R3", description = "Uncontested user exact entry skips Stage-2 verification") {
+                `when` { it.hasSingleUncontestedUserExact }
+                thenValue(
+                    Stage2VerificationDecision(
+                        action = Stage2VerificationAction.SKIP_STAGE2,
+                        maxForcedFullSpan = 0,
+                        requireExactBeforeFastRender = false,
+                        ruleId = "STAGE2_VER_R3",
+                        reason = "single_uncontested_user_exact"
+                    )
+                )
+            }
+            rule(id = "STAGE2_VER_R4", description = "2+ Japanese full-span contenders run Adaptive Branch-and-Bound Stage-2 verification") {
+                `when` { it.fullSpanTargetCount >= 2 }
+                thenValue(
+                    Stage2VerificationDecision(
+                        action = Stage2VerificationAction.ADAPTIVE_BNB_FULL_SPAN,
+                        maxForcedFullSpan = 8,
+                        requireExactBeforeFastRender = false,
+                        ruleId = "STAGE2_VER_R4",
+                        reason = "japanese_homophone_adaptive_bnb"
+                    )
+                )
+            }
+            defaultValue(
+                id = "STAGE2_VER_DEFAULT",
+                description = "Single or zero full-span target skips Stage-2 verification",
+                value = Stage2VerificationDecision(
+                    action = Stage2VerificationAction.SKIP_STAGE2,
+                    maxForcedFullSpan = 0,
+                    requireExactBeforeFastRender = false,
+                    ruleId = "STAGE2_VER_DEFAULT",
+                    reason = "single_full_span_skip_stage2"
+                )
+            )
+        }
+
     val executionJudgement: Judgement<ExecutionInput, ExecutionDecision> = executionDecisionTable
     val tapSafeOrderingJudgement: Judgement<TapSafeOrderingInput, TapSafeOrderingDecision> = tapSafeOrderingDecisionTable
     val nextPhraseRerankJudgement: Judgement<NextPhraseRerankInput, JudgementResult<Boolean>> = nextPhraseRerankDecisionTable
@@ -670,6 +926,20 @@ object CandidateRerankJudgement {
     val zeroQueryHorizonJudgement: Judgement<ZeroQueryHorizonInput, ZeroQueryHorizonDecision> = zeroQueryHorizonDecisionTable
     val predictionRestorationJudgement: Judgement<PredictionRestorationInput, PredictionRestorationDecision> = predictionRestorationDecisionTable
     val slmInvocationGateJudgement: Judgement<SlmInvocationGateInput, SlmInvocationGateDecision> = slmInvocationGateDecisionTable
+    val extensionSlot1PromotionJudgement: Judgement<ExtensionSlot1PromotionInput, ExtensionSlot1PromotionDecision> = extensionSlot1PromotionDecisionTable
+    val stage2VerificationJudgement: Judgement<Stage2VerificationInput, Stage2VerificationDecision> = stage2VerificationDecisionTable
+
+    fun judgeExtensionSlot1Promotion(input: ExtensionSlot1PromotionInput): ExtensionSlot1PromotionDecision =
+        extensionSlot1PromotionJudgement.judge(input)
+
+    fun judgeExtensionSlot1PromotionWithTrace(input: ExtensionSlot1PromotionInput): DecisionTrace<ExtensionSlot1PromotionDecision> =
+        extensionSlot1PromotionDecisionTable.evaluateWithTrace(input)
+
+    fun judgeStage2Verification(input: Stage2VerificationInput): Stage2VerificationDecision =
+        stage2VerificationJudgement.judge(input)
+
+    fun judgeStage2VerificationWithTrace(input: Stage2VerificationInput): DecisionTrace<Stage2VerificationDecision> =
+        stage2VerificationDecisionTable.evaluateWithTrace(input)
 
     fun judgeExecution(input: ExecutionInput): ExecutionDecision = executionJudgement.judge(input)
 

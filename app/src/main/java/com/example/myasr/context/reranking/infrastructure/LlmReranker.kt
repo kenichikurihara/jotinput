@@ -6,6 +6,7 @@ import com.example.myasr.context.kanakanji.domain.ConversionCandidate
 import com.example.myasr.context.kanakanji.domain.JapaneseDateCandidateGenerator
 import com.example.myasr.context.kanakanji.domain.JapaneseKanaUtils
 import com.example.myasr.context.kanakanji.domain.diversifyByFirstStem
+import com.example.myasr.context.reranking.domain.CandidateRerankJudgement
 import com.example.myasr.context.reranking.domain.CandidateRerankingService
 import com.example.myasr.context.reranking.domain.ContextWindowTrimmer
 import com.example.myasr.context.reranking.domain.RerankEngineType
@@ -611,6 +612,31 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                     -(normNll + obsEff + rankCost + dictCostNats - priorHist)
                 }
             }
+            // Kolmogorov superstring monotonicity: P(AB|C) <= P(A|C) * exp(-NLL(B|C,A)).
+            // Clamping prevents length-normalized surprisal (normNll) from letting predictive
+            // continuations ("通勤手当", "問題ありません") dominate their exact full-span stem.
+            if (!isEnglishPool) {
+                for (i in topPool.indices) {
+                    val cand = topPool[i]
+                    val isExactUser = cand.source == "user" && cand.obsPenalty == 0.0f
+                    if (isExactUser) continue
+                    if (!cand.isPrediction && extDeltas[i] <= 0) continue
+                    for (j in topPool.indices) {
+                        if (j == i) continue
+                        val baseCand = topPool[j]
+                        if (unconsumedDeltas[j] != 0 || extDeltas[j] != 0 || baseCand.isPrediction || baseCand.surface.isEmpty()) continue
+                        if (cand.surface.startsWith(baseCand.surface) && cand.surface.length > baseCand.surface.length) {
+                            val contNll = scores[i] - scores[j]
+                            if (contNll >= 0.0f) {
+                                val bound = logPostScores[j] - contNll
+                                if (bound < logPostScores[i]) {
+                                    logPostScores[i] = bound
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             val maxLogPost = logPostScores.maxOrNull() ?: 0.0f
             var sumExp = 0.0
             val expScores = DoubleArray(topPool.size) { i ->
@@ -847,12 +873,18 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
             }
 
             // Slot 1 promotion candidates are chosen by INDEPENDENT utility (r = 1 has no prior selection to condition on)
+            fun isContextCollocation(c: ConversionCandidate): Boolean =
+                c.source == "context_collocation" || c.priority >= 4.5f
+
             val independentExtOrder = extIndices.sortedWith { a, b ->
                 val uA = utilities[a]
                 val uB = utilities[b]
                 if (kotlin.math.abs(uA - uB) > 0.05f) uB.compareTo(uA) else baseScores[a].compareTo(baseScores[b])
             }
-            val topHighPriIdx = independentExtOrder.firstOrNull { topPool[it].priority >= 3.5f }
+            val topCollocationIdx = independentExtOrder.firstOrNull { isContextCollocation(topPool[it]) }
+            val topPhraseChunkIdx = independentExtOrder.firstOrNull {
+                topPool[it].priority >= 3.5f && !isContextCollocation(topPool[it])
+            }
             val topHistPredIdx = independentExtOrder.firstOrNull {
                 topPool[it].historyCount >= 2 ||
                     topPool[it].source == "history_bigram" ||
@@ -878,21 +910,20 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
             for (idx in exactUserIndices) {
                 addCandidate(topPool[idx])
             }
-            // Stratum 1: Top full candidates + Prediction / History Promotion (Slot-2 / Conditional Top-1)
+            // Stratum 1: Top full candidates + Prediction / History Promotion (Slot-2 / Conditional Top-1 via DMN)
             var fullIdx = 0
             var partialIdx = 0
             val effectiveSlot1Margin = if (isDeadEndReading) 0.0f else slot1MarginSec
-            val candidateToPromote = if (rankedFull.isNotEmpty() && n > 0) {
+            val topFullIdx = if (rankedFull.isNotEmpty()) topPool.indexOf(rankedFull[0]) else -1
+            val candidateToPromote = if (topFullIdx >= 0 && n > 0) {
                 if (n == 1) {
-                    topHighPriIdx ?: topHistPredIdx
+                    topCollocationIdx ?: topHistPredIdx
                 } else {
-                    topHighPriIdx ?: topHistPredIdx ?: bestExtIdx?.takeIf { extIdx ->
-                        val topFullIdx = topPool.indexOf(rankedFull[0])
-                        topFullIdx >= 0 && (
-                            utilities[extIdx] > utilities[topFullIdx] + effectiveSlot1Margin ||
-                            topPool[extIdx].priority >= 3.5f ||
+                    topCollocationIdx ?: topHistPredIdx ?: topPhraseChunkIdx?.takeIf { extIdx ->
+                        scores[extIdx] - scores[topFullIdx] < 5.0f || isDeadEndReading
+                    } ?: bestExtIdx?.takeIf { extIdx ->
+                        utilities[extIdx] > utilities[topFullIdx] + effectiveSlot1Margin ||
                             (isDeadEndReading && utilities[extIdx] > 0.0f)
-                        )
                     }
                 }
             } else {
@@ -902,32 +933,44 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
             var promotedCandidateSurface: String? = null
             var promotedExtIdx: Int? = null
             var topChunkIdxForAnchor: Int? = null
-            if (candidateToPromote != null && rankedFull.isNotEmpty() && n > 0) {
-                val topFullIdx = topPool.indexOf(rankedFull[0])
-                val isStrictCoherent = topFullIdx >= 0 && (scores[candidateToPromote] - scores[topFullIdx] < 5.0f || topPool[candidateToPromote].priority >= 3.5f)
-                val canPromoteTop1 = !isEnglishPool && (n in 2..4 || (n == 1 && topPool[candidateToPromote].priority >= 3.5f)) && topFullIdx >= 0 && (isStrictCoherent || isDeadEndReading) && (
-                    utilities[candidateToPromote] > utilities[topFullIdx] + effectiveSlot1Margin ||
-                    topPool[candidateToPromote].priority >= 3.5f ||
-                    (isDeadEndReading && utilities[candidateToPromote] > 0.0f) ||
-                    (candidateToPromote == topHistPredIdx && baseScores[candidateToPromote] < baseScores[topFullIdx] - 0.50f)
+            if (candidateToPromote != null && topFullIdx >= 0 && n > 0) {
+                val cand = topPool[candidateToPromote]
+                val isStrictCoherent = (scores[candidateToPromote] - scores[topFullIdx] < 5.0f) ||
+                    isContextCollocation(cand)
+                val slot1Decision = CandidateRerankJudgement.judgeExtensionSlot1Promotion(
+                    CandidateRerankJudgement.ExtensionSlot1PromotionInput(
+                        isEnglishPool = isEnglishPool,
+                        readingLength = n,
+                        isContextCollocation = isContextCollocation(cand),
+                        isHistoryPreferred = (candidateToPromote == topHistPredIdx),
+                        isStrictCoherent = isStrictCoherent,
+                        isDeadEndReading = isDeadEndReading,
+                        utilityExceedsMargin = utilities[candidateToPromote] > utilities[topFullIdx] + effectiveSlot1Margin,
+                        deadEndPositiveUtility = isDeadEndReading && utilities[candidateToPromote] > 0.0f,
+                        historyBaseScoreBetter = (candidateToPromote == topHistPredIdx) &&
+                            baseScores[candidateToPromote] < baseScores[topFullIdx] - 0.50f,
+                        isPhraseChunk = (candidateToPromote == topPhraseChunkIdx)
+                    )
                 )
-                if (canPromoteTop1) {
-                    val cand = topPool[candidateToPromote]
-                    promotedCandidateSurface = cand.surface
-                    promotedExtIdx = candidateToPromote
-                    if (horizons[candidateToPromote] == HorizonBucket.CHUNK_EXT) {
-                        topChunkIdxForAnchor = candidateToPromote
+                when (slot1Decision.action) {
+                    CandidateRerankJudgement.ExtensionSlot1PromotionAction.PROMOTE_SLOT1 -> {
+                        promotedCandidateSurface = cand.surface
+                        promotedExtIdx = candidateToPromote
+                        if (horizons[candidateToPromote] == HorizonBucket.CHUNK_EXT) {
+                            topChunkIdxForAnchor = candidateToPromote
+                        }
+                        addCandidate(cand)
+                        addCandidate(rankedFull[fullIdx++])
                     }
-                    addCandidate(cand)
-                    addCandidate(rankedFull[fullIdx++])
-                } else if (candidateToPromote == topHistPredIdx) {
-                    val cand = topPool[candidateToPromote]
-                    promotedCandidateSurface = cand.surface
-                    promotedExtIdx = candidateToPromote
-                    addCandidate(rankedFull[fullIdx++])
-                    addCandidate(cand)
-                } else {
-                    addCandidate(rankedFull[fullIdx++])
+                    CandidateRerankJudgement.ExtensionSlot1PromotionAction.PLACE_SLOT2 -> {
+                        promotedCandidateSurface = cand.surface
+                        promotedExtIdx = candidateToPromote
+                        addCandidate(rankedFull[fullIdx++])
+                        addCandidate(cand)
+                    }
+                    CandidateRerankJudgement.ExtensionSlot1PromotionAction.KEEP_FULL_SPAN_TOP1 -> {
+                        addCandidate(rankedFull[fullIdx++])
+                    }
                 }
             } else if (rankedFull.isNotEmpty()) {
                 addCandidate(rankedFull[fullIdx++])
@@ -1208,6 +1251,74 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
         return variants
     }
 
+    private fun isEnglishCandidatePool(topPool: List<ConversionCandidate>): Boolean {
+        val c = topPool.firstOrNull() ?: return false
+        return c.source in listOf("user_english", "english_typo", "english_cap", "english_gec", "raw") ||
+            (c.reading.isNotEmpty() && c.reading.all { it.code < 128 && (it.isLetter() || it == '\'' || it == '-') })
+    }
+
+    private fun decideStage2Verification(
+        topPool: List<ConversionCandidate>,
+        isEnglishPool: Boolean
+    ): CandidateRerankJudgement.Stage2VerificationDecision {
+        val hasTypoCompetition = hasFullSpanTypoCompetition(topPool)
+        val userExactCount = topPool.count {
+            (it.source == "user" || it.source == "user_english") && it.obsPenalty == 0.0f
+        }
+        val hasSingleUncontestedUserExact = userExactCount == 1
+        val fullSpanTargetCount = topPool.count { isFullSpanScoringTarget(it) }
+        return CandidateRerankJudgement.judgeStage2Verification(
+            CandidateRerankJudgement.Stage2VerificationInput(
+                isEnglishPool = isEnglishPool,
+                hasTypoCompetition = hasTypoCompetition,
+                hasSingleUncontestedUserExact = hasSingleUncontestedUserExact,
+                fullSpanTargetCount = fullSpanTargetCount
+            )
+        )
+    }
+
+    private fun buildStage2ForcedSurfaces(
+        topPool: List<ConversionCandidate>,
+        evalSurfaces: Array<String>,
+        isEnglishPool: Boolean,
+        n: Int,
+        maxForcedFullSpan: Int
+    ): List<String> {
+        if (maxForcedFullSpan <= 0) return emptyList()
+        val selected = LinkedHashSet<String>()
+        for (i in topPool.indices) {
+            if (isFullSpanScoringTarget(topPool[i])) {
+                selected.add(evalSurfaces[i])
+                if (selected.size >= maxForcedFullSpan) break
+            }
+        }
+        // When Slot-1 extension promotion is eligible (Japanese n in 1..4), also verify up to 3 top extension
+        // contenders with Stage-2 so short stems and phrase chunks compare on an equal NLL scale inside tree_batch.
+        if (!isEnglishPool && n in 1..4) {
+            val extIndices = topPool.indices.filter { idx ->
+                !isFullSpanScoringTarget(topPool[idx]) &&
+                    (topPool[idx].isPrediction || topPool[idx].reading.length > n)
+            }.sortedWith(
+                compareByDescending<Int> { topPool[it].source == "context_collocation" || topPool[it].priority >= 4.5f }
+                    .thenByDescending {
+                        topPool[it].historyCount >= 2 ||
+                            topPool[it].source == "history_bigram" ||
+                            topPool[it].source == "history_skip_bigram"
+                    }
+                    .thenByDescending { topPool[it].priority }
+                    .thenBy { topPool[it].dictCost }
+            )
+            var extAdded = 0
+            for (idx in extIndices) {
+                if (selected.add(evalSurfaces[idx])) {
+                    extAdded++
+                    if (extAdded >= 3) break
+                }
+            }
+        }
+        return selected.toList()
+    }
+
     /**
      * Tries fast synchronous candidate scoring directly from cached context logits on Main Thread (< 0.1ms).
      * If all candidates are 1-token or already memoized, returns complete final ranking immediately.
@@ -1304,7 +1415,9 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                 }
             }
 
-            val needsExactStage2 = hasFullSpanTypoCompetition(topPool)
+            val isEnglishPool = isEnglishCandidatePool(topPool)
+            val stage2Decision = decideStage2Verification(topPool, isEnglishPool)
+            val needsExactStage2 = stage2Decision.maxForcedFullSpan > 0
 
             // 1. Check if all candidates are already memoized in Kotlin cache
             var allCached = true
@@ -1326,7 +1439,7 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
             }
 
             // Never render approximate Token-0 fast-path results over full-span typo candidates
-            if (needsExactStage2 && !allCached) {
+            if (stage2Decision.requireExactBeforeFastRender && !allCached) {
                 return null
             }
 
@@ -1378,7 +1491,7 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                 gammaUser = gammaUser,
                 targetInputLength = targetInputLength,
                 hysteresisDelta = -0.35f,
-                hasExactFullSpanStage2 = needsExactStage2
+                hasExactFullSpanStage2 = needsExactStage2 && allCached
             )
 
             val mergedCandidates = JapaneseDateCandidateGenerator.insertDateCandidates(sortedPool + restPool, dateCands)
@@ -1490,17 +1603,14 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
             }
 
             val n = targetInputLength ?: fullCands.maxOfOrNull { it.reading.length } ?: 0
-            val isEnglishPool = topPool.first().let { c ->
-                c.source in listOf("user_english", "english_typo", "english_cap", "english_gec", "raw") ||
-                    (c.reading.isNotEmpty() && c.reading.all { it.code < 128 && (it.isLetter() || it == '\'' || it == '-') })
-            }
+            val isEnglishPool = isEnglishCandidatePool(topPool)
             val muSpan = if (isEnglishPool) DEFAULT_MU_SPAN_EN else DEFAULT_MU_SPAN_JA
             val surfaceMinPriorMap = HashMap<String, Float>()
             for (i in topPool.indices) {
                 val cand = topPool[i]
                 val evalSurf = evalSurfaces[i]
                 val isExactUser = (cand.source == "user" || cand.source == "user_english") && cand.obsPenalty == 0.0f
-                val priorLowerBound = if (isExactUser || cand.historyCount >= 2 || cand.source == "history_bigram") {
+                val priorLowerBound = if (isExactUser || cand.historyCount >= 1 || cand.source == "history_bigram" || cand.source == "history_skip_bigram") {
                     0.0f
                 } else {
                     val dictPenalty = if (!isEnglishPool) (cand.dictCost.coerceIn(0, 15000) / 3000.0f) else 0.0f
@@ -1522,35 +1632,38 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                 }
             }
 
-            val needsExactStage2 = hasFullSpanTypoCompetition(topPool)
-            val forcedSurfaces = if (needsExactStage2) {
-                val s = ArrayList<String>(topPool.size)
-                for (i in topPool.indices) {
-                    if (isFullSpanScoringTarget(topPool[i])) {
-                        s.add(evalSurfaces[i])
-                    }
-                }
-                s.distinct().take(10)
-            } else {
-                emptyList()
-            }
+            val stage2Decision = decideStage2Verification(topPool, isEnglishPool)
+            val needsExactStage2 = stage2Decision.maxForcedFullSpan > 0
+            val forcedSurfaces = buildStage2ForcedSurfaces(
+                topPool = topPool,
+                evalSurfaces = evalSurfaces,
+                isEnglishPool = isEnglishPool,
+                n = n,
+                maxForcedFullSpan = stage2Decision.maxForcedFullSpan
+            )
             val forcedSet = if (forcedSurfaces.isNotEmpty()) HashSet(forcedSurfaces) else emptySet()
             val uniqueSurfaces = if (forcedSurfaces.isNotEmpty()) {
                 (forcedSurfaces + surfacesToScore.filter { it !in forcedSet }.distinct()).toTypedArray()
             } else {
                 surfacesToScore.distinct().toTypedArray()
             }
-            val forceStage2Count = forcedSurfaces.size
+            val forceStage2Count = if (stage2Decision.action == CandidateRerankJudgement.Stage2VerificationAction.SKIP_STAGE2) {
+                -1
+            } else {
+                forcedSurfaces.size
+            }
             val uniquePriors = FloatArray(uniqueSurfaces.size) { idx ->
                 surfaceMinPriorMap[uniqueSurfaces[idx]] ?: 0.0f
             }
             val trimmedContext = ContextWindowTrimmer.trimToOptimalContextSticky(contextPrefix)
             val effectiveContext = if (trimmedContext.isBlank()) "<s>" else trimmedContext
-            val uniqueScores = if (forceStage2Count > 0) {
-                nativeScoreCandidatesWithPriorsForceStage2(effectiveContext, uniqueSurfaces, uniquePriors, forceStage2Count)
-            } else {
-                nativeScoreCandidatesWithPriors(effectiveContext, uniqueSurfaces, uniquePriors)
-            }
+            val uniqueScores = nativeScoreCandidatesWithPriorsForceStage2(
+                effectiveContext,
+                uniqueSurfaces,
+                uniquePriors,
+                forceStage2Count,
+                stage2Decision.requireExactBeforeFastRender
+            )
 
             if (uniqueScores == null || uniqueScores.size != uniqueSurfaces.size) {
                 // Safe fallback: user entries first
@@ -1564,7 +1677,7 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
             for (i in uniqueSurfaces.indices) {
                 scoreMap[uniqueSurfaces[i]] = uniqueScores[i]
                 memoizedNllCache.put("$effectiveContext:${uniqueSurfaces[i]}", uniqueScores[i])
-                if (i < forceStage2Count) {
+                if (forceStage2Count > 0 && i < forceStage2Count) {
                     exactMemoizedNllCache.put("$effectiveContext:${uniqueSurfaces[i]}", uniqueScores[i])
                 }
             }
@@ -1642,7 +1755,8 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                 effectiveContext,
                 arrayOf(origWin, corrWin),
                 zeroPriors,
-                2
+                2,
+                true
             )
             if (scores != null && scores.size == 2) {
                 scores[1] - scores[0]
@@ -1787,7 +1901,8 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
         context: String,
         candidates: Array<String>,
         priorPenalties: FloatArray,
-        forceStage2Count: Int
+        forceStage2Count: Int,
+        requireFullStage2Depth: Boolean
     ): FloatArray?
     private external fun nativeTryFastScoreCandidates(context: String, candidates: Array<String>, outIsComplete: BooleanArray): FloatArray?
     private external fun nativeRequestAbortScoring()

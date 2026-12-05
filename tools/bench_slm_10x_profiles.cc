@@ -135,6 +135,8 @@ int main(int argc, char* argv[]) {
           cfg.decisive_top1_gap_nats = std::strtof(v.c_str(), nullptr);
         } else if (k == "prune_margin") {
           cfg.stage2_prune_margin_nats = std::strtof(v.c_str(), nullptr);
+        } else if (k == "bnb_margin") {
+          cfg.stage2_bnb_margin_nats = std::strtof(v.c_str(), nullptr);
         }
       }
       reranker.SetConfig(cfg);
@@ -182,6 +184,41 @@ int main(int argc, char* argv[]) {
       std::vector<float> nlls;
       auto t0 = std::chrono::steady_clock::now();
       bool ok = reranker.ScoreCandidatesWithPriors(ctx, cands, priors, &nlls);
+      auto t1 = std::chrono::steady_clock::now();
+      double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
+      std::cout << "SCORE\t" << id << "\t" << std::fixed << std::setprecision(4) << ms;
+      if (ok && nlls.size() == cands.size()) {
+        for (float x : nlls) {
+          std::cout << "\t" << std::setprecision(5) << x;
+        }
+      }
+      std::cout << "\n" << std::flush;
+    } else if (cmd == "FORCE_SCORE" && parts.size() >= 6) {
+      const std::string& id = parts[1];
+      std::string ctx = UnescapeControl(parts[2]);
+      std::vector<float> priors = ParseCsvFloats(parts[3]);
+      bool require_full_depth = false;
+      int force_count = 0;
+      const std::string& fspec = parts[4];
+      size_t full_pos = fspec.find(":full");
+      if (full_pos != std::string::npos) {
+        require_full_depth = true;
+        force_count = std::atoi(fspec.substr(0, full_pos).c_str());
+      } else {
+        force_count = std::atoi(fspec.c_str());
+      }
+      std::vector<std::string> cands;
+      cands.reserve(parts.size() - 5);
+      for (size_t i = 5; i < parts.size(); ++i) {
+        cands.push_back(UnescapeControl(parts[i]));
+      }
+      if (priors.size() != cands.size()) {
+        priors.assign(cands.size(), 0.0f);
+      }
+      std::vector<float> nlls;
+      auto t0 = std::chrono::steady_clock::now();
+      bool ok = reranker.ScoreCandidatesWithPriors(
+          ctx, cands, priors, &nlls, force_count, require_full_depth);
       auto t1 = std::chrono::steady_clock::now();
       double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
       std::cout << "SCORE\t" << id << "\t" << std::fixed << std::setprecision(4) << ms;

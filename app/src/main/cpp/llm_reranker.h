@@ -21,6 +21,7 @@ enum class Stage2Policy {
   COLLISION_AND_CLOSE_ONLY = 1,
   NEVER_TOKEN0_ONLY = 2,
   EXACT_COLLISION_ONLY = 3,
+  ADAPTIVE_BNB = 4,
 };
 
 struct LlmRerankerStats {
@@ -48,11 +49,12 @@ struct LlmRerankerConfig {
   float stage2_prune_margin_nats = 4.5f;  // Idea 3: Admissible lower-bound pruning margin
   int max_tree_batch_tokens = 32;         // Idea 1: Cap total nodes in single-pass prefix tree batch
 
-  // Approximate inference speedup defaults (P1c winning profile on dev split)
-  Stage2Policy stage2_policy = Stage2Policy::NEVER_TOKEN0_ONLY;
+  // Adaptive Branch-and-Bound Stage-2 verification defaults (Finding 67 / ADR-031)
+  Stage2Policy stage2_policy = Stage2Policy::ADAPTIVE_BNB;
   float token0_extra_token_nll_prior = 1.0f;
-  float stage2_close_gap_nats = 1.8f;
-  int max_stage2_candidates = 6;
+  float stage2_close_gap_nats = 1.6f;
+  float stage2_bnb_margin_nats = 1.5f;
+  int max_stage2_candidates = 8;
   int max_stage2_tree_depth = 3;
   bool use_fast_subvocab_lse = true;         // Idea B3: scan valid JP/EN sub-vocabulary for LSE
   bool enable_suffix_approx_cache = false;   // Idea C1: tail token match reuse on KV miss (disabled; 0 dev hits)
@@ -111,7 +113,8 @@ class LlmReranker {
                                  const std::vector<std::string>& candidates,
                                  const std::vector<float>& prior_penalties,
                                  std::vector<float>* out_neg_logprobs,
-                                 int force_stage2_prefix_count = 0);
+                                 int force_stage2_prefix_count = 0,
+                                 bool require_full_stage2_depth = false);
 
   bool TryFastScoreCandidates(const std::string& context,
                               const std::vector<std::string>& candidates,
@@ -189,6 +192,7 @@ class LlmReranker {
   std::unordered_map<std::string, float> cached_candidate_nlls_;
   std::unordered_map<std::string, float> cached_exact_candidate_nlls_;
   bool partial_seq_rm_supported_ = true;
+  bool tree_batch_supported_ = true;
   bool seq_pos_add_supported_ = true;    // Idea 2: Whether llama_memory_seq_add is supported
   bool has_checkpoint_ = false;
   bool kv_cache_synced_with_context_ = true;

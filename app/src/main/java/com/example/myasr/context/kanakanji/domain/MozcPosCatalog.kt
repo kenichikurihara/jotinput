@@ -12,6 +12,7 @@ object MozcPosCatalog {
     const val POS_SAHEN_SURU_MASU = 1825
     const val POS_NOUN_GENERAL = 1851
     const val POS_SUFFIX_CHUU = 2003
+    const val POS_NUMERAL = 2044
     const val POS_SYMBOL = 2632
 
     private const val FLAG_CONTENT_WORD = 1 shl 0

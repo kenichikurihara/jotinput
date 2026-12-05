@@ -125,7 +125,8 @@ static jfloatArray ScoreCandidatesWithPriorsJniImpl(
     jstring jContext,
     jobjectArray jCandidates,
     jfloatArray jPriorPenalties,
-    jint forceStage2Count) {
+    jint forceStage2Count,
+    jboolean requireFullStage2Depth) {
   if (jCandidates == nullptr) {
     return nullptr;
   }
@@ -164,7 +165,9 @@ static jfloatArray ScoreCandidatesWithPriorsJniImpl(
 
   std::vector<float> neg_logprobs;
   bool success = myasr::LlmReranker::GetInstance().ScoreCandidatesWithPriors(
-      context_str, candidates, priors, &neg_logprobs, static_cast<int>(forceStage2Count));
+      context_str, candidates, priors, &neg_logprobs,
+      static_cast<int>(forceStage2Count),
+      (requireFullStage2Depth == JNI_TRUE));
   if (!success || neg_logprobs.size() != static_cast<size_t>(num_candidates)) {
     return nullptr;
   }
@@ -185,7 +188,7 @@ Java_com_example_myasr_context_reranking_infrastructure_LlmReranker_nativeScoreC
     jstring jContext,
     jobjectArray jCandidates,
     jfloatArray jPriorPenalties) {
-  return ScoreCandidatesWithPriorsJniImpl(env, jContext, jCandidates, jPriorPenalties, 0);
+  return ScoreCandidatesWithPriorsJniImpl(env, jContext, jCandidates, jPriorPenalties, 0, JNI_FALSE);
 }
 
 JNIEXPORT jfloatArray JNICALL
@@ -195,8 +198,10 @@ Java_com_example_myasr_context_reranking_infrastructure_LlmReranker_nativeScoreC
     jstring jContext,
     jobjectArray jCandidates,
     jfloatArray jPriorPenalties,
-    jint jForceStage2Count) {
-  return ScoreCandidatesWithPriorsJniImpl(env, jContext, jCandidates, jPriorPenalties, jForceStage2Count);
+    jint jForceStage2Count,
+    jboolean jRequireFullStage2Depth) {
+  return ScoreCandidatesWithPriorsJniImpl(
+      env, jContext, jCandidates, jPriorPenalties, jForceStage2Count, jRequireFullStage2Depth);
 }
 
 JNIEXPORT jboolean JNICALL
