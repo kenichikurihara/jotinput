@@ -35,7 +35,8 @@ JotInput では、DDD の `Judgement<in I, out O>` 契約によってドメイ�
 |---|---|---|---|---|
 | **BC-2: Neural Reranking** | `CandidateRerankJudgement` | `CandidateRerankExecution` | `FIRST` | SLM リランキング実行可否・デバウンス時間 (40ms / 4ms) |
 | **BC-2: Neural Reranking** | `CandidateRerankJudgement` | `TapSafeCandidateOrdering` | `FIRST` | Policy ⑤ タップ安全ウィンドウ保護（100ms / タッチ中ピン留め） |
-| **BC-2: Neural Reranking** | `CandidateRerankJudgement` | `ViewportAwareCandidateOrdering` | `FIRST` | ゼロ・ジッター候補UI（50ms待機・AI予約枠・可視領域凍結・画面外リランク） |
+| **BC-2: Neural Reranking** | `CandidateRerankJudgement` | `Phase1HeroPlaceholderPolicy` | `FIRST` | 50ms超過時における先頭AI予約枠（プレイスホルダー）確保有無の判定（オプトイン・デフォルトOFF） |
+| **BC-2: Neural Reranking** | `CandidateRerankJudgement` | `ViewportAwareCandidateOrdering` | `FIRST` | ゼロ・ジッター候補UI（50ms待機・AI予約枠任意化・可視領域位置固定＆幅不変 `✨` ハイライト・画面外リランク） |
 | **BC-2: Neural Reranking** | `CandidateRerankJudgement` | `NextPhraseSlmRerank` | `FIRST` | 次文節予測の SLM リランキング適用可否 |
 | **BC-2: Neural Reranking** | `CandidateRerankJudgement` | `ZeroQueryHorizonPolicy` | `FIRST` | 確定直後ゼロクエリ候補における複合チャンクと短語幹/ピボット助詞の Slot 2 ペアリング方針 |
 | **BC-2: Neural Reranking** | `CandidateRerankJudgement` | `SpeculativeContextWarming` | `FIRST` | 文節確定・起動・カーソル移動・キー押下・Composing安定時の投機的 KV ウォーミング可否 |
@@ -58,6 +59,7 @@ JotInput では、DDD の `Judgement<in I, out O>` 契約によってドメイ�
 | **BC-7: IME Session & UI** | `MainAppUiDecisionModel` | `HomeHeroActionDecisionTable` | `FIRST` | ホーム画面のスマートガイド（次の唯一アクション / 準備完了）決定 |
 | **BC-7: IME Session & UI** | `MainAppUiDecisionModel` | `ProvisioningBannerDecisionTable` | `FIRST` | タブ横断グローバル進捗バナーの表示・進捗状態決定 |
 | **BC-7: IME Session & UI** | `MainAppUiDecisionModel` | `AiEngineStatusDecisionTable` | `FIRST` | AI 変換エンジンのセレクタ表示・ステータスバッジ・ダウンロードCTA表示決定 |
+| **BC-7: IME Session & UI** | `MainAppUiDecisionModel` | `HeroPlaceholderSettingUiDecisionTable` | `FIRST` | 詳細設定の AI予約枠（プレイスホルダー）オプション表示・有効状態・概要文の段階的開示決定 |
 | **BC-7: IME Session & UI** | `MainAppUiDecisionModel` | `SlmDownloadPromptDecisionTable` | `FIRST` | 未導入 SLM モデル選択時のダウンロード確認ダイアログ提案可否決定 |
 | **BC-7: IME Session & UI** | `MainAppUiDecisionModel` | `RerankEngineSelectionDecisionTable` | `FIRST` | リランクON/OFF切替時のモデル選定・Qwen3.5-0.8Bデフォルト選定・整合性不変条件保護 |
 | **BC-7: IME Session & UI** | `MainAppUiDecisionModel` | `BottomNavVisibilityDecisionTable` | `FIRST` | IME 表示時のボトムナビゲーション非表示（キーボード連動・無駄なスクロール/ホワイトスペース排除）決定 |

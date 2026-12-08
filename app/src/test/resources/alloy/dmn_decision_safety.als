@@ -145,7 +145,7 @@ abstract sig ViewportRule {}
 one sig VpSafeR1, VpSafeR2, VpSafeR3, VpSafeDefault extends ViewportRule {}
 
 abstract sig UiRenderStrategy {}
-one sig StrategyDirectSinglePass, StrategyPhase2HeroAndOffscreen, StrategyDeferWhileTouching extends UiRenderStrategy {}
+one sig StrategyDirectSinglePass, StrategyPhase2HeroAndOffscreen, StrategyPhase2HighlightAndOffscreen, StrategyDeferWhileTouching extends UiRenderStrategy {}
 
 sig ViewportOrderingInput {
     isPhase1AlreadyRendered: one Bool,
@@ -178,7 +178,8 @@ fun evalViewportRule[i: ViewportOrderingInput]: one ViewportRule {
 fun evalViewportStrategy[i: ViewportOrderingInput]: one UiRenderStrategy {
     vpSafeR1Matches[i] => StrategyDeferWhileTouching else
     vpSafeR2Matches[i] => StrategyDirectSinglePass else
-    StrategyPhase2HeroAndOffscreen
+    vpSafeR3Matches[i] => StrategyPhase2HeroAndOffscreen else
+    StrategyPhase2HighlightAndOffscreen
 }
 
 // Assertion 6: ViewportAwareCandidateOrdering is total
@@ -203,11 +204,82 @@ assert ActiveTouchDefersUpdate {
 assert Phase2PreservesViewportWhenNotTouching {
     all i: ViewportOrderingInput |
         (i.isPhase1AlreadyRendered = True and i.isUserTouchingStrip = False) implies
+            (evalViewportStrategy[i] = StrategyPhase2HeroAndOffscreen or
+             evalViewportStrategy[i] = StrategyPhase2HighlightAndOffscreen)
+}
+
+// Assertion 9b: Without reserved Hero Slot, Phase 2 highlights Above-the-Fold in-place and reranks off-screen Zone C
+assert Phase2WithoutHeroUsesHighlightOnlyAndOffscreen {
+    all i: ViewportOrderingInput |
+        (i.isPhase1AlreadyRendered = True and i.isUserTouchingStrip = False and i.hasReservedHeroSlot = False) implies
+            evalViewportStrategy[i] = StrategyPhase2HighlightAndOffscreen
+}
+
+// Assertion 9c: With reserved Hero Slot, Phase 2 populates Hero Slot and preserves Zone B
+assert Phase2WithHeroPopulatesHeroSlot {
+    all i: ViewportOrderingInput |
+        (i.isPhase1AlreadyRendered = True and i.isUserTouchingStrip = False and i.hasReservedHeroSlot = True) implies
             evalViewportStrategy[i] = StrategyPhase2HeroAndOffscreen
 }
 
 pred canApplyPhase2HeroAndOffscreen {
     some i: ViewportOrderingInput | evalViewportRule[i] = VpSafeR3
+}
+
+pred canApplyPhase2HighlightOnlyWithoutHero {
+    some i: ViewportOrderingInput |
+        evalViewportRule[i] = VpSafeDefault and
+        evalViewportStrategy[i] = StrategyPhase2HighlightAndOffscreen
+}
+
+// --- Part 3b: Phase1HeroPlaceholderPolicy (BC-2 Opt-In Hero Slot Default OFF) ---
+
+abstract sig Phase1HeroRule {}
+one sig Phase1HeroR1, Phase1HeroR2, Phase1HeroDefault extends Phase1HeroRule {}
+
+sig Phase1HeroInput {
+    isAntiJitterUiEnabled: one Bool,
+    isHeroPlaceholderEnabled: one Bool
+}
+
+pred phase1HeroR1Matches[p: Phase1HeroInput] {
+    p.isAntiJitterUiEnabled = False
+}
+
+pred phase1HeroR2Matches[p: Phase1HeroInput] {
+    not phase1HeroR1Matches[p] and
+    p.isHeroPlaceholderEnabled = True
+}
+
+fun evalPhase1HeroRule[p: Phase1HeroInput]: one Phase1HeroRule {
+    phase1HeroR1Matches[p] => Phase1HeroR1 else
+    phase1HeroR2Matches[p] => Phase1HeroR2 else
+    Phase1HeroDefault
+}
+
+fun evalPhase1ReserveHero[p: Phase1HeroInput]: one Bool {
+    (evalPhase1HeroRule[p] = Phase1HeroR2) => True else False
+}
+
+assert Phase1HeroTableIsTotal {
+    all p: Phase1HeroInput | one evalPhase1HeroRule[p]
+}
+
+assert PlaceholderOffNeverReservesHeroSlot {
+    all p: Phase1HeroInput |
+        p.isHeroPlaceholderEnabled = False implies evalPhase1ReserveHero[p] = False
+}
+
+assert AntiJitterOffNeverReservesHeroSlot {
+    all p: Phase1HeroInput |
+        p.isAntiJitterUiEnabled = False implies evalPhase1ReserveHero[p] = False
+}
+
+pred canReserveHeroOnlyWhenOptedIn {
+    some p: Phase1HeroInput |
+        p.isAntiJitterUiEnabled = True and
+        p.isHeroPlaceholderEnabled = True and
+        evalPhase1ReserveHero[p] = True
 }
 
 // --- Part 4: SlmInvocationGate (BC-2 Idea A1 Smart-Safe Gate) ---
@@ -644,6 +716,11 @@ check ViewportTableIsTotal for 4
 check MicroWaitBypassesPlaceholder for 4
 check ActiveTouchDefersUpdate for 4
 check Phase2PreservesViewportWhenNotTouching for 4
+check Phase2WithoutHeroUsesHighlightOnlyAndOffscreen for 4
+check Phase2WithHeroPopulatesHeroSlot for 4
+check Phase1HeroTableIsTotal for 4
+check PlaceholderOffNeverReservesHeroSlot for 4
+check AntiJitterOffNeverReservesHeroSlot for 4
 check SlmGateTableIsTotal for 4
 check SlmGateNeverInvokesWhenUnreadyOrSingle for 4
 check SlmGateAlwaysSkipsUncontestedUserDictWithoutTypo for 4
@@ -662,6 +739,8 @@ run canPinTop1Safely for 3
 run canPromoteHighUtilityPrediction for 3
 run canShowClipboardSuggestion for 3
 run canApplyPhase2HeroAndOffscreen for 3
+run canApplyPhase2HighlightOnlyWithoutHero for 3
+run canReserveHeroOnlyWhenOptedIn for 3
 run canSkipNonCompetingOrComposingSafely for 4
 run canInvokeOnAmbiguousHomophone for 4
 run canPromoteCoherentOrCollocationSlot1 for 4

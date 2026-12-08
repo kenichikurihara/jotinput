@@ -766,6 +766,61 @@ object MainAppUiDecisionModel {
 
     fun evaluateDictionaryItemUiWithTrace(input: DictionaryItemUiInput): DecisionTrace<DictionaryItemUiDecision> =
         dictionaryItemUiDecisionTable.evaluateWithTrace(input)
+
+    // ------------------------------------------------------------------------
+
+    data class HeroPlaceholderSettingUiInput(
+        val isAntiJitterUiEnabled: Boolean,
+        val isHeroPlaceholderEnabled: Boolean
+    )
+
+    data class HeroPlaceholderSettingUiDecision(
+        val showPlaceholderOption: Boolean,
+        val effectivePlaceholderActive: Boolean,
+        val antiJitterSummaryText: String
+    )
+
+    val heroPlaceholderSettingUiDecisionTable: DecisionTable<HeroPlaceholderSettingUiInput, HeroPlaceholderSettingUiDecision> =
+        decisionTable(
+            name = "HeroPlaceholderSettingUiDecisionTable",
+            hitPolicy = HitPolicy.FIRST
+        ) {
+            rule(id = "HERO_SETTING_R1", description = "Hide hero placeholder option when anti-jitter UI is disabled") {
+                `when` { !it.isAntiJitterUiEnabled }
+                thenValue(
+                    HeroPlaceholderSettingUiDecision(
+                        showPlaceholderOption = false,
+                        effectivePlaceholderActive = false,
+                        antiJitterSummaryText = "オフ（従来方式）: SLM完了後に候補バー全体を再描画"
+                    )
+                )
+            }
+            rule(id = "HERO_SETTING_R2", description = "Show hero placeholder option as active when opt-in is enabled") {
+                `when` { it.isHeroPlaceholderEnabled }
+                thenValue(
+                    HeroPlaceholderSettingUiDecision(
+                        showPlaceholderOption = true,
+                        effectivePlaceholderActive = true,
+                        antiJitterSummaryText = "50ms超過時は先頭のAI予約枠に最有力候補を提示し、表示中候補は位置固定・画面外のみリランク"
+                    )
+                )
+            }
+            defaultValue(
+                id = "HERO_SETTING_DEFAULT",
+                description = "Show hero placeholder option as disabled by default (highlight-only Above-the-Fold)",
+                value = HeroPlaceholderSettingUiDecision(
+                    showPlaceholderOption = true,
+                    effectivePlaceholderActive = false,
+                    antiJitterSummaryText = "50ms超過時は表示中候補の順位を変えずトップ候補を ✨ ハイライトのみ・画面外のみリランク"
+                )
+            )
+        }
+
+    fun evaluateHeroPlaceholderSettingUi(input: HeroPlaceholderSettingUiInput): HeroPlaceholderSettingUiDecision =
+        heroPlaceholderSettingUiDecisionTable.evaluate(input)
+
+    fun evaluateHeroPlaceholderSettingUiWithTrace(input: HeroPlaceholderSettingUiInput): DecisionTrace<HeroPlaceholderSettingUiDecision> =
+        heroPlaceholderSettingUiDecisionTable.evaluateWithTrace(input)
 }
 
 

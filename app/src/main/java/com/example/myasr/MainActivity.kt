@@ -7,6 +7,7 @@ import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.BulkDictionar
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.DictionaryInstallStatus
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.DictionaryItemUiInput
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.HeroActionKind
+import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.HeroPlaceholderSettingUiInput
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.HomeHeroInput
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.ProvisioningBannerInput
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.RerankEngineSelectionDecision
@@ -144,6 +145,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var switchStreamingVoiceInput: com.google.android.material.switchmaterial.SwitchMaterial
     private lateinit var switchDebugDisplay: com.google.android.material.switchmaterial.SwitchMaterial
     private lateinit var switchAntiJitterCandidateUi: com.google.android.material.switchmaterial.SwitchMaterial
+    private lateinit var tvAntiJitterCandidateUiDesc: TextView
+    private lateinit var layoutHeroPlaceholderOption: View
+    private lateinit var switchHeroPlaceholder: com.google.android.material.switchmaterial.SwitchMaterial
 
     private lateinit var tvSlmStatusBadge: TextView
     private lateinit var tvSlmStatusDesc: TextView
@@ -660,6 +664,7 @@ class MainActivity : AppCompatActivity() {
             switchStreamingVoiceInput.isChecked = KeyboardHeightManager.isStreamingVoiceInputEnabled(this)
             switchDebugDisplay.isChecked = KeyboardHeightManager.isDebugDisplayEnabled(this)
             switchAntiJitterCandidateUi.isChecked = KeyboardHeightManager.isAntiJitterCandidateUiEnabled(this)
+            switchHeroPlaceholder.isChecked = KeyboardHeightManager.isHeroPlaceholderEnabled(this)
             switchSlmRerankEnabled.isChecked = KeyboardHeightManager.isSlmRerankEnabled(this)
             val lambda = KeyboardHeightManager.getSlmLambdaObs(this)
             sliderSlmLambda.value = lambda.coerceIn(0.10f, 2.00f)
@@ -667,6 +672,7 @@ class MainActivity : AppCompatActivity() {
         } finally {
             isUpdatingUiFromPrefs = false
         }
+        refreshAntiJitterSettingsUi()
         updateSlmStatusBadge()
         refreshSettingsSyncCard()
         val currentActiveCount = dictionaryRepository.getActive().size
@@ -776,6 +782,9 @@ class MainActivity : AppCompatActivity() {
         switchStreamingVoiceInput = findViewById(R.id.switchStreamingVoiceInput)
         switchDebugDisplay = findViewById(R.id.switchDebugDisplay)
         switchAntiJitterCandidateUi = findViewById(R.id.switchAntiJitterCandidateUi)
+        tvAntiJitterCandidateUiDesc = findViewById(R.id.tvAntiJitterCandidateUiDesc)
+        layoutHeroPlaceholderOption = findViewById(R.id.layoutHeroPlaceholderOption)
+        switchHeroPlaceholder = findViewById(R.id.switchHeroPlaceholder)
 
         tvTotalDictWordsBadge = findViewById(R.id.tvTotalDictWordsBadge)
         tvSlmStatusBadge = findViewById(R.id.tvSlmStatusBadge)
@@ -990,9 +999,20 @@ class MainActivity : AppCompatActivity() {
         switchAntiJitterCandidateUi.setOnCheckedChangeListener { _, isChecked ->
             if (isUpdatingUiFromPrefs) return@setOnCheckedChangeListener
             KeyboardHeightManager.setAntiJitterCandidateUiEnabled(this, isChecked)
-            val status = if (isChecked) "有効 (ON: 50ms待機+AI予約枠+画面外リランク)" else "無効 (OFF: 従来方式)"
+            refreshAntiJitterSettingsUi()
+            val status = if (isChecked) "有効 (ON: 50ms待機+画面内位置固定+画面外リランク)" else "無効 (OFF: 従来方式)"
             Toast.makeText(this, "ゼロ・ジッター候補UI: $status", Toast.LENGTH_SHORT).show()
         }
+
+        switchHeroPlaceholder.isChecked = KeyboardHeightManager.isHeroPlaceholderEnabled(this)
+        switchHeroPlaceholder.setOnCheckedChangeListener { _, isChecked ->
+            if (isUpdatingUiFromPrefs) return@setOnCheckedChangeListener
+            KeyboardHeightManager.setHeroPlaceholderEnabled(this, isChecked)
+            refreshAntiJitterSettingsUi()
+            val status = if (isChecked) "有効 (ON: 50ms超過時に先頭AI予約枠を確保)" else "無効 (OFF: 画面内は ✨ ハイライトのみ)"
+            Toast.makeText(this, "AI予約枠 (プレイスホルダー): $status", Toast.LENGTH_SHORT).show()
+        }
+        refreshAntiJitterSettingsUi()
 
         sliderSlmLambda.addOnChangeListener { _, value, fromUser ->
             if (fromUser) {
@@ -1935,9 +1955,22 @@ class MainActivity : AppCompatActivity() {
             switchStreamingVoiceInput.isChecked = KeyboardHeightManager.isStreamingVoiceInputEnabled(this)
             switchDebugDisplay.isChecked = KeyboardHeightManager.isDebugDisplayEnabled(this)
             switchAntiJitterCandidateUi.isChecked = KeyboardHeightManager.isAntiJitterCandidateUiEnabled(this)
+            switchHeroPlaceholder.isChecked = KeyboardHeightManager.isHeroPlaceholderEnabled(this)
         } finally {
             isUpdatingUiFromPrefs = false
         }
+        refreshAntiJitterSettingsUi()
+    }
+
+    private fun refreshAntiJitterSettingsUi() {
+        val decision = MainAppUiDecisionModel.evaluateHeroPlaceholderSettingUi(
+            HeroPlaceholderSettingUiInput(
+                isAntiJitterUiEnabled = KeyboardHeightManager.isAntiJitterCandidateUiEnabled(this),
+                isHeroPlaceholderEnabled = KeyboardHeightManager.isHeroPlaceholderEnabled(this)
+            )
+        )
+        layoutHeroPlaceholderOption.visibility = if (decision.showPlaceholderOption) View.VISIBLE else View.GONE
+        tvAntiJitterCandidateUiDesc.text = decision.antiJitterSummaryText
     }
 
     private fun showOssLicensesDialog() {
