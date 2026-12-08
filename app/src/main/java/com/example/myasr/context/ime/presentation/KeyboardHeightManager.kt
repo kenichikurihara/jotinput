@@ -225,6 +225,11 @@ object KeyboardHeightManager {
         prefs.edit().putBoolean(KEY_DEBUG_DISPLAY, enabled).apply()
     }
 
+    fun hasSavedKeyboardMode(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.contains(KEY_LAST_KEYBOARD_MODE)
+    }
+
     fun getLastKeyboardMode(context: Context): JapaneseKanaUtils.KeyboardMode {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val raw = prefs.getString(KEY_LAST_KEYBOARD_MODE, JapaneseKanaUtils.KeyboardMode.KANA.name)

@@ -17,6 +17,7 @@ import com.example.myasr.context.english.domain.SentenceBoundaryDetector
 import com.example.myasr.context.english.domain.SwipeVocabularyJudgement
 import com.example.myasr.context.english.infrastructure.EnglishSpellEngine
 import com.example.myasr.context.english.infrastructure.FutoSwipeEngine
+import com.example.myasr.context.ime.domain.ImeSubtypeDecisionModel
 import com.example.myasr.context.ime.domain.InputConnectionEditorBridge
 import com.example.myasr.context.ime.domain.VoiceTouchInputArbitrator
 import com.example.myasr.context.ime.presentation.CandidateStripView
@@ -55,6 +56,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.view.inputmethod.InputMethodSubtype
 import android.widget.Button
 import android.widget.ProgressBar
 import android.widget.Toast
@@ -142,6 +144,7 @@ class VoiceInputMethodService : InputMethodService() {
     private var progressDecoding: ProgressBar? = null
     private var recordingIndicator: View? = null
     private var isKeyTouchActive: Boolean = false
+    private var lastObservedOsSubtype: ImeSubtypeDecisionModel.ImeSubtypeKind? = null
 
     private var clipboardManager: android.content.ClipboardManager? = null
     private var clipboardExpirationJob: Job? = null
@@ -151,7 +154,7 @@ class VoiceInputMethodService : InputMethodService() {
         val action = Runnable {
             applyKeyboardDimensions()
             updateContextBar()
-            flickKeyboardView?.syncPreferences()
+            flickKeyboardView?.syncPreferences(restoreSavedMode = false)
         }
         if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
             action.run()
@@ -289,7 +292,8 @@ class VoiceInputMethodService : InputMethodService() {
         restartListeningAfterDecode = false
         arbitrator.resetAll()
         hideClipboardHistoryView()
-        flickKeyboardView?.syncPreferences()
+        flickKeyboardView?.syncPreferences(restoreSavedMode = false)
+        applyInitialKeyboardModeForInputView(info, restarting)
         syncKeyboardState()
         candidateStripView?.showEmptyStatus(getIdleStatusPrompt())
         updateUiState(State.IDLE)
@@ -327,6 +331,231 @@ class VoiceInputMethodService : InputMethodService() {
         }
         commitComposingText()
         updateHeaderVisibility()
+    }
+
+    private data class OwnImeSubtypeState(
+        val imeId: String?,
+        val jaSubtype: InputMethodSubtype?,
+        val enSubtype: InputMethodSubtype?,
+        val currentOsSubtype: ImeSubtypeDecisionModel.ImeSubtypeKind?
+    )
+
+    private fun toDomainKeyboardMode(
+        mode: JapaneseKanaUtils.KeyboardMode?
+    ): ImeSubtypeDecisionModel.ImeKeyboardMode {
+        return when (mode) {
+            JapaneseKanaUtils.KeyboardMode.QWERTY -> ImeSubtypeDecisionModel.ImeKeyboardMode.QWERTY
+            JapaneseKanaUtils.KeyboardMode.QWERTY_SYMBOLS -> ImeSubtypeDecisionModel.ImeKeyboardMode.QWERTY_SYMBOLS
+            JapaneseKanaUtils.KeyboardMode.NUMBER -> ImeSubtypeDecisionModel.ImeKeyboardMode.NUMBER
+            JapaneseKanaUtils.KeyboardMode.KANA, null -> ImeSubtypeDecisionModel.ImeKeyboardMode.KANA
+        }
+    }
+
+    private fun toDomainPrimaryMode(
+        mode: JapaneseKanaUtils.KeyboardMode
+    ): ImeSubtypeDecisionModel.PrimaryKeyboardMode {
+        return when (mode) {
+            JapaneseKanaUtils.KeyboardMode.QWERTY,
+            JapaneseKanaUtils.KeyboardMode.QWERTY_SYMBOLS -> ImeSubtypeDecisionModel.PrimaryKeyboardMode.QWERTY
+            JapaneseKanaUtils.KeyboardMode.KANA,
+            JapaneseKanaUtils.KeyboardMode.NUMBER -> ImeSubtypeDecisionModel.PrimaryKeyboardMode.KANA
+        }
+    }
+
+    private fun toPresentationKeyboardMode(
+        mode: ImeSubtypeDecisionModel.ImeKeyboardMode
+    ): JapaneseKanaUtils.KeyboardMode {
+        return when (mode) {
+            ImeSubtypeDecisionModel.ImeKeyboardMode.KANA -> JapaneseKanaUtils.KeyboardMode.KANA
+            ImeSubtypeDecisionModel.ImeKeyboardMode.QWERTY -> JapaneseKanaUtils.KeyboardMode.QWERTY
+            ImeSubtypeDecisionModel.ImeKeyboardMode.QWERTY_SYMBOLS -> JapaneseKanaUtils.KeyboardMode.QWERTY_SYMBOLS
+            ImeSubtypeDecisionModel.ImeKeyboardMode.NUMBER -> JapaneseKanaUtils.KeyboardMode.NUMBER
+        }
+    }
+
+    private fun isAsciiForcedEditorInfo(info: EditorInfo?): Boolean {
+        if (info == null) return false
+        if ((info.imeOptions and EditorInfo.IME_FLAG_FORCE_ASCII) != 0) {
+            return true
+        }
+        val inputClass = info.inputType and EditorInfo.TYPE_MASK_CLASS
+        if (inputClass == EditorInfo.TYPE_CLASS_TEXT) {
+            val variation = info.inputType and EditorInfo.TYPE_MASK_VARIATION
+            if (variation == EditorInfo.TYPE_TEXT_VARIATION_PASSWORD ||
+                variation == EditorInfo.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+                variation == EditorInfo.TYPE_TEXT_VARIATION_WEB_PASSWORD
+            ) {
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun classifyAndroidSubtype(
+        subtype: InputMethodSubtype?
+    ): ImeSubtypeDecisionModel.ImeSubtypeKind? {
+        if (subtype == null) return null
+        return ImeSubtypeDecisionModel.classifySubtype(
+            locale = subtype.locale,
+            languageTag = subtype.languageTag,
+            extraValue = subtype.extraValue,
+            isAsciiCapable = subtype.isAsciiCapable
+        )
+    }
+
+    private fun resolveOwnImeSubtypeState(): OwnImeSubtypeState {
+        return try {
+            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+                ?: return OwnImeSubtypeState(null, null, null, lastObservedOsSubtype)
+            val enabledImis = imm.enabledInputMethodList
+            val myServiceName = VoiceInputMethodService::class.java.name
+            val myImi = enabledImis.firstOrNull {
+                it.packageName == packageName && it.serviceName == myServiceName
+            } ?: enabledImis.firstOrNull { it.packageName == packageName }
+
+            var jaSubtype: InputMethodSubtype? = null
+            var enSubtype: InputMethodSubtype? = null
+            if (myImi != null) {
+                val enabledSubtypes = imm.getEnabledInputMethodSubtypeList(myImi, true)
+                for (st in enabledSubtypes) {
+                    when (classifyAndroidSubtype(st)) {
+                        ImeSubtypeDecisionModel.ImeSubtypeKind.JAPANESE_KANA -> {
+                            if (jaSubtype == null) jaSubtype = st
+                        }
+                        ImeSubtypeDecisionModel.ImeSubtypeKind.ENGLISH_QWERTY -> {
+                            if (enSubtype == null) enSubtype = st
+                        }
+                        null -> {}
+                    }
+                }
+            }
+            val currentKind = classifyAndroidSubtype(imm.currentInputMethodSubtype) ?: lastObservedOsSubtype
+            OwnImeSubtypeState(
+                imeId = myImi?.id,
+                jaSubtype = jaSubtype,
+                enSubtype = enSubtype,
+                currentOsSubtype = currentKind
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to resolve IME subtype state: ${e.message}")
+            OwnImeSubtypeState(null, null, null, lastObservedOsSubtype)
+        }
+    }
+
+    private fun applyInitialKeyboardModeForInputView(info: EditorInfo?, restarting: Boolean) {
+        val state = resolveOwnImeSubtypeState()
+        val currentOsSubtype = state.currentOsSubtype
+        val osSubtypeChangedSinceLastStart =
+            currentOsSubtype != null &&
+                lastObservedOsSubtype != null &&
+                currentOsSubtype != lastObservedOsSubtype
+        val bothSubtypesEnabledInOs = state.jaSubtype != null && state.enSubtype != null
+        val hasSavedMode = KeyboardHeightManager.hasSavedKeyboardMode(this)
+        val savedMode = toDomainPrimaryMode(KeyboardHeightManager.getLastKeyboardMode(this))
+
+        val decision = ImeSubtypeDecisionModel.decideInitialMode(
+            ImeSubtypeDecisionModel.InitialModeInput(
+                isAsciiForcedField = isAsciiForcedEditorInfo(info),
+                osSubtype = currentOsSubtype,
+                bothSubtypesEnabledInOs = bothSubtypesEnabledInOs,
+                osSubtypeChangedSinceLastStart = osSubtypeChangedSinceLastStart,
+                hasSavedMode = hasSavedMode,
+                savedMode = savedMode,
+                restarting = restarting,
+                currentMode = toDomainKeyboardMode(flickKeyboardView?.currentMode)
+            )
+        )
+        if (currentOsSubtype != null) {
+            lastObservedOsSubtype = currentOsSubtype
+        }
+        val targetPresentationMode = toPresentationKeyboardMode(decision.targetMode)
+        flickKeyboardView?.setMode(
+            mode = targetPresentationMode,
+            persist = decision.persistMode,
+            notifyListener = false
+        )
+    }
+
+    override fun onCurrentInputMethodSubtypeChanged(newSubtype: InputMethodSubtype?) {
+        super.onCurrentInputMethodSubtypeChanged(newSubtype)
+        val classified = classifyAndroidSubtype(newSubtype)
+        val decision = ImeSubtypeDecisionModel.decideModeOnOsSubtypeChanged(
+            ImeSubtypeDecisionModel.OsSubtypeChangeInput(
+                newSubtype = classified,
+                previousSubtype = lastObservedOsSubtype,
+                currentMode = toDomainKeyboardMode(flickKeyboardView?.currentMode),
+                isAsciiForcedField = isAsciiForcedEditorInfo(currentInputEditorInfo)
+            )
+        )
+        if (classified != null) {
+            lastObservedOsSubtype = classified
+        }
+        if (decision.shouldSwitchMode && decision.targetMode != null) {
+            val targetMode = toPresentationKeyboardMode(decision.targetMode)
+            val view = flickKeyboardView
+            if (view != null) {
+                view.setMode(
+                    mode = targetMode,
+                    persist = decision.persistMode,
+                    notifyListener = false
+                )
+                handleKeyboardModeTransitionCleanup()
+            } else if (decision.persistMode) {
+                KeyboardHeightManager.setLastKeyboardMode(this, targetMode)
+            }
+        }
+    }
+
+    private fun handleKeyboardModeTransitionCleanup() {
+        val hadUnflushed = currentState == State.RECORDING && audioRecorder.hasUnflushedSpeech()
+        arbitrator.onBeforeNavigationOrAction(
+            editor = editorBridge,
+            isCursorMove = false,
+            hasUnflushedSpeech = hadUnflushed,
+            onFlushPreTypingSpeech = { flushPreTypingSpeechIfNeeded() },
+            onResetStreamingUtterance = { resetStreamingUtteranceInRecorder() }
+        )
+        audioRecorder.notifyUserTyping()
+        phase1TimerJob?.cancel()
+        rerankJob?.cancel()
+        LlmReranker.getInstance(this).requestAbortScoring()
+        isCurrentCandidatesReranked = false
+        syncKeyboardState()
+        candidateStripView?.showEmptyStatus(getActiveIdleStatusPrompt())
+    }
+
+    private fun syncOsSubtypeToKeyboardMode(mode: JapaneseKanaUtils.KeyboardMode) {
+        val state = resolveOwnImeSubtypeState()
+        val decision = ImeSubtypeDecisionModel.decideModeToOsSubtypeSync(
+            ImeSubtypeDecisionModel.ModeToOsSubtypeSyncInput(
+                newMode = toDomainKeyboardMode(mode),
+                currentOsSubtype = state.currentOsSubtype,
+                isJapaneseSubtypeEnabled = state.jaSubtype != null,
+                isEnglishSubtypeEnabled = state.enSubtype != null
+            )
+        )
+        if (!decision.shouldSyncOsSubtype || decision.targetSubtype == null) {
+            return
+        }
+        val imeId = state.imeId ?: return
+        val targetAndroidSubtype = when (decision.targetSubtype) {
+            ImeSubtypeDecisionModel.ImeSubtypeKind.JAPANESE_KANA -> state.jaSubtype
+            ImeSubtypeDecisionModel.ImeSubtypeKind.ENGLISH_QWERTY -> state.enSubtype
+        } ?: return
+
+        lastObservedOsSubtype = decision.targetSubtype
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                switchInputMethod(imeId, targetAndroidSubtype)
+            } else {
+                val token = window?.window?.attributes?.token ?: return
+                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager ?: return
+                @Suppress("DEPRECATION")
+                imm.setInputMethodAndSubtype(token, imeId, targetAndroidSubtype)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to sync OS input method subtype to ${decision.targetSubtype}: ${e.message}")
+        }
     }
 
     private fun handleVoiceAnchorSettled(
@@ -1336,21 +1565,8 @@ class VoiceInputMethodService : InputMethodService() {
             }
 
             override fun onModeChanged(mode: JapaneseKanaUtils.KeyboardMode) {
-                val hadUnflushed = currentState == State.RECORDING && audioRecorder.hasUnflushedSpeech()
-                arbitrator.onBeforeNavigationOrAction(
-                    editor = editorBridge,
-                    isCursorMove = false,
-                    hasUnflushedSpeech = hadUnflushed,
-                    onFlushPreTypingSpeech = { flushPreTypingSpeechIfNeeded() },
-                    onResetStreamingUtterance = { resetStreamingUtteranceInRecorder() }
-                )
-                audioRecorder.notifyUserTyping()
-                phase1TimerJob?.cancel()
-                rerankJob?.cancel()
-                LlmReranker.getInstance(this@VoiceInputMethodService).requestAbortScoring()
-                isCurrentCandidatesReranked = false
-                syncKeyboardState()
-                candidateStripView?.showEmptyStatus(getActiveIdleStatusPrompt())
+                handleKeyboardModeTransitionCleanup()
+                syncOsSubtypeToKeyboardMode(mode)
             }
         }
     }

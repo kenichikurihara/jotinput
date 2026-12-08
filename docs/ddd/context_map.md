@@ -100,7 +100,7 @@ flowchart TB
 ### 2.5 `BC-7: IME Session & Keyboard UI` $\leftarrow$ All Processing Contexts
 - **パターン**: **Application Orchestrator / Anti-Corruption Layer**
 - **詳細**:
-  - `VoiceInputMethodService` および `VoiceTouchInputArbitrator` は Android の `InputConnection` とシステムライフサイクルを隠蔽し、音声入力ストリームとタッチ/フリック/スワイプ入力の競合を調停する。
+  - `VoiceInputMethodService` および `VoiceTouchInputArbitrator` は Android の `InputConnection` とシステムライフサイクルを隠蔽し、音声入力ストリームとタッチ/フリック/スワイプ入力の競合を調停する。また、`ImeSubtypeDecisionModel` を通じて Android OS の `InputMethodSubtype`（`ja_JP` 日本語フリック / `en_US` 英語 ASCII 対応 QWERTY）とキーボードモードの双方向同期およびパスワード/`FORCE_ASCII` 欄の自動切替を裁定する。
   - `BC-8: Clipboard History` からは `ClipboardSuggestionPolicy` による判定結果（Customer-Supplier）を受け取り、候補ストリップの先頭表示可否を決定する。
 
 ---

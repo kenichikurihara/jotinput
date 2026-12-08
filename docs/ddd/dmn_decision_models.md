@@ -66,6 +66,9 @@ JotInput では、DDD の `Judgement<in I, out O>` 契約によってドメイ�
 | **BC-7: IME Session & UI** | `MainAppUiDecisionModel` | `BulkDictionaryDownloadUiDecisionTable` | `FIRST` | 拡張辞書一括取得カードの「取得中/待機中/更新あり/最新/未取得」UI・進捗・ボタン制御決定 |
 | **BC-7: IME Session & UI** | `MainAppUiDecisionModel` | `DictionaryItemUiDecisionTable` | `FIRST` | 個別拡張辞書行の「取得中/待機中/更新/再取得/取得」バッジ・行内進捗バー・ボタン制御決定 |
 | **BC-7: IME Session & UI** | `ImeHeaderDecisionModel` | `ImeHeaderVisibilityDecisionTable` | `FIRST` | フリック入力（キー押下中）・未確定中におけるマイク・辞書・クリップボードアイコン非表示と候補表示幅最大化決定 |
+| **BC-7: IME Session & UI** | `ImeSubtypeDecisionModel` | `ImeInitialModeResolutionPolicy` | `FIRST` | `onStartInputView` 時の初期キーボードモード（パスワード/`FORCE_ASCII` 優先・OSサブタイプ同期・単一サブタイプ保存値尊重）裁定 |
+| **BC-7: IME Session & UI** | `ImeSubtypeDecisionModel` | `ImeOsSubtypeChangePolicy` | `FIRST` | Android OS `onCurrentInputMethodSubtypeChanged` 時のレイアウト切替要否・エコー抑止・永続化裁定 |
+| **BC-7: IME Session & UI** | `ImeSubtypeDecisionModel` | `ImeModeToOsSubtypeSyncPolicy` | `FIRST` | ユーザー操作（`あa` 等）に伴う OS `switchInputMethod` サブタイプ同期可否・一時オーバーレイ除外裁定 |
 | **BC-7: IME Session & UI** | `OnboardingDecisionModel` | `OnboardingLaunchDecisionTable` | `FIRST` | 起動時オンボーディング要否・再インストール/既存移行判定 |
 | **BC-7: IME Session & UI** | `OnboardingDecisionModel` | `DriveRestoreStatusDecisionTable` | `FIRST` | Google Drive 履歴復元・SAF権限失効検知と表示状態決定 |
 | **BC-7: IME Session & UI** | `OnboardingDecisionModel` | `OnboardingStepGuidanceDecisionTable` | `FIRST` | 各ステップのCTA・非ブロッキング進行・スキップ制御決定 |
