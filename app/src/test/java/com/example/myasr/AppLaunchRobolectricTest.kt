@@ -5,9 +5,11 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.switchmaterial.SwitchMaterial
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -92,6 +94,46 @@ class AppLaunchRobolectricTest {
                 text.contains("入力方法") || text.contains("キーボードを選択")
             )
         }
+
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun `MainActivity Settings tab has hero placeholder opt-in switch OFF by default with effect explanation`() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java)
+            .create()
+            .start()
+            .resume()
+            .visible()
+
+        val activity = controller.get()
+        val bottomNav = activity.findViewById<BottomNavigationView>(R.id.bottomNav)
+        bottomNav.selectedItemId = R.id.nav_settings
+
+        val switchAntiJitter = activity.findViewById<SwitchMaterial>(R.id.switchAntiJitterCandidateUi)
+        val layoutHeroOption = activity.findViewById<View>(R.id.layoutHeroPlaceholderOption)
+        val switchHeroPlaceholder = activity.findViewById<SwitchMaterial>(R.id.switchHeroPlaceholder)
+        val tvEffectNote = activity.findViewById<TextView>(R.id.tvHeroPlaceholderEffectNote)
+
+        assertNotNull(switchAntiJitter)
+        assertNotNull(layoutHeroOption)
+        assertNotNull(switchHeroPlaceholder)
+        assertNotNull(tvEffectNote)
+
+        assertTrue(switchAntiJitter.isChecked)
+        assertEquals(View.VISIBLE, layoutHeroOption.visibility)
+        assertFalse(switchHeroPlaceholder.isChecked)
+
+        val note = tvEffectNote.text.toString()
+        assertTrue(note.contains("プレイスホルダー"))
+        assertTrue(note.contains("50ms"))
+        assertTrue(note.contains("ミスタップ"))
+
+        // Toggling anti-jitter OFF hides the placeholder sub-option; toggling ON shows it again
+        switchAntiJitter.isChecked = false
+        assertEquals(View.GONE, layoutHeroOption.visibility)
+        switchAntiJitter.isChecked = true
+        assertEquals(View.VISIBLE, layoutHeroOption.visibility)
 
         controller.pause().stop().destroy()
     }

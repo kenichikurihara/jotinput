@@ -33,7 +33,8 @@ DMN 決定表（BC-2 / BC-8）の不変条件を検証する：
 - **`NeverPinsWithinWindowUnlessTouching`**: 100ms ウィンドウ内（非タッチ時）はピン留めしないこと。
 - **`NeverPinsPartialOverFullSpan`**: 部分一致プレフィックスより完全スパン候補を優先すること。
 - **`NeverPinsHighUtilityPredictionWhenNotTouching` / `PinsPredictionWhenUserTouchingAfterWindow`**: 非タッチ時は高効用予測候補（`TAP_SAFE_R4`）の Slot 1 昇格を許可し、タッチ中は 100ms ウィンドウ経過後の予測昇格を確実にピン留め阻止すること。
-- **`ViewportTableIsTotal` / `MicroWaitBypassesPlaceholder` / `ActiveTouchDefersUpdate` / `Phase2PreservesViewportWhenNotTouching`**: ゼロ・ジッター候補UI（`ViewportAwareCandidateOrdering`）の 50ms マイクロ待機バイパス・タッチ中更新保留・可視領域凍結（画面外のみリランク）を網羅的に検証すること。
+- **`ViewportTableIsTotal` / `MicroWaitBypassesPlaceholder` / `ActiveTouchDefersUpdate` / `Phase2PreservesViewportWhenNotTouching` / `Phase2WithoutHeroUsesHighlightOnlyAndOffscreen` / `Phase2WithHeroPopulatesHeroSlot`**: ゼロ・ジッター候補UI（`ViewportAwareCandidateOrdering`）の 50ms マイクロ待機バイパス・タッチ中更新保留・可視領域凍結（プレイスホルダー OFF 時はインプレース `✨` ハイライト＋画面外リランクのみ）を網羅的に検証すること。
+- **`Phase1HeroTableIsTotal` / `PlaceholderOffNeverReservesHeroSlot` / `AntiJitterOffNeverReservesHeroSlot`**: `Phase1HeroPlaceholderPolicy` の網羅性と、プレイスホルダーデフォルト OFF／ゼロ・ジッター無効時に先頭 AI 予約枠を確保しないことを検証すること。
 - **`SlmGateTableIsTotal` / `SlmGateNeverInvokesWhenUnreadyOrSingle` / `SlmGateAlwaysSkipsUncontestedUserDictWithoutTypo` / `SlmGateNeverSkipsExplicitKanjiHomophone` / `SlmGateNeverSkipsCompetingUserOrTypo`**: Idea A1 動的 SLM 起動ゲート（`SlmInvocationGate`）の網羅性・単一/未準備スキップ・無競合ユーザー辞書Top1保護・明示的漢字同音異義語およびタイポ/競合ユーザー辞書の不変保証を検証すること。
 - **`ExtSlot1TableIsTotal` / `IncoherentExtensionNeverPromotesSlot1UnlessDeadEnd` / `EnglishNeverPromotesExtensionSlot1` / `SingleMoraNonCollocationNeverPromotesSlot1` / `IncoherentPhraseChunkNeverPromotes`**: `ExtensionSlot1PromotionPolicy` の網羅性・SLM 非整合拡張の Slot 1 昇格禁止・非整合フレーズチャンク昇格抑止・英語保護・1モーラ非コロケーション保護を検証すること。
 - **`Stage2VerTableIsTotal` / `TypoAlwaysForcesFullSpanStage2` / `EnglishAndSingleUserExactSkipStage2` / `AmbiguousJapaneseFullSpanUsesAdaptiveBnb`**: `Stage2VerificationPolicy` の網羅性およびタイポ強制・英語/単一ユーザー辞書スキップ・競合日本語同音異義語に対する `ADAPTIVE_BNB` Stage-2 検証適用不変条件を検証すること。
@@ -59,6 +60,7 @@ DMN 決定表（BC-2 / BC-8）の不変条件を検証する：
 - **`NeverPromptDownloadWhenInstalledOrDisabled` / `DownloadCtaOnlyWhenEnabledAndMissing`**: 導入済み・無効化済み・ダウンロード中の SLM モデルに対して重複ダウンロード確認やインライン取得 CTA を表示しないこと。
 - **`HeroSelectImeSingleSourceWhenEnabledAndUnselected` / `NoSwitchImeCtaWhenAlreadySelectedOrDisabled`**: IME 有効かつ未選択時のみ Hero Card に `HeroSelectIme`（`showHeroSwitchImeCta = True`）を唯一提示し、IME 未有効時または選択済み時は非表示としてホーム画面上の入力方法切替 CTA の重複・残存を防ぐこと。
 - **`DictDownloadAlwaysShowsBulkAndItemProgress` / `TargetedDictItemShowsProgressAndDisablesButton` / `HeroReflectsActiveDictDownload`**: 辞書ダウンロード実行中（`dictDownloading = True`）はグローバル進捗バナー・一括カード進捗・対象辞書行進捗（`dictItemTargeted = True`）が必ず表示されてボタンが無効化（重複タップ抑止）され、未導入・要更新辞書の取得中はホーム Hero カードも `HeroDownloadingDicts` へ遷移すること。
+- **`HeroPlaceholderSettingTableIsTotal` / `PlaceholderOptionHiddenWhenAntiJitterDisabled` / `PlaceholderNeverActiveWhenAntiJitterDisabled`**: 詳細設定の `HeroPlaceholderSettingUiDecisionTable` の網羅性と、ゼロ・ジッター候補UI無効時にプレイスホルダー設定が非表示・非アクティブになる段階的開示不変条件を検証すること。
 
 
 ### 3.5 [`onboarding_flow.als`](app/src/test/resources/alloy/onboarding_flow.als)

@@ -487,21 +487,21 @@ assert HeroReflectsActiveDictDownload {
     ) implies s.heroAction = HeroDownloadingDicts
 }
 
-check ReadyImpliesAllPrerequisitesMet for 6 State
-check HeroEnableImeHighestPriority for 6 State
-check TabSwitchPreservesState for 6 State
-check SlmSelectorHiddenWhenDisabled for 6 State
-check GlobalBannerVisibleDuringProvisioning for 6 State
-check RerankEnabledImpliesValidModel for 6 State
-check RerankDisabledImpliesEngineNone for 6 State
-check BottomNavHiddenWhenImeActive for 6 State
-check NeverPromptDownloadWhenInstalledOrDisabled for 6 State
-check DownloadCtaOnlyWhenEnabledAndMissing for 6 State
-check HeroSelectImeSingleSourceWhenEnabledAndUnselected for 6 State
-check NoSwitchImeCtaWhenAlreadySelectedOrDisabled for 6 State
-check DictDownloadAlwaysShowsBulkAndItemProgress for 6 State
-check TargetedDictItemShowsProgressAndDisablesButton for 6 State
-check HeroReflectsActiveDictDownload for 6 State
+check ReadyImpliesAllPrerequisitesMet for 6 State, 0 HeroPlaceholderSettingInput
+check HeroEnableImeHighestPriority for 6 State, 0 HeroPlaceholderSettingInput
+check TabSwitchPreservesState for 6 State, 0 HeroPlaceholderSettingInput
+check SlmSelectorHiddenWhenDisabled for 6 State, 0 HeroPlaceholderSettingInput
+check GlobalBannerVisibleDuringProvisioning for 6 State, 0 HeroPlaceholderSettingInput
+check RerankEnabledImpliesValidModel for 6 State, 0 HeroPlaceholderSettingInput
+check RerankDisabledImpliesEngineNone for 6 State, 0 HeroPlaceholderSettingInput
+check BottomNavHiddenWhenImeActive for 6 State, 0 HeroPlaceholderSettingInput
+check NeverPromptDownloadWhenInstalledOrDisabled for 6 State, 0 HeroPlaceholderSettingInput
+check DownloadCtaOnlyWhenEnabledAndMissing for 6 State, 0 HeroPlaceholderSettingInput
+check HeroSelectImeSingleSourceWhenEnabledAndUnselected for 6 State, 0 HeroPlaceholderSettingInput
+check NoSwitchImeCtaWhenAlreadySelectedOrDisabled for 6 State, 0 HeroPlaceholderSettingInput
+check DictDownloadAlwaysShowsBulkAndItemProgress for 6 State, 0 HeroPlaceholderSettingInput
+check TargetedDictItemShowsProgressAndDisablesButton for 6 State, 0 HeroPlaceholderSettingInput
+check HeroReflectsActiveDictDownload for 6 State, 0 HeroPlaceholderSettingInput
 
 // ============================================================================
 // Reachability (Non-Vacuity)
@@ -559,9 +559,71 @@ pred canStartAndCompleteDictDownload {
         s3.dictBulkButtonEnabled = True
 }
 
-run canReachReadyAfterSetup for 5 State
-run canSwitchTabsWhileProvisioning for 5 State
-run canEnterAndExitImeInput for 5 State
-run canReachSelectImeAndRecover for 5 State
-run canStartAndCompleteDictDownload for 5 State
+run canReachReadyAfterSetup for 5 State, 0 HeroPlaceholderSettingInput
+run canSwitchTabsWhileProvisioning for 5 State, 0 HeroPlaceholderSettingInput
+run canEnterAndExitImeInput for 5 State, 0 HeroPlaceholderSettingInput
+run canReachSelectImeAndRecover for 5 State, 0 HeroPlaceholderSettingInput
+run canStartAndCompleteDictDownload for 5 State, 0 HeroPlaceholderSettingInput
+
+// ============================================================================
+// HeroPlaceholderSettingUiDecisionTable (Settings Tab Progressive Disclosure)
+// ============================================================================
+
+abstract sig HeroSettingRule {}
+one sig HeroSettingR1, HeroSettingR2, HeroSettingDefault extends HeroSettingRule {}
+
+sig HeroPlaceholderSettingInput {
+    antiJitterEnabled: one Bool,
+    heroPlaceholderEnabled: one Bool
+}
+
+pred heroSettingR1Matches[h: HeroPlaceholderSettingInput] {
+    h.antiJitterEnabled = False
+}
+
+pred heroSettingR2Matches[h: HeroPlaceholderSettingInput] {
+    not heroSettingR1Matches[h] and
+    h.heroPlaceholderEnabled = True
+}
+
+fun evalHeroSettingRule[h: HeroPlaceholderSettingInput]: one HeroSettingRule {
+    heroSettingR1Matches[h] => HeroSettingR1 else
+    heroSettingR2Matches[h] => HeroSettingR2 else
+    HeroSettingDefault
+}
+
+fun evalShowPlaceholderOption[h: HeroPlaceholderSettingInput]: one Bool {
+    (evalHeroSettingRule[h] = HeroSettingR1) => False else True
+}
+
+fun evalEffectivePlaceholderActive[h: HeroPlaceholderSettingInput]: one Bool {
+    (evalHeroSettingRule[h] = HeroSettingR2) => True else False
+}
+
+assert HeroPlaceholderSettingTableIsTotal {
+    all h: HeroPlaceholderSettingInput | one evalHeroSettingRule[h]
+}
+
+assert PlaceholderOptionHiddenWhenAntiJitterDisabled {
+    all h: HeroPlaceholderSettingInput |
+        h.antiJitterEnabled = False implies evalShowPlaceholderOption[h] = False
+}
+
+assert PlaceholderNeverActiveWhenAntiJitterDisabled {
+    all h: HeroPlaceholderSettingInput |
+        h.antiJitterEnabled = False implies evalEffectivePlaceholderActive[h] = False
+}
+
+pred canToggleHeroPlaceholderWhenAntiJitterEnabled {
+    some hOff, hOn: HeroPlaceholderSettingInput |
+        hOff.antiJitterEnabled = True and hOff.heroPlaceholderEnabled = False and
+        evalShowPlaceholderOption[hOff] = True and evalEffectivePlaceholderActive[hOff] = False and
+        hOn.antiJitterEnabled = True and hOn.heroPlaceholderEnabled = True and
+        evalShowPlaceholderOption[hOn] = True and evalEffectivePlaceholderActive[hOn] = True
+}
+
+check HeroPlaceholderSettingTableIsTotal for 4 HeroPlaceholderSettingInput, 1 State
+check PlaceholderOptionHiddenWhenAntiJitterDisabled for 4 HeroPlaceholderSettingInput, 1 State
+check PlaceholderNeverActiveWhenAntiJitterDisabled for 4 HeroPlaceholderSettingInput, 1 State
+run canToggleHeroPlaceholderWhenAntiJitterEnabled for 4 HeroPlaceholderSettingInput, 1 State
 

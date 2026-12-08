@@ -758,7 +758,7 @@
                                 android:id="@+id/tvAntiJitterCandidateUiDesc"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="表示中候補の移動を防ぎ、AI予約枠とスクロール領域のみリランク"
+                                android:text="50ms超過時は表示中候補の順位を変えずトップ候補を ✨ ハイライトのみ・画面外のみリランク"
                                 android:textColor="@color/text_secondary"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -768,6 +768,62 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:checked="true" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/layoutHeroPlaceholderOption"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/result_background"
+                        android:orientation="vertical"
+                        android:padding="10dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="AI予約枠 (プレイスホルダー) を使う"
+                                    android:textColor="@color/text_primary"
+                                    android:textSize="13sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tvHeroPlaceholderDesc"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="50ms超過時に候補バー先頭へ固定幅の予約枠 (✨ …) を確保（デフォルト: オフ）"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+
+                            <com.google.android.material.switchmaterial.SwitchMaterial
+                                android:id="@+id/switchHeroPlaceholder"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checked="false" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvHeroPlaceholderEffectNote"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:lineSpacingMultiplier="1.2"
+                            android:text="【プレイスホルダーの狙った効果】推論が50msを超えた際、候補バー先頭に固定幅の予約枠を置くことで、表示中（画面内）の候補位置を1pxも動かさず（ミスタップ防止）に、画面外から引き上げたAI最有力候補を左端1タップ位置へ提示できます。ただし、AIトップ候補がすでに画面内にある場合は未表示の下位候補が先頭枠に入ることがあります。\n【オフ時（標準）】予約枠は出さず、表示中候補の順位は変えずにトップ候補へ ✨ を幅不変でハイライトし、スクロール領域のみリランクします。"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp" />
                     </LinearLayout>
 
                     <LinearLayout

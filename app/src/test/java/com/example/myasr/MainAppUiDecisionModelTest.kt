@@ -7,6 +7,7 @@ import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.BulkDictionar
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.DictionaryInstallStatus
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.DictionaryItemUiInput
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.HeroActionKind
+import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.HeroPlaceholderSettingUiInput
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.HomeHeroInput
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.ProvisioningBannerInput
 import com.example.myasr.context.ime.domain.MainAppUiDecisionModel.StatusTone
@@ -590,6 +591,41 @@ class MainAppUiDecisionModelTest {
         assertEquals("取得", notInstalled.buttonLabel)
         assertEquals("未取得", notInstalled.badgeText)
         assertTrue(notInstalled.buttonEnabled)
+    }
+
+    @Test
+    fun `heroPlaceholderSettingUiDecisionTable hides option when anti-jitter OFF and toggles cleanly when ON`() {
+        val antiJitterOff = MainAppUiDecisionModel.evaluateHeroPlaceholderSettingUiWithTrace(
+            HeroPlaceholderSettingUiInput(
+                isAntiJitterUiEnabled = false,
+                isHeroPlaceholderEnabled = true
+            )
+        )
+        assertEquals("HERO_SETTING_R1", antiJitterOff.selectedRuleId)
+        assertFalse(antiJitterOff.result.showPlaceholderOption)
+        assertFalse(antiJitterOff.result.effectivePlaceholderActive)
+
+        val defaultOff = MainAppUiDecisionModel.evaluateHeroPlaceholderSettingUiWithTrace(
+            HeroPlaceholderSettingUiInput(
+                isAntiJitterUiEnabled = true,
+                isHeroPlaceholderEnabled = false
+            )
+        )
+        assertEquals("HERO_SETTING_DEFAULT", defaultOff.selectedRuleId)
+        assertTrue(defaultOff.result.showPlaceholderOption)
+        assertFalse(defaultOff.result.effectivePlaceholderActive)
+        assertTrue(defaultOff.result.antiJitterSummaryText.contains("ハイライト"))
+
+        val optInOn = MainAppUiDecisionModel.evaluateHeroPlaceholderSettingUiWithTrace(
+            HeroPlaceholderSettingUiInput(
+                isAntiJitterUiEnabled = true,
+                isHeroPlaceholderEnabled = true
+            )
+        )
+        assertEquals("HERO_SETTING_R2", optInOn.selectedRuleId)
+        assertTrue(optInOn.result.showPlaceholderOption)
+        assertTrue(optInOn.result.effectivePlaceholderActive)
+        assertTrue(optInOn.result.antiJitterSummaryText.contains("AI予約枠"))
     }
 }
 

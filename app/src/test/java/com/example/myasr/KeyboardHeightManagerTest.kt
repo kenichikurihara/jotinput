@@ -3,6 +3,7 @@ package com.example.myasr
 import com.example.myasr.context.ime.presentation.KeyboardHeightManager
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -54,5 +55,11 @@ class KeyboardHeightManagerTest {
     @Test
     fun testAntiJitterCandidateUiPrefKey() {
         assertEquals("anti_jitter_candidate_ui_enabled", KeyboardHeightManager.KEY_ANTI_JITTER_CANDIDATE_UI)
+    }
+
+    @Test
+    fun testHeroPlaceholderPrefKeyAndDefaultOff() {
+        assertEquals("anti_jitter_hero_placeholder_enabled", KeyboardHeightManager.KEY_HERO_PLACEHOLDER_ENABLED)
+        assertFalse(KeyboardHeightManager.DEFAULT_HERO_PLACEHOLDER_ENABLED)
     }
 }

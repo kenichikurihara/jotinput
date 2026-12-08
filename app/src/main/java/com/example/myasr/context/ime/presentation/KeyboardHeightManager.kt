@@ -28,6 +28,8 @@ object KeyboardHeightManager {
     const val KEY_SLM_RERANK_ENABLED = "slm_rerank_enabled"
     const val KEY_SPECULATIVE_PREFETCH = "speculative_prefetch_enabled"
     const val KEY_ANTI_JITTER_CANDIDATE_UI = "anti_jitter_candidate_ui_enabled"
+    const val KEY_HERO_PLACEHOLDER_ENABLED = "anti_jitter_hero_placeholder_enabled"
+    const val DEFAULT_HERO_PLACEHOLDER_ENABLED = false
 
     fun isAntiJitterCandidateUiEnabled(context: Context): Boolean {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -37,6 +39,16 @@ object KeyboardHeightManager {
     fun setAntiJitterCandidateUiEnabled(context: Context, enabled: Boolean) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit().putBoolean(KEY_ANTI_JITTER_CANDIDATE_UI, enabled).apply()
+    }
+
+    fun isHeroPlaceholderEnabled(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getBoolean(KEY_HERO_PLACEHOLDER_ENABLED, DEFAULT_HERO_PLACEHOLDER_ENABLED)
+    }
+
+    fun setHeroPlaceholderEnabled(context: Context, enabled: Boolean) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putBoolean(KEY_HERO_PLACEHOLDER_ENABLED, enabled).apply()
     }
 
     fun isSlmRerankEnabled(context: Context): Boolean {

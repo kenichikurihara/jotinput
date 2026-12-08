@@ -1446,6 +1446,13 @@ class VoiceInputMethodService : InputMethodService() {
 
         if (isAntiJitterUiEnabled) {
             // === NEW ANTI-JITTER PIPELINE (UI-Idea 1 + UI-Idea 2 + UI-Idea 8) ===
+            val isHeroPlaceholderEnabled = KeyboardHeightManager.isHeroPlaceholderEnabled(this)
+            val phase1Policy = CandidateRerankJudgement.judgePhase1HeroPlaceholder(
+                CandidateRerankJudgement.Phase1HeroPlaceholderInput(
+                    isAntiJitterUiEnabled = true,
+                    isHeroPlaceholderEnabled = isHeroPlaceholderEnabled
+                )
+            )
             val holdBudgetMs = if (ikiMs < CandidateRerankJudgement.RAPID_TYPING_IKI_THRESHOLD_MS) {
                 CandidateRerankJudgement.RAPID_TYPING_HOLD_MS
             } else {
@@ -1453,6 +1460,7 @@ class VoiceInputMethodService : InputMethodService() {
             }
 
             var isPhase1Rendered = false
+            var phase1ReservedHeroSlot = false
             var phase1DisplayCandidates: List<ConversionCandidate> = emptyList()
             val heroReservedCharCount = baseCandidates
                 .filter { !it.isPrediction && it.reading.length == reading.length && it.source != JapaneseDateCandidateGenerator.SOURCE_DATE }
@@ -1463,12 +1471,39 @@ class VoiceInputMethodService : InputMethodService() {
                 delay(holdBudgetMs)
                 if (arbitrator.composingText.toString() == reading && !isCurrentCandidatesReranked) {
                     isPhase1Rendered = true
+                    phase1ReservedHeroSlot = phase1Policy.reserveHeroSlot
                     initialRenderedTop1 = renderedCandidates.firstOrNull()?.surface
                     firstRenderUptimeMs = android.os.SystemClock.uptimeMillis()
-                    phase1DisplayCandidates = candidateStripView?.renderPhase1WithHeroPlaceholder(
-                        baseCandidates = renderedCandidates,
-                        reservedHeroCharCount = heroReservedCharCount
-                    ) ?: CandidateStripView.filterAndDeduplicateDisplayCandidates(renderedCandidates)
+                    phase1DisplayCandidates = if (phase1Policy.reserveHeroSlot) {
+                        candidateStripView?.renderPhase1WithHeroPlaceholder(
+                            baseCandidates = renderedCandidates,
+                            reservedHeroCharCount = heroReservedCharCount
+                        )
+                    } else {
+                        candidateStripView?.renderPhase1WithoutHeroPlaceholder(
+                            baseCandidates = renderedCandidates
+                        )
+                    } ?: CandidateStripView.filterAndDeduplicateDisplayCandidates(renderedCandidates)
+                }
+            }
+
+            val renderRerankFallbackOnMain: suspend () -> Unit = {
+                withContext(Dispatchers.Main) {
+                    phase1TimerJob?.cancel()
+                    if (arbitrator.composingText.toString() != reading) return@withContext
+                    if (isPhase1Rendered && phase1ReservedHeroSlot) {
+                        candidateStripView?.dismissHeroPlaceholderIfPending(
+                            fallbackCandidates = renderedCandidates,
+                            emptyStatusPrompt = getActiveIdleStatusPrompt()
+                        )
+                    } else if (!isPhase1Rendered) {
+                        initialRenderedTop1 = renderedCandidates.firstOrNull()?.surface
+                        firstRenderUptimeMs = android.os.SystemClock.uptimeMillis()
+                        candidateStripView?.setCandidatesSinglePass(
+                            renderedCandidates,
+                            highlightFirstAsAi = false
+                        )
+                    }
                 }
             }
 
@@ -1494,15 +1529,16 @@ class VoiceInputMethodService : InputMethodService() {
                             val filteredReranked = CandidateStripView.filterAndDeduplicateDisplayCandidates(reranked)
                                 .ifEmpty { reranked }
 
-                            val applyUpdate: (Boolean) -> Unit = { phase1Shown ->
+                            val applyUpdate: (Boolean, Boolean) -> Unit = { phase1Shown, reservedHero ->
                                 val frozenSource = if (phase1Shown && phase1DisplayCandidates.isNotEmpty()) {
                                     phase1DisplayCandidates
                                 } else {
                                     CandidateStripView.filterAndDeduplicateDisplayCandidates(renderedCandidates)
                                         .ifEmpty { renderedCandidates }
                                 }
+                                val hasReservedHero = phase1Shown && reservedHero
                                 val visibleCount = if (phase1Shown) {
-                                    candidateStripView?.computeVisibleCandidateCount(excludeHeroSlot = true)
+                                    candidateStripView?.computeVisibleCandidateCount(excludeHeroSlot = hasReservedHero)
                                         ?: CandidateRerankJudgement.DEFAULT_VISIBLE_SLOT_FALLBACK
                                 } else {
                                     0
@@ -1512,9 +1548,10 @@ class VoiceInputMethodService : InputMethodService() {
                                         baseCandidates = frozenSource,
                                         rerankedCandidates = filteredReranked,
                                         isPhase1AlreadyRendered = phase1Shown,
-                                        hasReservedHeroSlot = phase1Shown,
+                                        hasReservedHeroSlot = hasReservedHero,
                                         frozenVisibleCount = visibleCount,
-                                        isUserTouchingStrip = candidateStripView?.isUserInteracting == true
+                                        isUserTouchingStrip = candidateStripView?.isUserInteracting == true,
+                                        isSlmApplied = slmUsed
                                     )
                                 )
                                 when (decision.strategy) {
@@ -1526,22 +1563,25 @@ class VoiceInputMethodService : InputMethodService() {
                                             highlightFirstAsAi = slmUsed
                                         )
                                     }
-                                    CandidateRerankJudgement.UiRenderStrategy.PHASE2_POPULATE_HERO_AND_RERANK_OFFSCREEN_TAIL -> {
+                                    CandidateRerankJudgement.UiRenderStrategy.PHASE2_POPULATE_HERO_AND_RERANK_OFFSCREEN_TAIL,
+                                    CandidateRerankJudgement.UiRenderStrategy.PHASE2_HIGHLIGHT_VIEWPORT_AND_RERANK_OFFSCREEN_TAIL -> {
                                         candidateStripView?.applyPhase2NonDisruptiveUpdate(decision)
                                     }
                                     CandidateRerankJudgement.UiRenderStrategy.DEFER_WHILE_USER_TOUCHING -> {
                                         candidateStripView?.deferPhase2UpdateUntilTouchRelease {
                                             if (arbitrator.composingText.toString() == reading) {
-                                                val newVisible = candidateStripView?.computeVisibleCandidateCount(excludeHeroSlot = true)
-                                                    ?: CandidateRerankJudgement.DEFAULT_VISIBLE_SLOT_FALLBACK
+                                                val newVisible = candidateStripView?.computeVisibleCandidateCount(
+                                                    excludeHeroSlot = hasReservedHero
+                                                ) ?: CandidateRerankJudgement.DEFAULT_VISIBLE_SLOT_FALLBACK
                                                 val deferredDecision = CandidateRerankJudgement.judgeViewportAwareOrdering(
                                                     CandidateRerankJudgement.ViewportAwareOrderingInput(
                                                         baseCandidates = frozenSource,
                                                         rerankedCandidates = filteredReranked,
                                                         isPhase1AlreadyRendered = true,
-                                                        hasReservedHeroSlot = true,
+                                                        hasReservedHeroSlot = hasReservedHero,
                                                         frozenVisibleCount = newVisible,
-                                                        isUserTouchingStrip = false
+                                                        isUserTouchingStrip = false,
+                                                        isSlmApplied = slmUsed
                                                     )
                                                 )
                                                 candidateStripView?.applyPhase2NonDisruptiveUpdate(deferredDecision)
@@ -1552,7 +1592,7 @@ class VoiceInputMethodService : InputMethodService() {
                                 }
                             }
 
-                            applyUpdate(isPhase1Rendered)
+                            applyUpdate(isPhase1Rendered, phase1ReservedHeroSlot)
                             scheduleSpeculativeNextPhrasePrewarm(
                                 textBeforeCursor,
                                 filteredReranked.firstOrNull()?.surface
@@ -1563,8 +1603,12 @@ class VoiceInputMethodService : InputMethodService() {
                     }
                 } catch (e: TimeoutCancellationException) {
                     Log.w(TAG, "KanaKanji/SLM rerank timed out (>2500ms), fail-safe preserving base candidates")
+                    renderRerankFallbackOnMain()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Log.w(TAG, "KanaKanji/SLM rerank error: ${e.message}")
+                    renderRerankFallbackOnMain()
                 }
             }
             return
@@ -2170,9 +2214,17 @@ class VoiceInputMethodService : InputMethodService() {
 
         val initialPhase1Candidates = prewarmedCombined ?: fastPredictions
         var isPhase1Rendered = false
+        var phase1ReservedHeroSlot = false
         var phase1DisplayCandidates: List<ConversionCandidate> = emptyList()
 
         if (isAntiJitterUiEnabled) {
+            val isHeroPlaceholderEnabled = KeyboardHeightManager.isHeroPlaceholderEnabled(this)
+            val phase1Policy = CandidateRerankJudgement.judgePhase1HeroPlaceholder(
+                CandidateRerankJudgement.Phase1HeroPlaceholderInput(
+                    isAntiJitterUiEnabled = true,
+                    isHeroPlaceholderEnabled = isHeroPlaceholderEnabled
+                )
+            )
             // Prevent accidental taps on stale composing candidates from the just-committed phrase
             // during the brief 50ms Micro-Wait Hold window without flashing empty status.
             candidateStripView?.suppressStaleClicksDuringMicroWait()
@@ -2193,11 +2245,18 @@ class VoiceInputMethodService : InputMethodService() {
                     !isCurrentCandidatesReranked
                 ) {
                     isPhase1Rendered = true
+                    phase1ReservedHeroSlot = phase1Policy.reserveHeroSlot
                     if (initialPhase1Candidates.isNotEmpty()) {
-                        phase1DisplayCandidates = candidateStripView?.renderPhase1WithHeroPlaceholder(
-                            baseCandidates = initialPhase1Candidates,
-                            reservedHeroCharCount = heroReservedCharCount
-                        ) ?: CandidateStripView.filterAndDeduplicateDisplayCandidates(initialPhase1Candidates)
+                        phase1DisplayCandidates = if (phase1Policy.reserveHeroSlot) {
+                            candidateStripView?.renderPhase1WithHeroPlaceholder(
+                                baseCandidates = initialPhase1Candidates,
+                                reservedHeroCharCount = heroReservedCharCount
+                            )
+                        } else {
+                            candidateStripView?.renderPhase1WithoutHeroPlaceholder(
+                                baseCandidates = initialPhase1Candidates
+                            )
+                        } ?: CandidateStripView.filterAndDeduplicateDisplayCandidates(initialPhase1Candidates)
                         arbitrator.recordOrUpdatePredictionCheckpoint(
                             contextBeforeCursor = textBeforeCursor,
                             committedPhrase = committedPhrase,
@@ -2337,16 +2396,18 @@ class VoiceInputMethodService : InputMethodService() {
                                 )
                             } else {
                                 val frozenSource = phase1DisplayCandidates
-                                val visibleCount = candidateStripView?.computeVisibleCandidateCount(excludeHeroSlot = true)
+                                val hasReservedHero = phase1ReservedHeroSlot
+                                val visibleCount = candidateStripView?.computeVisibleCandidateCount(excludeHeroSlot = hasReservedHero)
                                     ?: CandidateRerankJudgement.DEFAULT_VISIBLE_SLOT_FALLBACK
                                 val decision = CandidateRerankJudgement.judgeViewportAwareOrdering(
                                     CandidateRerankJudgement.ViewportAwareOrderingInput(
                                         baseCandidates = frozenSource,
                                         rerankedCandidates = filteredReranked,
                                         isPhase1AlreadyRendered = true,
-                                        hasReservedHeroSlot = true,
+                                        hasReservedHeroSlot = hasReservedHero,
                                         frozenVisibleCount = visibleCount,
-                                        isUserTouchingStrip = candidateStripView?.isUserInteracting == true
+                                        isUserTouchingStrip = candidateStripView?.isUserInteracting == true,
+                                        isSlmApplied = slmUsed
                                     )
                                 )
                                 when (decision.strategy) {
@@ -2365,7 +2426,8 @@ class VoiceInputMethodService : InputMethodService() {
                                             highlightFirstAsAi = slmUsed
                                         )
                                     }
-                                    CandidateRerankJudgement.UiRenderStrategy.PHASE2_POPULATE_HERO_AND_RERANK_OFFSCREEN_TAIL -> {
+                                    CandidateRerankJudgement.UiRenderStrategy.PHASE2_POPULATE_HERO_AND_RERANK_OFFSCREEN_TAIL,
+                                    CandidateRerankJudgement.UiRenderStrategy.PHASE2_HIGHLIGHT_VIEWPORT_AND_RERANK_OFFSCREEN_TAIL -> {
                                         val highlight = (decision.heroSlotCandidate != null) ||
                                             (slmUsed && decision.spotlightIndexInViewport == 0)
                                         currentHighlightFirstAsAi = highlight
@@ -2395,16 +2457,17 @@ class VoiceInputMethodService : InputMethodService() {
                                                 !arbitrator.isKeyboardComposing() &&
                                                 !arbitrator.isStreamingComposing()
                                             ) {
-                                                val newVisible = candidateStripView?.computeVisibleCandidateCount(excludeHeroSlot = true)
+                                                val newVisible = candidateStripView?.computeVisibleCandidateCount(excludeHeroSlot = hasReservedHero)
                                                     ?: CandidateRerankJudgement.DEFAULT_VISIBLE_SLOT_FALLBACK
                                                 val deferredDecision = CandidateRerankJudgement.judgeViewportAwareOrdering(
                                                     CandidateRerankJudgement.ViewportAwareOrderingInput(
                                                         baseCandidates = frozenSource,
                                                         rerankedCandidates = filteredReranked,
                                                         isPhase1AlreadyRendered = true,
-                                                        hasReservedHeroSlot = true,
+                                                        hasReservedHeroSlot = hasReservedHero,
                                                         frozenVisibleCount = newVisible,
-                                                        isUserTouchingStrip = false
+                                                        isUserTouchingStrip = false,
+                                                        isSlmApplied = slmUsed
                                                     )
                                                 )
                                                 val deferredHighlight = (deferredDecision.heroSlotCandidate != null) ||

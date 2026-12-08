@@ -2,7 +2,7 @@
 ## (UI-Idea 1: Dedicated AI Hero Slot + UI-Idea 2: Adaptive Micro-Wait Hold + UI-Idea 8: Off-Screen / Below-the-Fold Scrollable Tail Reranking)
 
 > [!IMPORTANT]
-> - **ステータス**: PRD・CUJ・詳細設計書（Detailed Design Document / DD）策定フェーズ（**コードの実装はまだ行っていません**）。
+> - **ステータス**: 実装済み（**後続改訂あり**: AI 予約枠プレイスホルダーは [`docs/prd_and_design_hero_placeholder_opt_in_and_fixed_width_sparkle.md`](docs/prd_and_design_hero_placeholder_opt_in_and_fixed_width_sparkle.md) により詳細設定でのオプトイン・デフォルト OFF に変更され、OFF 時は幅不変の `✨` ハイライト＋画面外リランクで動作します）。
 > - **目的**: オンデバイス言語モデル（SLM: `Qwen3.5-0.8B` / `Qwen3.5-2B` 等）による非同期リランキング時に不可避的に発生する推論レイテンシ（$20 \sim 250\text{ ms}$）に起因して、**変換候補ストリップ（[`CandidateStripView`](app/src/main/java/com/example/myasr/context/ime/presentation/CandidateStripView.kt)）内の初期表示候補が後からジャンプ・移動し、ユーザーのミスタップ（誤確定）や認知的混乱を引き起こす問題**に対し、以下の **3つのコア UI アーキテクチャ（UI-Idea 1 + UI-Idea 2 + UI-Idea 8［新考案：スクロール領域リランク］）** を統合した詳細な実装設計（DD）を定義する。
 > - **設計原則遵守**:
 >   - [`docs/ui_design_and_simplicity_guidelines.md`](docs/ui_design_and_simplicity_guidelines.md) の **原則0（PRD / JTBD / CUJ の事前定義、DMN / Alloy による宣言的状態制御）** および **原則5（IME ヘッダーバー `36dp` のミニマリズム維持）** に完全準拠する。

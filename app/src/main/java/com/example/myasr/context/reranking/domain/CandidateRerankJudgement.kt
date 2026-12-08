@@ -32,9 +32,22 @@ object CandidateRerankJudgement {
     enum class UiRenderStrategy {
         DIRECT_SINGLE_PASS_SLM,
         PHASE1_HERO_PLACEHOLDER_AND_FROZEN_VIEWPORT,
+        PHASE1_FROZEN_VIEWPORT_NO_PLACEHOLDER,
         PHASE2_POPULATE_HERO_AND_RERANK_OFFSCREEN_TAIL,
+        PHASE2_HIGHLIGHT_VIEWPORT_AND_RERANK_OFFSCREEN_TAIL,
         DEFER_WHILE_USER_TOUCHING
     }
+
+    data class Phase1HeroPlaceholderInput(
+        val isAntiJitterUiEnabled: Boolean,
+        val isHeroPlaceholderEnabled: Boolean
+    )
+
+    data class Phase1HeroPlaceholderDecision(
+        val strategy: UiRenderStrategy,
+        val reserveHeroSlot: Boolean,
+        val reason: String
+    )
 
     data class ViewportAwareOrderingInput(
         val baseCandidates: List<ConversionCandidate>,
@@ -42,7 +55,8 @@ object CandidateRerankJudgement {
         val isPhase1AlreadyRendered: Boolean,
         val hasReservedHeroSlot: Boolean,
         val frozenVisibleCount: Int,
-        val isUserTouchingStrip: Boolean
+        val isUserTouchingStrip: Boolean,
+        val isSlmApplied: Boolean = true
     )
 
     data class ViewportAwareOrderingDecision(
@@ -52,7 +66,8 @@ object CandidateRerankJudgement {
         val offScreenZoneCCandidates: List<ConversionCandidate>,
         val finalCandidates: List<ConversionCandidate>,
         val spotlightIndexInViewport: Int?,
-        val reason: String
+        val reason: String,
+        val spotlightIndexInOffScreenZoneC: Int? = null
     )
 
     data class ExecutionInput(
@@ -317,6 +332,41 @@ object CandidateRerankJudgement {
         )
     }
 
+    val phase1HeroPlaceholderDecisionTable: DecisionTable<Phase1HeroPlaceholderInput, Phase1HeroPlaceholderDecision> = decisionTable(
+        name = "Phase1HeroPlaceholderPolicy",
+        hitPolicy = HitPolicy.FIRST
+    ) {
+        rule(id = "PHASE1_HERO_R1", description = "Disable Phase 1 reservation when anti-jitter UI is disabled") {
+            `when` { !it.isAntiJitterUiEnabled }
+            thenValue(
+                Phase1HeroPlaceholderDecision(
+                    strategy = UiRenderStrategy.DIRECT_SINGLE_PASS_SLM,
+                    reserveHeroSlot = false,
+                    reason = "anti_jitter_ui_disabled"
+                )
+            )
+        }
+        rule(id = "PHASE1_HERO_R2", description = "Reserve fixed-width Hero Slot when opt-in placeholder is enabled") {
+            `when` { it.isHeroPlaceholderEnabled }
+            thenValue(
+                Phase1HeroPlaceholderDecision(
+                    strategy = UiRenderStrategy.PHASE1_HERO_PLACEHOLDER_AND_FROZEN_VIEWPORT,
+                    reserveHeroSlot = true,
+                    reason = "hero_placeholder_opt_in_enabled"
+                )
+            )
+        }
+        defaultValue(
+            id = "PHASE1_HERO_DEFAULT",
+            description = "Render Phase 1 without Hero Slot placeholder by default",
+            value = Phase1HeroPlaceholderDecision(
+                strategy = UiRenderStrategy.PHASE1_FROZEN_VIEWPORT_NO_PLACEHOLDER,
+                reserveHeroSlot = false,
+                reason = "hero_placeholder_disabled_default"
+            )
+        )
+    }
+
     val viewportAwareOrderingDecisionTable: DecisionTable<ViewportAwareOrderingInput, ViewportAwareOrderingDecision> = decisionTable(
         name = "ViewportAwareCandidateOrdering",
         hitPolicy = HitPolicy.FIRST
@@ -331,7 +381,8 @@ object CandidateRerankJudgement {
                     offScreenZoneCCandidates = emptyList(),
                     finalCandidates = input.baseCandidates,
                     spotlightIndexInViewport = null,
-                    reason = "defer_while_user_touching"
+                    reason = "defer_while_user_touching",
+                    spotlightIndexInOffScreenZoneC = null
                 )
             }
         }
@@ -346,7 +397,8 @@ object CandidateRerankJudgement {
                     offScreenZoneCCandidates = list,
                     finalCandidates = list,
                     spotlightIndexInViewport = null,
-                    reason = "single_pass_within_micro_wait"
+                    reason = "single_pass_within_micro_wait",
+                    spotlightIndexInOffScreenZoneC = null
                 )
             }
         }
@@ -356,7 +408,7 @@ object CandidateRerankJudgement {
                 buildPhase2HeroAndOffscreenDecision(input, withHeroSlot = true, reason = "populate_hero_and_rerank_offscreen")
             }
         }
-        default(id = "VP_SAFE_DEFAULT", description = "UI-Idea 8: Freeze Zone B and rerank off-screen Zone C without Hero Slot") { input ->
+        default(id = "VP_SAFE_DEFAULT", description = "UI-Idea 8: Freeze Zone B, highlight top rank in-place, and rerank off-screen Zone C without Hero Slot") { input ->
             buildPhase2HeroAndOffscreenDecision(input, withHeroSlot = false, reason = "freeze_viewport_and_rerank_offscreen")
         }
     }
@@ -372,13 +424,13 @@ object CandidateRerankJudgement {
 
         val reranked = input.rerankedCandidates.ifEmpty { input.baseCandidates }
         val slmTop1 = reranked.firstOrNull()
-        val spotlightIdx = if (slmTop1 != null) {
+        val spotlightIdx = if (input.isSlmApplied && slmTop1 != null) {
             frozenZoneB.indexOfFirst { it.surface.trim() == slmTop1.surface.trim() }.takeIf { it >= 0 }
         } else {
             null
         }
 
-        val heroCandidate = if (withHeroSlot) {
+        val heroCandidate = if (withHeroSlot && input.isSlmApplied) {
             if (slmTop1 != null && slmTop1.surface.trim() !in frozenSurfaces) {
                 slmTop1
             } else {
@@ -399,20 +451,33 @@ object CandidateRerankJudgement {
             key.isNotEmpty() && shownSurfaces.add(key)
         }
 
+        val spotlightOffScreenIdx = if (input.isSlmApplied && !withHeroSlot && spotlightIdx == null && slmTop1 != null) {
+            offScreenZoneC.indexOfFirst { it.surface.trim() == slmTop1.surface.trim() }.takeIf { it >= 0 }
+        } else {
+            null
+        }
+
         val finalList = buildList {
             if (heroCandidate != null) add(heroCandidate)
             addAll(frozenZoneB)
             addAll(offScreenZoneC)
         }
 
+        val phase2Strategy = if (withHeroSlot) {
+            UiRenderStrategy.PHASE2_POPULATE_HERO_AND_RERANK_OFFSCREEN_TAIL
+        } else {
+            UiRenderStrategy.PHASE2_HIGHLIGHT_VIEWPORT_AND_RERANK_OFFSCREEN_TAIL
+        }
+
         return ViewportAwareOrderingDecision(
-            strategy = UiRenderStrategy.PHASE2_POPULATE_HERO_AND_RERANK_OFFSCREEN_TAIL,
+            strategy = phase2Strategy,
             heroSlotCandidate = heroCandidate,
             frozenZoneBCandidates = frozenZoneB,
             offScreenZoneCCandidates = offScreenZoneC,
             finalCandidates = finalList,
             spotlightIndexInViewport = spotlightIdx,
-            reason = reason
+            reason = reason,
+            spotlightIndexInOffScreenZoneC = spotlightOffScreenIdx
         )
     }
 
@@ -922,6 +987,7 @@ object CandidateRerankJudgement {
     val tapSafeOrderingJudgement: Judgement<TapSafeOrderingInput, TapSafeOrderingDecision> = tapSafeOrderingDecisionTable
     val nextPhraseRerankJudgement: Judgement<NextPhraseRerankInput, JudgementResult<Boolean>> = nextPhraseRerankDecisionTable
     val speculativeWarmJudgement: Judgement<SpeculativeWarmInput, SpeculativeWarmDecision> = speculativeWarmDecisionTable
+    val phase1HeroPlaceholderJudgement: Judgement<Phase1HeroPlaceholderInput, Phase1HeroPlaceholderDecision> = phase1HeroPlaceholderDecisionTable
     val viewportAwareOrderingJudgement: Judgement<ViewportAwareOrderingInput, ViewportAwareOrderingDecision> = viewportAwareOrderingDecisionTable
     val zeroQueryHorizonJudgement: Judgement<ZeroQueryHorizonInput, ZeroQueryHorizonDecision> = zeroQueryHorizonDecisionTable
     val predictionRestorationJudgement: Judgement<PredictionRestorationInput, PredictionRestorationDecision> = predictionRestorationDecisionTable
@@ -951,6 +1017,12 @@ object CandidateRerankJudgement {
 
     fun judgeTapSafeOrderingWithTrace(input: TapSafeOrderingInput): DecisionTrace<TapSafeOrderingDecision> =
         tapSafeOrderingDecisionTable.evaluateWithTrace(input)
+
+    fun judgePhase1HeroPlaceholder(input: Phase1HeroPlaceholderInput): Phase1HeroPlaceholderDecision =
+        phase1HeroPlaceholderJudgement.judge(input)
+
+    fun judgePhase1HeroPlaceholderWithTrace(input: Phase1HeroPlaceholderInput): DecisionTrace<Phase1HeroPlaceholderDecision> =
+        phase1HeroPlaceholderDecisionTable.evaluateWithTrace(input)
 
     fun judgeViewportAwareOrdering(input: ViewportAwareOrderingInput): ViewportAwareOrderingDecision =
         viewportAwareOrderingJudgement.judge(input)

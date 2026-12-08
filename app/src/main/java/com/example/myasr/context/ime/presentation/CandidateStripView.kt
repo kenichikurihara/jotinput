@@ -305,16 +305,123 @@ class CandidateStripView @JvmOverloads constructor(
     }
 
     /**
+     * Phase 1 (Opt-out Hero Placeholder mode):
+     * Renders baseCandidates without reserving a leading "[✨ …]" placeholder slot,
+     * keeping Above-the-Fold candidate coordinates frozen while awaiting Phase 2.
+     */
+    fun renderPhase1WithoutHeroPlaceholder(
+        baseCandidates: List<ConversionCandidate>
+    ): List<ConversionCandidate> {
+        deferredPhase2Action = null
+        hasActiveHeroSlot = false
+        isHeroPlaceholderPending = false
+        staleClicksSuppressed = false
+        reservedHeroWidthPx = 0
+
+        val displayCandidates = filterAndDeduplicateDisplayCandidates(baseCandidates)
+        if (displayCandidates.isEmpty()) {
+            showEmptyStatus("話すか、フリックで入力")
+            return emptyList()
+        }
+
+        currentCandidates = displayCandidates
+        container.removeAllViews()
+
+        for (candidate in displayCandidates) {
+            container.addView(createCandidatePillView(candidate, isAiHighlight = false))
+        }
+        post { fullScroll(View.FOCUS_LEFT) }
+        return displayCandidates
+    }
+
+    /**
+     * Highlights an already-rendered Zone B candidate pill in-place and inserts the "✨" emoji
+     * WITHOUT altering the pill's outer pixel width (0px layout shift; partial text cropping allowed).
+     */
+    internal fun applyInPlaceSpotlightWithSparkle(
+        spotlightView: TextView,
+        candidate: ConversionCandidate?
+    ) {
+        val source = candidate?.source
+        if (source == "clipboard_recent" ||
+            source == "clipboard_sensitive" ||
+            source == "voice_correction_suggest"
+        ) {
+            return
+        }
+
+        // Capture exact outer width BEFORE altering background, padding, or text
+        val lockedWidthPx = when {
+            spotlightView.width > 0 -> spotlightView.width
+            spotlightView.measuredWidth > 0 -> spotlightView.measuredWidth
+            else -> {
+                val measuredTextPx = kotlin.math.ceil(
+                    spotlightView.paint.measureText(spotlightView.text?.toString().orEmpty()).toDouble()
+                ).toInt()
+                maxOf(
+                    spotlightView.minimumWidth,
+                    measuredTextPx + spotlightView.paddingLeft + spotlightView.paddingRight
+                )
+            }
+        }
+
+        val lp = spotlightView.layoutParams
+        if (lp != null && lockedWidthPx > 0) {
+            lp.width = lockedWidthPx
+            spotlightView.layoutParams = lp
+        }
+        if (lockedWidthPx > 0) {
+            spotlightView.minWidth = lockedWidthPx
+            spotlightView.maxWidth = lockedWidthPx
+        }
+
+        // Apply highlight drawable BEFORE setting compact padding so background insets don't override padding
+        spotlightView.setBackgroundResource(R.drawable.bg_candidate_pill_ai_promoted)
+        spotlightView.setTextColor(ContextCompat.getColor(context, R.color.primary))
+
+        val density = resources.displayMetrics.density
+        val compactPadH = (3 * density).toInt()
+        val padV = (3 * density).toInt()
+        spotlightView.setPadding(compactPadH, padV, compactPadH, padV)
+
+        val baseSurface = candidate?.surface
+            ?: spotlightView.text?.toString().orEmpty().removePrefix("✨").trimStart()
+        val innerWidthPx = (lockedWidthPx - compactPadH * 2).coerceAtLeast(0)
+        val spacedText = "✨ $baseSurface"
+        val compactText = "✨$baseSurface"
+        val fitsSpaced = innerWidthPx > 0 && spotlightView.paint.measureText(spacedText) <= innerWidthPx
+        val finalText = if (fitsSpaced) spacedText else compactText
+
+        spotlightView.maxLines = 1
+        spotlightView.setHorizontallyScrolling(false)
+        val singleCharOverflows = baseSurface.length == 1 &&
+            innerWidthPx > 0 &&
+            spotlightView.paint.measureText(compactText) > innerWidthPx
+        if (singleCharOverflows) {
+            // Avoid collapsing a 1-char candidate into "✨…"; clip the right edge cleanly instead
+            spotlightView.ellipsize = null
+            spotlightView.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        } else {
+            spotlightView.ellipsize = TextUtils.TruncateAt.END
+            spotlightView.gravity = Gravity.CENTER
+        }
+        spotlightView.text = finalText
+    }
+
+    /**
      * UI-Idea 1 + UI-Idea 8 Phase 2:
-     * Non-disruptive DOM update that populates Slot 0 (fixed width), keeps Zone B (visible candidates)
-     * 100% untouched in position and View identity, and replaces only Zone C (off-screen tail).
+     * Non-disruptive DOM update that populates Slot 0 (fixed width, if reserved), keeps Zone B
+     * (visible candidates) 100% untouched in position and View identity (highlighting the AI top rank
+     * in-place with width-invariant "✨"), and replaces only Zone C (off-screen tail).
      */
     fun applyPhase2NonDisruptiveUpdate(
         decision: CandidateRerankJudgement.ViewportAwareOrderingDecision
     ) {
         deferredPhase2Action = null
         staleClicksSuppressed = false
-        if (decision.strategy != CandidateRerankJudgement.UiRenderStrategy.PHASE2_POPULATE_HERO_AND_RERANK_OFFSCREEN_TAIL) {
+        if (decision.strategy != CandidateRerankJudgement.UiRenderStrategy.PHASE2_POPULATE_HERO_AND_RERANK_OFFSCREEN_TAIL &&
+            decision.strategy != CandidateRerankJudgement.UiRenderStrategy.PHASE2_HIGHLIGHT_VIEWPORT_AND_RERANK_OFFSCREEN_TAIL
+        ) {
             return
         }
 
@@ -349,8 +456,10 @@ class CandidateStripView @JvmOverloads constructor(
         if (spotlightIdx != null && spotlightIdx in 0 until zoneBCount) {
             val spotlightView = container.getChildAt(zoneBStart + spotlightIdx) as? TextView
             if (spotlightView != null) {
-                spotlightView.setBackgroundResource(R.drawable.bg_candidate_pill_ai_promoted)
-                spotlightView.setTextColor(ContextCompat.getColor(context, R.color.primary))
+                applyInPlaceSpotlightWithSparkle(
+                    spotlightView = spotlightView,
+                    candidate = decision.frozenZoneBCandidates[spotlightIdx]
+                )
             }
         }
 
@@ -358,8 +467,12 @@ class CandidateStripView @JvmOverloads constructor(
         if (container.childCount > zoneCStart) {
             container.removeViews(zoneCStart, container.childCount - zoneCStart)
         }
-        for (tailCandidate in decision.offScreenZoneCCandidates) {
-            container.addView(createCandidatePillView(tailCandidate, isAiHighlight = false))
+        for ((tailIdx, tailCandidate) in decision.offScreenZoneCCandidates.withIndex()) {
+            val isOffScreenAiHighlight = (decision.spotlightIndexInOffScreenZoneC == tailIdx) &&
+                tailCandidate.source != "clipboard_recent" &&
+                tailCandidate.source != "clipboard_sensitive" &&
+                tailCandidate.source != "voice_correction_suggest"
+            container.addView(createCandidatePillView(tailCandidate, isAiHighlight = isOffScreenAiHighlight))
         }
 
         currentCandidates = decision.finalCandidates
@@ -393,6 +506,7 @@ class CandidateStripView @JvmOverloads constructor(
             textSize = textSizeSp
             typeface = Typeface.DEFAULT
             gravity = Gravity.CENTER
+            maxLines = 1
 
             val charCount = candidate.surface.length
             val minW = if (isClipboardRecent || isClipboardSensitive || isVoiceCorrectionSuggest) {
