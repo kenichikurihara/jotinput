@@ -1,9 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:settingsActivity="com.example.myasr.MainActivity"
     android:supportsSwitchingToNextInputMethod="true">
+
     <subtype
         android:label="@string/ime_subtype_japanese"
+        android:subtypeId="0x4a4f5401"
         android:imeSubtypeLocale="ja_JP"
-        android:imeSubtypeMode="voice" />
+        android:languageTag="ja-JP"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="KeyboardLayoutSet=flick"
+        android:isAsciiCapable="false" />
+
+    <subtype
+        android:label="@string/ime_subtype_english_qwerty"
+        android:subtypeId="0x4a4f5402"
+        android:imeSubtypeLocale="en_US"
+        android:languageTag="en-US"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="KeyboardLayoutSet=qwerty,AsciiCapable"
+        android:isAsciiCapable="true"
+        android:physicalKeyboardHintLanguageTag="en-US"
+        android:physicalKeyboardHintLayoutType="qwerty"
+        tools:targetApi="34" />
+
 </input-method>

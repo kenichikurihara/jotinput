@@ -374,11 +374,10 @@ class FlickKeyboardView @JvmOverloads constructor(
         updateThemeColors()
     }
 
-    fun syncPreferences() {
+    fun syncPreferences(restoreSavedMode: Boolean = false) {
         updateThemeColors()
         val numRow = KeyboardHeightManager.isQwertyNumberRowEnabled(context)
         val cursorMode = KeyboardHeightManager.getQwertyCursorControlMode(context)
-        val savedMode = KeyboardHeightManager.getLastKeyboardMode(context)
         var changed = false
         if (showNumberRowInQwerty != numRow) {
             showNumberRowInQwerty = numRow
@@ -388,9 +387,20 @@ class FlickKeyboardView @JvmOverloads constructor(
             qwertyCursorControlMode = cursorMode
             changed = true
         }
-        if (currentMode != savedMode && currentMode != JapaneseKanaUtils.KeyboardMode.QWERTY_SYMBOLS && currentMode != JapaneseKanaUtils.KeyboardMode.NUMBER) {
-            currentMode = savedMode
-            changed = true
+        if (restoreSavedMode) {
+            val savedMode = KeyboardHeightManager.getLastKeyboardMode(context)
+            if (currentMode != savedMode &&
+                currentMode != JapaneseKanaUtils.KeyboardMode.QWERTY_SYMBOLS &&
+                currentMode != JapaneseKanaUtils.KeyboardMode.NUMBER
+            ) {
+                currentMode = savedMode
+                if (savedMode == JapaneseKanaUtils.KeyboardMode.KANA ||
+                    savedMode == JapaneseKanaUtils.KeyboardMode.QWERTY
+                ) {
+                    previousAlphaOrKanaMode = savedMode
+                }
+                changed = true
+            }
         }
         if (changed) {
             layoutKeys(width.toFloat(), height.toFloat())
@@ -398,15 +408,23 @@ class FlickKeyboardView @JvmOverloads constructor(
         }
     }
 
-    fun setMode(mode: JapaneseKanaUtils.KeyboardMode) {
+    fun setMode(
+        mode: JapaneseKanaUtils.KeyboardMode,
+        persist: Boolean = true,
+        notifyListener: Boolean = true
+    ) {
+        if (persist && (mode == JapaneseKanaUtils.KeyboardMode.KANA || mode == JapaneseKanaUtils.KeyboardMode.QWERTY)) {
+            KeyboardHeightManager.setLastKeyboardMode(context, mode)
+        }
         if (currentMode != mode) {
             dismissPopup()
             currentMode = mode
             if (mode == JapaneseKanaUtils.KeyboardMode.KANA || mode == JapaneseKanaUtils.KeyboardMode.QWERTY) {
                 previousAlphaOrKanaMode = mode
-                KeyboardHeightManager.setLastKeyboardMode(context, mode)
             }
-            listener?.onModeChanged(currentMode)
+            if (notifyListener) {
+                listener?.onModeChanged(currentMode)
+            }
             layoutKeys(width.toFloat(), height.toFloat())
             invalidate()
         }

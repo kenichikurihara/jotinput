@@ -187,6 +187,16 @@ QWERTY 数字行スワイプ対応の DMN 決定表（[`SwipeVocabularyJudgement
 - **`ProtectedOrIndefiniteOrHomographNeverConverts` / `PrefixLexicalCompoundNeverConverts`**: 保護慣用句・不定数量詞（`数百万件`, `数十人`）・非数値同形異義語（`十分に検証`, `一時停止`, `二度寝`）・接頭辞後続複合語（`API一覧`, `JR九州`, `PC 一つ`, `バージョン一覧`）が決して誤変換されないこと。
 - **到達可能性（非空虚性）**: `canPreserveSimpleLargeKanji`, `canRenderHybridComplexMyriad`, `canConvertSubMyriadAndAlnumCode`, `canPreservePrefixLexicalCompound`。
 
+### 3.21 [`ime_os_subtype_sync.als`](app/src/test/resources/alloy/ime_os_subtype_sync.als)
+Android OS の IME サブタイプ定義（`ja_JP` 日本語キーボード + `en_US` 英語 QWERTY `isAsciiCapable="true"` キーボード）と双方向モード同期 DMN 決定表（[`ImeSubtypeDecisionModel`](app/src/main/java/com/example/myasr/context/ime/domain/ImeSubtypeDecisionModel.kt) `ImeInitialModeResolutionPolicy`, `ImeOsSubtypeChangePolicy`, `ImeModeToOsSubtypeSyncPolicy`）をモデル化し、以下を検証する：
+- **`InitialModePolicyIsTotal` / `SubtypeChangePolicyIsTotal` / `ModeToSubtypeSyncPolicyIsTotal`**: 全 3 決定表の全域性。
+- **`AsciiForcedFieldAlwaysResolvesQwerty`**: パスワード/`IME_FLAG_FORCE_ASCII` 入力欄では常に `QWERTY` が選択され、保存済みモードを上書きせず、`ja_JP` サブタイプ通知でも `KANA` に戻さないこと。
+- **`NoPingPongLoopOnOsSubtypeSync`**: `あa` 等によるモード切替 $\to$ OS `switchInputMethod` $\to$ `onCurrentInputMethodSubtypeChanged` エコーで逆向き切替（ピンポンループ）が起きないこと。
+- **`TemporaryOverlayNeverTriggersOsSync` / `DisabledTargetSubtypeNeverSynced`**: `?123`（`QWERTY_SYMBOLS` / `NUMBER`）一時オーバーレイおよび OS 上で無効なサブタイプへ同期切替を発火しないこと。
+- **`SingleSubtypeRespectsSavedMode` / `DualEnabledOsSubtypeAuthoritative`**: 単一サブタイプ有効環境ではユーザーの保存モードを尊重し、両サブタイプ有効環境では OS サブタイプに従うこと。
+- **`ManifestSatisfiesAndroidEnglishAsciiKeyboardContract`**: `method.xml` が Android OS の英語 ASCII キーボード契約（`en_US`・`mode="keyboard"`・`isAsciiCapable="true"`、Gboard 無効化可能要件）を満たすこと。
+- **到達可能性（非空虚性）**: `canSyncKanaToEnQwertySubtype`, `canApplyOsEnQwertyOnDualEnabledStart`, `canPreserveSavedKanaOnSingleEnOs`, `canForceQwertyWithoutPersistingOnPasswordField`。
+
 ---
 
 ## 4. 自動同期ルール
