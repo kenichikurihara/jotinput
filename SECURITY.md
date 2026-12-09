@@ -2,12 +2,12 @@
 
 ## Supported Versions
 
-Only the current `0.1.x` release line is supported with security fixes.
+Only the current `1.0.x` release line is supported with security fixes.
 
 | Version | Supported |
 | :--- | :--- |
-| `0.1.x` | :white_check_mark: Supported |
-| `< 0.1.0` | :x: Not supported |
+| `1.0.x` | :white_check_mark: Supported |
+| `< 1.0.0` | :x: Not supported |
 
 ---
 
@@ -53,6 +53,6 @@ Official `v*` releases publish a signed Release APK (`jotinput-<version>-univers
    ```
 2. Verify the APK signing certificate using Android SDK `apksigner`:
    ```bash
-   apksigner verify --print-certs jotinput-0.1.0-universal-release.apk
+   apksigner verify --print-certs jotinput-1.0.1-universal-release.apk
    ```
-   Confirm the package identifier is `io.github.kenichikurihara.jotinput` and that the signing certificate fingerprint matches across official `0.1.x` updates from this repository.
+   Confirm the package identifier is `io.github.kenichikurihara.jotinput` and that the signing certificate fingerprint matches across official `1.0.x` updates from this repository.
