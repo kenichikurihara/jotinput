@@ -2050,7 +2050,19 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
         trieNode: TrieNode?,
         includeEmojiSymbols: Boolean = false
     ): List<WordEntry> {
-        val merged = LinkedHashMap<Pair<String, Int>, WordEntry>()
+        val trieWords = trieNode?.words
+        val mmapToks = if (activeMmapDictionaries.isEmpty()) {
+            emptyList()
+        } else {
+            queryAllMmapExactTokens(subReading, includeEmojiSymbols = includeEmojiSymbols)
+        }
+        if (mmapToks.isEmpty()) {
+            if (trieWords == null || trieWords.isEmpty()) return emptyList()
+            if (trieWords.size == 1) return trieWords
+        } else if (trieWords == null || trieWords.isEmpty()) {
+            if (mmapToks.size == 1) return mmapToks
+        }
+        val merged = LinkedHashMap<Pair<String, Int>, WordEntry>((trieWords?.size ?: 0) + mmapToks.size)
         fun insertPreferred(tok: WordEntry) {
             val key = Pair(tok.surface, tok.lid)
             val existing = merged[key]
@@ -2070,8 +2082,12 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
                 merged[key] = tok
             }
         }
-        trieNode?.words?.forEach { insertPreferred(it) }
-        for (tok in queryAllMmapExactTokens(subReading, includeEmojiSymbols = includeEmojiSymbols)) {
+        if (trieWords != null) {
+            for (tok in trieWords) {
+                insertPreferred(tok)
+            }
+        }
+        for (tok in mmapToks) {
             insertPreferred(tok)
         }
         return ArrayList(merged.values)
@@ -2140,10 +2156,38 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
     private fun queryAllMmapExactTokens(reading: String, includeEmojiSymbols: Boolean = true): List<WordEntry> {
         val dicts = activeMmapDictionaries
         if (dicts.isEmpty()) return emptyList()
-        val bestByKey = LinkedHashMap<Triple<String, Int, Int>, WordEntry>(16)
+        if (dicts.size == 1) {
+            val entry = dicts[0]
+            if (!includeEmojiSymbols && entry.sourceId == "emoji_symbols") return emptyList()
+            val tokens = entry.dict.getExactTokens(reading) ?: return emptyList()
+            if (tokens.isEmpty()) return emptyList()
+            val isExternalUt = entry.sourceId in EXTERNAL_UT_DICT_SOURCES
+            val result = ArrayList<WordEntry>(tokens.size)
+            for (tok in tokens) {
+                val isLegacySingleKanji = entry.sourceId == "emoji_symbols" &&
+                    tok.surface.length == 1 &&
+                    tok.surface[0] in '\u4E00'..'\u9FFF'
+                val effectiveCost = if (isLegacySingleKanji) maxOf(tok.cost, 7500) else tok.cost
+                val effectiveLid = if (isExternalUt && tok.lid <= 0) MozcPosCatalog.POS_NOUN_GENERAL else tok.lid
+                val effectiveRid = if (isExternalUt && tok.rid <= 0) MozcPosCatalog.POS_NOUN_GENERAL else tok.rid
+                result.add(
+                    WordEntry(
+                        surface = tok.surface,
+                        cost = effectiveCost,
+                        source = entry.sourceId,
+                        lid = effectiveLid,
+                        rid = effectiveRid
+                    )
+                )
+            }
+            return result
+        }
+        var bestByKey: LinkedHashMap<Triple<String, Int, Int>, WordEntry>? = null
         for (entry in dicts) {
             if (!includeEmojiSymbols && entry.sourceId == "emoji_symbols") continue
             val tokens = entry.dict.getExactTokens(reading) ?: continue
+            if (tokens.isEmpty()) continue
+            val map = bestByKey ?: LinkedHashMap<Triple<String, Int, Int>, WordEntry>(16).also { bestByKey = it }
             val isExternalUt = entry.sourceId in EXTERNAL_UT_DICT_SOURCES
             for (tok in tokens) {
                 val isLegacySingleKanji = entry.sourceId == "emoji_symbols" &&
@@ -2160,17 +2204,17 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
                     rid = effectiveRid
                 )
                 val key = Triple(tok.surface, effectiveLid, effectiveRid)
-                val existing = bestByKey[key]
+                val existing = map[key]
                 if (existing == null ||
                     wordEntry.cost < existing.cost ||
                     (wordEntry.cost == existing.cost &&
                         dictionarySourcePriority(wordEntry.source) < dictionarySourcePriority(existing.source))
                 ) {
-                    bestByKey[key] = wordEntry
+                    map[key] = wordEntry
                 }
             }
         }
-        return ArrayList(bestByKey.values)
+        return bestByKey?.let { ArrayList(it.values) } ?: emptyList()
     }
 
     private fun queryAllMmapPrefixTokens(prefix: String, maxCount: Int = 10): List<ConversionCandidate> {

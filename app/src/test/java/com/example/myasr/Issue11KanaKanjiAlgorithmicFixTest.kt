@@ -583,4 +583,42 @@ class Issue11KanaKanjiAlgorithmicFixTest {
         )
         assertEquals("最初", chimeraRanked.first().surface)
     }
+
+    @Test
+    fun `multi-dictionary Viterbi latency remains fast without hot-path allocation regression`() {
+        val advEngine = KanaKanjiEngine(null)
+        advEngine.predictor = NextPhrasePredictor(null)
+        advEngine.setConnectionMatrix(ConnectionMatrix.loadFromBinaryFile(resolveRepoFile("app/src/main/assets/mozc/connection_data.bin")))
+        val mozc = requireNotNull(MmapDictionary.loadFromFile(resolveRepoFile("tools/mozc_dict/system_dictionary.bin")))
+        val (jawikiFile, jawikiDict) = buildTempMmapDict(
+            listOf(
+                Triple("かいだん", "階段", 8000),
+                Triple("あんごう", "暗号", 8000),
+                Triple("たすく", "タスク", 8000),
+                Triple("しゃしん", "写真", 8000),
+                Triple("だえんきょくせん", "楕円曲線", 8000)
+            )
+        )
+        try {
+            advEngine.attachMmapDictionaryForTesting("jawiki", jawikiDict)
+            advEngine.attachMmapDictionaryForTesting("mozc_general", mozc)
+            advEngine.getBaseCandidates("うみ", "")
+            advEngine.getBaseCandidates("うみのうえに", "")
+
+            val probes = listOf("かいだんが", "あんごうきせい", "たすくにかんして", "しゃしんを", "だえんきょくせん")
+            val samplesMs = probes.map { q ->
+                val t0 = System.nanoTime()
+                val res = advEngine.getBaseCandidates(q, "")
+                val dtMs = (System.nanoTime() - t0) / 1_000_000.0
+                assertTrue("Candidates must be non-empty for $q", res.isNotEmpty())
+                dtMs
+            }.sorted()
+            val medianMs = samplesMs[samplesMs.size / 2]
+            assertTrue("Multi-dictionary Viterbi median latency should be < 40ms, was: $medianMs ms ($samplesMs)", medianMs < 40.0)
+        } finally {
+            jawikiDict.close()
+            mozc.close()
+            jawikiFile.delete()
+        }
+    }
 }
