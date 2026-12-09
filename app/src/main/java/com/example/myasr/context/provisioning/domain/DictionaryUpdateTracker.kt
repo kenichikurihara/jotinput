@@ -381,21 +381,48 @@ class DictionaryUpdateTracker(private val context: Context) {
         var conn: HttpURLConnection? = null
         return try {
             val isHttpHeadSource = (sourceId == DictionaryType.ENGLISH_LEXICON.id)
-            val url = URL(urlStr)
-            conn = (url.openConnection() as HttpURLConnection).apply {
-                instanceFollowRedirects = true
-                connectTimeout = 8000
-                readTimeout = 8000
-                requestMethod = if (isHttpHeadSource) "HEAD" else "GET"
-                setRequestProperty("User-Agent", "JotInput-Android/1.0")
-                if (sourceId == BASE_DICT_ID) {
-                    setRequestProperty("Accept", "application/vnd.github+json")
-                } else if (!isHttpHeadSource) {
-                    setRequestProperty("Accept", "application/atom+xml, application/xml, text/xml")
+            var currentUrl = urlStr
+            var redirectCount = 0
+            while (true) {
+                val url = URL(currentUrl)
+                if (!url.protocol.equals("https", ignoreCase = true)) {
+                    Log.w(TAG, "Refusing non-HTTPS URL for $sourceId: ${url.protocol}")
+                    return 0L
                 }
+                val candidate = (url.openConnection() as HttpURLConnection).apply {
+                    instanceFollowRedirects = false
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                    requestMethod = if (isHttpHeadSource) "HEAD" else "GET"
+                    setRequestProperty("User-Agent", "JotInput-Android/1.0")
+                    if (sourceId == BASE_DICT_ID) {
+                        setRequestProperty("Accept", "application/vnd.github+json")
+                    } else if (!isHttpHeadSource) {
+                        setRequestProperty("Accept", "application/atom+xml, application/xml, text/xml")
+                    }
+                }
+                val code = candidate.responseCode
+                if (code == HttpURLConnection.HTTP_MOVED_PERM ||
+                    code == HttpURLConnection.HTTP_MOVED_TEMP ||
+                    code == HttpURLConnection.HTTP_SEE_OTHER ||
+                    code == 307 ||
+                    code == 308
+                ) {
+                    val location = candidate.getHeaderField("Location")
+                    candidate.disconnect()
+                    if (location.isNullOrBlank() || redirectCount >= 5) {
+                        Log.w(TAG, "Invalid or excessive redirect for $sourceId (HTTP $code)")
+                        return 0L
+                    }
+                    currentUrl = URL(url, location).toString()
+                    redirectCount++
+                    continue
+                }
+                conn = candidate
+                break
             }
 
-            val code = conn.responseCode
+            val code = conn!!.responseCode
             if (code != HttpURLConnection.HTTP_OK) {
                 Log.w(TAG, "HTTP $code when checking remote update for $sourceId ($urlStr)")
                 return 0L

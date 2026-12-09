@@ -198,11 +198,14 @@ Android OS の IME サブタイプ定義（`ja_JP` 日本語キーボード + `e
 - **到達可能性（非空虚性）**: `canSyncKanaToEnQwertySubtype`, `canApplyOsEnQwertyOnDualEnabledStart`, `canPreserveSavedKanaOnSingleEnOs`, `canForceQwertyWithoutPersistingOnPasswordField`。
 
 ### 3.22 [`input_learning_privacy.als`](app/src/test/resources/alloy/input_learning_privacy.als)
-パスワード欄・シークレットモード（`IME_FLAG_NO_PERSONALIZED_LEARNING`）・機密クリップボード貼り付け・メールアドレス欄に対する学習／予測／SLM文脈ウォーム抑止 DMN 決定表（[`ImePrivacyDecisionModel`](app/src/main/java/com/example/myasr/context/ime/domain/ImePrivacyDecisionModel.kt) `InputLearningPrivacyPolicy`）をモデル化し、以下を検証する：
+パスワード欄・シークレットモード（`IME_FLAG_NO_PERSONALIZED_LEARNING`）・機密クリップボード貼り付け・メールアドレス欄に対する学習／予測／候補提示／SLM KVキャッシュ隔離／音声入力／デバッグオーバーレイ保護 DMN 決定表（[`ImePrivacyDecisionModel`](app/src/main/java/com/example/myasr/context/ime/domain/ImePrivacyDecisionModel.kt) `InputLearningPrivacyPolicy`）をモデル化し、以下を検証する：
 - **`PrivacyTableIsTotal`**: すべての入力組み合わせに対して一意のルールへ解決されること。
 - **`PasswordFieldNeverLearnsOrWarms`**: パスワード欄では単語履歴・次文節予測・音声訂正学習・スワイプ適応学習・SLM文脈ウォームのすべてを遮断すること。
+- **`PasswordFieldNeverShowsSuggestionsOrVoiceOrSlm`**: パスワード欄では候補提示・SLM文脈処理・音声入力のすべてを遮断し、デバッグオーバーレイをマスクすること。
 - **`IncognitoFlagNeverLearnsOrWarms`**: `IME_FLAG_NO_PERSONALIZED_LEARNING` が付与された入力欄（メール欄との複合時を含む）ではすべての学習・文脈ウォームを遮断すること。
-- **`SensitiveClipboardNeverLearnsOrWarms`**: 機密クリップボード貼り付け時はすべての学習・文脈ウォームを遮断すること。
+- **`IncognitoAllowsSuggestionsButNeverUsesSlmCache`**: シークレット欄（パスワード・機密クリップを除く）では通常の候補提示と音声入力を維持しつつ、SLM KVキャッシュ処理（`allowSlmContextProcessing = False`）と学習・ウォームを遮断し、デバッグオーバーレイをマスクすること。
+- **`ProtectedFieldsAlwaysMaskDebugOverlay`**: パスワード欄・シークレット欄・機密クリップでは常にデバッグオーバーレイをマスクし SLM 処理を遮断すること。
+- **`SensitiveClipboardNeverLearnsOrWarms`**: 機密クリップボード貼り付け時はすべての学習・文脈ウォーム・候補提示・SLM・音声入力を遮断すること。
 - **`EmailFieldOnlyBlocksSwipeAdaptiveWhenOtherwiseStandard`**: 通常のメールアドレス欄ではスワイプ適応語彙キャッシュへの保存のみを抑止し、一般の入力支援は維持すること。
 - **到達可能性（非空虚性）**: `canAllowStandardLearning`, `canBlockIncognitoLearning`, `canBlockEmailSwipeOnly`。
 

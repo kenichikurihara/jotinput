@@ -49,39 +49,26 @@ class BaseDictionaryDownloader(private val context: Context) {
             Log.i(TAG, "Starting base dictionary download from $urlStr to ${targetFile.absolutePath}")
             onProgress(5, "基本辞書サーバーへ接続中...")
 
-            var currentUrl = urlStr
-            var redirectCount = 0
-            while (redirectCount < 5) {
-                val url = URL(currentUrl)
-                val conn = url.openConnection() as HttpURLConnection
-                conn.instanceFollowRedirects = false
-                conn.connectTimeout = 15000
-                conn.readTimeout = 30000
-                conn.setRequestProperty("User-Agent", "JotInput-Android/1.0")
-
-                val status = conn.responseCode
-                if (status in 300..399) {
-                    val redirectUrl = conn.getHeaderField("Location")
-                    conn.disconnect()
-                    if (redirectUrl != null) {
-                        currentUrl = redirectUrl
-                        redirectCount++
-                        continue
-                    }
-                }
-                connection = conn
-                break
-            }
-
-            val conn = connection ?: throw IllegalStateException("Could not establish connection to $urlStr")
-            if (conn.responseCode != HttpURLConnection.HTTP_OK) {
-                throw IllegalStateException("HTTP Error ${conn.responseCode}: ${conn.responseMessage}")
+            val resolved = HttpsDownloadGuard.openHttpsConnection(
+                initialUrl = urlStr,
+                connectTimeoutMs = 15000,
+                readTimeoutMs = 30000,
+                maxRedirects = 5
+            )
+            val conn = resolved.connection
+            connection = conn
+            if (resolved.responseCode != HttpURLConnection.HTTP_OK) {
+                throw IllegalStateException("HTTP Error ${resolved.responseCode}: ${conn.responseMessage}")
             }
 
             val contentLength = conn.contentLengthLong
             val totalBytesExpected = if (contentLength > 0) contentLength else 5360000L
 
-            inputStream = conn.inputStream
+            inputStream = HttpsDownloadGuard.BoundedInputStream(
+                conn.inputStream,
+                64L * 1024L * 1024L,
+                "base_dictionary.tsv"
+            )
             outputStream = FileOutputStream(tempFile)
 
             val buffer = ByteArray(16384)

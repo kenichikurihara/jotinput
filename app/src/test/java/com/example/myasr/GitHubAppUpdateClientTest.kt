@@ -478,4 +478,75 @@ class GitHubAppUpdateClientTest {
             geminiMd.contains("gh pr create") && geminiMd.contains("pre-merge", ignoreCase = true)
         )
     }
+
+    @Test
+    fun `parseHeadMetadataJson rejects missing or invalid sha256 and streamAndVerifyApk enforces requireExpectedSha256`() {
+        val missingShaJson = """
+            {
+              "schemaVersion": 1,
+              "tag": "main-head",
+              "branch": "main",
+              "gitSha": "291ca9c1234567890abcdef1234567890abcdef1",
+              "commitEpochMs": 1795820000000,
+              "runId": 46091560000,
+              "releaseApk": {
+                "name": "jotinput-main-head-release.apk",
+                "downloadUrl": "https://github.com/kenichikurihara/jotinput/releases/download/main-head/jotinput-main-head-release.apk",
+                "sizeBytes": 29895313,
+                "sha256": ""
+              }
+            }
+        """.trimIndent()
+        assertNull(GitHubAppUpdateClient.parseHeadMetadataJson(missingShaJson, preferDebugVariant = false))
+
+        val payload = ByteArray(2048) { idx ->
+            when (idx) {
+                0 -> 0x50.toByte()
+                1 -> 0x4B.toByte()
+                2 -> 0x03.toByte()
+                3 -> 0x04.toByte()
+                else -> (idx % 127).toByte()
+            }
+        }
+        val dir = tempFolder.newFolder("require_sha")
+        val dest = File(dir, "missing_sha.apk")
+        val res = GitHubAppUpdateClient.streamAndVerifyApk(
+            inputStream = ByteArrayInputStream(payload),
+            destApkFile = dest,
+            expectedSizeBytes = payload.size.toLong(),
+            expectedSha256 = "",
+            minApkBytes = 512L,
+            requireExpectedSha256 = true
+        )
+        assertTrue(res.isFailure)
+        val ex = res.exceptionOrNull() as? GitHubAppUpdateClient.DownloadHttpException
+        assertNotNull(ex)
+        assertEquals(AppUpdateCheckErrorKind.INTEGRITY_CHECK_FAILED, ex!!.errorKind)
+        assertFalse(dest.exists())
+    }
+
+    @Test
+    fun `AppUpdateRepository stages APKs exclusively inside internal filesDir and verifyFileSha256 detects tampering`() {
+        val context = RuntimeEnvironment.getApplication()
+        val repo = AppUpdateRepository(context, isDebugBuild = true)
+        val updatesDir = repo.getUpdatesDir().canonicalFile
+        val filesDir = context.filesDir.canonicalFile
+        assertTrue(
+            "Expected updatesDir ($updatesDir) to be inside internal filesDir ($filesDir)",
+            updatesDir.path.startsWith(filesDir.path)
+        )
+
+        val apk = File(tempFolder.newFolder("verify_sha"), "staged.apk")
+        val original = "PK\u0003\u0004valid-apk-payload".toByteArray()
+        apk.writeBytes(original)
+        val digest = sha256Hex(original)
+
+        assertTrue(AppUpdateInstaller.verifyFileSha256(apk, digest))
+        assertFalse(AppUpdateInstaller.verifyFileSha256(apk, ""))
+
+        // Tamper one byte on disk and confirm pre-install SHA-256 check catches it
+        val tampered = original.copyOf().also { it[it.lastIndex] = (it[it.lastIndex].toInt() xor 0x01).toByte() }
+        apk.writeBytes(tampered)
+        assertFalse(AppUpdateInstaller.verifyFileSha256(apk, digest))
+    }
 }

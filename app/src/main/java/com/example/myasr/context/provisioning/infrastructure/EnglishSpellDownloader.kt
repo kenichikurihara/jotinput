@@ -59,27 +59,18 @@ class EnglishSpellDownloader(private val context: Context) {
                 }
 
                 Log.i(TAG, "Starting download: $fileName from $fileUrl")
-                val url = URL(fileUrl)
-                val connection = url.openConnection() as HttpURLConnection
-                connection.connectTimeout = 15000
-                connection.readTimeout = 30000
-                connection.instanceFollowRedirects = true
+                val resolved = HttpsDownloadGuard.openHttpsConnection(
+                    initialUrl = fileUrl,
+                    connectTimeoutMs = 15000,
+                    readTimeoutMs = 30000,
+                    maxRedirects = 5
+                )
+                val redirectedConn = resolved.connection
 
-                var redirectedConn = connection
-                var redirectCount = 0
-                while (redirectedConn.responseCode in listOf(HttpURLConnection.HTTP_MOVED_PERM, HttpURLConnection.HTTP_MOVED_TEMP, 307, 308) && redirectCount < 5) {
-                    val newUrl = redirectedConn.getHeaderField("Location")
+                if (resolved.responseCode != HttpURLConnection.HTTP_OK) {
                     redirectedConn.disconnect()
-                    val nextUrl = URL(newUrl)
-                    redirectedConn = nextUrl.openConnection() as HttpURLConnection
-                    redirectedConn.connectTimeout = 15000
-                    redirectedConn.readTimeout = 30000
-                    redirectCount++
-                }
-
-                if (redirectedConn.responseCode != HttpURLConnection.HTTP_OK) {
                     return@withContext Result.failure(
-                        Exception("HTTP ${redirectedConn.responseCode}: ${redirectedConn.responseMessage} for $fileName")
+                        Exception("HTTP ${resolved.responseCode}: ${redirectedConn.responseMessage} for $fileName")
                     )
                 }
 
@@ -90,7 +81,11 @@ class EnglishSpellDownloader(private val context: Context) {
                 var outputStream: FileOutputStream? = null
 
                 try {
-                    inputStream = redirectedConn.inputStream
+                    inputStream = HttpsDownloadGuard.BoundedInputStream(
+                        redirectedConn.inputStream,
+                        256L * 1024L * 1024L,
+                        fileName
+                    )
                     outputStream = FileOutputStream(tempFile)
 
                     val buffer = ByteArray(8192)

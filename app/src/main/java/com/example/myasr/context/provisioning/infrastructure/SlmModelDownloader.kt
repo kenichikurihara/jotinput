@@ -151,44 +151,27 @@ class SlmModelDownloader(
         var outputStream: FileOutputStream? = null
 
         try {
-            var currentUrl = urlStr
-            var redirectCount = 0
+            val ctx = coroutineContext
+            val resolved = HttpsDownloadGuard.openHttpsConnection(
+                initialUrl = urlStr,
+                connectTimeoutMs = 20_000,
+                readTimeoutMs = 45_000,
+                maxRedirects = 6,
+                checkActive = { ctx.ensureActive() }
+            )
+            val conn = resolved.connection
+            connection = conn
 
-            while (redirectCount < 6) {
-                coroutineContext.ensureActive()
-                val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
-                    instanceFollowRedirects = false
-                    connectTimeout = 20_000
-                    readTimeout = 45_000
-                    setRequestProperty("User-Agent", "JotInput-Android/1.0")
-                }
-                connection = conn
-
-                val code = conn.responseCode
-                if (code == HttpURLConnection.HTTP_MOVED_PERM ||
-                    code == HttpURLConnection.HTTP_MOVED_TEMP ||
-                    code == HttpURLConnection.HTTP_SEE_OTHER ||
-                    code == 307 ||
-                    code == 308
-                ) {
-                    val nextUrl = conn.getHeaderField("Location")
-                    conn.disconnect()
-                    if (!nextUrl.isNullOrBlank()) {
-                        currentUrl = URL(URL(currentUrl), nextUrl).toString()
-                        redirectCount++
-                        continue
-                    }
-                }
-
-                if (code != HttpURLConnection.HTTP_OK) {
-                    throw IllegalStateException("HTTP error $code: ${conn.responseMessage}")
-                }
-                break
+            if (resolved.responseCode != HttpURLConnection.HTTP_OK) {
+                throw IllegalStateException("HTTP error ${resolved.responseCode}: ${conn.responseMessage}")
             }
 
-            val conn = connection ?: throw IllegalStateException("Could not establish connection")
             val contentLength = conn.contentLengthLong
-            inputStream = conn.inputStream
+            inputStream = HttpsDownloadGuard.BoundedInputStream(
+                conn.inputStream,
+                4L * 1024L * 1024L * 1024L,
+                destination.name
+            )
             outputStream = FileOutputStream(destination)
 
             val buffer = ByteArray(65_536)

@@ -89,39 +89,24 @@ class FutoSwipeDownloader(private val context: Context) {
         var outputStream: FileOutputStream? = null
 
         try {
-            var currentUrl = urlStr
-            var redirectCount = 0
+            val resolved = HttpsDownloadGuard.openHttpsConnection(
+                initialUrl = urlStr,
+                connectTimeoutMs = 15000,
+                readTimeoutMs = 30000,
+                maxRedirects = 5
+            )
+            val conn = resolved.connection
+            connection = conn
 
-            while (redirectCount < 5) {
-                val url = URL(currentUrl)
-                val conn = url.openConnection() as HttpURLConnection
-                conn.instanceFollowRedirects = true
-                conn.connectTimeout = 15000
-                conn.readTimeout = 30000
-                conn.setRequestProperty("User-Agent", "JotInput-Android/1.0")
-                connection = conn
-
-                val responseCode = conn.responseCode
-                if (responseCode == HttpURLConnection.HTTP_MOVED_PERM ||
-                    responseCode == HttpURLConnection.HTTP_MOVED_TEMP ||
-                    responseCode == 307 || responseCode == 308) {
-                    val newUrl = conn.getHeaderField("Location")
-                    conn.disconnect()
-                    if (newUrl != null) {
-                        currentUrl = newUrl
-                        redirectCount++
-                        continue
-                    }
-                }
-
-                if (responseCode != HttpURLConnection.HTTP_OK) {
-                    throw IllegalStateException("HTTP error $responseCode: ${conn.responseMessage}")
-                }
-                break
+            if (resolved.responseCode != HttpURLConnection.HTTP_OK) {
+                throw IllegalStateException("HTTP error ${resolved.responseCode}: ${conn.responseMessage}")
             }
 
-            val conn = connection ?: throw IllegalStateException("Could not establish connection")
-            inputStream = conn.inputStream
+            inputStream = HttpsDownloadGuard.BoundedInputStream(
+                conn.inputStream,
+                128L * 1024L * 1024L,
+                destination.name
+            )
             outputStream = FileOutputStream(destination)
 
             val buffer = ByteArray(8192)

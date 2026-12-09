@@ -79,6 +79,9 @@ class EnglishAsrModelDownloader(private val targetDir: File) {
     }
 
     private fun extractModelFiles(archiveFile: File) {
+        val maxEntryBytes = 512L * 1024L * 1024L
+        val maxTotalExtractedBytes = 1024L * 1024L * 1024L
+        var totalExtractedBytes = 0L
         val extracted = mutableSetOf<String>()
         TarInputStream(
             BZip2InputStream(
@@ -93,10 +96,16 @@ class EnglishAsrModelDownloader(private val targetDir: File) {
                     if (baseName in REQUIRED_FILES) {
                         val tmpDest = File(targetDir, "$baseName.tmp")
                         val finalDest = File(targetDir, baseName)
+                        var entryBytes = 0L
                         FileOutputStream(tmpDest).use { out ->
                             val buf = ByteArray(65536)
                             var len: Int
                             while (tarIn.read(buf).also { len = it } != -1) {
+                                entryBytes += len
+                                totalExtractedBytes += len
+                                if (entryBytes > maxEntryBytes || totalExtractedBytes > maxTotalExtractedBytes) {
+                                    throw IllegalStateException("Extracted archive entry exceeds safety size limit ($baseName)")
+                                }
                                 out.write(buf, 0, len)
                             }
                             out.flush()
@@ -128,43 +137,25 @@ class EnglishAsrModelDownloader(private val targetDir: File) {
         var outputStream: FileOutputStream? = null
 
         try {
-            var currentUrl = urlStr
-            var redirectCount = 0
+            val resolved = HttpsDownloadGuard.openHttpsConnection(
+                initialUrl = urlStr,
+                connectTimeoutMs = 15000,
+                readTimeoutMs = 30000,
+                maxRedirects = 8
+            )
+            val conn = resolved.connection
+            connection = conn
 
-            while (redirectCount < 8) {
-                val url = URL(currentUrl)
-                val conn = url.openConnection() as HttpURLConnection
-                conn.instanceFollowRedirects = false
-                conn.connectTimeout = 15000
-                conn.readTimeout = 30000
-                conn.setRequestProperty("User-Agent", "JotInput-Android/1.0")
-                connection = conn
-
-                val responseCode = conn.responseCode
-                if (responseCode == HttpURLConnection.HTTP_MOVED_PERM ||
-                    responseCode == HttpURLConnection.HTTP_MOVED_TEMP ||
-                    responseCode == 303 ||
-                    responseCode == 307 ||
-                    responseCode == 308
-                ) {
-                    val newUrl = conn.getHeaderField("Location")
-                    conn.disconnect()
-                    if (newUrl != null) {
-                        currentUrl = newUrl
-                        redirectCount++
-                        continue
-                    }
-                }
-
-                if (responseCode != HttpURLConnection.HTTP_OK) {
-                    throw IllegalStateException("HTTP error $responseCode: ${conn.responseMessage}")
-                }
-                break
+            if (resolved.responseCode != HttpURLConnection.HTTP_OK) {
+                throw IllegalStateException("HTTP error ${resolved.responseCode}: ${conn.responseMessage}")
             }
 
-            val conn = connection ?: throw IllegalStateException("Could not establish connection")
             val contentLength = conn.contentLengthLong
-            inputStream = conn.inputStream
+            inputStream = HttpsDownloadGuard.BoundedInputStream(
+                conn.inputStream,
+                512L * 1024L * 1024L,
+                destination.name
+            )
             outputStream = FileOutputStream(destination)
 
             val buffer = ByteArray(16384)

@@ -165,28 +165,37 @@ class ConnectionDataManager(private val context: Context) {
             Log.i(TAG, "Starting download and compilation of Mozc connection matrix from $DOWNLOAD_URL")
             onProgress(2, "接続サーバーに接続中...")
 
-            val url = URL(DOWNLOAD_URL)
-            val conn = url.openConnection() as HttpURLConnection
-            conn.instanceFollowRedirects = true
-            conn.connectTimeout = 25000
-            conn.readTimeout = 60000
-            conn.setRequestProperty("User-Agent", "JotInput-Android/1.0")
+            var conn: HttpURLConnection? = null
+            try {
+                val resolved = HttpsDownloadGuard.openHttpsConnection(
+                    initialUrl = DOWNLOAD_URL,
+                    connectTimeoutMs = 25000,
+                    readTimeoutMs = 60000,
+                    maxRedirects = 5
+                )
+                conn = resolved.connection
 
-            val responseCode = conn.responseCode
-            if (responseCode != HttpURLConnection.HTTP_OK) {
-                throw IllegalStateException("HTTP $responseCode: ${conn.responseMessage}")
-            }
+                if (resolved.responseCode != HttpURLConnection.HTTP_OK) {
+                    throw IllegalStateException("HTTP ${resolved.responseCode}: ${conn.responseMessage}")
+                }
 
-            val inputStream = conn.inputStream
+                val tempBinFile = File(mozcDir, "connection_data.bin.tmp")
+                if (tempBinFile.exists()) tempBinFile.delete()
 
-            val tempBinFile = File(mozcDir, "connection_data.bin.tmp")
-            if (tempBinFile.exists()) tempBinFile.delete()
+                HttpsDownloadGuard.BoundedInputStream(
+                    conn.inputStream,
+                    128L * 1024L * 1024L,
+                    TEXT_FILENAME
+                ).use { bounded ->
+                    compileStreamToBinary(bounded, tempBinFile, onProgress)
+                }
 
-            compileStreamToBinary(inputStream, tempBinFile, onProgress)
-
-            if (!tempBinFile.renameTo(binaryFile)) {
-                tempBinFile.copyTo(binaryFile, overwrite = true)
-                tempBinFile.delete()
+                if (!tempBinFile.renameTo(binaryFile)) {
+                    tempBinFile.copyTo(binaryFile, overwrite = true)
+                    tempBinFile.delete()
+                }
+            } finally {
+                runCatching { conn?.disconnect() }
             }
 
             Log.i(TAG, "Compilation complete: ${binaryFile.length()} bytes written.")

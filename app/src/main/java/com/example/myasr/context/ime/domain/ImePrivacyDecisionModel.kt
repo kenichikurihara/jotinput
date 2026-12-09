@@ -41,6 +41,10 @@ object ImePrivacyDecisionModel {
         val allowVoiceCorrectionLearning: Boolean,
         val allowSwipeAdaptiveLearning: Boolean,
         val allowContextPredictionAndWarm: Boolean,
+        val allowCandidateSuggestions: Boolean,
+        val allowSlmContextProcessing: Boolean,
+        val allowVoiceDictation: Boolean,
+        val maskDebugContextOverlay: Boolean,
         val reason: String
     )
 
@@ -90,7 +94,7 @@ object ImePrivacyDecisionModel {
             name = "InputLearningPrivacyPolicy",
             hitPolicy = HitPolicy.FIRST
         ) {
-            rule(id = "PRIV_R1", description = "Block all learning and context warming in password fields") {
+            rule(id = "PRIV_R1", description = "Block all learning, suggestions, SLM, voice dictation, and mask overlay in password fields") {
                 `when` { it.isPasswordField }
                 thenValue(
                     InputLearningPrivacyDecision(
@@ -99,24 +103,15 @@ object ImePrivacyDecisionModel {
                         allowVoiceCorrectionLearning = false,
                         allowSwipeAdaptiveLearning = false,
                         allowContextPredictionAndWarm = false,
+                        allowCandidateSuggestions = false,
+                        allowSlmContextProcessing = false,
+                        allowVoiceDictation = false,
+                        maskDebugContextOverlay = true,
                         reason = "password_field_block_all_learning"
                     )
                 )
             }
-            rule(id = "PRIV_R2", description = "Block all learning and context warming when IME_FLAG_NO_PERSONALIZED_LEARNING is set") {
-                `when` { it.isNoPersonalizedLearning }
-                thenValue(
-                    InputLearningPrivacyDecision(
-                        allowUnigramHistory = false,
-                        allowNextPhraseHistory = false,
-                        allowVoiceCorrectionLearning = false,
-                        allowSwipeAdaptiveLearning = false,
-                        allowContextPredictionAndWarm = false,
-                        reason = "no_personalized_learning_flag_block_all"
-                    )
-                )
-            }
-            rule(id = "PRIV_R3", description = "Block all learning and context warming for sensitive clipboard pastes") {
+            rule(id = "PRIV_R3", description = "Block all learning, suggestions, SLM, voice dictation, and mask overlay for sensitive clipboard pastes") {
                 `when` { it.isSensitiveClipboardPaste }
                 thenValue(
                     InputLearningPrivacyDecision(
@@ -125,7 +120,28 @@ object ImePrivacyDecisionModel {
                         allowVoiceCorrectionLearning = false,
                         allowSwipeAdaptiveLearning = false,
                         allowContextPredictionAndWarm = false,
+                        allowCandidateSuggestions = false,
+                        allowSlmContextProcessing = false,
+                        allowVoiceDictation = false,
+                        maskDebugContextOverlay = true,
                         reason = "sensitive_clipboard_paste_block_all"
+                    )
+                )
+            }
+            rule(id = "PRIV_R2", description = "Block all learning, warming, and SLM KV-cache access and mask overlay when IME_FLAG_NO_PERSONALIZED_LEARNING is set") {
+                `when` { it.isNoPersonalizedLearning }
+                thenValue(
+                    InputLearningPrivacyDecision(
+                        allowUnigramHistory = false,
+                        allowNextPhraseHistory = false,
+                        allowVoiceCorrectionLearning = false,
+                        allowSwipeAdaptiveLearning = false,
+                        allowContextPredictionAndWarm = false,
+                        allowCandidateSuggestions = true,
+                        allowSlmContextProcessing = false,
+                        allowVoiceDictation = true,
+                        maskDebugContextOverlay = true,
+                        reason = "no_personalized_learning_flag_block_all"
                     )
                 )
             }
@@ -138,6 +154,10 @@ object ImePrivacyDecisionModel {
                         allowVoiceCorrectionLearning = true,
                         allowSwipeAdaptiveLearning = false,
                         allowContextPredictionAndWarm = true,
+                        allowCandidateSuggestions = true,
+                        allowSlmContextProcessing = true,
+                        allowVoiceDictation = true,
+                        maskDebugContextOverlay = false,
                         reason = "email_field_block_swipe_adaptive_only"
                     )
                 )
@@ -151,6 +171,10 @@ object ImePrivacyDecisionModel {
                     allowVoiceCorrectionLearning = true,
                     allowSwipeAdaptiveLearning = true,
                     allowContextPredictionAndWarm = true,
+                    allowCandidateSuggestions = true,
+                    allowSlmContextProcessing = true,
+                    allowVoiceDictation = true,
+                    maskDebugContextOverlay = false,
                     reason = "standard_field_learning_allowed"
                 )
             )

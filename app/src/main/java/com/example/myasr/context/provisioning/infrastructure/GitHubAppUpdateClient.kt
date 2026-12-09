@@ -205,6 +205,9 @@ class GitHubAppUpdateClient {
             val versionName = root.optString("versionName", "").trim()
             val versionCode = root.optInt("versionCode", 0)
             val sha256 = normalizeSha256(variantObj.optString("sha256", ""))
+            if (sha256.isEmpty()) {
+                return null
+            }
             val artifactId = variantObj.optLong("assetId", 0L).takeIf { it > 0L }
                 ?: runId.takeIf { it > 0L }
                 ?: commitEpochMs.coerceAtLeast(1L)
@@ -231,7 +234,7 @@ class GitHubAppUpdateClient {
 
         /**
          * Streams an APK payload into [destApkFile] safely via a `.tmp` staging file while
-         * verifying `PK\x03\x04` magic bytes, size bounds, and optional SHA-256 digest.
+         * verifying `PK\x03\x04` magic bytes, size bounds, and optional or required SHA-256 digest.
          */
         fun streamAndVerifyApk(
             inputStream: InputStream,
@@ -240,6 +243,7 @@ class GitHubAppUpdateClient {
             expectedSha256: String,
             minApkBytes: Long = MIN_VALID_APK_BYTES,
             maxApkBytes: Long = MAX_VALID_APK_BYTES,
+            requireExpectedSha256: Boolean = false,
             onProgress: (bytesRead: Long, totalBytes: Long) -> Unit = { _, _ -> },
             checkActive: () -> Unit = {}
         ): Result<ApkDownloadVerification> {
@@ -250,6 +254,15 @@ class GitHubAppUpdateClient {
             }
             val tempApk = File(parentDir, "${destApkFile.name}.tmp")
             val normalizedExpectedSha = normalizeSha256(expectedSha256)
+            if (requireExpectedSha256 && normalizedExpectedSha.isEmpty()) {
+                return Result.failure(
+                    DownloadHttpException(
+                        0,
+                        AppUpdateCheckErrorKind.INTEGRITY_CHECK_FAILED,
+                        "期待される SHA-256 ダイジェストが欠落しています"
+                    )
+                )
+            }
             var outputStream: FileOutputStream? = null
             var success = false
             try {
@@ -372,16 +385,17 @@ class GitHubAppUpdateClient {
         var conn: HttpURLConnection? = null
         try {
             coroutineContext.ensureActive()
-            conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-                instanceFollowRedirects = false
-                connectTimeout = CONNECT_TIMEOUT_MS
-                readTimeout = READ_TIMEOUT_MS
-                requestMethod = "GET"
-                setRequestProperty("Accept", "application/vnd.github+json")
-                setRequestProperty("X-GitHub-Api-Version", API_VERSION)
-                setRequestProperty("User-Agent", USER_AGENT)
-            }
-            val code = conn.responseCode
+            val resolved = openFollowingHttpsRedirects(
+                initialUrl = urlStr,
+                readTimeoutMs = READ_TIMEOUT_MS,
+                extraHeaders = mapOf(
+                    "Accept" to "application/vnd.github+json",
+                    "X-GitHub-Api-Version" to API_VERSION
+                ),
+                requireTrustedHost = true
+            )
+            conn = resolved.connection
+            val code = resolved.responseCode
             when (code) {
                 HttpURLConnection.HTTP_OK -> {
                     val body = readResponseBody(conn.inputStream)
@@ -483,6 +497,7 @@ class GitHubAppUpdateClient {
         destinationApk: File,
         expectedSizeBytes: Long,
         expectedSha256: String,
+        requireExpectedSha256: Boolean = false,
         onProgress: (bytesRead: Long, totalBytes: Long) -> Unit
     ): Result<ApkDownloadVerification> = withContext(Dispatchers.IO) {
         if (!isTrustedGitHubDownloadHost(downloadUrl)) {
@@ -524,6 +539,7 @@ class GitHubAppUpdateClient {
                 destApkFile = destinationApk,
                 expectedSizeBytes = contentLength,
                 expectedSha256 = expectedSha256,
+                requireExpectedSha256 = requireExpectedSha256,
                 onProgress = onProgress,
                 checkActive = { ctx.ensureActive() }
             )
@@ -551,7 +567,9 @@ class GitHubAppUpdateClient {
 
     private suspend fun openFollowingHttpsRedirects(
         initialUrl: String,
-        readTimeoutMs: Int
+        readTimeoutMs: Int,
+        extraHeaders: Map<String, String> = emptyMap(),
+        requireTrustedHost: Boolean = false
     ): ResolvedConnection {
         var currentUrl = initialUrl
         var redirectCount = 0
@@ -561,12 +579,18 @@ class GitHubAppUpdateClient {
             if (!parsedUrl.protocol.equals("https", ignoreCase = true)) {
                 throw SecurityException("Refusing non-HTTPS redirect target")
             }
+            if (requireTrustedHost && !isTrustedGitHubDownloadHost(currentUrl)) {
+                throw SecurityException("Refusing untrusted redirect host: ${parsedUrl.host}")
+            }
             val conn = (parsedUrl.openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = false
                 connectTimeout = CONNECT_TIMEOUT_MS
                 readTimeout = readTimeoutMs
                 requestMethod = "GET"
                 setRequestProperty("User-Agent", USER_AGENT)
+                for ((k, v) in extraHeaders) {
+                    setRequestProperty(k, v)
+                }
             }
             val code = conn.responseCode
             if (code == HttpURLConnection.HTTP_MOVED_PERM ||

@@ -70,6 +70,8 @@ object PowerBenchmarkRunner {
         workload: String,
         iters: Int
     ) {
+        if (!com.example.myasr.BuildConfig.DEBUG) return
+        val safeIters = iters.coerceIn(1, 5_000)
         scope.launch(Dispatchers.Default) {
             val engineType = RerankEngineType.fromId(engineStr)
 
@@ -122,12 +124,12 @@ object PowerBenchmarkRunner {
                 var totalBaseMs = 0.0
                 var totalRerankMs = 0.0
 
-                Log.i(TAG, "BENCH_RUN_START engine=${engineType.id} workload=$workload iters=$iters")
+                Log.i(TAG, "BENCH_RUN_START engine=${engineType.id} workload=$workload iters=$safeIters")
 
                 when (workload) {
                     "hit" -> {
                         // Cycle in blocks of 20 queries per context so 95%+ hit the KV cache across diverse candidates
-                        for (i in 0 until iters) {
+                        for (i in 0 until safeIters) {
                             val sample = SAMPLES[(i / 20) % SAMPLES.size]
                             kanaEngine.clearMemoryCache()
                             val t0 = SystemClock.elapsedRealtimeNanos()
@@ -148,11 +150,11 @@ object PowerBenchmarkRunner {
                         // Each iteration simulates typing a phrase step-by-step (1 context miss + N-1 context hits)
                         var stepCount = 0
                         var phraseIdx = 0
-                        while (stepCount < iters) {
+                        while (stepCount < safeIters) {
                             val sample = SAMPLES[phraseIdx % SAMPLES.size]
                             phraseIdx++
                             for (stepReading in sample.steps) {
-                                if (stepCount >= iters) break
+                                if (stepCount >= safeIters) break
                                 kanaEngine.clearMemoryCache()
                                 val t0 = SystemClock.elapsedRealtimeNanos()
                                 val base = kanaEngine.getBaseCandidates(stepReading)
@@ -172,7 +174,7 @@ object PowerBenchmarkRunner {
                     }
                     else -> {
                         // "miss": Every single iteration has a distinct context prefix (100% KV cache miss)
-                        for (i in 0 until iters) {
+                        for (i in 0 until safeIters) {
                             val sample = SAMPLES[i % SAMPLES.size]
                             // Append iteration suffix if cycling to guarantee a context hash miss if needed,
                             // or cycle through 25 distinct contexts (which always misses the previous context!)
