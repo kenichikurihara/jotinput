@@ -215,6 +215,64 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
             return fullCount >= 2
         }
 
+        internal fun buildBalancedTopPool(
+            scorableCandidates: List<ConversionCandidate>,
+            targetInputLength: Int? = null
+        ): List<ConversionCandidate> {
+            val fullCands = scorableCandidates.filter {
+                !it.isPrediction && (it.reading.isEmpty() || it.source != "viterbi_prefix")
+            }
+            val prefixCands = scorableCandidates.filter {
+                it.source == "viterbi_prefix" || it.isPrediction
+            }
+            val topPool = mutableListOf<ConversionCandidate>()
+            val topPoolSurfaces = HashSet<String>()
+            // Ensure high-frequency history candidates (both full-span and predictions) enter topPool
+            for (c in scorableCandidates.filter { it.historyCount >= 2 }.sortedByDescending { it.historyCount }.take(4)) {
+                if (topPoolSurfaces.add(c.surface)) topPool.add(c)
+            }
+            val prioritizedFullCands = fullCands.filter { it.source != "system" } + fullCands.filter { it.source == "system" }
+            for (c in prioritizedFullCands.take(8)) {
+                if (topPool.size >= 16) break
+                if (topPoolSurfaces.add(c.surface)) topPool.add(c)
+            }
+            val effectiveN = targetInputLength ?: fullCands.maxOfOrNull { it.reading.length } ?: 0
+            val singleWordPrefix = prefixCands.filter { it.source != "phrase_chunk" }
+            val phraseChunkPrefix = prefixCands.filter { it.source == "phrase_chunk" }
+
+            // Protect up to 2 slots for fuzzy/phonetic contenders and up to 2 slots for exact forward dictionary completions
+            // so backward viterbi_prefix partials never starve long forward prefix completions (e.g. 楕円曲線暗号).
+            val fuzzyShort = singleWordPrefix.filter { it.obsPenalty > 0f && it.dictCost <= 7000 }
+            val forwardDictPred = singleWordPrefix.filter {
+                it !in fuzzyShort && it.isPrediction && it.obsPenalty == 0.0f && it.reading.length > effectiveN
+            }
+            val regularSingle = singleWordPrefix.filter { it !in fuzzyShort && it !in forwardDictPred }
+            val prioritizedSingle = mutableListOf<ConversionCandidate>()
+            prioritizedSingle.addAll(fuzzyShort.take(2))
+            prioritizedSingle.addAll(forwardDictPred.take(2))
+            prioritizedSingle.addAll(regularSingle)
+            if (forwardDictPred.size > 2) prioritizedSingle.addAll(forwardDictPred.drop(2))
+            if (fuzzyShort.size > 2) prioritizedSingle.addAll(fuzzyShort.drop(2))
+
+            val diversifiedPhraseChunkPrefix = diversifyByFirstStem(phraseChunkPrefix)
+            val balancedPrefix = mutableListOf<ConversionCandidate>()
+            balancedPrefix.addAll(prioritizedSingle.take(4))
+            balancedPrefix.addAll(diversifiedPhraseChunkPrefix.take(4))
+            if (balancedPrefix.size < 8) {
+                val remaining = prioritizedSingle.drop(4) + diversifiedPhraseChunkPrefix.drop(4)
+                balancedPrefix.addAll(remaining.take(8 - balancedPrefix.size))
+            }
+            for (c in balancedPrefix) {
+                if (topPool.size >= 16) break
+                if (topPoolSurfaces.add(c.surface)) topPool.add(c)
+            }
+            for (c in scorableCandidates) {
+                if (topPool.size >= 16) break
+                if (topPoolSurfaces.add(c.surface)) topPool.add(c)
+            }
+            return topPool
+        }
+
         /**
          * Shifts shared prefix of [origText] and [corrText] into the SLM context and caps
          * the trailing common tail so forced Stage-2 multi-token scoring evaluates the
@@ -399,6 +457,9 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                     if (hasExactFullSpanStage2 && !isFullSpanScoringTarget(topPool[pIdx])) continue
                     if (unconsumedDeltas[pIdx] > 0) {
                         val partCand = topPool[pIdx]
+                        if (partCand.completedSurface.isNotEmpty() && partCand.completedSurface != partCand.surface) {
+                            continue
+                        }
                         val isPrefix = if (isEnglishPool) {
                             fullCand.surface.lowercase().startsWith(partCand.surface.lowercase()) &&
                                 fullCand.surface.length > partCand.surface.length
@@ -716,13 +777,25 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
             val remainingFull = fullIndices.toMutableList()
             val firstStemCounts = HashMap<String, Int>()
             val lastContentCounts = HashMap<String, Int>()
+            val fullStemPrefixes = fullIndices
+                .map { topPool[it].firstBunsetsuSurface.ifEmpty { topPool[it].surface } }
+                .filter { it.length >= 2 && !JapaneseKanaUtils.isAllHiragana(it) }
+                .distinct()
+            fun canonicalFullFirstStem(cand: ConversionCandidate): String {
+                val raw = cand.firstBunsetsuSurface.ifEmpty { cand.surface }
+                if (raw.length <= 2) return raw
+                return fullStemPrefixes
+                    .filter { it.length in 2 until raw.length && raw.startsWith(it) }
+                    .minByOrNull { it.length }
+                    ?: raw
+            }
 
             while (remainingFull.isNotEmpty()) {
                 var bestIdx = -1
                 var bestScore = Float.MAX_VALUE
                 for (idx in remainingFull) {
                     val cand = topPool[idx]
-                    val stem1 = cand.firstBunsetsuSurface.ifEmpty { cand.surface }
+                    val stem1 = canonicalFullFirstStem(cand)
                     val count1 = firstStemCounts[stem1] ?: 0
                     val stemLast = cand.lastContentWordSurface
                     val countLast = if (stemLast.isNotEmpty()) lastContentCounts[stemLast] ?: 0 else 0
@@ -738,7 +811,7 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                     val chosen = topPool[bestIdx]
                     rankedFull.add(chosen)
                     remainingFull.remove(bestIdx)
-                    val stem1 = chosen.firstBunsetsuSurface.ifEmpty { chosen.surface }
+                    val stem1 = canonicalFullFirstStem(chosen)
                     firstStemCounts[stem1] = (firstStemCounts[stem1] ?: 0) + 1
                     val stemLast = chosen.lastContentWordSurface
                     if (stemLast.isNotEmpty()) {
@@ -1015,6 +1088,34 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                 if (anchorIdx != null) {
                     pairedAnchorIdx = anchorIdx
                     addCandidate(topPool[anchorIdx])
+                }
+            }
+
+            if (!isEnglishPool && n >= 5 && topFullIdx >= 0 && promotedCandidateSurface == null && rankedFull.isNotEmpty()) {
+                val topFullSurface = rankedFull[0].surface
+                val longPrefixIdx = extIndices
+                    .filter { eIdx ->
+                        val c = topPool[eIdx]
+                        c.isPrediction &&
+                            c.obsPenalty == 0.0f &&
+                            c.reading.length > n &&
+                            c.surface.startsWith(topFullSurface) &&
+                            c.surface.length > topFullSurface.length &&
+                            (n.toFloat() / c.reading.length.toFloat()) >= 0.50f &&
+                            (scores[eIdx] - scores[topFullIdx]) < 5.0f &&
+                            c.surface !in seenSurfaces
+                    }
+                    .minByOrNull { eIdx -> scores[eIdx] + (topPool[eIdx].dictCost.coerceIn(0, 15000) / 3000.0f) }
+                if (longPrefixIdx != null) {
+                    val secondFullIdx = if (rankedFull.size >= 2) topPool.indexOf(rankedFull[1]) else -1
+                    val secondFullDeficit = secondFullIdx < 0 ||
+                        ((baseScores[secondFullIdx] - baseScores[topFullIdx]) >= 8.0f &&
+                            (baseScores[secondFullIdx] - baseScores[longPrefixIdx]) >= 3.0f)
+                    if (secondFullDeficit) {
+                        addCandidate(topPool[longPrefixIdx])
+                        promotedCandidateSurface = topPool[longPrefixIdx].surface
+                        promotedExtIdx = longPrefixIdx
+                    }
                 }
             }
 
@@ -1315,6 +1416,23 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                     if (extAdded >= 3) break
                 }
             }
+        } else if (!isEnglishPool && n >= 5) {
+            val extIndices = topPool.indices.filter { idx ->
+                !isFullSpanScoringTarget(topPool[idx]) &&
+                    topPool[idx].isPrediction &&
+                    topPool[idx].obsPenalty == 0.0f &&
+                    topPool[idx].reading.length > n &&
+                    (n.toFloat() / topPool[idx].reading.length.toFloat()) >= 0.50f
+            }.sortedBy { idx ->
+                topPool[idx].dictCost + maxOf(0, topPool[idx].reading.length - n) * 600
+            }
+            var extAdded = 0
+            for (idx in extIndices) {
+                if (selected.add(evalSurfaces[idx])) {
+                    extAdded++
+                    if (extAdded >= 2) break
+                }
+            }
         }
         return selected.toList()
     }
@@ -1350,49 +1468,7 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                 return null
             }
 
-            val fullCands = scorableCandidates.filter {
-                !it.isPrediction && (it.reading.isEmpty() || it.source != "viterbi_prefix")
-            }
-            val prefixCands = scorableCandidates.filter {
-                it.source == "viterbi_prefix" || it.isPrediction
-            }
-            val topPool = mutableListOf<ConversionCandidate>()
-            val topPoolSurfaces = HashSet<String>()
-            for (c in scorableCandidates.filter { it.historyCount >= 2 }.sortedByDescending { it.historyCount }.take(4)) {
-                if (topPoolSurfaces.add(c.surface)) topPool.add(c)
-            }
-            val prioritizedFullCands = fullCands.filter { it.source != "system" } + fullCands.filter { it.source == "system" }
-            for (c in prioritizedFullCands.take(8)) {
-                if (topPool.size >= 16) break
-                if (topPoolSurfaces.add(c.surface)) topPool.add(c)
-            }
-            val singleWordPrefix = prefixCands.filter { it.source != "phrase_chunk" }
-            val phraseChunkPrefix = prefixCands.filter { it.source == "phrase_chunk" }
-
-            // Idea 10: Protect at least 2 slots for short-extension high-frequency fuzzy/phonetic candidates
-            val fuzzyShort = singleWordPrefix.filter { it.obsPenalty > 0f && it.dictCost <= 7000 }
-            val regularSingle = singleWordPrefix.filter { it !in fuzzyShort }
-            val prioritizedSingle = mutableListOf<ConversionCandidate>()
-            prioritizedSingle.addAll(fuzzyShort.take(2))
-            prioritizedSingle.addAll(regularSingle)
-            if (fuzzyShort.size > 2) prioritizedSingle.addAll(fuzzyShort.drop(2))
-
-            val diversifiedPhraseChunkPrefix = diversifyByFirstStem(phraseChunkPrefix)
-            val balancedPrefix = mutableListOf<ConversionCandidate>()
-            balancedPrefix.addAll(prioritizedSingle.take(4))
-            balancedPrefix.addAll(diversifiedPhraseChunkPrefix.take(4))
-            if (balancedPrefix.size < 8) {
-                val remaining = prioritizedSingle.drop(4) + diversifiedPhraseChunkPrefix.drop(4)
-                balancedPrefix.addAll(remaining.take(8 - balancedPrefix.size))
-            }
-            for (c in balancedPrefix) {
-                if (topPool.size >= 16) break
-                if (topPoolSurfaces.add(c.surface)) topPool.add(c)
-            }
-            for (c in scorableCandidates) {
-                if (topPool.size >= 16) break
-                if (topPoolSurfaces.add(c.surface)) topPool.add(c)
-            }
+            val topPool = buildBalancedTopPool(scorableCandidates, targetInputLength)
             val restPool = scorableCandidates.filter { cand -> topPool.none { it.surface == cand.surface } }
 
             val trimmedContext = ContextWindowTrimmer.trimToOptimalContextSticky(contextPrefix)
@@ -1463,6 +1539,29 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                         memoizedNllCache.put("$effectiveContext:${uniqueSurfaces[i]}", fastScores[i])
                     }
                 }
+                // Guard Phase 1 against rendering unverified Token-0 approximations over full-span multi-token targets
+                // while Stage-2 ADAPTIVE_BNB is pending (prevents 1-token vs multi-token swaps from freezing in Zone B).
+                if (needsExactStage2) {
+                    var checkedFull = 0
+                    var allTopFullExact = true
+                    for (idx in topPool.indices) {
+                        if (isFullSpanScoringTarget(topPool[idx])) {
+                            val evalSurf = evalSurfaces[idx]
+                            val variants = latentVariantsMap[evalSurf]
+                            val evalExact = (completeMap[evalSurf] == true) &&
+                                (variants == null || variants.all { completeMap[it] == true })
+                            if (!evalExact) {
+                                allTopFullExact = false
+                                break
+                            }
+                            checkedFull++
+                            if (checkedFull >= stage2Decision.maxForcedFullSpan) break
+                        }
+                    }
+                    if (!allTopFullExact) {
+                        return null
+                    }
+                }
                 var complete = true
                 scores = FloatArray(topPool.size) { idx ->
                     val evalSurf = evalSurfaces[idx]
@@ -1491,7 +1590,7 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                 gammaUser = gammaUser,
                 targetInputLength = targetInputLength,
                 hysteresisDelta = -0.35f,
-                hasExactFullSpanStage2 = needsExactStage2 && allCached
+                hasExactFullSpanStage2 = needsExactStage2
             )
 
             val mergedCandidates = JapaneseDateCandidateGenerator.insertDateCandidates(sortedPool + restPool, dateCands)
@@ -1539,50 +1638,7 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                 return Pair(nonHiraganaCandidates, false)
             }
 
-            val fullCands = scorableCandidates.filter {
-                !it.isPrediction && (it.reading.isEmpty() || it.source != "viterbi_prefix")
-            }
-            val prefixCands = scorableCandidates.filter {
-                it.source == "viterbi_prefix" || it.isPrediction
-            }
-            val topPool = mutableListOf<ConversionCandidate>()
-            val topPoolSurfaces = HashSet<String>()
-            // Ensure high-frequency history candidates (both full-span and predictions) enter topPool
-            for (c in scorableCandidates.filter { it.historyCount >= 2 }.sortedByDescending { it.historyCount }.take(4)) {
-                if (topPoolSurfaces.add(c.surface)) topPool.add(c)
-            }
-            val prioritizedFullCands = fullCands.filter { it.source != "system" } + fullCands.filter { it.source == "system" }
-            for (c in prioritizedFullCands.take(8)) {
-                if (topPool.size >= 16) break
-                if (topPoolSurfaces.add(c.surface)) topPool.add(c)
-            }
-            val singleWordPrefix = prefixCands.filter { it.source != "phrase_chunk" }
-            val phraseChunkPrefix = prefixCands.filter { it.source == "phrase_chunk" }
-
-            // Idea 10: Protect at least 2 slots for short-extension high-frequency fuzzy/phonetic candidates
-            val fuzzyShort = singleWordPrefix.filter { it.obsPenalty > 0f && it.dictCost <= 7000 }
-            val regularSingle = singleWordPrefix.filter { it !in fuzzyShort }
-            val prioritizedSingle = mutableListOf<ConversionCandidate>()
-            prioritizedSingle.addAll(fuzzyShort.take(2))
-            prioritizedSingle.addAll(regularSingle)
-            if (fuzzyShort.size > 2) prioritizedSingle.addAll(fuzzyShort.drop(2))
-
-            val diversifiedPhraseChunkPrefix = diversifyByFirstStem(phraseChunkPrefix)
-            val balancedPrefix = mutableListOf<ConversionCandidate>()
-            balancedPrefix.addAll(prioritizedSingle.take(4))
-            balancedPrefix.addAll(diversifiedPhraseChunkPrefix.take(4))
-            if (balancedPrefix.size < 8) {
-                val remaining = prioritizedSingle.drop(4) + diversifiedPhraseChunkPrefix.drop(4)
-                balancedPrefix.addAll(remaining.take(8 - balancedPrefix.size))
-            }
-            for (c in balancedPrefix) {
-                if (topPool.size >= 16) break
-                if (topPoolSurfaces.add(c.surface)) topPool.add(c)
-            }
-            for (c in scorableCandidates) {
-                if (topPool.size >= 16) break
-                if (topPoolSurfaces.add(c.surface)) topPool.add(c)
-            }
+            val topPool = buildBalancedTopPool(scorableCandidates, targetInputLength)
             val restPool = scorableCandidates.filter { cand -> topPool.none { it.surface == cand.surface } }
 
             val evalSurfaces = Array(topPool.size) { i ->
@@ -1602,7 +1658,9 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                 }
             }
 
-            val n = targetInputLength ?: fullCands.maxOfOrNull { it.reading.length } ?: 0
+            val n = targetInputLength ?: scorableCandidates
+                .filter { !it.isPrediction && (it.reading.isEmpty() || it.source != "viterbi_prefix") }
+                .maxOfOrNull { it.reading.length } ?: 0
             val isEnglishPool = isEnglishCandidatePool(topPool)
             val muSpan = if (isEnglishPool) DEFAULT_MU_SPAN_EN else DEFAULT_MU_SPAN_JA
             val surfaceMinPriorMap = HashMap<String, Float>()

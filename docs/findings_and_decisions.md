@@ -2689,10 +2689,63 @@ All 4 reported conversion failures stemmed from structural algorithmic bottlenec
 
 - Production-parity check (`NextPhrasePredictor(null)` attached on [`tools/eval/reference_bigram_prediction_golden_set.json`](tools/eval/reference_bigram_prediction_golden_set.json), 30 JP cases): `one_char` 29/30 Top-1 & Top-3 (BEFORE 29/30; mean latency 47.1ms $\to$ 41.3ms), `two_char` 25/30 Top-1 & Top-3 (BEFORE 27/30; delta from `後` vs. `のち` on `明日` and `場合` vs. `はぁ` on `質問`).
 
+---
 
+## Finding 68 & ADR-032: Multi-Dictionary Source Arbitration, Order-Independent Min-Cost Merging & ATF Completion Ranking (Issue #11 Batch 2)
 
+### 1. Root Cause Analysis (9 Newly Reported Cases + Alphabetical UT Dict Regression)
+Real-device-parity testing (`jawiki` + `mozc_general` + `sudachidict` + `Qwen3.5-0.8B-Q4_K_M`) exposed 6 structural failure mechanisms causing all 9 newly reported [GitHub Issue #11](https://github.com/kenichikurihara/jotinput/issues/11) inputs—plus severe top-line degradation—to miss Above The Fold (ATF, Slots 1–3):
+1. **Alphabetical External UT Dictionary Load Order & First-Seen Cost/POS Corruption** (`かいだんが` $\to$ `会談が`/`買い団が`, `たすくにかんして` $\to$ `ASRに関して`, `しゃしんを` $\to$ `車神を`):
+   - `reloadMmapDictionaries()` sorted `.bin` filenames alphabetically (`dict_jawiki.bin` before `dict_mozc_general.bin` and `dict_sudachidict.bin`), while Backward DP and Direct Prefix Pass 1 used `none { it.surface == tok.surface && it.lid == tok.lid }`. Because `jawiki` entries have uniform `cost=8000` and `lid=0 -> POS_NOUN_GENERAL`, they blocked exact lower-cost `mozc_general` entries (`階段 dc=4147`, `タスク dc=4250`, `写真 dc=2906`) whenever their normalized POS matched, collapsing `diversity_350` Pref@6 (`89.71%` $\to$ `68.29%`) and `eval_500_empty` Top-1 (`77.24%` $\to$ `67.01%`).
+2. **Step-2 High-Cost Exact Token Blocking Step-4 Viterbi Compound Upgrade** (`にゅうりょくれい` $\to$ `入力例` stuck at `base=17`, `s2=-1`):
+   - `system_dictionary.bin` contained a rare exact unigram `入力例` (`dc=10018`), which skipped Step-4 compound upgrade (`入力` + `例`, `dc=1629`) and used `bestStep2Cost` (`10018`) instead of `minOf(bestStep2Cost, bestExactViterbiCost)` as the Step-4 merge anchor.
+3. **Long/Rare Voiced External UT Titles Starving Exact Viterbi** (`げんこうを` $\to$ `原稿を`, `こうきょうの` $\to$ `公共の`):
+   - Step 3.6/3.8 voicing prepended unbudgeted rare external UT compound titles (`元号を改める政令`, `工業のエスノサイエンス`, `dc=8000`) into `result` ahead of exact unvoiced Step-4 Viterbi paths (`dc=4820` / `4137`), pushing legitimate exact conversions out of `topPool` (`16` slots).
+4. **Long-Input Exact-Prefix Forward Completion Starvation (`n >= 5`)** (`だえんきょくせん` $\to$ `楕円曲線暗号` stuck at `base=25`, `s2=-1` / `s2=9`):
+   - [`KanaKanjiEngine.interleavePredictiveCandidates`](app/src/main/java/com/example/myasr/context/kanakanji/domain/KanaKanjiEngine.kt) skipped all `n >= 5` completions, [`LlmReranker.buildBalancedTopPool`](app/src/main/java/com/example/myasr/context/reranking/infrastructure/LlmReranker.kt) lacked reserved prefix-completion slots before `viterbi_prefix` partials, `buildStage2ForcedSurfaces` did not Stage-2 verify high-coverage `n >= 5` prefix extensions, and `secondFullDeficit` compared raw `scores` rather than Bayesian posterior `baseScores` (so high-`obsPenalty` typo `ダウン曲線`, `obs=2.60`, `effectiveObs=+6.50` nats, falsely appeared competitive against `楕円曲線暗号`).
+5. **Suffix-Chained Stem Diversity Collision & Virtual `viterbi_prefix` Chimera Leak** (`あんごうきせい` $\to$ `暗号規制` `s2=7` even with `mozc_general` first; `らんくされない`):
+   - In 2D-MMR (`scoreAndRankPool`), suffix-chained candidates had distinct full strings as `firstBunsetsuSurface` (`暗号機制` vs `暗号寄生` vs `暗号規制`), saturating ATF with near-duplicate `暗号*` hypotheses. Meanwhile `isChimeraFull` checked `viterbi_prefix` virtual `completedSurface` (`ランク` + `"されない"`) as if `completedSurface` were an unsegmented chimera.
+6. **Phase 1 Unverified Token-0 Surrogates Freezing in Zone B** (`つうきん` `fastP1=7`, `しゃしんを`, `かいだんが`, `らんくされない`):
+   - When `Stage2Policy::ADAPTIVE_BNB` was pending for multi-token full-span targets, `tryFastRerankWithStatus` still returned Token-0 surrogates and set `hasExactFullSpanStage2 = needsExactStage2 && allCached` (`false`!), letting partial prefixes win Slot 1 in Phase 1 while Stage-2 was in flight.
 
+### 2. Algorithmic Solution (Zero Anecdotal Cost Overrides)
+1. **Canonical Multi-Dictionary Arbitration & Order-Independent Merging** ([`KanaKanjiEngine.kt`](app/src/main/java/com/example/myasr/context/kanakanji/domain/KanaKanjiEngine.kt)):
+   - Added `dictionarySourcePriority()` enforcing `mozc_general` $\to$ `sudachidict` $\to$ `jawiki` $\to$ `place_names` $\to$ `personal_names` $\to$ `emoji_symbols` in `reloadMmapDictionaries()`, plus order-independent cost-and-precedence deduplication in `queryAllMmapExactTokens`, `mergeExactWordEntries`, `queryAllMmapPrefixTokens`, Backward DP, and Direct Prefix Pass 1.
+   - Added Step-4 exact Viterbi cost/bunsetsu upgrade for high-cost Step-2 exact tokens using `anchorBestCost = minOf(bestStep2Cost, bestExactViterbiCost)`.
+   - Arbitrated Step 3.6/3.8 voiced matches against Step-4 exact Viterbi (`strongVoiced`: `extLen <= 3 && c.dictCost <= 6500 && voicedQuality <= 8500 && (normalized.length <= 4 || voicedQuality < bestExactViterbiDictCost + 500)`; longer/rarer voiced external titles follow after `viterbiCandidates`).
+   - Added `promoteHighSpecificityLongPrefixCompletion()` (`n >= 5`) promoting the top high-coverage (`n / reading.length >= 0.50f`) stem-extending completion into Slot 2/3 strictly behind Top-1.
+2. **Pool Balance, Stem Canonicalization, Posterior `secondFullDeficit`, & Phase-1 Exactness Gate** ([`LlmReranker.kt`](app/src/main/java/com/example/myasr/context/reranking/infrastructure/LlmReranker.kt)):
+   - Extracted shared `buildBalancedTopPool()` protecting up to 2 forward dictionary completions before `viterbi_prefix` partials; extended `buildStage2ForcedSurfaces()` for `n >= 5` high-coverage completions.
+   - Guarded `isChimeraFull` against virtual `completedSurface != surface`; added `canonicalFullFirstStem()` to fold suffix-chained `firstBunsetsuSurface` prefixes (`暗号規制`/`暗号寄生`/`暗号機制` $\to$ `"暗号"`); updated `longPrefixIdx` Slot-2 fallback to test full posterior `baseScores[secondFullIdx]` deficit (`>= 8.0f` vs `topFull` and `>= 3.0f` vs `longPrefixIdx`).
+   - Gated `tryFastRerankWithStatus()` on `allTopFullExact` so Phase 1 falls back cleanly to Mozc Viterbi `baseCandidates` when multi-token Stage-2 targets are incomplete, and passes `hasExactFullSpanStage2 = needsExactStage2` when all top full-span targets are exact.
 
+### 3. Verified BEFORE vs. AFTER Results (`jawiki + mozc_general + sudachidict`, `Qwen3.5-0.8B-Q4_K_M`)
 
+| Case | Reading (`context`) | Target | BEFORE (`base / p1 / s2`) | AFTER (`jawiki` FIRST: `base / p1 / s2`) |
+|---|---|---|---|---|
+| Case 1 (prior) | `さんにゅうしょうへき` | `参入障壁` | `1 / 2 / 1` | **`1 / 1 (BASE) / 1`** |
+| Case 2 (prior) | `つうきん` | `通勤` | `1 / 7 / 1` | **`1 / 1 (BASE) / 1`** |
+| Case 3 (prior) | `てん` (`歌川広重`) | `展` | `5 / 2 / 2` | **`5 / 2 (FAST) / 2`** |
+| Case 4 (prior) | `うきよえ` | `浮世絵` | `1 / 1 / 1` | **`1 / 1 (BASE) / 1`** |
+| **Case 5** | `かいだんが` | `階段が` | `-1 / -1 / -1` (`会談が`) | **`1 / 1 (BASE) / 1`** |
+| **Case 6** | `あんごうきせい` | `暗号規制` | `-1 / -1 / -1` (`mozc` 1st: `s2=7`) | **`1 / 1 (BASE) / 2`** |
+| **Case 7** | `らんくされない` | `ランクされない` | `-1 / -1 / -1` (`mozc` 1st: `p1=8`) | **`1 / 1 (BASE) / 2`** |
+| **Case 8** | `たすくにかんして` | `タスクに関して` | `-1 / -1 / -1` (`ASRに関して`) | **`1 / 1 (BASE) / 1`** |
+| **Case 9** | `しゃしんを` | `写真を` | `-1 / -1 / -1` (`車神を`) | **`1 / 1 (BASE) / 1`** |
+| **Case 10** | `にゅうりょくれい` | `入力例` | `17 / -1 / -1` (`入力0`) | **`1 / 1 (BASE) / 1`** |
+| **Case 11** | `だえんきょくせん` | `楕円曲線暗号` | `25 / -1 / -1` | **`2 / 2 (BASE) / 2`** |
+| **Case 12** | `げんこうを` | `原稿を` | `-1 / -1 / -1` (`言行を`) | **`2 / 2 (BASE) / 1`** |
+| **Case 13** | `こうきょうの` | `公共の` | `-1 / -1 / -1` (`興行の`) | **`1 / 1 (BASE) / 2`** |
 
+#### Top-Line Non-Regression & Test Suite Verification
 
+| Benchmark / Suite | BEFORE | AFTER | Delta |
+|---|---|---|---|
+| `./gradlew testDebugUnitTest` (incl. `Issue11` 16, `JapanesePunctuation` 17, `Konsist` 11, `Alloy` 2) | — | **636 / 636 passed** (`failed=0, skipped=0`) | **100% pass** |
+| `diversity_350` (`mozc_general` only, `n=350`) | Top1 `88.86%` / Top3 `93.43%` / Pref@6 `89.71%` | **Top1 `88.86%` / Top3 `93.43%` / Pref@6 `89.71%`** | **0.00 regression** |
+| `eval_500_empty` (`mozc_general` only, `n=391`) | Top1 `77.24%` / Top3 `88.75%` / MRR `0.8282` | **Top1 `81.33%` / Top3 `90.03%` / MRR `0.8550`** | **+4.09pp Top-1** |
+| `eval_1000_ctx` (`mozc_general` only, `n=808`) | Top1 `79.08%` / Top3 `90.35%` / MRR `0.8425` | **Top1 `82.80%` / Top3 `90.47%` / MRR `0.8647`** | **+3.72pp Top-1** |
+| `diversity_350` (`jawiki + mozc + sudachi`, `n=350`) | Top1 `80.57%` / Top3 `87.71%` / Pref@6 `68.29%` | **Top1 `88.86%` / Top3 `93.43%` / Pref@6 `89.71%`** | **+21.42pp Pref@6** |
+| `eval_500_empty` (`jawiki + mozc + sudachi`, `n=391`) | Top1 `67.01%` / Top3 `80.05%` / MRR `0.7364` | **Top1 `81.84%` / Top3 `90.28%` / MRR `0.8584`** | **+14.83pp Top-1** |
+| `eval_1000_ctx` (`jawiki + mozc + sudachi`, `n=808`) | Top1 `72.15%` / Top3 `84.16%` / MRR `0.7801` | **Top1 `83.04%` / Top3 `90.72%` / MRR `0.8678`** | **+10.89pp Top-1** |
+| [`eval/lm_first_nll_cache.json`](eval/lm_first_nll_cache.json) (`n=247`, `alpha=0.0, lambda=0.5, gamma=3.0`) | `89.88% / 99.19% / 0.9440` (`lm_first_tuning_results.json`) | **`90.28% (223/247) / 99.19% (245/247) / 0.9467`** | **+0.40pp Top-1** |
