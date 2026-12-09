@@ -116,10 +116,11 @@ class ConnectionMatrixTest {
         val matrix = ConnectionMatrix.createInMemory(size, data)
         engine.setConnectionMatrix(matrix)
 
-        // Warm up JIT
+        // Warm up JIT for both short and multi-morpheme paths using unmeasured readings
         engine.getBaseCandidates("うみ")
+        engine.getBaseCandidates("うみのうえに")
 
-        // Verify conversion with connection matrix loaded runs stably and fast (< 50ms on cold JVM)
+        // Verify conversion with connection matrix loaded runs stably and fast (< 50ms on warm JIT)
         val start = System.nanoTime()
         val cands = engine.getBaseCandidates("うみのまわりに")
         val elapsedMs = (System.nanoTime() - start) / 1_000_000.0
@@ -129,5 +130,17 @@ class ConnectionMatrixTest {
         val topSurface = cands.first().surface
         assertTrue("With connection matrix, top surface should be '海の周りに', was: $topSurface",
             topSurface == "海の周りに" || topSurface == "海のまわりに")
+
+        val extraQueries = listOf("やまのうえに", "かわのそばに", "まちのなかに", "そらのしたに")
+        val samplesMs = mutableListOf(elapsedMs)
+        for (q in extraQueries) {
+            val t0 = System.nanoTime()
+            val qCands = engine.getBaseCandidates(q)
+            val dtMs = (System.nanoTime() - t0) / 1_000_000.0
+            assertTrue("Should return candidates for $q", qCands.isNotEmpty())
+            samplesMs.add(dtMs)
+        }
+        val medianMs = samplesMs.sorted()[samplesMs.size / 2]
+        assertTrue("Multi-morpheme Viterbi median latency should be < 25ms, was: $medianMs ms ($samplesMs)", medianMs < 25.0)
     }
 }
