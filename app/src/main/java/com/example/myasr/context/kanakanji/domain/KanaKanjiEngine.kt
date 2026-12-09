@@ -328,7 +328,10 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
             groupedBySource.getOrPut(sourceId) { ArrayList(2) }.add(dirIdx to f)
         }
 
-        for (sourceId in groupedBySource.keys.sorted()) {
+        val orderedSources = groupedBySource.keys.sortedWith(
+            compareBy<String>({ dictionarySourcePriority(it) }, { it })
+        )
+        for (sourceId in orderedSources) {
             val orderedFiles = groupedBySource[sourceId]!!
                 .sortedWith(compareByDescending<Pair<Int, File>> { it.second.lastModified() }.thenBy { it.first })
             for ((_, f) in orderedFiles) {
@@ -373,6 +376,16 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
             "place_names",
             "personal_names"
         )
+
+        internal fun dictionarySourcePriority(sourceId: String): Int = when (sourceId) {
+            "mozc_general" -> 0
+            "sudachidict" -> 1
+            "jawiki" -> 2
+            "place_names" -> 3
+            "personal_names" -> 4
+            "emoji_symbols" -> 5
+            else -> 6
+        }
 
         internal val CANONICAL_PARTICLE_RID_MAP: Map<String, Int> = mapOf(
             "は" to 283,
@@ -1193,17 +1206,45 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
                     // single-token matches by Viterbi effectiveCost so high-frequency multi-bunsetsu
                     // phrases are not buried behind homophonic proper nouns (e.g. "浅野", "朝乃", "麻野", "家野").
                     val bestStep2Cost = step2ViterbiCosts.values.minOrNull() ?: Int.MAX_VALUE
+                    val bestExactViterbiCost = viterbiCandidates
+                        .asSequence()
+                        .filter { !it.isPrediction && it.source != "viterbi_prefix" && it.source != "viterbi_typo" }
+                        .mapNotNull { viterbiFullCosts[it.surface] }
+                        .minOrNull() ?: Int.MAX_VALUE
+                    val anchorBestCost = minOf(bestStep2Cost, bestExactViterbiCost)
                     val hasVoicedExpansion = voicedPaths.isNotEmpty()
                     val maxExactMergeMargin = if (hasVoicedExpansion) 2500 else 4500
                     val mergedFull = result.subList(step2StartIndex, step2EndIndex).toMutableList()
+                    val mergedIndexBySurface = HashMap<String, Int>(mergedFull.size)
+                    for (idx in mergedFull.indices) {
+                        mergedIndexBySurface[mergedFull[idx].surface] = idx
+                    }
                     val remainingViterbi = mutableListOf<ConversionCandidate>()
                     for (cand in viterbiCandidates) {
                         val vCost = viterbiFullCosts[cand.surface] ?: Int.MAX_VALUE
                         val isTypo = cand.source == "viterbi_typo"
+                        val existingIdx = mergedIndexBySurface[cand.surface]
+                        if (!cand.isPrediction && cand.source != "viterbi_prefix" && !isTypo && existingIdx != null) {
+                            val existing = mergedFull[existingIdx]
+                            if (existing.source != "user" && existing.source != "canonical") {
+                                recordStep2Cost(cand.surface, vCost)
+                                if (cand.dictCost < existing.dictCost) {
+                                    mergedFull[existingIdx] = existing.copy(
+                                        dictCost = cand.dictCost,
+                                        firstBunsetsuSurface = existing.firstBunsetsuSurface.ifEmpty { cand.firstBunsetsuSurface },
+                                        lastContentWordSurface = existing.lastContentWordSurface.ifEmpty { cand.lastContentWordSurface },
+                                        completedSurface = existing.completedSurface.ifEmpty { cand.completedSurface },
+                                        isPredicate = existing.isPredicate || cand.isPredicate,
+                                        predicateTailSurface = existing.predicateTailSurface.ifEmpty { cand.predicateTailSurface }
+                                    )
+                                }
+                            }
+                            continue
+                        }
                         val allowPromotion = if (isTypo) {
-                            vCost <= bestStep2Cost - 2500
+                            vCost <= anchorBestCost - 2500
                         } else {
-                            vCost <= bestStep2Cost + maxExactMergeMargin
+                            vCost <= anchorBestCost + maxExactMergeMargin
                         }
                         if (!cand.isPrediction && cand.source != "viterbi_prefix" && allowPromotion) {
                             val isParticleExact = JapaneseKanaUtils.isCommonParticle(cand.surface) && cand.surface == normalized
@@ -1212,6 +1253,7 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
                                 !cand.isPrediction &&
                                 cand.surface == normalized
                             if (cand.surface.isNotBlank() && !isRedundantHiragana && seenSurfaces.add(cand.surface)) {
+                                mergedIndexBySurface[cand.surface] = mergedFull.size
                                 mergedFull.add(cand)
                                 recordStep2Cost(cand.surface, vCost)
                             }
@@ -1230,8 +1272,42 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
                         addCandidate(cand)
                     }
                 } else {
-                    for (cand in viterbiCandidates) {
-                        addCandidate(cand)
+                    val bestExactViterbiDictCost = viterbiCandidates
+                        .asSequence()
+                        .filter { !it.isPrediction && it.source != "viterbi_prefix" && it.obsPenalty == 0.0f }
+                        .minOfOrNull { it.dictCost } ?: Int.MAX_VALUE
+                    if (result.size > step2StartIndex && bestExactViterbiDictCost <= 6500) {
+                        val before = result.subList(0, step2StartIndex).toList()
+                        val voicedSection = result.subList(step2StartIndex, result.size).toList()
+                        val (strongVoiced, weakVoiced) = voicedSection.partition { c ->
+                            if (c.source == "user" || c.source == "canonical" || c.source == "context_collocation") {
+                                true
+                            } else {
+                                val extLen = maxOf(0, c.reading.length - normalized.length)
+                                val voicedQuality = c.dictCost + (c.obsPenalty * 1500.0f).toInt() + extLen * 600
+                                extLen <= 3 &&
+                                    c.dictCost <= 6500 &&
+                                    voicedQuality <= 8500 &&
+                                    (normalized.length <= 4 || voicedQuality < bestExactViterbiDictCost + 500)
+                            }
+                        }
+                        result.clear()
+                        seenSurfaces.clear()
+                        result.addAll(before)
+                        result.addAll(strongVoiced)
+                        for (existing in result) {
+                            seenSurfaces.add(existing.surface)
+                        }
+                        for (cand in viterbiCandidates) {
+                            addCandidate(cand)
+                        }
+                        for (cand in weakVoiced) {
+                            addCandidate(cand)
+                        }
+                    } else {
+                        for (cand in viterbiCandidates) {
+                            addCandidate(cand)
+                        }
                     }
                 }
             }
@@ -1345,13 +1421,69 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
             return finalCandidates
     }
 
+    private fun promoteHighSpecificityLongPrefixCompletion(
+        candidates: List<ConversionCandidate>,
+        normalized: String
+    ): List<ConversionCandidate> {
+        val first = candidates.firstOrNull() ?: return candidates
+        if (first.source == "user" ||
+            first.source == "context_collocation" ||
+            first.isPrediction ||
+            first.source == "viterbi_prefix" ||
+            first.obsPenalty > 0.0f
+        ) {
+            return candidates
+        }
+        val bestCompletion = candidates
+            .asSequence()
+            .filter { cand ->
+                cand.isPrediction &&
+                    cand.obsPenalty == 0.0f &&
+                    cand.reading.startsWith(normalized) &&
+                    cand.reading.length > normalized.length &&
+                    cand.surface.startsWith(first.surface) &&
+                    cand.surface.length > first.surface.length &&
+                    normalized.length.toFloat() / cand.reading.length.toFloat() >= 0.50f
+            }
+            .minWithOrNull(
+                compareByDescending<ConversionCandidate> { it.historyCount }
+                    .thenBy { it.dictCost + maxOf(0, it.reading.length - normalized.length) * 600 }
+            ) ?: return candidates
+
+        val second = candidates.getOrNull(1)
+        val secondIsStrongFull = second != null &&
+            !second.isPrediction &&
+            second.source != "viterbi_prefix" &&
+            second.obsPenalty == 0.0f &&
+            second.dictCost < 7500 &&
+            second.dictCost <= first.dictCost + 2500
+        val insertIdx = if (secondIsStrongFull) 2 else 1
+
+        val currentIdx = candidates.indexOfFirst { it.surface == bestCompletion.surface }
+        if (currentIdx in 0..insertIdx) {
+            return candidates
+        }
+
+        val reordered = candidates.toMutableList()
+        reordered.removeAt(currentIdx)
+        reordered.add(insertIdx.coerceAtMost(reordered.size), bestCompletion)
+        return reordered
+    }
+
     private fun interleavePredictiveCandidates(
         candidates: List<ConversionCandidate>,
         normalized: String
     ): List<ConversionCandidate> {
-        // Step 3 predictive interleaving only targets short prefix typing (2..4 characters).
-        // For long phrases (5+ characters), preserve full Viterbi multi-prefix and 2D diversity ranking.
-        if (normalized.length !in 2..4 || candidates.size <= 2) {
+        if (candidates.size <= 2) {
+            return candidates
+        }
+        // Step 3 predictive interleaving targets short prefix typing (2..4 characters).
+        // For long readings (5+ characters), preserve full Viterbi multi-prefix & 2D diversity ranking,
+        // while surfacing a single high-specificity exact-prefix dictionary completion alongside Top-1.
+        if (normalized.length >= 5) {
+            return promoteHighSpecificityLongPrefixCompletion(candidates, normalized)
+        }
+        if (normalized.length !in 2..4) {
             return candidates
         }
 
@@ -1907,20 +2039,42 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
         return node
     }
 
+    private fun wordEntryPrecedence(source: String): Int = when (source) {
+        "user" -> -2
+        "canonical" -> -1
+        else -> dictionarySourcePriority(source)
+    }
+
     private fun mergeExactWordEntries(
         subReading: String,
         trieNode: TrieNode?,
         includeEmojiSymbols: Boolean = false
     ): List<WordEntry> {
-        val subWords = ArrayList<WordEntry>()
-        trieNode?.words?.let { subWords.addAll(it) }
-        val mmapWords = queryAllMmapExactTokens(subReading, includeEmojiSymbols = includeEmojiSymbols)
-        for (tok in mmapWords) {
-            if (subWords.none { it.surface == tok.surface && it.lid == tok.lid }) {
-                subWords.add(tok)
+        val merged = LinkedHashMap<Pair<String, Int>, WordEntry>()
+        fun insertPreferred(tok: WordEntry) {
+            val key = Pair(tok.surface, tok.lid)
+            val existing = merged[key]
+            if (existing == null) {
+                merged[key] = tok
+                return
+            }
+            val existingSpecial = existing.source == "user" || existing.source == "canonical"
+            val newSpecial = tok.source == "user" || tok.source == "canonical"
+            val replace = when {
+                newSpecial && !existingSpecial -> true
+                existingSpecial && !newSpecial -> false
+                tok.cost != existing.cost -> tok.cost < existing.cost
+                else -> wordEntryPrecedence(tok.source) < wordEntryPrecedence(existing.source)
+            }
+            if (replace) {
+                merged[key] = tok
             }
         }
-        return subWords
+        trieNode?.words?.forEach { insertPreferred(it) }
+        for (tok in queryAllMmapExactTokens(subReading, includeEmojiSymbols = includeEmojiSymbols)) {
+            insertPreferred(tok)
+        }
+        return ArrayList(merged.values)
     }
 
     /**
@@ -1986,51 +2140,71 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
     private fun queryAllMmapExactTokens(reading: String, includeEmojiSymbols: Boolean = true): List<WordEntry> {
         val dicts = activeMmapDictionaries
         if (dicts.isEmpty()) return emptyList()
-        val result = ArrayList<WordEntry>(16)
+        val bestByKey = LinkedHashMap<Triple<String, Int, Int>, WordEntry>(16)
         for (entry in dicts) {
             if (!includeEmojiSymbols && entry.sourceId == "emoji_symbols") continue
             val tokens = entry.dict.getExactTokens(reading) ?: continue
+            val isExternalUt = entry.sourceId in EXTERNAL_UT_DICT_SOURCES
             for (tok in tokens) {
                 val isLegacySingleKanji = entry.sourceId == "emoji_symbols" &&
                     tok.surface.length == 1 &&
                     tok.surface[0] in '\u4E00'..'\u9FFF'
                 val effectiveCost = if (isLegacySingleKanji) maxOf(tok.cost, 7500) else tok.cost
-                val isExternalUt = entry.sourceId in EXTERNAL_UT_DICT_SOURCES
                 val effectiveLid = if (isExternalUt && tok.lid <= 0) MozcPosCatalog.POS_NOUN_GENERAL else tok.lid
                 val effectiveRid = if (isExternalUt && tok.rid <= 0) MozcPosCatalog.POS_NOUN_GENERAL else tok.rid
-                result.add(
-                    WordEntry(
-                        surface = tok.surface,
-                        cost = effectiveCost,
-                        source = entry.sourceId,
-                        lid = effectiveLid,
-                        rid = effectiveRid
-                    )
+                val wordEntry = WordEntry(
+                    surface = tok.surface,
+                    cost = effectiveCost,
+                    source = entry.sourceId,
+                    lid = effectiveLid,
+                    rid = effectiveRid
                 )
+                val key = Triple(tok.surface, effectiveLid, effectiveRid)
+                val existing = bestByKey[key]
+                if (existing == null ||
+                    wordEntry.cost < existing.cost ||
+                    (wordEntry.cost == existing.cost &&
+                        dictionarySourcePriority(wordEntry.source) < dictionarySourcePriority(existing.source))
+                ) {
+                    bestByKey[key] = wordEntry
+                }
             }
         }
-        return result
+        return ArrayList(bestByKey.values)
     }
 
     private fun queryAllMmapPrefixTokens(prefix: String, maxCount: Int = 10): List<ConversionCandidate> {
         val dicts = activeMmapDictionaries
         if (dicts.isEmpty()) return emptyList()
-        val result = ArrayList<ConversionCandidate>()
+        val bestBySurface = LinkedHashMap<String, ConversionCandidate>()
+        fun prefixRankScore(c: ConversionCandidate): Int =
+            c.dictCost + maxOf(0, c.reading.length - prefix.length) * 400
         for (entry in dicts) {
             val tokens = entry.dict.getPrefixTokens(prefix, maxCount)
             for ((reading, token) in tokens) {
-                result.add(
-                    ConversionCandidate(
-                        surface = token.surface,
-                        reading = reading,
-                        isPrediction = true,
-                        source = entry.sourceId,
-                        dictCost = token.cost
-                    )
+                val cand = ConversionCandidate(
+                    surface = token.surface,
+                    reading = reading,
+                    isPrediction = true,
+                    source = entry.sourceId,
+                    dictCost = token.cost
                 )
+                val existing = bestBySurface[cand.surface]
+                if (existing == null) {
+                    bestBySurface[cand.surface] = cand
+                } else {
+                    val newScore = prefixRankScore(cand)
+                    val oldScore = prefixRankScore(existing)
+                    if (newScore < oldScore ||
+                        (newScore == oldScore &&
+                            dictionarySourcePriority(cand.source) < dictionarySourcePriority(existing.source))
+                    ) {
+                        bestBySurface[cand.surface] = cand
+                    }
+                }
             }
         }
-        return result
+        return bestBySurface.values.sortedBy { prefixRankScore(it) }
     }
 
     /**
@@ -2709,14 +2883,7 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
                     j++
 
                     val subReading = reading.substring(m, j)
-                    val tokens = mutableListOf<WordEntry>()
-                    node?.words?.let { tokens.addAll(it) }
-                    val mmapToks = queryAllMmapExactTokens(subReading, includeEmojiSymbols = false)
-                    for (tok in mmapToks) {
-                        if (tokens.none { it.surface == tok.surface && it.lid == tok.lid }) {
-                            tokens.add(tok)
-                        }
-                    }
+                    val tokens = mergeExactWordEntries(subReading, node, includeEmojiSymbols = false)
 
                     if (tokens.isNotEmpty()) {
                         val stratifiedTokens = selectPosStratifiedSubwords(tokens, maxTotal = 20)
@@ -2803,19 +2970,8 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
                 val suffixCost = betaMin[m]
                 val lengthBonus = if (m > 1) (m - 1) * 2000 else 0
 
-                val directTokens = mutableListOf<WordEntry>()
-                var node: TrieNode? = root
-                for (ch in subReading) {
-                    node = node?.children?.get(ch)
-                    if (node == null) break
-                }
-                node?.words?.let { directTokens.addAll(it) }
-                val mmapToks = queryAllMmapExactTokens(subReading, includeEmojiSymbols = false)
-                for (tok in mmapToks) {
-                    if (directTokens.none { it.surface == tok.surface && it.lid == tok.lid }) {
-                        directTokens.add(tok)
-                    }
-                }
+                val node = findTrieNode(subReading)
+                val directTokens = mergeExactWordEntries(subReading, node, includeEmojiSymbols = false).toMutableList()
 
                 directTokens.sortBy { it.cost }
                 var acceptedRank = 0
