@@ -84,7 +84,7 @@ class HotwordsGenerator(private val context: Context) {
             val tokenStr = ch.toString()
             if (tokenStr.isBlank()) continue
             if (set != null && !set.contains(tokenStr)) {
-                Log.w(TAG, "Character '$ch' not found in tokens.txt, omitting from hotword rule")
+                Log.w(TAG, "Omitted hotword rule containing character outside tokens.txt vocabulary")
                 return null // Invalidate phrase if character is missing from vocabulary
             }
             tokens.add(tokenStr)
@@ -176,7 +176,7 @@ class HotwordsGenerator(private val context: Context) {
     ): String {
         val rules = buildHotwordRules(entries, learnedCorrections)
         val result = rules.joinToString("/")
-        Log.d(TAG, "Formatted hotwords string (${rules.size} rules): $result")
+        Log.d(TAG, "Formatted hotwords string (${rules.size} rules, ${result.length} chars)")
         return result
     }
 

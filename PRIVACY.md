@@ -1,6 +1,6 @@
 # Privacy Policy / プライバシーポリシー (JotInput)
 
-Last updated: 2026-11-26
+Last updated: 2026-12-09
 
 JotInput (**J**apanese **O**n-device **T**ext **Input**) is an open-source, offline-first Android Input Method Editor (IME) and voice keyboard. Privacy by local execution is a core design principle of this application.
 
@@ -11,12 +11,12 @@ JotInput (**J**apanese **O**n-device **T**ext **Input**) is an open-source, offl
 ### 1. Zero Cloud Telemetry & 100% On-Device Processing
 - **Typed Text & Keystrokes**: Everything you type on the flick or QWERTY keyboard, swipe gestures, and Kana-Kanji conversions are processed **100% locally on your device**. JotInput never logs, uploads, or transmits your keystrokes, composed text, or surrounding editor context to any external server.
 - **Voice Input (Audio)**: Microphone audio captured for speech recognition is processed **100% locally on your device** via ReazonSpeech / Parakeet models running in `sherpa-onnx`. Raw audio is processed in memory and is never uploaded or stored on external servers.
-- **No Analytics or Ads**: JotInput contains **no analytics SDKs, no crash-reporting telemetry, no advertising SDKs, and no tracking identifiers**.
+- **No Analytics, No Ads, & Zero Input Logging to Logcat**: JotInput contains **no analytics SDKs, no crash-reporting telemetry, no advertising SDKs, and no tracking identifiers**. It also never writes user input strings, surrounding editor context, ASR transcripts, pressed key labels, or hotword contents to Android's system log (`Logcat`), and Release builds strip `Log.v` / `Log.d` calls via R8.
 
 ### 2. Data Stored Locally on Device
 The following data stays exclusively inside your device's app storage (`filesDir` / `getExternalFilesDir` / `SharedPreferences`):
 - **Custom User Dictionary** (`custom_dictionary.json`): Words and readings you explicitly add. Empty by default on fresh installs.
-- **Typing / Conversion History & Voice Corrections**: Local learning caches used solely to improve on-device candidate ranking.
+- **Typing / Conversion History & Voice Corrections**: Local learning caches (`ime_history.json`, `next_phrase_cache.json`, `voice_correction_history.json`, `swipe_adaptive_cache.json`) used solely to improve on-device candidate ranking. Recording to all learning caches and speculative SLM context warming are **automatically disabled** in password fields and incognito fields (`IME_FLAG_NO_PERSONALIZED_LEARNING`), as well as for sensitive clipboard pastes.
 - **Preferences & Update Metadata**: App settings and local update channel cache (`SharedPreferences`) for unauthenticated GitHub Releases (`RELEASE` / `REMOTE_HEAD`) update checks. No GitHub tokens or credentials are requested, stored, or transmitted.
 - **Backup Disabled**: `android:allowBackup="false"` is configured in `AndroidManifest.xml` so Android cloud backup does not automatically upload your local dictionaries, history, or preferences.
 
@@ -46,12 +46,12 @@ When you choose to download optional models, dictionaries, or check for updates,
 ### 1. 完全オンデバイス処理・外部送信なし
 - **入力テキスト・打鍵データ**: フリック入力、QWERTY 入力、スワイプ入力、かな漢字変換、周辺テキスト参照はすべて **端末内で 100% ローカル処理** されます。入力内容が外部サーバーへ送信・収集されることは一切ありません。
 - **音声データ**: 音声入力ボタン押下時に取得されるマイク音声は、端末内の `sherpa-onnx`（ReazonSpeech / Parakeet）でローカル認識されます。音声データが外部サーバーへ送信・保存されることはありません。
-- **解析・広告 SDK 不使用**: アクセス解析、クラッシュテレメトリ、広告 SDK、トラッキング ID は一切含まれていません。
+- **解析・広告 SDK 不使用・Logcat への入力文字列出力禁止**: アクセス解析、クラッシュテレメトリ、広告 SDK、トラッキング ID は一切含まれていません。また、入力文字列・周辺コンテキスト・音声認識テキスト・押下キー文字・ホットワード内容等を Android システムログ（`Logcat`）に出力することはなく、リリースビルドでは R8 により `Log.v` / `Log.d` 呼び出し自体を除去しています。
 
 ### 2. 端末内に保存されるデータと削除方法
 以下のデータはすべて端末内のアプリ専用ストレージのみに保存されます。
 - **カスタム辞書** (`custom_dictionary.json`)：ユーザーが手動登録した語彙（初期状態は空）
-- **入力履歴・音声訂正学習キャッシュ**：端末内の変換候補精度向上のみに使用
+- **入力履歴・音声訂正学習キャッシュ**：端末内の変換候補精度向上のみに使用（`ime_history.json`, `next_phrase_cache.json`, `voice_correction_history.json`, `swipe_adaptive_cache.json`）。なお、パスワード欄・シークレットモード（`IME_FLAG_NO_PERSONALIZED_LEARNING`）・機密クリップボード貼り付け時は、すべての学習キャッシュへの記録および投機的 SLM 文脈ウォームを**自動的に無効化**します。
 - **アプリ設定・更新チャネルキャッシュ**：キーボード設定およびトークン不要の GitHub Releases（`リリース版` / `リモートヘッド`）更新確認キャッシュ（`SharedPreferences`）。GitHub トークンや認証情報の入力・保存・送信は一切行いません。
 - **自動クラウドバックアップ無効化**: `AndroidManifest.xml` で `android:allowBackup="false"` を指定しており、辞書や入力履歴がクラウドへ自動バックアップされることはありません。
 

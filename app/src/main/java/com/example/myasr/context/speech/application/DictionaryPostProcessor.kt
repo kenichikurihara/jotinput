@@ -23,7 +23,7 @@ class DictionaryPostProcessor(
         }
         val result = contextAwareProcessor.process(rawText, "", entries, formatPunctuation = false)
         if (result != rawText) {
-            Log.d(TAG, "Post-processed transcription: '$rawText' -> '$result'")
+            Log.d(TAG, "Post-processed transcription (rawLen=${rawText.length}, outLen=${result.length})")
         }
         return result
     }

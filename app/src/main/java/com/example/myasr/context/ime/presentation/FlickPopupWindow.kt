@@ -79,11 +79,6 @@ class FlickPopupWindow(context: Context) {
             } else {
                 popupWindow.showAtLocation(anchor, Gravity.NO_GRAVITY, spec.popupX, spec.popupY)
             }
-            Log.d(
-                TAG,
-                "show kana=$kanaIndex single=$singleLabel winLoc=(${winLoc[0]},${winLoc[1]}) scrLoc=(${scrLoc[0]},${scrLoc[1]}) " +
-                    "popup=(${spec.popupX},${spec.popupY}) size=${spec.popupSizePx}"
-            )
             true
         } catch (e: Exception) {
             Log.w(TAG, "PopupWindow show failed, falling back to in-view popup: ${e.message}")

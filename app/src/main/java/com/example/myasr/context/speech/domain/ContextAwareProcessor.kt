@@ -186,7 +186,7 @@ class ContextAwareProcessor(
         }
 
         if (result != rawText) {
-            Log.d(TAG, "Context-Aware processed: '$rawText' -> '$result' (ctx len=${contextBefore.length})")
+            Log.d(TAG, "Context-Aware processed (rawLen=${rawText.length}, outLen=${result.length}, ctxLen=${contextBefore.length})")
         }
         return ContextAwareVoiceResult(
             formattedText = result,

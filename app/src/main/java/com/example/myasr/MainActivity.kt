@@ -346,7 +346,7 @@ class MainActivity : AppCompatActivity() {
             while (AsrApp.instance.llmReranker.state == LlmReranker.State.INITIALIZING) {
                 kotlinx.coroutines.delay(100)
             }
-            if (AsrApp.instance.llmReranker.state == LlmReranker.State.READY) {
+            if (BuildConfig.DEBUG && AsrApp.instance.llmReranker.state == LlmReranker.State.READY) {
                 val ctx = "Mozcは私の直感と挙動が"
                 val reading = "ことなります"
                 val cands = AsrApp.instance.kanaKanjiEngine.getCandidates(reading, ctx)
@@ -683,12 +683,14 @@ class MainActivity : AppCompatActivity() {
                 asrManager.reload(currentHotwordsFile)
             }
         }
-        lifecycleScope.launch(Dispatchers.Default) {
-            val engine = KanaKanjiEngine.getInstance(this@MainActivity)
-            val testPhrases = listOf("むかってる", "きょうはいいてんき", "さぎょうちゅうですので", "つとめております")
-            for (p in testPhrases) {
-                val cands = engine.getBaseCandidates(p)
-                Log.i("KanaKanjiOnDevice", "ON-DEVICE VERIFY: '$p' -> ${cands.map { "${it.surface}(${it.source})" }}")
+        if (BuildConfig.DEBUG) {
+            lifecycleScope.launch(Dispatchers.Default) {
+                val engine = KanaKanjiEngine.getInstance(this@MainActivity)
+                val testPhrases = listOf("むかってる", "きょうはいいてんき", "さぎょうちゅうですので", "つとめております")
+                for (p in testPhrases) {
+                    val cands = engine.getBaseCandidates(p)
+                    Log.i("KanaKanjiOnDevice", "ON-DEVICE VERIFY: '$p' -> ${cands.map { "${it.surface}(${it.source})" }}")
+                }
             }
         }
     }

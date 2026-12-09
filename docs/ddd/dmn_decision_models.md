@@ -69,6 +69,7 @@ JotInput では、DDD の `Judgement<in I, out O>` 契約によってドメイ�
 | **BC-7: IME Session & UI** | `ImeSubtypeDecisionModel` | `ImeInitialModeResolutionPolicy` | `FIRST` | `onStartInputView` 時の初期キーボードモード（パスワード/`FORCE_ASCII` 優先・OSサブタイプ同期・単一サブタイプ保存値尊重）裁定 |
 | **BC-7: IME Session & UI** | `ImeSubtypeDecisionModel` | `ImeOsSubtypeChangePolicy` | `FIRST` | Android OS `onCurrentInputMethodSubtypeChanged` 時のレイアウト切替要否・エコー抑止・永続化裁定 |
 | **BC-7: IME Session & UI** | `ImeSubtypeDecisionModel` | `ImeModeToOsSubtypeSyncPolicy` | `FIRST` | ユーザー操作（`あa` 等）に伴う OS `switchInputMethod` サブタイプ同期可否・一時オーバーレイ除外裁定 |
+| **BC-7: IME Session & UI** | `ImePrivacyDecisionModel` | `InputLearningPrivacyPolicy` | `FIRST` | パスワード欄・`IME_FLAG_NO_PERSONALIZED_LEARNING`・機密クリップ・メール欄における履歴学習/音声修正/スワイプ学習/SLM文脈ウォーム遮断裁定 |
 | **BC-7: IME Session & UI** | `OnboardingDecisionModel` | `OnboardingLaunchDecisionTable` | `FIRST` | 起動時オンボーディング要否・再インストール/既存移行判定 |
 | **BC-7: IME Session & UI** | `OnboardingDecisionModel` | `DriveRestoreStatusDecisionTable` | `FIRST` | Google Drive 履歴復元・SAF権限失効検知と表示状態決定 |
 | **BC-7: IME Session & UI** | `OnboardingDecisionModel` | `OnboardingStepGuidanceDecisionTable` | `FIRST` | 各ステップのCTA・非ブロッキング進行・スキップ制御決定 |

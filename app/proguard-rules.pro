@@ -20,3 +20,9 @@
 # Retain source file & line numbers so R8 mapping.txt can de-obfuscate release crash traces
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+
+# Strip verbose and debug Android log calls from Release builds
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+}
