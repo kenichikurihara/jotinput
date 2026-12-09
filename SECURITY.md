@@ -34,11 +34,12 @@ Please include as much of the following information as possible so the issue can
 
 For full data-handling details, see [`PRIVACY.md`](PRIVACY.md). Key security controls in JotInput include:
 
-- **100% On-Device Processing & Zero Telemetry**: Voice audio, typed text, clipboard paste previews, and custom dictionaries are processed locally on-device with no analytics, ad SDKs, or cloud telemetry.
-- **No Cloud/ADB App Backup (`android:allowBackup="false"`)**: `AndroidManifest.xml` disables automatic backup so local user data such as `custom_dictionary.json` is not extracted via backup mechanisms.
-- **Restricted Internal Components**: Internal management activities (such as `DictionaryActivity`) use `android:exported="false"`.
-- **Tokenless Verified Self-Updates**: In-app updates on both Release and Debug builds work without tokens via public HTTPS GitHub Releases (`RELEASE` or `REMOTE_HEAD`), verifying APK archive headers, SHA-256 digests, package ID, non-downgrade version codes, and signing certificates (`AppUpdateInstaller`) before invoking Android's package installer (`REQUEST_INSTALL_PACKAGES`).
-- **HTTPS Model & Lexicon Downloads**: Optional neural models and dictionaries are fetched on demand exclusively over HTTPS from the upstream sources documented in [`PRIVACY.md`](PRIVACY.md).
+- **100% On-Device Processing & Zero Telemetry**: Voice audio, typed text, clipboard paste previews, and custom dictionaries are processed locally on-device with no analytics, ad SDKs, or cloud telemetry. Password fields disable candidate/swipe suggestions, voice dictation, and learning; incognito fields (`IME_FLAG_NO_PERSONALIZED_LEARNING`) isolate the SLM KV cache and mask debug context overlays.
+- **No Cloud/ADB/D2D App Backup (`android:allowBackup="false"`)**: `AndroidManifest.xml`, `data_extraction_rules.xml`, and `backup_rules.xml` disable cloud backup and Android 12+ device-to-device extraction so local user data such as `custom_dictionary.json` and learning caches are not transferred off-device.
+- **Restricted Internal Components & Intent Hardening**: Internal management activities (such as `DictionaryActivity`) use `android:exported="false"`. `MainActivity` install-trigger intents require a process-scoped `SecureRandom` nonce (`MainActivity.isTrustedInstallTrigger`), and benchmark intents are strictly gated to `BuildConfig.DEBUG`.
+- **Tokenless Verified Self-Updates**: In-app updates work without tokens via public HTTPS GitHub Releases (`RELEASE` or `REMOTE_HEAD`), staging APKs exclusively inside internal app-private `filesDir/updates`, verifying `PK\x03\x04` headers, mandatory `REMOTE_HEAD` SHA-256 digests, package ID, non-downgrade version codes, and signing certificates (`AppUpdateInstaller`), plus canonical-path and SHA-256 re-verification right before launching the package installer.
+- **HTTPS-Only Model & Lexicon Downloads & Bounded Parsers**: Cleartext HTTP is blocked at the platform level (`usesCleartextTraffic="false"` and `network_security_config.xml`) and HTTP downgrade redirects are rejected across provisioning downloaders (`HttpsDownloadGuard`), with strict byte limits on downloads/decompression and bounds checks on binary dictionary/matrix/tokenizer loaders.
+- **Reproducible Pinned Native Dependencies**: `tools/setup_native_deps.sh` pins the `llama.cpp` native dependency checkout to an explicit verified commit SHA (`LLAMA_CPP_COMMIT`).
 
 ---
 

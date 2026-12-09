@@ -78,28 +78,46 @@ public:
             return false;
         }
 
-        char magic[4];
-        ifs.read(magic, 4);
-        if (std::string(magic, 4) != "SPM1") {
+        char magic[4] = {};
+        if (!ifs.read(magic, 4) || std::string(magic, 4) != "SPM1") {
             LOGE("Invalid magic in %s", bin_path.c_str());
             return false;
         }
 
         uint32_t count = 0;
-        ifs.read(reinterpret_cast<char*>(&count), sizeof(count));
+        if (!ifs.read(reinterpret_cast<char*>(&count), sizeof(count)) ||
+            count == 0 ||
+            count > 262144) {
+            LOGE("Invalid vocabulary count (%u) in %s", count, bin_path.c_str());
+            return false;
+        }
 
-        pieces_.resize(count);
+        pieces_.clear();
         piece_to_id_.clear();
         piece_to_score_.clear();
+        pieces_.resize(count);
 
         for (uint32_t i = 0; i < count; ++i) {
             uint16_t len = 0;
             float score = 0.0f;
-            ifs.read(reinterpret_cast<char*>(&len), sizeof(len));
-            ifs.read(reinterpret_cast<char*>(&score), sizeof(score));
+            if (!ifs.read(reinterpret_cast<char*>(&len), sizeof(len)) ||
+                !ifs.read(reinterpret_cast<char*>(&score), sizeof(score)) ||
+                len > 1024) {
+                LOGE("Corrupt tokenizer entry header at index %u (len=%u)", i, len);
+                pieces_.clear();
+                piece_to_id_.clear();
+                piece_to_score_.clear();
+                return false;
+            }
 
             std::string str(len, '\0');
-            ifs.read(&str[0], len);
+            if (len > 0 && (!ifs.read(&str[0], len) || ifs.gcount() != static_cast<std::streamsize>(len))) {
+                LOGE("Truncated tokenizer entry payload at index %u", i);
+                pieces_.clear();
+                piece_to_id_.clear();
+                piece_to_score_.clear();
+                return false;
+            }
 
             pieces_[i] = PieceEntry{str, score};
             piece_to_id_[str] = static_cast<int>(i);

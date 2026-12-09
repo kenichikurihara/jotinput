@@ -36,24 +36,36 @@ class ConnectionMatrix private constructor(
                 return null
             }
 
+            var raf: RandomAccessFile? = null
+            var channel: FileChannel? = null
             return try {
-                val raf = RandomAccessFile(file, "r")
-                val channel = raf.channel
+                raf = RandomAccessFile(file, "r")
+                channel = raf.channel
+                val fileSize = channel.size()
                 val headerBuf = ByteBuffer.allocate(6).order(ByteOrder.LITTLE_ENDIAN)
-                channel.read(headerBuf)
+                if (channel.read(headerBuf) != 6) {
+                    Log.e(TAG, "Incomplete connection matrix header in ${file.absolutePath}")
+                    channel.close()
+                    raf.close()
+                    return null
+                }
                 headerBuf.flip()
 
                 val magic = headerBuf.int
                 val size = headerBuf.short.toInt() and 0xFFFF
+                val expectedBytes = size.toLong() * size.toLong() * 2L
 
-                if (magic != MAGIC_HEADER || size <= 0) {
-                    Log.e(TAG, "Invalid connection matrix header: magic=0x${Integer.toHexString(magic)}, size=$size")
+                if (magic != MAGIC_HEADER || size !in 1..8192 || 6L + expectedBytes > fileSize) {
+                    Log.e(
+                        TAG,
+                        "Invalid connection matrix header/size: magic=0x${Integer.toHexString(magic)}, " +
+                            "size=$size, expectedBytes=$expectedBytes, fileSize=$fileSize"
+                    )
                     channel.close()
                     raf.close()
                     return null
                 }
 
-                val expectedBytes = size.toLong() * size.toLong() * 2L
                 val mappedByteBuffer = channel.map(FileChannel.MapMode.READ_ONLY, 6L, expectedBytes)
                 mappedByteBuffer.order(ByteOrder.LITTLE_ENDIAN)
                 val shortBuffer = mappedByteBuffer.asShortBuffer()
@@ -62,6 +74,8 @@ class ConnectionMatrix private constructor(
                 ConnectionMatrix(size, shortBuffer, channel)
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to load connection matrix from ${file.absolutePath}: ${e.message}", e)
+                runCatching { channel?.close() }
+                runCatching { raf?.close() }
                 null
             }
         }

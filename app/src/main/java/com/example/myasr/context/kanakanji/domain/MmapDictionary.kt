@@ -52,10 +52,18 @@ class MmapDictionary private constructor(
                 Log.w(TAG, "Mmap dictionary file missing or too small: ${file.absolutePath}")
                 return null
             }
+            var raf: RandomAccessFile? = null
+            var channel: FileChannel? = null
             return try {
-                val raf = RandomAccessFile(file, "r")
-                val channel = raf.channel
+                raf = RandomAccessFile(file, "r")
+                channel = raf.channel
                 val fileSize = channel.size()
+                if (fileSize < 64L || fileSize > Int.MAX_VALUE.toLong()) {
+                    Log.e(TAG, "Invalid MmapDictionary file size: $fileSize")
+                    channel.close()
+                    raf.close()
+                    return null
+                }
                 val mappedBuffer = channel.map(FileChannel.MapMode.READ_ONLY, 0L, fileSize)
                 mappedBuffer.order(ByteOrder.LITTLE_ENDIAN)
 
@@ -77,6 +85,30 @@ class MmapDictionary private constructor(
                 val stringPoolOffset = mappedBuffer.getInt(28)
                 val stringPoolBytes = mappedBuffer.getInt(32)
 
+                val readingsEnd = readingTableOffset.toLong() + numReadings.toLong() * READING_ENTRY_SIZE
+                val tokensEnd = tokenTableOffset.toLong() + numTokens.toLong() * TOKEN_ENTRY_SIZE
+                val stringPoolEnd = stringPoolOffset.toLong() + stringPoolBytes.toLong()
+                val headerInvalid = numReadings < 0 ||
+                    numTokens < 0 ||
+                    stringPoolBytes < 0 ||
+                    readingTableOffset < 64 ||
+                    tokenTableOffset < 64 ||
+                    stringPoolOffset < 64 ||
+                    readingsEnd > fileSize ||
+                    tokensEnd > fileSize ||
+                    stringPoolEnd > fileSize
+                if (headerInvalid) {
+                    Log.e(
+                        TAG,
+                        "Out-of-bounds MmapDictionary header: readings=$numReadings, tokens=$numTokens, " +
+                            "rOff=$readingTableOffset, tOff=$tokenTableOffset, sOff=$stringPoolOffset, " +
+                            "sLen=$stringPoolBytes, fileSize=$fileSize"
+                    )
+                    channel.close()
+                    raf.close()
+                    return null
+                }
+
                 Log.i(TAG, "Successfully memory-mapped MmapDictionary: $numReadings readings, $numTokens tokens (${fileSize / 1024} KB)")
 
                 MmapDictionary(
@@ -92,6 +124,8 @@ class MmapDictionary private constructor(
                 )
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to load MmapDictionary from ${file.absolutePath}: ${e.message}", e)
+                runCatching { channel?.close() }
+                runCatching { raf?.close() }
                 null
             }
         }

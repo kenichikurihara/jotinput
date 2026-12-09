@@ -21,7 +21,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
@@ -43,6 +45,9 @@ class UserHistorySyncManager private constructor(private val context: Context) {
 
     private val BASE_SNAPSHOT_FILE = "sync_base_snapshot.json"
     private val BACKUP_PREV_FILE = "sync_backup_prev.json"
+    private val STAGING_OUT_FILE = "sync_staging_out.json"
+
+    private class SyncFileTooLargeException(message: String) : IOException(message)
 
     private val syncMutex = Mutex()
     private val scope = CoroutineScope(Dispatchers.IO)
@@ -62,6 +67,7 @@ class UserHistorySyncManager private constructor(private val context: Context) {
         const val OPPORTUNISTIC_COOLDOWN_MS = 15L * 60 * 1000L // 15 minutes
         const val DEBOUNCE_DELAY_MS = 3000L // 3 seconds
         const val PERIODIC_CHECK_THRESHOLD_MS = 30L * 60 * 1000L // 30 minutes
+        private const val MAX_SYNC_JSON_BYTES = 32L * 1024L * 1024L
 
         @Volatile
         private var instance: UserHistorySyncManager? = null
@@ -215,9 +221,9 @@ class UserHistorySyncManager private constructor(private val context: Context) {
         val oldUri = prefs.getString(KEY_SYNC_URI, null)
         val newUriStr = uri.toString()
         if (oldUri != null && oldUri != newUriStr) {
-            // Reset base snapshot when switching to a different Google Drive file
+            // Reset base snapshot and stale staging/backup artifacts when switching to a different Drive file
             // so 3-way delta never applies tombstones/deletes from the previous file.
-            runCatching { File(context.filesDir, BASE_SNAPSHOT_FILE).delete() }
+            cleanupLocalSyncArtifacts()
         }
         prefs.edit().putString(KEY_SYNC_URI, newUriStr).apply()
         ensurePeriodicSyncSchedule()
@@ -236,8 +242,14 @@ class UserHistorySyncManager private constructor(private val context: Context) {
     fun clearSyncUri() {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit().remove(KEY_SYNC_URI).apply()
-        runCatching { File(context.filesDir, BASE_SNAPSHOT_FILE).delete() }
+        cleanupLocalSyncArtifacts()
         ensurePeriodicSyncSchedule()
+    }
+
+    private fun cleanupLocalSyncArtifacts() {
+        runCatching { File(context.filesDir, BASE_SNAPSHOT_FILE).delete() }
+        runCatching { File(context.filesDir, BACKUP_PREV_FILE).delete() }
+        runCatching { File(context.filesDir, STAGING_OUT_FILE).delete() }
     }
 
     fun ensurePeriodicSyncSchedule() {
@@ -309,7 +321,7 @@ class UserHistorySyncManager private constructor(private val context: Context) {
 
                 try {
                     resolver.openInputStream(targetUri)?.use { inputStream ->
-                        val remoteContent = inputStream.bufferedReader(Charsets.UTF_8).readText().trim()
+                        val remoteContent = readBoundedUtf8Text(inputStream, MAX_SYNC_JSON_BYTES).trim()
                         if (remoteContent.isNotEmpty()) {
                             val parsed = parseSyncJson(remoteContent)
                             remoteUnigrams = parsed.first
@@ -318,6 +330,8 @@ class UserHistorySyncManager private constructor(private val context: Context) {
                             remoteTombstones = parsed.third.second
                         }
                     }
+                } catch (e: SyncFileTooLargeException) {
+                    throw e
                 } catch (e: Exception) {
                     Log.w(TAG, "Notice: could not read existing remote file (will create fresh): ${e.message}")
                 }
@@ -362,20 +376,22 @@ class UserHistorySyncManager private constructor(private val context: Context) {
                 )
 
                 // 7. Safe atomic write: stage to local file first, then write to remote Drive URI
-                val stagingFile = File(context.filesDir, "sync_staging_out.json")
-                stagingFile.writeText(exportJson, Charsets.UTF_8)
+                val stagingFile = File(context.filesDir, STAGING_OUT_FILE)
+                try {
+                    stagingFile.writeText(exportJson, Charsets.UTF_8)
 
-                // Backup previous local state before committing
-                saveBackupPrev(exportJson)
+                    // Backup previous local state before committing
+                    saveBackupPrev(exportJson)
 
-                resolver.openOutputStream(targetUri, "wt")?.use { outputStream ->
-                    outputStream.bufferedWriter(Charsets.UTF_8).use { writer ->
-                        writer.write(exportJson)
-                        writer.flush()
-                    }
-                } ?: throw IllegalStateException("同期先ファイルへの書き込みストリームを開けませんでした")
-
-                stagingFile.delete()
+                    resolver.openOutputStream(targetUri, "wt")?.use { outputStream ->
+                        outputStream.bufferedWriter(Charsets.UTF_8).use { writer ->
+                            writer.write(exportJson)
+                            writer.flush()
+                        }
+                    } ?: throw IllegalStateException("同期先ファイルへの書き込みストリームを開けませんでした")
+                } finally {
+                    runCatching { stagingFile.delete() }
+                }
 
                 // 8. Commit new Base Snapshot for subsequent 3-way delta merges
                 saveBaseSnapshot(finalUnigrams, finalBigrams, newRevisionId)
@@ -629,6 +645,22 @@ class UserHistorySyncManager private constructor(private val context: Context) {
         } catch (e: Exception) {
             Log.w(TAG, "Failed to save backup: ${e.message}")
         }
+    }
+
+    private fun readBoundedUtf8Text(inputStream: InputStream, maxBytes: Long): String {
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        var total = 0L
+        while (true) {
+            val read = inputStream.read(buf)
+            if (read == -1) break
+            total += read
+            if (total > maxBytes) {
+                throw SyncFileTooLargeException("同期ファイルが上限 (${maxBytes / (1024 * 1024)}MB) を超えています")
+            }
+            out.write(buf, 0, read)
+        }
+        return out.toString(Charsets.UTF_8.name())
     }
 }
 

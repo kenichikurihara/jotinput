@@ -781,16 +781,13 @@ class VoiceInputMethodService : InputMethodService() {
             applyKeyboardDimensions()
         }
 
-        val editorInfo = currentInputEditorInfo
-        val isPassword = if (editorInfo != null) {
-            val variation = editorInfo.inputType and EditorInfo.TYPE_MASK_VARIATION
-            variation == EditorInfo.TYPE_TEXT_VARIATION_PASSWORD ||
-                variation == EditorInfo.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
-                variation == EditorInfo.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
-                (editorInfo.inputType and EditorInfo.TYPE_MASK_CLASS) == EditorInfo.TYPE_CLASS_NUMBER &&
-                (variation == EditorInfo.TYPE_NUMBER_VARIATION_PASSWORD)
-        } else {
-            false
+        val privacy = currentLearningPrivacyDecision()
+        if (privacy.maskDebugContextOverlay) {
+            lastRenderedContextText = null
+            val isPassword = ImePrivacyDecisionModel.isPasswordInputType(currentInputEditorInfo?.inputType ?: 0)
+            tvContextBadge?.text = if (isPassword) "CTX: パスワード (非表示)" else "CTX: シークレット (非表示)"
+            tvContextContent?.text = "••••••••"
+            return
         }
 
         val rawContext = currentInputConnection?.getTextBeforeCursor(2048, 0)?.toString() ?: ""
@@ -800,11 +797,6 @@ class VoiceInputMethodService : InputMethodService() {
         lastRenderedContextText = rawContext
 
         val rawLength = rawContext.length
-        if (isPassword) {
-            tvContextBadge?.text = "CTX: パスワード max_ctx_len=${rawLength}"
-            tvContextContent?.text = if (rawContext.isEmpty()) "(空)" else "•".repeat(rawContext.length.coerceAtMost(16))
-            return
-        }
 
         val lmContext = ContextWindowTrimmer.trimToOptimalContext(rawContext)
         val lmLength = lmContext.length
@@ -1527,6 +1519,9 @@ class VoiceInputMethodService : InputMethodService() {
 
             override fun onSwipeInput(trajectory: List<FutoSwipeEngine.SwipePoint>) {
                 if (trajectory.size < 2) return
+                if (!currentLearningPrivacyDecision().allowCandidateSuggestions) {
+                    return
+                }
                 clipboardSuggestionPolicy.onUserTypingOrVoiceAction(android.os.SystemClock.uptimeMillis())
                 audioRecorder.notifyUserTyping(TYPING_SUPPRESS_LONG_MS)
                 val engine = FutoSwipeEngine.getInstance(this@VoiceInputMethodService)
@@ -1617,6 +1612,17 @@ class VoiceInputMethodService : InputMethodService() {
         }
 
         val reading = arbitrator.composingText.toString()
+        val privacy = currentLearningPrivacyDecision()
+        if (!privacy.allowCandidateSuggestions) {
+            phase1TimerJob?.cancel()
+            rerankJob?.cancel()
+            speculativePrewarmJob?.cancel()
+            LlmReranker.getInstance(this).requestAbortScoring()
+            isCurrentCandidatesReranked = false
+            updateDebugSlmBadge(null)
+            candidateStripView?.showEmptyStatus(getActiveIdleStatusPrompt())
+            return
+        }
         val textBeforeCursor = currentInputConnection?.getTextBeforeCursor(256, 0)?.toString() ?: ""
 
         val nowUptime = android.os.SystemClock.uptimeMillis()
@@ -1653,7 +1659,7 @@ class VoiceInputMethodService : InputMethodService() {
                 isSlmReady = isSlmReady
             )
         )
-        val canRerank = execDecision.shouldRerank && gateDecision.shouldInvokeSlm
+        val canRerank = privacy.allowSlmContextProcessing && execDecision.shouldRerank && gateDecision.shouldInvokeSlm
 
         // 1. FAST ZERO-JITTER PATH (< 0.1ms synchronous on Main Thread, Policies ① & ②):
         var renderedCandidates = baseCandidates
@@ -1920,6 +1926,8 @@ class VoiceInputMethodService : InputMethodService() {
     }
 
     private fun scheduleSpeculativeNextPhrasePrewarm(contextBeforeCursor: String, top1Surface: String?) {
+        val privacy = currentLearningPrivacyDecision()
+        if (!privacy.allowContextPredictionAndWarm || !privacy.allowSlmContextProcessing) return
         val top1 = top1Surface?.trim().orEmpty()
         if (top1.isEmpty()) return
         val slm = LlmReranker.getInstance(this)
@@ -1955,7 +1963,8 @@ class VoiceInputMethodService : InputMethodService() {
         trigger: CandidateRerankJudgement.WarmTrigger,
         rawContext: String? = null
     ) {
-        if (!currentLearningPrivacyDecision().allowContextPredictionAndWarm) return
+        val privacy = currentLearningPrivacyDecision()
+        if (!privacy.allowContextPredictionAndWarm || !privacy.allowSlmContextProcessing) return
         val slm = LlmReranker.getInstance(this)
         val isEnabled = KeyboardHeightManager.isSlmRerankEnabled(this)
         val isComposing = arbitrator.isKeyboardComposing() || arbitrator.isStreamingComposing()
@@ -2758,6 +2767,12 @@ class VoiceInputMethodService : InputMethodService() {
 
     private fun updateEnglishTypoAndSpellingCandidates(justTypedChar: String? = null) {
         englishCandidateJob?.cancel()
+        val privacy = currentLearningPrivacyDecision()
+        if (!privacy.allowCandidateSuggestions) {
+            updateDebugSlmBadge(null)
+            candidateStripView?.showEmptyStatus(getActiveIdleStatusPrompt())
+            return
+        }
         val rawTextBeforeCursor = currentInputConnection?.getTextBeforeCursor(256, 0)?.toString() ?: ""
         // Guard against async InputConnection commitText lag on the first letter of a word (e.g. sentence-start "i")
         val textBeforeCursor = if (
@@ -2851,6 +2866,7 @@ class VoiceInputMethodService : InputMethodService() {
             val alpha = KeyboardHeightManager.getSlmWeightAlpha(this@VoiceInputMethodService)
 
             val (finalCandidates, slmUsed) = if (
+                privacy.allowSlmContextProcessing &&
                 slm != null &&
                 slm.state == LlmReranker.State.READY &&
                 KeyboardHeightManager.isSlmRerankEnabled(this@VoiceInputMethodService) &&
@@ -2886,6 +2902,11 @@ class VoiceInputMethodService : InputMethodService() {
     }
 
     private fun triggerEnglishSentenceContextCorrection() {
+        if (!currentLearningPrivacyDecision().allowCandidateSuggestions) {
+            updateDebugSlmBadge(null)
+            candidateStripView?.showEmptyStatus(getActiveIdleStatusPrompt())
+            return
+        }
         val spellEngine = EnglishSpellEngine.getInstance(this)
         val textBeforeCursor = currentInputConnection?.getTextBeforeCursor(256, 0)?.toString() ?: ""
         val gecDecision = EnglishAssistJudgement.judgeGecClause(textBeforeCursor)
@@ -2942,6 +2963,10 @@ class VoiceInputMethodService : InputMethodService() {
 
     private fun startListening() {
         clipboardSuggestionPolicy.onUserTypingOrVoiceAction(android.os.SystemClock.uptimeMillis())
+        if (!currentLearningPrivacyDecision().allowVoiceDictation) {
+            Toast.makeText(this, "パスワード欄では音声入力を利用できません", Toast.LENGTH_SHORT).show()
+            return
+        }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             Toast.makeText(this, getString(R.string.keyboard_mic_permission_needed), Toast.LENGTH_LONG).show()
             val intent = Intent(this, MainActivity::class.java).apply {

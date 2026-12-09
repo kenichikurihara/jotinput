@@ -134,6 +134,36 @@ object AppUpdateInstaller {
         return sb.toString()
     }
 
+    fun verifyFileSha256(file: File, expectedSha256: String): Boolean {
+        if (!file.isFile || !file.canRead()) return false
+        val normalized = expectedSha256
+            .trim()
+            .removePrefix("sha256:")
+            .removePrefix("SHA256:")
+            .lowercase(Locale.US)
+        if (!Regex("^[0-9a-f]{64}$").matches(normalized)) {
+            return false
+        }
+        return runCatching {
+            val digest = MessageDigest.getInstance("SHA-256")
+            val buffer = ByteArray(65_536)
+            file.inputStream().use { input ->
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read == -1) break
+                    digest.update(buffer, 0, read)
+                }
+            }
+            val actualHex = digest.digest().joinToString("") { b ->
+                String.format(Locale.US, "%02x", b.toInt() and 0xFF)
+            }
+            MessageDigest.isEqual(
+                actualHex.toByteArray(Charsets.US_ASCII),
+                normalized.toByteArray(Charsets.US_ASCII)
+            )
+        }.getOrDefault(false)
+    }
+
     fun formatShortFingerprint(sha256Hex: String): String {
         val cleaned = sha256Hex.trim().replace(":", "").uppercase(Locale.US)
         if (cleaned.isEmpty()) return "unknown"

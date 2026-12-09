@@ -237,5 +237,46 @@ class LoggingPrivacyAuditTest {
         assertTrue("VoiceInputMethodService must reference ImePrivacyDecisionModel", ims.contains("ImePrivacyDecisionModel"))
         assertTrue("VoiceInputMethodService must use currentLearningPrivacyDecision", ims.contains("currentLearningPrivacyDecision"))
         assertTrue("VoiceInputMethodService must configure allowVoiceCorrectionAnchors", ims.contains("allowVoiceCorrectionAnchors"))
+        assertTrue("VoiceInputMethodService must gate suggestions with allowCandidateSuggestions", ims.contains("allowCandidateSuggestions"))
+        assertTrue("VoiceInputMethodService must gate voice dictation with allowVoiceDictation", ims.contains("allowVoiceDictation"))
+        assertTrue("VoiceInputMethodService must isolate SLM with allowSlmContextProcessing", ims.contains("allowSlmContextProcessing"))
+    }
+
+    @Test
+    fun `AndroidManifest and FileProvider enforce cleartext blocking, Android 12+ backup exclusions, and internal-only update paths`() {
+        val repoRoot = resolveRepoRoot()
+        val manifest = File(repoRoot, "app/src/main/AndroidManifest.xml").readText(Charsets.UTF_8)
+        assertTrue("AndroidManifest must set android:usesCleartextTraffic=\"false\"", manifest.contains("android:usesCleartextTraffic=\"false\""))
+        assertTrue("AndroidManifest must configure networkSecurityConfig", manifest.contains("android:networkSecurityConfig=\"@xml/network_security_config\""))
+        assertTrue("AndroidManifest must configure dataExtractionRules", manifest.contains("android:dataExtractionRules=\"@xml/data_extraction_rules\""))
+        assertTrue("AndroidManifest must configure fullBackupContent", manifest.contains("android:fullBackupContent=\"@xml/backup_rules\""))
+
+        val filePaths = File(repoRoot, "app/src/main/res/xml/file_paths.xml").readText(Charsets.UTF_8)
+        assertTrue("file_paths.xml must not expose external-files-path for update APKs", !filePaths.contains("<external-files-path"))
+        assertTrue("file_paths.xml must include internal <files-path", filePaths.contains("<files-path"))
+    }
+
+    @Test
+    fun `setup_native_deps pins llama_cpp to explicit commit SHA and MainActivity gates benchmark intents`() {
+        val repoRoot = resolveRepoRoot()
+        val setupScript = File(repoRoot, "tools/setup_native_deps.sh").readText(Charsets.UTF_8)
+        assertTrue(
+            "tools/setup_native_deps.sh must pin LLAMA_CPP_COMMIT to a 40-char hex SHA",
+            Regex("""LLAMA_CPP_COMMIT="[0-9a-f]{40}"""").containsMatchIn(setupScript)
+        )
+        assertTrue(
+            "tools/setup_native_deps.sh must not perform unpinned git clone of llama.cpp",
+            !setupScript.contains("git clone --depth 1 https://github.com/ggml-org/llama.cpp.git")
+        )
+
+        val mainActivity = File(repoRoot, "app/src/main/java/com/example/myasr/MainActivity.kt").readText(Charsets.UTF_8)
+        assertTrue(
+            "MainActivity.checkBenchmarkIntent must gate execution on BuildConfig.DEBUG",
+            Regex("""fun\s+checkBenchmarkIntent\([^)]*\)\s*\{\s*if\s*\(\s*!BuildConfig\.DEBUG\s*\)\s*return""").containsMatchIn(mainActivity)
+        )
+        assertTrue(
+            "MainActivity.handleAppUpdateInstallIntent must verify isTrustedInstallTrigger",
+            mainActivity.contains("isTrustedInstallTrigger(intent)")
+        )
     }
 }

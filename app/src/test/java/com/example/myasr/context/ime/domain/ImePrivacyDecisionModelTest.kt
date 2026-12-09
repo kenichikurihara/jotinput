@@ -46,6 +46,10 @@ class ImePrivacyDecisionModelTest {
             assertFalse(trace.result.allowVoiceCorrectionLearning)
             assertFalse(trace.result.allowSwipeAdaptiveLearning)
             assertFalse(trace.result.allowContextPredictionAndWarm)
+            assertFalse(trace.result.allowCandidateSuggestions)
+            assertFalse(trace.result.allowSlmContextProcessing)
+            assertFalse(trace.result.allowVoiceDictation)
+            assertTrue(trace.result.maskDebugContextOverlay)
         }
     }
 
@@ -66,6 +70,10 @@ class ImePrivacyDecisionModelTest {
             assertFalse(trace.result.allowVoiceCorrectionLearning)
             assertFalse(trace.result.allowSwipeAdaptiveLearning)
             assertFalse(trace.result.allowContextPredictionAndWarm)
+            assertTrue(trace.result.allowCandidateSuggestions)
+            assertFalse(trace.result.allowSlmContextProcessing)
+            assertTrue(trace.result.allowVoiceDictation)
+            assertTrue(trace.result.maskDebugContextOverlay)
         }
     }
 
@@ -84,6 +92,10 @@ class ImePrivacyDecisionModelTest {
         assertFalse(trace.result.allowVoiceCorrectionLearning)
         assertFalse(trace.result.allowSwipeAdaptiveLearning)
         assertFalse(trace.result.allowContextPredictionAndWarm)
+        assertTrue(trace.result.allowCandidateSuggestions)
+        assertFalse(trace.result.allowSlmContextProcessing)
+        assertTrue(trace.result.allowVoiceDictation)
+        assertTrue(trace.result.maskDebugContextOverlay)
     }
 
     @Test
@@ -100,6 +112,30 @@ class ImePrivacyDecisionModelTest {
         assertFalse(trace.result.allowVoiceCorrectionLearning)
         assertFalse(trace.result.allowSwipeAdaptiveLearning)
         assertFalse(trace.result.allowContextPredictionAndWarm)
+        assertFalse(trace.result.allowCandidateSuggestions)
+        assertFalse(trace.result.allowSlmContextProcessing)
+        assertFalse(trace.result.allowVoiceDictation)
+        assertTrue(trace.result.maskDebugContextOverlay)
+    }
+
+    @Test
+    fun `PRIV_R3 takes priority over PRIV_R2 when sensitive clipboard paste occurs in incognito field`() {
+        val input = ImePrivacyDecisionModel.fromEditorAttributes(
+            inputType = ImePrivacyDecisionModel.TYPE_CLASS_TEXT,
+            imeOptions = ImePrivacyDecisionModel.IME_FLAG_NO_PERSONALIZED_LEARNING,
+            isSensitiveClipboardPaste = true
+        )
+        val trace = ImePrivacyDecisionModel.judgeLearningPrivacyWithTrace(input)
+        assertEquals("PRIV_R3", trace.selectedRuleId)
+        assertFalse(trace.result.allowUnigramHistory)
+        assertFalse(trace.result.allowNextPhraseHistory)
+        assertFalse(trace.result.allowVoiceCorrectionLearning)
+        assertFalse(trace.result.allowSwipeAdaptiveLearning)
+        assertFalse(trace.result.allowContextPredictionAndWarm)
+        assertFalse(trace.result.allowCandidateSuggestions)
+        assertFalse(trace.result.allowSlmContextProcessing)
+        assertFalse(trace.result.allowVoiceDictation)
+        assertTrue(trace.result.maskDebugContextOverlay)
     }
 
     @Test
@@ -121,6 +157,10 @@ class ImePrivacyDecisionModelTest {
             assertTrue(trace.result.allowVoiceCorrectionLearning)
             assertFalse(trace.result.allowSwipeAdaptiveLearning)
             assertTrue(trace.result.allowContextPredictionAndWarm)
+            assertTrue(trace.result.allowCandidateSuggestions)
+            assertTrue(trace.result.allowSlmContextProcessing)
+            assertTrue(trace.result.allowVoiceDictation)
+            assertFalse(trace.result.maskDebugContextOverlay)
         }
     }
 
@@ -138,6 +178,10 @@ class ImePrivacyDecisionModelTest {
         assertTrue(trace.result.allowVoiceCorrectionLearning)
         assertTrue(trace.result.allowSwipeAdaptiveLearning)
         assertTrue(trace.result.allowContextPredictionAndWarm)
+        assertTrue(trace.result.allowCandidateSuggestions)
+        assertTrue(trace.result.allowSlmContextProcessing)
+        assertTrue(trace.result.allowVoiceDictation)
+        assertFalse(trace.result.maskDebugContextOverlay)
     }
 
     @Test

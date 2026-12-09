@@ -596,36 +596,17 @@ class MultiDictionaryManager(private val context: Context) {
             currentCoroutineContext().ensureActive()
             var conn: HttpURLConnection? = null
             try {
-                var currentUrl = urlStr
-                var redirectCount = 0
-                while (redirectCount < 5) {
-                    val url = URL(currentUrl)
-                    val candidate = url.openConnection() as HttpURLConnection
-                    candidate.instanceFollowRedirects = false
-                    candidate.connectTimeout = 20000
-                    candidate.readTimeout = 60000
-                    candidate.setRequestProperty("User-Agent", "JotInput-Android/1.0")
-                    val code = candidate.responseCode
-                    if (code == HttpURLConnection.HTTP_MOVED_PERM ||
-                        code == HttpURLConnection.HTTP_MOVED_TEMP ||
-                        code == 303 ||
-                        code == 307 ||
-                        code == 308
-                    ) {
-                        val location = candidate.getHeaderField("Location")
-                        candidate.disconnect()
-                        if (!location.isNullOrBlank()) {
-                            currentUrl = URL(URL(currentUrl), location).toString()
-                            redirectCount++
-                            continue
-                        }
-                    }
-                    conn = candidate
-                    break
-                }
-
-                val activeConn = conn ?: throw IOException("Too many redirects for $urlStr")
-                val responseCode = activeConn.responseCode
+                val ctx = currentCoroutineContext()
+                val resolved = HttpsDownloadGuard.openHttpsConnection(
+                    initialUrl = urlStr,
+                    connectTimeoutMs = 20000,
+                    readTimeoutMs = 60000,
+                    maxRedirects = 5,
+                    checkActive = { ctx.ensureActive() }
+                )
+                val activeConn = resolved.connection
+                conn = activeConn
+                val responseCode = resolved.responseCode
                 if (responseCode != HttpURLConnection.HTTP_OK) {
                     val msg = "HTTP $responseCode: ${activeConn.responseMessage} for $urlStr"
                     activeConn.disconnect()
@@ -640,15 +621,20 @@ class MultiDictionaryManager(private val context: Context) {
 
                 val contentLength = activeConn.contentLengthLong
                 val rawStream = CountingInputStream(activeConn.inputStream, contentLength, onByteProgress)
-                val inputStream: InputStream = if (isBz2) {
+                val decompressedStream: InputStream = if (isBz2) {
                     BZip2InputStream(rawStream, decompressConcatenated = true)
                 } else if (activeConn.contentEncoding?.equals("gzip", ignoreCase = true) == true) {
                     GZIPInputStream(rawStream)
                 } else {
                     rawStream
                 }
+                val boundedStream = HttpsDownloadGuard.BoundedInputStream(
+                    decompressedStream,
+                    512L * 1024L * 1024L,
+                    urlStr
+                )
 
-                inputStream.use { stream ->
+                boundedStream.use { stream ->
                     block(stream)
                 }
                 return

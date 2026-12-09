@@ -77,6 +77,7 @@ class AppUpdateRepository(
 
     init {
         cleanupLegacyTokenFiles()
+        cleanupLegacyExternalUpdatesDir()
     }
 
     fun getInstalledBuildInfo(): InstalledAppBuildInfo = InstalledAppBuildInfo(
@@ -122,7 +123,7 @@ class AppUpdateRepository(
     }
 
     fun getUpdatesDir(): File {
-        val dir = context.getExternalFilesDir("updates") ?: File(context.filesDir, "updates")
+        val dir = File(context.filesDir, "updates")
         if (!dir.exists()) {
             dir.mkdirs()
         }
@@ -347,7 +348,8 @@ class AppUpdateRepository(
                 downloadUrl = targetArtifact.downloadUrl,
                 destinationApk = apkFile,
                 expectedSizeBytes = targetArtifact.sizeInBytes,
-                expectedSha256 = targetArtifact.sha256
+                expectedSha256 = targetArtifact.sha256,
+                requireExpectedSha256 = (channel == AppUpdateChannel.REMOTE_HEAD)
             ) { bytesRead, totalBytes ->
                 val denom = if (totalBytes > 0L) totalBytes else targetArtifact.sizeInBytes.coerceAtLeast(1L)
                 val dlPct = ((bytesRead.toDouble() / denom) * 98.0).toInt().coerceIn(0, 98)
@@ -393,6 +395,7 @@ class AppUpdateRepository(
             runCatching { File(stagedPath).delete() }
         }
         runCatching { cleanupArtifacts(getUpdatesDir(), keepApkName = null) }
+        cleanupLegacyExternalUpdatesDir()
         clearDownloadedApkMetadata()
     }
 
@@ -503,6 +506,16 @@ class AppUpdateRepository(
             }
             if (shouldDelete) {
                 file.delete()
+            }
+        }
+    }
+
+    private fun cleanupLegacyExternalUpdatesDir() {
+        val extUpdatesDir = runCatching { context.getExternalFilesDir("updates") }.getOrNull() ?: return
+        if (extUpdatesDir.exists()) {
+            runCatching {
+                cleanupArtifacts(extUpdatesDir, keepApkName = null)
+                extUpdatesDir.delete()
             }
         }
     }

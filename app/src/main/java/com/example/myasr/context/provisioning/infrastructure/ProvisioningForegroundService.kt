@@ -1105,8 +1105,7 @@ class ProvisioningForegroundService : Service() {
         val openIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             if (isAppUpdateReady) {
-                putExtra(MainActivity.EXTRA_TRIGGER_APP_UPDATE_INSTALL, true)
-                event.task.dictId?.let { putExtra(MainActivity.EXTRA_APP_UPDATE_CHANNEL, it) }
+                MainActivity.attachTrustedInstallTrigger(this, event.task.dictId)
             }
         }
         val pendingIntent = PendingIntent.getActivity(

@@ -87,12 +87,44 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_TRIGGER_APP_UPDATE_INSTALL = "extra_trigger_app_update_install"
         const val EXTRA_APP_UPDATE_CHANNEL = "extra_app_update_channel"
+        const val EXTRA_INTERNAL_INSTALL_TOKEN = "extra_internal_install_token"
+
+        private val internalInstallIntentNonce: String by lazy {
+            val bytes = ByteArray(32)
+            SecureRandom().nextBytes(bytes)
+            bytes.joinToString("") { b -> String.format(Locale.US, "%02x", b.toInt() and 0xFF) }
+        }
+
+        internal fun attachTrustedInstallTrigger(intent: Intent, channelId: String?) {
+            intent.putExtra(EXTRA_TRIGGER_APP_UPDATE_INSTALL, true)
+            if (!channelId.isNullOrBlank()) {
+                intent.putExtra(EXTRA_APP_UPDATE_CHANNEL, channelId)
+            }
+            intent.putExtra(EXTRA_INTERNAL_INSTALL_TOKEN, internalInstallIntentNonce)
+        }
+
+        internal fun isTrustedInstallTrigger(intent: Intent?): Boolean {
+            if (intent?.getBooleanExtra(EXTRA_TRIGGER_APP_UPDATE_INSTALL, false) != true) {
+                return false
+            }
+            val token = intent.getStringExtra(EXTRA_INTERNAL_INSTALL_TOKEN) ?: return false
+            if (token.length != internalInstallIntentNonce.length) {
+                return false
+            }
+            return MessageDigest.isEqual(
+                token.toByteArray(Charsets.UTF_8),
+                internalInstallIntentNonce.toByteArray(Charsets.UTF_8)
+            )
+        }
     }
 
     // Shell Navigation & Global Provisioning Banner
@@ -1211,7 +1243,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun maybeLaunchOnboarding(savedInstanceState: Bundle?): Boolean {
         if (savedInstanceState != null) return false
-        if (intent?.getStringExtra("bench_action") != null) return false
+        if (BuildConfig.DEBUG && intent?.getStringExtra("bench_action") != null) return false
 
         val stateStore = OnboardingStateStore(this)
         val syncManager = UserHistorySyncManager.getInstance(this)
@@ -2311,6 +2343,25 @@ class MainActivity : AppCompatActivity() {
             return
         }
         val apkFile = File(downloaded.filePath)
+        val canonicalDir = runCatching { repo.getUpdatesDir().canonicalFile }.getOrNull()
+        val canonicalApk = runCatching { apkFile.canonicalFile }.getOrNull()
+        val inPrivateDir = canonicalDir != null && canonicalApk?.parentFile == canonicalDir
+        val shaValid = downloaded.sha256.isNotBlank() &&
+            AppUpdateInstaller.verifyFileSha256(apkFile, downloaded.sha256)
+        if (!inPrivateDir || !shaValid) {
+            Log.w(
+                "MainActivity",
+                "Pre-install APK integrity check failed (inPrivateDir=$inPrivateDir, shaValid=$shaValid); purging staged cache"
+            )
+            repo.clearStagedDownloadedApk()
+            refreshAppUpdateCard()
+            Toast.makeText(
+                this,
+                "APK の整合性検証に失敗したためキャッシュを削除しました。再ダウンロードしてください。",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
         val inspection = AppUpdateInstaller.inspectApkCompatibility(this, apkFile)
         if (!inspection.decision.canProceedToInstaller) {
             Log.w(
@@ -2392,22 +2443,30 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handleAppUpdateInstallIntent(intent: Intent?) {
-        if (intent?.getBooleanExtra(EXTRA_TRIGGER_APP_UPDATE_INSTALL, false) == true) {
-            intent.removeExtra(EXTRA_TRIGGER_APP_UPDATE_INSTALL)
-            val channelExtra = intent.getStringExtra(EXTRA_APP_UPDATE_CHANNEL)
-            intent.removeExtra(EXTRA_APP_UPDATE_CHANNEL)
-            if (!channelExtra.isNullOrBlank()) {
-                val repo = AsrApp.instance.appUpdateRepository
-                val targetChannel = AppUpdateChannel.fromId(channelExtra, repo.getSelectedChannel())
-                repo.setSelectedChannel(targetChannel)
+        val hadInstallTrigger = intent?.getBooleanExtra(EXTRA_TRIGGER_APP_UPDATE_INSTALL, false) == true
+        val trusted = isTrustedInstallTrigger(intent)
+        val channelExtra = intent?.getStringExtra(EXTRA_APP_UPDATE_CHANNEL)
+        intent?.removeExtra(EXTRA_TRIGGER_APP_UPDATE_INSTALL)
+        intent?.removeExtra(EXTRA_APP_UPDATE_CHANNEL)
+        intent?.removeExtra(EXTRA_INTERNAL_INSTALL_TOKEN)
+        if (!trusted) {
+            if (hadInstallTrigger) {
+                Log.w("MainActivity", "Ignored untrusted app update install trigger intent")
             }
-            bottomNav.selectedItemId = R.id.nav_home
-            refreshAppUpdateCard()
-            triggerInstallDownloadedApk()
+            return
         }
+        if (!channelExtra.isNullOrBlank()) {
+            val repo = AsrApp.instance.appUpdateRepository
+            val targetChannel = AppUpdateChannel.fromId(channelExtra, repo.getSelectedChannel())
+            repo.setSelectedChannel(targetChannel)
+        }
+        bottomNav.selectedItemId = R.id.nav_home
+        refreshAppUpdateCard()
+        triggerInstallDownloadedApk()
     }
 
     private fun checkBenchmarkIntent(intent: Intent?) {
+        if (!BuildConfig.DEBUG) return
         val action = intent?.getStringExtra("bench_action") ?: return
         val engine = intent.getStringExtra("bench_engine") ?: "local_slm_3_5_0_8b"
         val workload = intent.getStringExtra("bench_workload") ?: "miss"
