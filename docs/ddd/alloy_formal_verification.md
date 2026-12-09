@@ -197,6 +197,15 @@ Android OS の IME サブタイプ定義（`ja_JP` 日本語キーボード + `e
 - **`ManifestSatisfiesAndroidEnglishAsciiKeyboardContract`**: `method.xml` が Android OS の英語 ASCII キーボード契約（`en_US`・`mode="keyboard"`・`isAsciiCapable="true"`、Gboard 無効化可能要件）を満たすこと。
 - **到達可能性（非空虚性）**: `canSyncKanaToEnQwertySubtype`, `canApplyOsEnQwertyOnDualEnabledStart`, `canPreserveSavedKanaOnSingleEnOs`, `canForceQwertyWithoutPersistingOnPasswordField`。
 
+### 3.22 [`input_learning_privacy.als`](app/src/test/resources/alloy/input_learning_privacy.als)
+パスワード欄・シークレットモード（`IME_FLAG_NO_PERSONALIZED_LEARNING`）・機密クリップボード貼り付け・メールアドレス欄に対する学習／予測／SLM文脈ウォーム抑止 DMN 決定表（[`ImePrivacyDecisionModel`](app/src/main/java/com/example/myasr/context/ime/domain/ImePrivacyDecisionModel.kt) `InputLearningPrivacyPolicy`）をモデル化し、以下を検証する：
+- **`PrivacyTableIsTotal`**: すべての入力組み合わせに対して一意のルールへ解決されること。
+- **`PasswordFieldNeverLearnsOrWarms`**: パスワード欄では単語履歴・次文節予測・音声訂正学習・スワイプ適応学習・SLM文脈ウォームのすべてを遮断すること。
+- **`IncognitoFlagNeverLearnsOrWarms`**: `IME_FLAG_NO_PERSONALIZED_LEARNING` が付与された入力欄（メール欄との複合時を含む）ではすべての学習・文脈ウォームを遮断すること。
+- **`SensitiveClipboardNeverLearnsOrWarms`**: 機密クリップボード貼り付け時はすべての学習・文脈ウォームを遮断すること。
+- **`EmailFieldOnlyBlocksSwipeAdaptiveWhenOtherwiseStandard`**: 通常のメールアドレス欄ではスワイプ適応語彙キャッシュへの保存のみを抑止し、一般の入力支援は維持すること。
+- **到達可能性（非空虚性）**: `canAllowStandardLearning`, `canBlockIncognitoLearning`, `canBlockEmailSwipeOnly`。
+
 ---
 
 ## 4. 自動同期ルール

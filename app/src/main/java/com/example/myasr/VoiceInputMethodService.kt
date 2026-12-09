@@ -17,6 +17,7 @@ import com.example.myasr.context.english.domain.SentenceBoundaryDetector
 import com.example.myasr.context.english.domain.SwipeVocabularyJudgement
 import com.example.myasr.context.english.infrastructure.EnglishSpellEngine
 import com.example.myasr.context.english.infrastructure.FutoSwipeEngine
+import com.example.myasr.context.ime.domain.ImePrivacyDecisionModel
 import com.example.myasr.context.ime.domain.ImeSubtypeDecisionModel
 import com.example.myasr.context.ime.domain.InputConnectionEditorBridge
 import com.example.myasr.context.ime.domain.VoiceTouchInputArbitrator
@@ -283,6 +284,19 @@ class VoiceInputMethodService : InputMethodService() {
         return view
     }
 
+    private fun currentLearningPrivacyDecision(
+        isSensitiveClipboardPaste: Boolean = false
+    ): ImePrivacyDecisionModel.InputLearningPrivacyDecision {
+        val info = currentInputEditorInfo
+        return ImePrivacyDecisionModel.judgeLearningPrivacy(
+            ImePrivacyDecisionModel.fromEditorAttributes(
+                inputType = info?.inputType ?: 0,
+                imeOptions = info?.imeOptions ?: 0,
+                isSensitiveClipboardPaste = isSensitiveClipboardPaste
+            )
+        )
+    }
+
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         if (currentState == State.RECORDING) {
@@ -291,6 +305,12 @@ class VoiceInputMethodService : InputMethodService() {
         isCurrentlySpeaking = false
         restartListeningAfterDecode = false
         arbitrator.resetAll()
+        arbitrator.allowVoiceCorrectionAnchors = ImePrivacyDecisionModel.judgeLearningPrivacy(
+            ImePrivacyDecisionModel.fromEditorAttributes(
+                inputType = info?.inputType ?: 0,
+                imeOptions = info?.imeOptions ?: 0
+            )
+        ).allowVoiceCorrectionLearning
         hideClipboardHistoryView()
         flickKeyboardView?.syncPreferences(restoreSavedMode = false)
         applyInitialKeyboardModeForInputView(info, restarting)
@@ -562,6 +582,9 @@ class VoiceInputMethodService : InputMethodService() {
         anchor: VoiceTouchInputArbitrator.VoiceCommitAnchor,
         editedText: String
     ) {
+        if (!currentLearningPrivacyDecision().allowVoiceCorrectionLearning) {
+            return
+        }
         val elapsedMs = (System.currentTimeMillis() - anchor.committedAtMs).coerceAtLeast(0L)
         val hasJapanese = anchor.committedText.any {
             val code = it.code
@@ -613,7 +636,7 @@ class VoiceInputMethodService : InputMethodService() {
                     synchronized(recentAutoAppliedCorrections) {
                         recentAutoAppliedCorrections.remove(detected.originalSurface)
                     }
-                    Log.d(TAG, "VoiceCorrection revert recorded: ${detected.originalSurface} -> ${detected.correctedSurface}")
+                    Log.d(TAG, "VoiceCorrection revert recorded (lang=$lang)")
                 } else {
                     repo.recordCorrection(
                         language = lang,
@@ -622,7 +645,7 @@ class VoiceInputMethodService : InputMethodService() {
                         normalizedReading = detected.normalizedReading,
                         contextTokens = detected.contextTokens
                     )
-                    Log.d(TAG, "VoiceCorrection learned: ${detected.originalSurface} -> ${detected.correctedSurface} (${detected.category})")
+                    Log.d(TAG, "VoiceCorrection learned (lang=$lang, category=${detected.category})")
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to process voice correction anchor: ${e.message}")
@@ -1036,15 +1059,17 @@ class VoiceInputMethodService : InputMethodService() {
                             ctxBeforeReplace = textBefore
                         }
                     }
-                    val lang = activeVoiceCorrectionChipsLanguage
-                    val contextTokens = VoiceCorrectionDetector.extractContextTokens(ctxBeforeReplace)
-                    serviceScope.launch(Dispatchers.Default) {
-                        AsrApp.instanceOrNull?.voiceCorrectionRepository?.recordAccept(
-                            language = lang,
-                            originalSurface = orig,
-                            correctedSurface = corr,
-                            contextTokens = contextTokens
-                        )
+                    if (currentLearningPrivacyDecision().allowVoiceCorrectionLearning) {
+                        val lang = activeVoiceCorrectionChipsLanguage
+                        val contextTokens = VoiceCorrectionDetector.extractContextTokens(ctxBeforeReplace)
+                        serviceScope.launch(Dispatchers.Default) {
+                            AsrApp.instanceOrNull?.voiceCorrectionRepository?.recordAccept(
+                                language = lang,
+                                originalSurface = orig,
+                                correctedSurface = corr,
+                                contextTokens = contextTokens
+                            )
+                        }
                     }
                     candidateStripView?.showEmptyStatus(getActiveIdleStatusPrompt())
                     return
@@ -1139,10 +1164,14 @@ class VoiceInputMethodService : InputMethodService() {
                 )
                 audioRecorder.notifyUserTyping()
 
-                if (!candidate.isPrediction) {
+                val privacyDecision = currentLearningPrivacyDecision()
+                if (!candidate.isPrediction && privacyDecision.allowUnigramHistory) {
                     kanaKanjiEngine.commitCandidate(candidate)
                 }
-                val rollbackToken = if (prevPhrase.isNotEmpty() && candidate.source != JapaneseDateCandidateGenerator.SOURCE_DATE) {
+                val rollbackToken = if (privacyDecision.allowNextPhraseHistory &&
+                    prevPhrase.isNotEmpty() &&
+                    candidate.source != JapaneseDateCandidateGenerator.SOURCE_DATE
+                ) {
                     nextPhrasePredictor.recordTransitionWithToken(
                         prevPhrase,
                         committedSurface,
@@ -1214,7 +1243,7 @@ class VoiceInputMethodService : InputMethodService() {
                     )
                     audioRecorder.notifyUserTyping()
 
-                    if (hadKeyboardComposing && prevPhrase.isNotEmpty()) {
+                    if (hadKeyboardComposing && prevPhrase.isNotEmpty() && currentLearningPrivacyDecision().allowNextPhraseHistory) {
                         nextPhrasePredictor.recordTransition(prevPhrase, readingBefore)
                     }
                     syncKeyboardState()
@@ -1399,7 +1428,10 @@ class VoiceInputMethodService : InputMethodService() {
                 when (outcome) {
                     VoiceTouchInputArbitrator.EnterOutcome.COMMITTED_KEYBOARD_COMPOSING -> {
                         val committed = arbitrator.lastCommittedSurface.ifEmpty { arbitrator.previousCommittedPhrase }
-                        val rollbackToken = if (prevPhrase.isNotEmpty() && committed.isNotEmpty()) {
+                        val rollbackToken = if (currentLearningPrivacyDecision().allowNextPhraseHistory &&
+                            prevPhrase.isNotEmpty() &&
+                            committed.isNotEmpty()
+                        ) {
                             nextPhrasePredictor.recordTransitionWithToken(prevPhrase, committed)
                         } else {
                             null
@@ -1923,6 +1955,7 @@ class VoiceInputMethodService : InputMethodService() {
         trigger: CandidateRerankJudgement.WarmTrigger,
         rawContext: String? = null
     ) {
+        if (!currentLearningPrivacyDecision().allowContextPredictionAndWarm) return
         val slm = LlmReranker.getInstance(this)
         val isEnabled = KeyboardHeightManager.isSlmRerankEnabled(this)
         val isComposing = arbitrator.isKeyboardComposing() || arbitrator.isStreamingComposing()
@@ -1966,7 +1999,10 @@ class VoiceInputMethodService : InputMethodService() {
             val prevPhrase = arbitrator.previousCommittedPhrase
             val textBeforeCommit = currentInputConnection?.getTextBeforeCursor(256, 0)?.toString() ?: ""
             val reading = arbitrator.commitKeyboardComposing(editorBridge) ?: ""
-            val rollbackToken = if (prevPhrase.isNotEmpty() && reading.isNotEmpty()) {
+            val rollbackToken = if (currentLearningPrivacyDecision().allowNextPhraseHistory &&
+                prevPhrase.isNotEmpty() &&
+                reading.isNotEmpty()
+            ) {
                 nextPhrasePredictor.recordTransitionWithToken(prevPhrase, reading)
             } else {
                 null
@@ -2098,10 +2134,7 @@ class VoiceInputMethodService : InputMethodService() {
     }
 
     private fun isSensitiveOrPasswordForSwipeLearning(): Boolean {
-        val inputType = currentInputEditorInfo?.inputType ?: 0
-        if (ClipboardUtils.isPasswordInputType(inputType)) return true
-        val variation = inputType and EditorInfo.TYPE_MASK_VARIATION
-        return variation == EditorInfo.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        return !currentLearningPrivacyDecision().allowSwipeAdaptiveLearning
     }
 
     private fun recordEnglishForAdaptiveSwipe(
@@ -2237,12 +2270,12 @@ class VoiceInputMethodService : InputMethodService() {
 
         val slm = LlmReranker.getInstance(this)
         val isRerankActive = KeyboardHeightManager.isSlmRerankEnabled(this) && slm.isReady()
-        val isPasswordField = ClipboardUtils.isPasswordInputType(currentInputEditorInfo?.inputType ?: 0)
+        val isPrivacyBlockedField = !currentLearningPrivacyDecision().allowContextPredictionAndWarm
         val decision = CandidateRerankJudgement.judgePredictionRestoration(
             CandidateRerankJudgement.PredictionRestorationInput(
                 isKanaMode = (flickKeyboardView?.currentMode == JapaneseKanaUtils.KeyboardMode.KANA),
                 isComposingOrStreaming = arbitrator.isKeyboardComposing() || arbitrator.isStreamingComposing(),
-                isPasswordOrBypassedField = isPasswordField,
+                isPasswordOrBypassedField = isPrivacyBlockedField,
                 textBeforeCursor = effectiveTextBeforeCursor,
                 hasMatchingCheckpoint = (matchedCheckpoint != null && matchedCheckpoint.candidates.isNotEmpty()),
                 checkpointIsFullyReranked = (matchedCheckpoint?.isFullyReranked == true) || !isRerankActive,
@@ -2307,6 +2340,10 @@ class VoiceInputMethodService : InputMethodService() {
         isCurrentCandidatesReranked = false
         currentHighlightFirstAsAi = false
         updateDebugSlmBadge(null)
+        if (!currentLearningPrivacyDecision().allowContextPredictionAndWarm) {
+            candidateStripView?.showEmptyStatus(getActiveIdleStatusPrompt())
+            return
+        }
         val textBeforeCursor = overrideTextBeforeCursor
             ?: (currentInputConnection?.getTextBeforeCursor(256, 0)?.toString() ?: "")
         arbitrator.lastExpectedTextBeforeCursor = textBeforeCursor
@@ -2832,7 +2869,7 @@ class VoiceInputMethodService : InputMethodService() {
                     hasUserCandidates = userCandidates.isNotEmpty(),
                     hasPrimaryCapitalization = capResult.primaryCandidate != null
                 )
-                Log.i(TAG, "English candidates for '$rawWord' (context='$precedingContext', slm=$slmUsed): ${displayList.map { it.surface }}")
+                Log.d(TAG, "English candidates generated (wordLen=${rawWord.length}, ctxLen=${precedingContext.length}, count=${displayList.size}, slm=$slmUsed)")
                 withContext(Dispatchers.Main) {
                     if (flickKeyboardView?.currentMode == JapaneseKanaUtils.KeyboardMode.ALPHABET) {
                         updateDebugSlmBadge(badge)
@@ -2954,7 +2991,7 @@ class VoiceInputMethodService : InputMethodService() {
                 SwipeVocabularyJudgement.SwipeLearnSource.VOICE_ENGLISH_COMMITTED
             )
         }
-        if (applied.isNotEmpty()) {
+        if (applied.isNotEmpty() && currentLearningPrivacyDecision().allowVoiceCorrectionLearning) {
             synchronized(recentAutoAppliedCorrections) {
                 for (a in applied) {
                     recentAutoAppliedCorrections[a.correctedSurface] = Pair(a.originalSurface, asrLanguage)
@@ -3428,8 +3465,8 @@ class VoiceInputMethodService : InputMethodService() {
     private fun pasteTextFromHistory(text: String, isSensitive: Boolean = false) {
         if (text.isNotEmpty()) {
             clipboardSuggestionPolicy.onUserTypingOrVoiceAction(android.os.SystemClock.uptimeMillis())
-            val isPasswordField = ClipboardUtils.isPasswordInputType(currentInputEditorInfo?.inputType ?: 0)
-            val suppressLearning = isSensitive || isPasswordField
+            val privacyDecision = currentLearningPrivacyDecision(isSensitiveClipboardPaste = isSensitive)
+            val suppressLearning = !privacyDecision.allowNextPhraseHistory
 
             val prevPhrase = arbitrator.previousCommittedPhrase
             val hadKeyboardComposing = arbitrator.isKeyboardComposing()

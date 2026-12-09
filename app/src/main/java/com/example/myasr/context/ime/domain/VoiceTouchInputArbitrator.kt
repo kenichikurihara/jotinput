@@ -146,12 +146,19 @@ class VoiceTouchInputArbitrator {
         val typedReadingHint: String = ""
     )
 
+    @Volatile
+    var allowVoiceCorrectionAnchors: Boolean = true
+
     var activeVoiceAnchor: VoiceCommitAnchor? = null
         private set
 
     var onVoiceAnchorSettled: ((anchor: VoiceCommitAnchor, editedText: String) -> Unit)? = null
 
     fun recordVoiceAnchor(editor: EditorBridge?, committedText: String) {
+        if (!allowVoiceCorrectionAnchors) {
+            activeVoiceAnchor = null
+            return
+        }
         if (committedText.isBlank()) return
         settleActiveVoiceAnchorIfNeeded(editor)
         val rawBefore = editor?.getTextBeforeCursor(160, 0) ?: ""
