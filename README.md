@@ -83,17 +83,17 @@ flowchart LR
 
 ---
 
-## 📥 v0.1.0 リリース APK のインストール（一般ユーザー向け）
+## 📥 v1.0.1 リリース APK のインストール（一般ユーザー向け）
 
 > 公式パッケージ ID: `io.github.kenichikurihara.jotinput`（Android 8.0 以上 / API 26+、`arm64-v8a` または `x86_64`）。
 
-1. [GitHub Releases](https://github.com/kenichikurihara/jotinput/releases) から `jotinput-0.1.0-universal-release.apk` と `SHA256SUMS.txt` をダウンロードします。
+1. [GitHub Releases](https://github.com/kenichikurihara/jotinput/releases) から `jotinput-1.0.1-universal-release.apk` と `SHA256SUMS.txt` をダウンロードします。
 2. *（推奨）* インストール前にダウンロードの整合性と APK 署名を検証します：
    ```bash
    sha256sum -c SHA256SUMS.txt
-   apksigner verify --print-certs jotinput-0.1.0-universal-release.apk
+   apksigner verify --print-certs jotinput-1.0.1-universal-release.apk
    ```
-3. `jotinput-0.1.0-universal-release.apk` を Android 端末に転送し、プロンプトに従って **不明なアプリのインストール** を許可してインストールします（USB 経由の場合：`adb install -r jotinput-0.1.0-universal-release.apk`）。
+3. `jotinput-1.0.1-universal-release.apk` を Android 端末に転送し、プロンプトに従って **不明なアプリのインストール** を許可してインストールします（USB 経由の場合：`adb install -r jotinput-1.0.1-universal-release.apk`）。
 4. **JotInput** を開き、マイク権限を許可して **ホーム** / **データ** タブから音声モデルと辞書を HTTPS 経由でダウンロードします。
 5. Android の「言語と入力 / キーボード設定」で **JotInput** を有効にし、使用する入力方法を **JotInput** に切り替えます。
 
