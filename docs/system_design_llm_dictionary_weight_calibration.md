@@ -98,7 +98,8 @@ Implemented in pure Python 3.12 standard library inside `tools/calibrate_mozc_di
    - `downloadDictionary` tries `tryDownloadPrebuiltBinary` first (decompressing `.bin.gz` via `GZIPInputStream` inside `HttpsDownloadGuard.BoundedInputStream` capped at 256 MiB before calling `MmapDictionaryCompiler.installPrebuiltBinaryStream`). If the release does not exist yet (HTTP 404) or stream validation fails, it silently falls back to the upstream TSV/bz2 download + `MmapDictionaryCompiler.compileFromTextStream`.
 3. **[`DictionaryUpdateTracker`](../app/src/main/java/com/example/myasr/context/provisioning/domain/DictionaryUpdateTracker.kt)**:
    - Maps `sourceId` via `getPrebuiltMetadataEndpoint(sourceId)` (`jp-lexicon-metadata.json` for `jp` sources, `jawiki-lexicon-metadata.json` for `jawiki`).
-   - Queries the prebuilt channel timestamp (`parseLexiconMetadataPublishedMillis`) alongside upstream Atom feeds (`*.atom`), Gist API, or Brew formula API (`getRemoteCheckEndpoint`), taking `max(upstreamTs, prebuiltTs)`. Network unavailability or HTTP 404 returns `0L` so offline/pre-publish update checks never break.
+   - Uses **Option 1 (Prebuilt-Authoritative)** via `parsePrebuiltChannelMetadata` and `resolveEffectiveRemoteMillis`: once a prebuilt channel release is published (`publishedAtMs > 0` and `sourceId` is listed in top-level `assets`), Android notifies updates strictly from `prebuiltMillis` and does not prompt for uncalibrated upstream commits until a calibrated prebuilt release is published.
+   - Only when a prebuilt release is absent (HTTP 404, offline fallback, or `sourceId` omitted from `assets`) does it fall back to upstream Atom feeds (`*.atom`), Gist API, or Brew formula API (`getRemoteCheckEndpoint`).
 
 ---
 
@@ -170,3 +171,22 @@ Outputs are partitioned strictly into `build/jp_lexicons/jp/` (with `calibration
      -f scores_archive_url="https://<host>/jp-qwen35-2b-scores.tar.gz" \
      -f publish_jawiki=true
    ```
+
+---
+
+## 7. Weekly Upstream Change Detection & Antigravity Automation
+
+Because Android uses **Option 1** (notifying only on `publishedAtMs` from prebuilt channels once published), upstream dictionary updates must trigger offline calibration and channel publication automatically:
+
+1. **Change Detection Gate (`tools/check_jp_dict_upstream_changes.py`)**:
+   ```bash
+   python3 tools/check_jp_dict_upstream_changes.py --json
+   ```
+   - Compares each upstream Atom commit feed (`google/mozc` `dictionary_oss.atom` / `emoji.atom`, `utuhiro78/mozcdic-ut-*` `main.atom`) against `lexicon-jp-latest/jp-lexicon-metadata.json` and `lexicon-jawiki-latest/jawiki-lexicon-metadata.json`.
+   - Emits separate `jpNeedsRelease` (`jpBuildDicts`) and `jawikiNeedsRelease` (`jawikiBuildDicts`) plans while cascading anchor rebuilds only when `mozc_general` changes.
+2. **Antigravity Skill (`.agents/skills/jp-lexicon-weekly-release/SKILL.md`)**:
+   - Exposes the end-to-end weekly runbook to Antigravity Automations (short-circuit on no changes -> Python isolation tests -> incremental Qwen3.5-2B scoring -> pipeline compile -> channel-isolated prerelease publish).
+3. **Weekly Antigravity Scheduling (`CRON_TZ=Asia/Tokyo 0 4 * * 1`)**:
+   - **Antigravity App / Web (`/automation`)**: Schedule a weekly prompt invoking `.agents/skills/jp-lexicon-weekly-release/SKILL.md`.
+   - **Local Antigravity App Sidecar (`~/.gemini/config/sidecars/jp-lexicon-weekly-release/sidecar.json`)**: Runs `builtin: schedule` on local hardware where CUDA GPU (`--backend hf`) or `llama-server` (`--backend llama_server`) is available, then publishes calibrated releases cleanly.
+

@@ -71,6 +71,17 @@ data class DictionaryStatusInfo(
     }
 }
 
+data class PrebuiltChannelMetadata(
+    val publishedAtMs: Long,
+    val assetSourceIds: Set<String>?
+) {
+    fun publishedMillisForSource(sourceId: String): Long {
+        if (publishedAtMs <= 0L) return 0L
+        if (assetSourceIds != null && sourceId !in assetSourceIds) return 0L
+        return publishedAtMs
+    }
+}
+
 class DictionaryUpdateTracker(private val context: Context) {
 
     companion object {
@@ -93,6 +104,7 @@ class DictionaryUpdateTracker(private val context: Context) {
         private val ATOM_UPDATED_REGEX = Regex("""<updated>\s*([^<\s]+)\s*</updated>""")
         private val GIST_UPDATED_AT_REGEX = Regex(""""updated_at"\s*:\s*"([^"]+)"""")
         private val LEXICON_METADATA_PUBLISHED_MS_REGEX = Regex(""""publishedAtMs"\s*:\s*(\d+)""")
+        private val LEXICON_METADATA_ASSETS_START_REGEX = Regex(""""assets"\s*:\s*\{""")
 
         fun getRemoteCheckEndpoint(sourceId: String): String? {
             return when (sourceId) {
@@ -142,6 +154,144 @@ class DictionaryUpdateTracker(private val context: Context) {
             val match = LEXICON_METADATA_PUBLISHED_MS_REGEX.find(jsonContent) ?: return 0L
             val parsed = match.groupValues[1].toLongOrNull() ?: return 0L
             return if (parsed > 0L) parsed else 0L
+        }
+
+        /**
+         * Option 1 (Prebuilt-Authoritative): once an LLM-calibrated prebuilt channel release is
+         * published for a dictionary source, notify updates solely from `prebuiltMillis` so
+         * users never receive update prompts for uncalibrated upstream commits.
+         */
+        fun resolveEffectiveRemoteMillis(upstreamMillis: Long, prebuiltMillis: Long): Long {
+            return if (prebuiltMillis > 0L) prebuiltMillis else upstreamMillis
+        }
+
+        fun parsePrebuiltChannelMetadata(jsonContent: String): PrebuiltChannelMetadata {
+            val publishedAtMs = parseLexiconMetadataPublishedMillis(jsonContent)
+            val assetSourceIds = extractTopLevelAssetsKeys(jsonContent)
+            return PrebuiltChannelMetadata(
+                publishedAtMs = publishedAtMs,
+                assetSourceIds = assetSourceIds
+            )
+        }
+
+        private fun skipJsonWhitespace(s: String, start: Int): Int {
+            var i = start
+            while (i < s.length && s[i].isWhitespace()) i++
+            return i
+        }
+
+        private fun readJsonString(s: String, quoteIdx: Int): Pair<String, Int>? {
+            if (quoteIdx >= s.length || s[quoteIdx] != '"') return null
+            val sb = StringBuilder()
+            var i = quoteIdx + 1
+            while (i < s.length) {
+                val ch = s[i]
+                if (ch == '"') {
+                    return sb.toString() to (i + 1)
+                }
+                if (ch == '\\') {
+                    i++
+                    if (i >= s.length) return null
+                    when (val esc = s[i]) {
+                        '"', '\\', '/' -> sb.append(esc)
+                        'b' -> sb.append('\b')
+                        'f' -> sb.append('\u000C')
+                        'n' -> sb.append('\n')
+                        'r' -> sb.append('\r')
+                        't' -> sb.append('\t')
+                        'u' -> {
+                            if (i + 4 >= s.length) return null
+                            val hex = s.substring(i + 1, i + 5)
+                            val code = hex.toIntOrNull(16) ?: return null
+                            sb.append(code.toChar())
+                            i += 4
+                        }
+                        else -> sb.append(esc)
+                    }
+                    i++
+                } else {
+                    sb.append(ch)
+                    i++
+                }
+            }
+            return null
+        }
+
+        private fun skipJsonValue(s: String, start: Int): Int {
+            var i = skipJsonWhitespace(s, start)
+            if (i >= s.length) return i
+            return when (s[i]) {
+                '"' -> readJsonString(s, i)?.second ?: s.length
+                '{', '[' -> {
+                    var depth = 0
+                    while (i < s.length) {
+                        val c = s[i]
+                        if (c == '"') {
+                            i = readJsonString(s, i)?.second ?: return s.length
+                            continue
+                        }
+                        if (c == '{' || c == '[') depth++
+                        else if (c == '}' || c == ']') {
+                            depth--
+                            if (depth == 0) return i + 1
+                        }
+                        i++
+                    }
+                    s.length
+                }
+                else -> {
+                    while (i < s.length && s[i] != ',' && s[i] != '}' && s[i] != ']' && !s[i].isWhitespace()) {
+                        i++
+                    }
+                    i
+                }
+            }
+        }
+
+        private fun extractTopLevelAssetsKeys(jsonContent: String): Set<String>? {
+            var i = skipJsonWhitespace(jsonContent, 0)
+            if (i >= jsonContent.length || jsonContent[i] != '{') {
+                val match = LEXICON_METADATA_ASSETS_START_REGEX.find(jsonContent) ?: return null
+                return parseObjectTopLevelKeys(jsonContent, match.range.last + 1)
+            }
+            i = skipJsonWhitespace(jsonContent, i + 1)
+            while (i < jsonContent.length) {
+                if (jsonContent[i] == '}') return null
+                val (key, afterKey) = readJsonString(jsonContent, i) ?: return null
+                val colonIdx = skipJsonWhitespace(jsonContent, afterKey)
+                if (colonIdx >= jsonContent.length || jsonContent[colonIdx] != ':') return null
+                val valStart = skipJsonWhitespace(jsonContent, colonIdx + 1)
+                if (valStart >= jsonContent.length) return null
+                if (key == "assets" && jsonContent[valStart] == '{') {
+                    return parseObjectTopLevelKeys(jsonContent, valStart + 1)
+                }
+                val afterVal = skipJsonValue(jsonContent, valStart)
+                val commaOrEnd = skipJsonWhitespace(jsonContent, afterVal)
+                if (commaOrEnd >= jsonContent.length) return null
+                if (jsonContent[commaOrEnd] == '}') return null
+                if (jsonContent[commaOrEnd] != ',') return null
+                i = skipJsonWhitespace(jsonContent, commaOrEnd + 1)
+            }
+            return null
+        }
+
+        private fun parseObjectTopLevelKeys(jsonContent: String, bodyStart: Int): Set<String> {
+            val keys = LinkedHashSet<String>()
+            var i = skipJsonWhitespace(jsonContent, bodyStart)
+            while (i < jsonContent.length) {
+                if (jsonContent[i] == '}') return keys
+                val (entryKey, afterKey) = readJsonString(jsonContent, i) ?: break
+                keys.add(entryKey)
+                val colonIdx = skipJsonWhitespace(jsonContent, afterKey)
+                if (colonIdx >= jsonContent.length || jsonContent[colonIdx] != ':') break
+                val valStart = skipJsonWhitespace(jsonContent, colonIdx + 1)
+                val afterVal = skipJsonValue(jsonContent, valStart)
+                val commaOrEnd = skipJsonWhitespace(jsonContent, afterVal)
+                if (commaOrEnd >= jsonContent.length || jsonContent[commaOrEnd] == '}') break
+                if (jsonContent[commaOrEnd] != ',') break
+                i = skipJsonWhitespace(jsonContent, commaOrEnd + 1)
+            }
+            return keys
         }
 
         fun parseIso8601ToMillis(isoString: String): Long {
@@ -376,22 +526,33 @@ class DictionaryUpdateTracker(private val context: Context) {
 
         coroutineScope {
             val prebuiltJobs = prebuiltEndpoints.associateWith { prebuiltUrl ->
-                async { fetchPrebuiltMetadataTimestamp(prebuiltUrl) }
+                async { fetchPrebuiltChannelMetadata(prebuiltUrl) }
             }
-            val upstreamJobs = sourceIds.map { sourceId ->
-                async {
-                    val endpoint = getRemoteCheckEndpoint(sourceId)
-                    val upstreamMillis = if (endpoint != null) fetchRemoteTimestamp(sourceId, endpoint) else 0L
-                    sourceId to upstreamMillis
-                }
-            }
-
             val prebuiltResults = prebuiltJobs.mapValues { (_, deferred) -> deferred.await() }
-            val upstreamResults = upstreamJobs.awaitAll()
 
-            for ((sourceId, upstreamMillis) in upstreamResults) {
-                val prebuiltMillis = getPrebuiltMetadataEndpoint(sourceId)?.let { prebuiltResults[it] } ?: 0L
-                val remoteMillis = maxOf(upstreamMillis, prebuiltMillis)
+            val prebuiltMillisBySource = sourceIds.associateWith { sourceId ->
+                getPrebuiltMetadataEndpoint(sourceId)
+                    ?.let { prebuiltResults[it]?.publishedMillisForSource(sourceId) }
+                    ?: 0L
+            }
+
+            // Option 1: only query upstream Atom/Gist/Brew endpoints when prebuilt metadata is
+            // absent (not yet published, HTTP 404, offline fallback, or excluded from channel assets).
+            val upstreamJobs = sourceIds
+                .filter { (prebuiltMillisBySource[it] ?: 0L) <= 0L }
+                .map { sourceId ->
+                    async {
+                        val endpoint = getRemoteCheckEndpoint(sourceId)
+                        val upstreamMillis = if (endpoint != null) fetchRemoteTimestamp(sourceId, endpoint) else 0L
+                        sourceId to upstreamMillis
+                    }
+                }
+            val upstreamMap = upstreamJobs.awaitAll().toMap()
+
+            for (sourceId in sourceIds) {
+                val prebuiltMillis = prebuiltMillisBySource[sourceId] ?: 0L
+                val upstreamMillis = upstreamMap[sourceId] ?: 0L
+                val remoteMillis = resolveEffectiveRemoteMillis(upstreamMillis, prebuiltMillis)
                 if (remoteMillis > 0L) {
                     setRemoteUpdatedAtMillis(sourceId, remoteMillis)
                     anyFetched = true
@@ -410,7 +571,7 @@ class DictionaryUpdateTracker(private val context: Context) {
         statuses
     }
 
-    private fun fetchPrebuiltMetadataTimestamp(urlStr: String): Long {
+    private fun fetchPrebuiltChannelMetadata(urlStr: String): PrebuiltChannelMetadata? {
         var conn: HttpURLConnection? = null
         return try {
             var currentUrl = urlStr
@@ -419,7 +580,7 @@ class DictionaryUpdateTracker(private val context: Context) {
                 val url = URL(currentUrl)
                 if (!url.protocol.equals("https", ignoreCase = true)) {
                     Log.w(TAG, "Refusing non-HTTPS prebuilt metadata URL: ${url.protocol}")
-                    return 0L
+                    return null
                 }
                 val candidate = (url.openConnection() as HttpURLConnection).apply {
                     instanceFollowRedirects = false
@@ -439,7 +600,7 @@ class DictionaryUpdateTracker(private val context: Context) {
                     val location = candidate.getHeaderField("Location")
                     candidate.disconnect()
                     if (location.isNullOrBlank() || redirectCount >= 5) {
-                        return 0L
+                        return null
                     }
                     currentUrl = URL(url, location).toString()
                     redirectCount++
@@ -451,24 +612,24 @@ class DictionaryUpdateTracker(private val context: Context) {
 
             val code = conn!!.responseCode
             if (code != HttpURLConnection.HTTP_OK) {
-                return 0L
+                return null
             }
 
             val content = StringBuilder()
             var totalChars = 0
             BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use { reader ->
                 val buf = CharArray(4096)
-                while (totalChars < 65536) {
+                while (totalChars < 262144) {
                     val read = reader.read(buf)
                     if (read == -1) break
                     content.append(buf, 0, read)
                     totalChars += read
                 }
             }
-            parseLexiconMetadataPublishedMillis(content.toString())
+            parsePrebuiltChannelMetadata(content.toString())
         } catch (e: Exception) {
             Log.d(TAG, "Prebuilt metadata unavailable ($urlStr): ${e.message}")
-            0L
+            null
         } finally {
             try {
                 conn?.disconnect()

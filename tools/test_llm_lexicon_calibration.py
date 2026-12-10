@@ -21,6 +21,7 @@ if TOOLS_DIR not in sys.path:
     sys.path.insert(0, TOOLS_DIR)
 
 import calibrate_mozc_dict_with_llm as cal  # noqa: E402
+import check_jp_dict_upstream_changes as chk  # noqa: E402
 import package_jp_lexicon_release as pkg  # noqa: E402
 
 
@@ -338,6 +339,107 @@ class TestLlmLexiconCalibration(unittest.TestCase):
                         digest, fname = line.strip().split("  ", 1)
                         with open(os.path.join(rel_dir, fname), "rb") as f_bin:
                             self.assertEqual(hashlib.sha256(f_bin.read()).hexdigest(), digest)
+
+    def test_upstream_change_detector_atom_parsing_and_channel_isolation(self):
+        sample_atom = """<?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <updated>2026-12-01T00:00:00Z</updated>
+          <entry>
+            <id>tag:github.com,2008:Grit::Commit/abc12345</id>
+            <updated>2026-12-05T12:34:56Z</updated>
+            <title>Monthly SudachiDict update</title>
+          </entry>
+        </feed>
+        """
+        parsed = chk.parse_atom_latest_entry(sample_atom)
+        expected_ms = chk.parse_iso8601_to_ms("2026-12-05T12:34:56Z")
+        self.assertEqual(parsed["updatedAtMs"], expected_ms)
+        self.assertEqual(parsed["commitId"], "abc12345")
+        self.assertEqual(parsed["title"], "Monthly SudachiDict update")
+
+        all_dicts = [
+            "mozc_general",
+            "sudachidict",
+            "place_names",
+            "personal_names",
+            "emoji_symbols",
+            "jawiki",
+        ]
+        t_old = chk.parse_iso8601_to_ms("2026-12-01T00:00:00Z")
+        t_pub = chk.parse_iso8601_to_ms("2026-12-03T00:00:00Z")
+        t_new = chk.parse_iso8601_to_ms("2026-12-05T00:00:00Z")
+
+        upstream_all_old = {d: {"updatedAtMs": t_old, "updatedAtIso": "2026-12-01T00:00:00Z"} for d in all_dicts}
+        jp_meta_complete = {
+            "publishedAtMs": t_pub,
+            "assets": {d: {} for d in all_dicts if d != "jawiki"},
+        }
+        jawiki_meta_complete = {
+            "publishedAtMs": t_pub,
+            "assets": {"jawiki": {}},
+        }
+
+        # 1. Unpublished releases -> mark all requested dicts as not_yet_published, isolated channels
+        unpub = chk.evaluate_upstream_changes(
+            all_dicts, upstream_all_old, jp_metadata=None, jawiki_metadata=None
+        )
+        self.assertTrue(unpub["hasChanges"])
+        self.assertTrue(unpub["jpNeedsRelease"])
+        self.assertTrue(unpub["jawikiNeedsRelease"])
+        self.assertNotIn("jawiki", unpub["jpBuildDicts"])
+        self.assertEqual(unpub["jawikiBuildDicts"], ["jawiki"])
+        self.assertEqual(unpub["dictionaries"]["sudachidict"]["reason"], "not_yet_published")
+
+        # 2. Up-to-date releases -> zero changes, zero rebuilds
+        uptodate = chk.evaluate_upstream_changes(
+            all_dicts, upstream_all_old, jp_metadata=jp_meta_complete, jawiki_metadata=jawiki_meta_complete
+        )
+        self.assertFalse(uptodate["hasChanges"])
+        self.assertFalse(uptodate["jpNeedsRelease"])
+        self.assertFalse(uptodate["jawikiNeedsRelease"])
+        self.assertEqual(uptodate["jpBuildDicts"], [])
+        self.assertEqual(uptodate["jawikiBuildDicts"], [])
+
+        # 3. Permissive update (sudachidict newer) -> JP rebuilds all JP dicts, jawiki stays untouched
+        upstream_suda = dict(upstream_all_old)
+        upstream_suda["sudachidict"] = {"updatedAtMs": t_new, "updatedAtIso": "2026-12-05T00:00:00Z"}
+        suda_rep = chk.evaluate_upstream_changes(
+            all_dicts, upstream_suda, jp_metadata=jp_meta_complete, jawiki_metadata=jawiki_meta_complete
+        )
+        self.assertTrue(suda_rep["hasChanges"])
+        self.assertTrue(suda_rep["jpNeedsRelease"])
+        self.assertFalse(suda_rep["jawikiNeedsRelease"])
+        self.assertEqual(suda_rep["jpChangedDicts"], ["sudachidict"])
+        self.assertNotIn("jawiki", suda_rep["jpBuildDicts"])
+        self.assertEqual(set(suda_rep["jpBuildDicts"]), {d for d in all_dicts if d != "jawiki"})
+        self.assertEqual(suda_rep["jawikiBuildDicts"], [])
+
+        # 4. Isolated jawiki update -> only jawiki rebuilds
+        upstream_wiki = dict(upstream_all_old)
+        upstream_wiki["jawiki"] = {"updatedAtMs": t_new, "updatedAtIso": "2026-12-05T00:00:00Z"}
+        wiki_rep = chk.evaluate_upstream_changes(
+            all_dicts, upstream_wiki, jp_metadata=jp_meta_complete, jawiki_metadata=jawiki_meta_complete
+        )
+        self.assertTrue(wiki_rep["hasChanges"])
+        self.assertFalse(wiki_rep["jpNeedsRelease"])
+        self.assertTrue(wiki_rep["jawikiNeedsRelease"])
+        self.assertEqual(wiki_rep["jpBuildDicts"], [])
+        self.assertEqual(wiki_rep["jawikiBuildDicts"], ["jawiki"])
+
+        # 5. Anchor update (mozc_general newer, cascade_anchor=True) -> both channels recalibrate in strict isolation
+        upstream_anchor = dict(upstream_all_old)
+        upstream_anchor["mozc_general"] = {"updatedAtMs": t_new, "updatedAtIso": "2026-12-05T00:00:00Z"}
+        anchor_rep = chk.evaluate_upstream_changes(
+            all_dicts, upstream_anchor, jp_metadata=jp_meta_complete, jawiki_metadata=jawiki_meta_complete
+        )
+        self.assertTrue(anchor_rep["hasChanges"])
+        self.assertTrue(anchor_rep["anchorUpdated"])
+        self.assertTrue(anchor_rep["jpNeedsRelease"])
+        self.assertTrue(anchor_rep["jawikiNeedsRelease"])
+        self.assertNotIn("jawiki", anchor_rep["jpBuildDicts"])
+        self.assertEqual(anchor_rep["jawikiBuildDicts"], ["jawiki"])
+        self.assertEqual(anchor_rep["dictionaries"]["jawiki"]["reason"], "anchor_mozc_general_updated")
+        self.assertEqual(anchor_rep["dictionaries"]["emoji_symbols"]["reason"], "up_to_date")
 
 
 if __name__ == "__main__":
