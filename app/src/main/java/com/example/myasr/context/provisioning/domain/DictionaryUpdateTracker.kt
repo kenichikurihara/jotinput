@@ -92,6 +92,7 @@ class DictionaryUpdateTracker(private val context: Context) {
 
         private val ATOM_UPDATED_REGEX = Regex("""<updated>\s*([^<\s]+)\s*</updated>""")
         private val GIST_UPDATED_AT_REGEX = Regex(""""updated_at"\s*:\s*"([^"]+)"""")
+        private val LEXICON_METADATA_PUBLISHED_MS_REGEX = Regex(""""publishedAtMs"\s*:\s*(\d+)""")
 
         fun getRemoteCheckEndpoint(sourceId: String): String? {
             return when (sourceId) {
@@ -103,6 +104,20 @@ class DictionaryUpdateTracker(private val context: Context) {
                 DictionaryType.PERSONAL_NAMES.id -> "https://github.com/utuhiro78/mozcdic-ut-personal-names/commits/main.atom"
                 DictionaryType.EMOJI_SYMBOLS.id -> "https://github.com/google/mozc/commits/master/src/data/emoji.atom"
                 DictionaryType.ENGLISH_LEXICON.id -> "https://formulae.brew.sh/api/formula.json"
+                else -> null
+            }
+        }
+
+        fun getPrebuiltMetadataEndpoint(sourceId: String): String? {
+            return when (sourceId) {
+                DictionaryType.MOZC_GENERAL.id,
+                DictionaryType.SUDACHIDICT.id,
+                DictionaryType.PLACE_NAMES.id,
+                DictionaryType.PERSONAL_NAMES.id,
+                DictionaryType.EMOJI_SYMBOLS.id ->
+                    "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jp-latest/jp-lexicon-metadata.json"
+                DictionaryType.JAWIKI.id ->
+                    "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jawiki-latest/jawiki-lexicon-metadata.json"
                 else -> null
             }
         }
@@ -121,6 +136,12 @@ class DictionaryUpdateTracker(private val context: Context) {
         fun parseGistUpdatedMillis(jsonContent: String): Long {
             val match = GIST_UPDATED_AT_REGEX.find(jsonContent) ?: return 0L
             return parseIso8601ToMillis(match.groupValues[1])
+        }
+
+        fun parseLexiconMetadataPublishedMillis(jsonContent: String): Long {
+            val match = LEXICON_METADATA_PUBLISHED_MS_REGEX.find(jsonContent) ?: return 0L
+            val parsed = match.groupValues[1].toLongOrNull() ?: return 0L
+            return if (parsed > 0L) parsed else 0L
         }
 
         fun parseIso8601ToMillis(isoString: String): Long {
@@ -350,20 +371,32 @@ class DictionaryUpdateTracker(private val context: Context) {
         }
 
         val sourceIds = getAllSourceIds()
+        val prebuiltEndpoints = sourceIds.mapNotNull { getPrebuiltMetadataEndpoint(it) }.distinct()
         var anyFetched = false
 
         coroutineScope {
-            val jobs = sourceIds.map { sourceId ->
+            val prebuiltJobs = prebuiltEndpoints.associateWith { prebuiltUrl ->
+                async { fetchPrebuiltMetadataTimestamp(prebuiltUrl) }
+            }
+            val upstreamJobs = sourceIds.map { sourceId ->
                 async {
-                    val endpoint = getRemoteCheckEndpoint(sourceId) ?: return@async
-                    val remoteMillis = fetchRemoteTimestamp(sourceId, endpoint)
-                    if (remoteMillis > 0L) {
-                        setRemoteUpdatedAtMillis(sourceId, remoteMillis)
-                        anyFetched = true
-                    }
+                    val endpoint = getRemoteCheckEndpoint(sourceId)
+                    val upstreamMillis = if (endpoint != null) fetchRemoteTimestamp(sourceId, endpoint) else 0L
+                    sourceId to upstreamMillis
                 }
             }
-            jobs.awaitAll()
+
+            val prebuiltResults = prebuiltJobs.mapValues { (_, deferred) -> deferred.await() }
+            val upstreamResults = upstreamJobs.awaitAll()
+
+            for ((sourceId, upstreamMillis) in upstreamResults) {
+                val prebuiltMillis = getPrebuiltMetadataEndpoint(sourceId)?.let { prebuiltResults[it] } ?: 0L
+                val remoteMillis = maxOf(upstreamMillis, prebuiltMillis)
+                if (remoteMillis > 0L) {
+                    setRemoteUpdatedAtMillis(sourceId, remoteMillis)
+                    anyFetched = true
+                }
+            }
         }
 
         if (anyFetched) {
@@ -375,6 +408,73 @@ class DictionaryUpdateTracker(private val context: Context) {
             notifyIfNewUpdatesAvailable(statuses)
         }
         statuses
+    }
+
+    private fun fetchPrebuiltMetadataTimestamp(urlStr: String): Long {
+        var conn: HttpURLConnection? = null
+        return try {
+            var currentUrl = urlStr
+            var redirectCount = 0
+            while (true) {
+                val url = URL(currentUrl)
+                if (!url.protocol.equals("https", ignoreCase = true)) {
+                    Log.w(TAG, "Refusing non-HTTPS prebuilt metadata URL: ${url.protocol}")
+                    return 0L
+                }
+                val candidate = (url.openConnection() as HttpURLConnection).apply {
+                    instanceFollowRedirects = false
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                    requestMethod = "GET"
+                    setRequestProperty("User-Agent", "JotInput-Android/1.0")
+                    setRequestProperty("Accept", "application/json")
+                }
+                val code = candidate.responseCode
+                if (code == HttpURLConnection.HTTP_MOVED_PERM ||
+                    code == HttpURLConnection.HTTP_MOVED_TEMP ||
+                    code == HttpURLConnection.HTTP_SEE_OTHER ||
+                    code == 307 ||
+                    code == 308
+                ) {
+                    val location = candidate.getHeaderField("Location")
+                    candidate.disconnect()
+                    if (location.isNullOrBlank() || redirectCount >= 5) {
+                        return 0L
+                    }
+                    currentUrl = URL(url, location).toString()
+                    redirectCount++
+                    continue
+                }
+                conn = candidate
+                break
+            }
+
+            val code = conn!!.responseCode
+            if (code != HttpURLConnection.HTTP_OK) {
+                return 0L
+            }
+
+            val content = StringBuilder()
+            var totalChars = 0
+            BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use { reader ->
+                val buf = CharArray(4096)
+                while (totalChars < 65536) {
+                    val read = reader.read(buf)
+                    if (read == -1) break
+                    content.append(buf, 0, read)
+                    totalChars += read
+                }
+            }
+            parseLexiconMetadataPublishedMillis(content.toString())
+        } catch (e: Exception) {
+            Log.d(TAG, "Prebuilt metadata unavailable ($urlStr): ${e.message}")
+            0L
+        } finally {
+            try {
+                conn?.disconnect()
+            } catch (_: Exception) {
+            }
+        }
     }
 
     private fun fetchRemoteTimestamp(sourceId: String, urlStr: String): Long {

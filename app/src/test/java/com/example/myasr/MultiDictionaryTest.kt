@@ -13,7 +13,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayInputStream
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.security.MessageDigest
 
 class MultiDictionaryTest {
 
@@ -29,28 +33,53 @@ class MultiDictionaryTest {
         assertEquals(10, mozcGeneral.downloadUrls.size)
         assertTrue(mozcGeneral.downloadUrls[0].endsWith("dictionary00.txt"))
         assertTrue(mozcGeneral.downloadUrls[9].endsWith("dictionary09.txt"))
+        assertEquals(
+            "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jp-latest/dict_mozc_general.bin.gz",
+            mozcGeneral.prebuiltBinaryUrl
+        )
 
         val sudachidict = DictionaryType.SUDACHIDICT
         assertTrue(sudachidict.isBz2)
         assertEquals(1, sudachidict.downloadUrls.size)
         assertTrue(sudachidict.downloadUrls[0].contains("mozcdic-ut-sudachidict"))
+        assertEquals(
+            "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jp-latest/dict_sudachidict.bin.gz",
+            sudachidict.prebuiltBinaryUrl
+        )
 
         val jawiki = DictionaryType.JAWIKI
         assertTrue(jawiki.isBz2)
+        assertEquals(
+            "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jawiki-latest/dict_jawiki.bin.gz",
+            jawiki.prebuiltBinaryUrl
+        )
 
         val places = DictionaryType.PLACE_NAMES
         assertTrue(places.isBz2)
+        assertEquals(
+            "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jp-latest/dict_place_names.bin.gz",
+            places.prebuiltBinaryUrl
+        )
 
         val names = DictionaryType.PERSONAL_NAMES
         assertTrue(names.isBz2)
+        assertEquals(
+            "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jp-latest/dict_personal_names.bin.gz",
+            names.prebuiltBinaryUrl
+        )
 
         val emoji = DictionaryType.EMOJI_SYMBOLS
         assertTrue(emoji.isCustomParser)
         assertEquals(4, emoji.downloadUrls.size)
+        assertEquals(
+            "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jp-latest/dict_emoji_symbols.bin.gz",
+            emoji.prebuiltBinaryUrl
+        )
 
         val englishLexicon = DictionaryType.ENGLISH_LEXICON
         assertTrue(englishLexicon.isCustomParser)
         assertEquals(2, englishLexicon.downloadUrls.size)
+        assertNull(englishLexicon.prebuiltBinaryUrl)
     }
 
     @Test
@@ -146,5 +175,69 @@ class MultiDictionaryTest {
             assertEquals("鈴木", dict.getExactTokens("すずき")?.firstOrNull()?.surface)
             assertEquals("田中", dict.getExactTokens("たなか")?.firstOrNull()?.surface)
         }
+    }
+
+    @Test
+    fun testInstallPrebuiltBinaryStreamValidatesHeaderSha256AndPreservesExistingOnFailure() {
+        val dir = tempFolder.newFolder("prebuilt_install")
+        val sourceFile = File(dir, "source.bin")
+        val builder = MmapDictionaryCompiler.StreamingBuilder(initialCapacity = 4)
+        builder.addToken("てすと", "テスト", 3800, 1851, 1851)
+        assertTrue(builder.compileToFile(sourceFile).isSuccess)
+
+        val validBytes = sourceFile.readBytes()
+        val expectedSha256 = MessageDigest.getInstance("SHA-256")
+            .digest(validBytes)
+            .joinToString("") { b -> "%02x".format(b.toInt() and 0xFF) }
+
+        val targetFile = File(dir, "dict_sudachidict.bin")
+        val okRes = MmapDictionaryCompiler.installPrebuiltBinaryStream(
+            binaryStream = ByteArrayInputStream(validBytes),
+            targetFile = targetFile,
+            expectedSha256 = expectedSha256
+        )
+        assertTrue("Expected prebuilt install to succeed: ${okRes.exceptionOrNull()}", okRes.isSuccess)
+        assertEquals(1, okRes.getOrNull())
+        MmapDictionary.loadFromFile(targetFile)!!.use { dict ->
+            assertEquals("テスト", dict.getExactTokens("てすと")?.firstOrNull()?.surface)
+        }
+
+        // Wrong SHA-256 must fail AND preserve existing valid targetFile
+        val badShaRes = MmapDictionaryCompiler.installPrebuiltBinaryStream(
+            binaryStream = ByteArrayInputStream(validBytes),
+            targetFile = targetFile,
+            expectedSha256 = "0".repeat(64)
+        )
+        assertTrue(badShaRes.isFailure)
+        assertTrue(targetFile.readBytes().contentEquals(validBytes))
+
+        // Invalid magic header must fail AND preserve existing valid targetFile
+        val badMagic = ByteArray(128)
+        val badMagicRes = MmapDictionaryCompiler.installPrebuiltBinaryStream(
+            binaryStream = ByteArrayInputStream(badMagic),
+            targetFile = targetFile
+        )
+        assertTrue(badMagicRes.isFailure)
+        assertTrue(targetFile.readBytes().contentEquals(validBytes))
+
+        // Crafted out-of-bounds header must fail AND preserve existing valid targetFile
+        val crafted = ByteBuffer.allocate(64).order(ByteOrder.LITTLE_ENDIAN).apply {
+            putInt(0, MmapDictionary.MAGIC_1)
+            putInt(4, MmapDictionary.MAGIC_2)
+            putShort(8, MmapDictionary.VERSION.toShort())
+            putInt(12, 99999)
+            putInt(16, 1)
+            putInt(20, 64)
+            putInt(24, 64)
+            putInt(28, 64)
+            putInt(32, 0)
+        }.array()
+        val craftedRes = MmapDictionaryCompiler.installPrebuiltBinaryStream(
+            binaryStream = ByteArrayInputStream(crafted),
+            targetFile = targetFile
+        )
+        assertTrue(craftedRes.isFailure)
+        assertTrue(targetFile.readBytes().contentEquals(validBytes))
+        assertFalse(File(dir, "${targetFile.name}.tmp").exists())
     }
 }

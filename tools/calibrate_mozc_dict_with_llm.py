@@ -1,0 +1,1812 @@
+#!/usr/bin/env python3
+"""
+LLM-Calibrated Japanese Dictionary Weight Pipeline & MYASRDIC v1 Compiler (Option A).
+
+Recalibrates unigram word costs for Japanese dictionaries (including unweighted
+2-column reading/surface TSV dictionaries and heuristic-weighted Mozc-UT exports)
+using an Apache-2.0 LLM (default: Qwen/Qwen3.5-2B) anchored strictly to Mozc OSS
+CRF-trained unigram costs.
+
+Mandatory License & CC BY-SA Isolation Guarantees:
+1. Only `mozc_general` (Mozc OSS) may act as the calibration anchor.
+   `jawiki` (Wikipedia / CC BY-SA 3.0 & 4.0) is NEVER permitted as a calibration anchor.
+2. Every compiled MYASRDIC v1 binary (`dict_<id>.bin`) contains tokens from
+   EXACTLY ONE dictionary source (`jawiki` is never merged with any other dict).
+3. Score caches for `jawiki` are isolated from anchor score caches.
+4. Every dictionary binary is accompanied by `LICENSE_dict_<id>.txt` with explicit
+   attribution (including CC BY-SA 3.0/4.0 + Japanese Wikipedia notice for `jawiki`).
+"""
+
+import argparse
+import bz2
+import gzip
+import hashlib
+import http.client
+import json
+import math
+import os
+import shutil
+import statistics
+import struct
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+
+MAGIC_1 = 0x4D594153  # "MYAS"
+MAGIC_2 = 0x52444943  # "RDIC"
+VERSION = 1
+HEADER_SIZE = 64
+READING_ENTRY_SIZE = 12
+TOKEN_ENTRY_SIZE = 12
+
+POS_NOUN_GENERAL = 1851
+POS_SYMBOL = 2632
+
+DEFAULT_CONTEXT_PREFIX = "これは"
+DEFAULT_MODEL_ID = "Qwen/Qwen3.5-2B"
+DEFAULT_MODEL_LICENSE = "Apache-2.0"
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+class LicenseIsolationError(ValueError):
+    """Raised whenever an operation would violate Wikipedia CC BY-SA isolation."""
+
+
+@dataclass(frozen=True)
+class DictionarySpec:
+    source_id: str
+    display_name: str
+    share_alike: bool
+    is_calibration_anchor: bool
+    calibrate_by_default: bool
+    release_channel: str
+    license_spdx: str
+    urls: Tuple[str, ...]
+    compression: str  # "none", "bz2", "gz"
+    is_special_emoji: bool = False
+
+
+DICTIONARY_SPECS: Dict[str, DictionarySpec] = {
+    "mozc_general": DictionarySpec(
+        source_id="mozc_general",
+        display_name="Mozc OSS General Vocabulary",
+        share_alike=False,
+        is_calibration_anchor=True,
+        calibrate_by_default=False,
+        release_channel="jp",
+        license_spdx="BSD-3-Clause AND NAIST-2003 AND ICOT AND Public-Domain",
+        urls=tuple(
+            f"https://raw.githubusercontent.com/google/mozc/master/src/data/dictionary_oss/dictionary{i:02d}.txt"
+            for i in range(10)
+        ),
+        compression="none",
+    ),
+    "sudachidict": DictionarySpec(
+        source_id="sudachidict",
+        display_name="SudachiDict Modern & Compound Vocabulary",
+        share_alike=False,
+        is_calibration_anchor=False,
+        calibrate_by_default=True,
+        release_channel="jp",
+        license_spdx="Apache-2.0 AND BSD-3-Clause",
+        urls=(
+            "https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-sudachidict/master/mozcdic-ut-sudachidict.txt.bz2",
+        ),
+        compression="bz2",
+    ),
+    "place_names": DictionarySpec(
+        source_id="place_names",
+        display_name="Place Names, Stations & Postal Codes",
+        share_alike=False,
+        is_calibration_anchor=False,
+        calibrate_by_default=True,
+        release_channel="jp",
+        license_spdx="Public-Domain AND Apache-2.0",
+        urls=(
+            "https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-place-names/master/mozcdic-ut-place-names.txt.bz2",
+        ),
+        compression="bz2",
+    ),
+    "personal_names": DictionarySpec(
+        source_id="personal_names",
+        display_name="Japanese Personal Names",
+        share_alike=False,
+        is_calibration_anchor=False,
+        calibrate_by_default=True,
+        release_channel="jp",
+        license_spdx="Apache-2.0",
+        urls=(
+            "https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-personal-names/master/mozcdic-ut-personal-names.txt.bz2",
+        ),
+        compression="bz2",
+    ),
+    "emoji_symbols": DictionarySpec(
+        source_id="emoji_symbols",
+        display_name="Emoji, Emoticons, Symbols & Single Kanji",
+        share_alike=False,
+        is_calibration_anchor=False,
+        calibrate_by_default=False,
+        release_channel="jp",
+        license_spdx="BSD-3-Clause",
+        urls=(
+            "https://raw.githubusercontent.com/google/mozc/master/src/data/emoji/emoji_data.tsv",
+            "https://raw.githubusercontent.com/google/mozc/master/src/data/emoticon/emoticon.tsv",
+            "https://raw.githubusercontent.com/google/mozc/master/src/data/single_kanji/single_kanji.tsv",
+            "https://raw.githubusercontent.com/google/mozc/master/src/data/symbol/symbol.tsv",
+        ),
+        compression="none",
+        is_special_emoji=True,
+    ),
+    "jawiki": DictionarySpec(
+        source_id="jawiki",
+        display_name="Japanese Wikipedia Entities",
+        share_alike=True,
+        is_calibration_anchor=False,
+        calibrate_by_default=True,
+        release_channel="jawiki",
+        license_spdx="CC-BY-SA-3.0 OR CC-BY-SA-4.0",
+        urls=(
+            "https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-jawiki/master/mozcdic-ut-jawiki.txt.bz2",
+        ),
+        compression="bz2",
+    ),
+}
+
+
+@dataclass
+class TokenRecord:
+    reading: str
+    surface: str
+    orig_cost: Optional[int]
+    lid: int
+    rid: int
+    source_id: str
+    cost: int = 8000
+
+
+def get_dictionary_spec(source_id: str) -> DictionarySpec:
+    spec = DICTIONARY_SPECS.get(source_id)
+    if spec is None:
+        raise ValueError(f"Unknown dictionary source_id {source_id!r}. Valid: {sorted(DICTIONARY_SPECS.keys())}")
+    return spec
+
+
+def assert_calibration_anchor_safe(source_id: str, share_alike: Optional[bool] = None) -> None:
+    """Rejects any ShareAlike or non-Mozc-OSS dictionary from acting as a calibration anchor."""
+    if share_alike is True:
+        raise LicenseIsolationError(
+            f"Refusing ShareAlike source {source_id!r} as calibration anchor to prevent CC BY-SA propagation."
+        )
+    spec = DICTIONARY_SPECS.get(source_id)
+    if spec is not None and spec.share_alike:
+        raise LicenseIsolationError(
+            f"Refusing ShareAlike dictionary {source_id!r} ({spec.license_spdx}) as calibration anchor."
+        )
+    if source_id != "mozc_general":
+        raise LicenseIsolationError(
+            f"Only 'mozc_general' (Mozc OSS) is permitted as calibration anchor; got {source_id!r}."
+        )
+
+
+def assert_single_dictionary_binary_isolation(source_ids: Iterable[str]) -> str:
+    """Ensures every compiled MYASRDIC binary originates from strictly one dictionary source."""
+    unique = {s for s in source_ids if s}
+    if not unique:
+        raise LicenseIsolationError("Refusing to compile binary dictionary with empty source_id set.")
+    if len(unique) > 1:
+        has_sa = any((DICTIONARY_SPECS.get(s) and DICTIONARY_SPECS[s].share_alike) or s == "jawiki" for s in unique)
+        detail = " (CC BY-SA ShareAlike contamination prevented)" if has_sa else ""
+        raise LicenseIsolationError(
+            f"Refusing to merge multiple dictionaries into one MYASRDIC binary{detail}: {sorted(unique)}"
+        )
+    return next(iter(unique))
+
+
+def assert_score_cache_isolated(
+    anchor_cache_path: str, target_cache_path: str, target_source_id: str
+) -> None:
+    """Prevents Wikipedia surface scores from sharing or polluting the anchor score cache."""
+    spec = DICTIONARY_SPECS.get(target_source_id)
+    is_sa = (target_source_id == "jawiki") or (spec is not None and spec.share_alike)
+    if is_sa and os.path.abspath(anchor_cache_path) == os.path.abspath(target_cache_path):
+        raise LicenseIsolationError(
+            f"ShareAlike dictionary {target_source_id!r} must use an isolated score cache path "
+            f"(cannot share {anchor_cache_path!r} with calibration anchor)."
+        )
+
+
+def build_dictionary_license_text(
+    source_id: str,
+    model_id: str = DEFAULT_MODEL_ID,
+    model_license: str = DEFAULT_MODEL_LICENSE,
+    calibrated: bool = False,
+) -> str:
+    spec = get_dictionary_spec(source_id)
+    cal_line = (
+        f"Cost Calibration: Unigram costs recalibrated using {model_id} ({model_license}) "
+        "anchored exclusively to Mozc OSS CRF costs (no ShareAlike data used during calibration).\n"
+        if calibrated
+        else "Cost Weights: Preserved from upstream dictionary / standard rule defaults.\n"
+    )
+    if source_id == "jawiki":
+        return (
+            "JotInput Standalone Dictionary License & Attribution Notice (jawiki)\n"
+            "=====================================================================\n\n"
+            "Binary File: dict_jawiki.bin / dict_jawiki.bin.gz\n"
+            "License: Creative Commons Attribution-ShareAlike 3.0 Unported / 4.0 International (CC BY-SA 3.0 / 4.0)\n"
+            f"{cal_line}\n"
+            "Attribution & ShareAlike Notice:\n"
+            "- Derived from Japanese Wikipedia (https://ja.wikipedia.org/) contributors via\n"
+            "  utuhiro78/mozcdic-ut-jawiki (https://github.com/utuhiro78/mozcdic-ut-jawiki).\n"
+            "- Because Japanese Wikipedia content is licensed under CC BY-SA 3.0/4.0, this compiled\n"
+            "  dictionary binary is distributed strictly in isolation on the dedicated\n"
+            "  `lexicon-jawiki-*` channel and MUST NOT be merged into permissive dictionary binaries.\n"
+            "- Modifications in this binary relative to upstream `mozcdic-ut-jawiki.txt.bz2`:\n"
+            "  1. Recalibrated unigram integer token costs (i16) in MYASRDIC v1 format.\n"
+            "  2. Normalized readings (Katakana -> Hiragana) and UTF-8 sorted index layout.\n"
+        )
+    if source_id == "mozc_general":
+        return (
+            "JotInput Dictionary License & Attribution Notice (mozc_general)\n"
+            "===============================================================\n\n"
+            "Binary File: dict_mozc_general.bin / dict_mozc_general.bin.gz\n"
+            f"License: {spec.license_spdx}\n"
+            f"{cal_line}\n"
+            "Upstream Attributions:\n"
+            "- Mozc: Copyright (c) 2010-2026 Google Inc. / Google LLC (3-Clause BSD License)\n"
+            "  https://github.com/google/mozc\n"
+            "- IPAdic: Copyright 2000-2003 Nara Institute of Science and Technology (NAIST). All Rights Reserved.\n"
+            "- ICOT Free Software NO WARRANTY terms apply to portions derived from ICOT dictionaries.\n"
+            "- Okinawa Dictionary: Public Domain Data.\n"
+        )
+    if source_id == "sudachidict":
+        return (
+            "JotInput Dictionary License & Attribution Notice (sudachidict)\n"
+            "==============================================================\n\n"
+            "Binary File: dict_sudachidict.bin / dict_sudachidict.bin.gz\n"
+            f"License: {spec.license_spdx}\n"
+            f"{cal_line}\n"
+            "Upstream Attributions:\n"
+            "- Converted from WorksApplications SudachiDict (Apache License 2.0)\n"
+            "  via utuhiro78/mozcdic-ut-sudachidict (https://github.com/utuhiro78/mozcdic-ut-sudachidict).\n"
+            "- Portions of SudachiDict include UniDic (Copyright 2011-2013 The UniDic Consortium, BSD-3-Clause)\n"
+            "  and mecab-unidic-neologd (Copyright 2015-2019 Toshinori Sato, Apache License 2.0).\n"
+            "- Modifications: Recalibrated unigram costs (i16) and compiled to MYASRDIC v1.\n"
+        )
+    if source_id == "place_names":
+        return (
+            "JotInput Dictionary License & Attribution Notice (place_names)\n"
+            "==============================================================\n\n"
+            "Binary File: dict_place_names.bin / dict_place_names.bin.gz\n"
+            f"License: {spec.license_spdx}\n"
+            f"{cal_line}\n"
+            "Upstream Attributions:\n"
+            "- Postal/place entries derived from Japan Post ZIP code data (Public Domain)\n"
+            "  via utuhiro78/mozcdic-ut-place-names (https://github.com/utuhiro78/mozcdic-ut-place-names).\n"
+            "- Modifications: Recalibrated unigram costs (i16) and compiled to MYASRDIC v1.\n"
+        )
+    if source_id == "personal_names":
+        return (
+            "JotInput Dictionary License & Attribution Notice (personal_names)\n"
+            "=================================================================\n\n"
+            "Binary File: dict_personal_names.bin / dict_personal_names.bin.gz\n"
+            f"License: {spec.license_spdx}\n"
+            f"{cal_line}\n"
+            "Upstream Attributions:\n"
+            "- utuhiro78/mozcdic-ut-personal-names (Apache License 2.0)\n"
+            "  https://github.com/utuhiro78/mozcdic-ut-personal-names\n"
+            "- Modifications: Recalibrated unigram costs (i16) and compiled to MYASRDIC v1.\n"
+        )
+    return (
+        f"JotInput Dictionary License & Attribution Notice ({source_id})\n"
+        "================================================================\n\n"
+        f"Binary File: dict_{source_id}.bin / dict_{source_id}.bin.gz\n"
+        f"License: {spec.license_spdx}\n"
+        f"{cal_line}\n"
+        "Upstream Attributions:\n"
+        "- Mozc Emoji/Emoticon/SingleKanji/Symbol data: Copyright (c) 2010-2026 Google LLC (3-Clause BSD License)\n"
+        "  https://github.com/google/mozc\n"
+    )
+
+
+def normalize_reading(text: str) -> str:
+    """Matches JapaneseKanaUtils.normalizeReading (trim + full-width Katakana -> Hiragana)."""
+    trimmed = text.strip()
+    out = []
+    for ch in trimmed:
+        code = ord(ch)
+        if 0x30A1 <= code <= 0x30F6:
+            out.append(chr(code - 0x60))
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def _open_text_lines(path: str) -> Iterable[str]:
+    lower = path.lower()
+    if lower.endswith(".bz2"):
+        with bz2.open(path, "rt", encoding="utf-8", errors="replace") as f:
+            for line in f:
+                yield line
+    elif lower.endswith(".gz"):
+        with gzip.open(path, "rt", encoding="utf-8", errors="replace") as f:
+            for line in f:
+                yield line
+    else:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            for line in f:
+                yield line
+
+
+def _parse_int_or_none(raw: str) -> Optional[int]:
+    s = raw.strip()
+    if not s:
+        return None
+    try:
+        return int(s)
+    except ValueError:
+        return None
+
+
+def parse_dictionary_file(
+    path: str, source_id: str, url_hint: Optional[str] = None
+) -> List[TokenRecord]:
+    """
+    Parses weighted Mozc 5-column TSV, unweighted 2-column (reading\\tsurface) TSV,
+    3-column TSV, or Mozc emoji/symbol special TSV files.
+    """
+    get_dictionary_spec(source_id)
+    hint = (url_hint or path).lower()
+    records: List[TokenRecord] = []
+
+    for raw_line in _open_text_lines(path):
+        trimmed = raw_line.strip()
+        if not trimmed or trimmed.startswith("#"):
+            continue
+        parts = trimmed.split("\t")
+
+        if source_id == "emoji_symbols":
+            if "emoji_data.tsv" in hint:
+                if len(parts) >= 3:
+                    emoji = parts[1].strip()
+                    for r in parts[2].split(" "):
+                        norm = normalize_reading(r)
+                        if norm and emoji:
+                            records.append(
+                                TokenRecord(norm, emoji, 5500, POS_SYMBOL, POS_SYMBOL, source_id, 5500)
+                            )
+                continue
+            if "emoticon.tsv" in hint:
+                if len(parts) >= 2:
+                    emoticon = parts[0].strip()
+                    for r in parts[1].split(" "):
+                        norm = normalize_reading(r)
+                        if norm and emoticon:
+                            records.append(
+                                TokenRecord(norm, emoticon, 4500, POS_SYMBOL, POS_SYMBOL, source_id, 4500)
+                            )
+                continue
+            if "single_kanji.tsv" in hint:
+                if len(parts) >= 2:
+                    reading = normalize_reading(parts[0])
+                    kanji_str = parts[1].strip()
+                    if reading:
+                        for idx, ch in enumerate(kanji_str):
+                            kcost = min(14000, 7500 + idx * 120)
+                            records.append(
+                                TokenRecord(
+                                    reading, ch, kcost, POS_NOUN_GENERAL, POS_NOUN_GENERAL, source_id, kcost
+                                )
+                            )
+                continue
+            if "symbol.tsv" in hint:
+                if len(parts) >= 2:
+                    reading = normalize_reading(parts[0])
+                    symbol = parts[1].strip()
+                    if reading and symbol:
+                        records.append(
+                            TokenRecord(reading, symbol, 4000, POS_SYMBOL, POS_SYMBOL, source_id, 4000)
+                        )
+                continue
+
+        if len(parts) >= 5:
+            reading = normalize_reading(parts[0])
+            lid_raw = _parse_int_or_none(parts[1])
+            rid_raw = _parse_int_or_none(parts[2])
+            lid = lid_raw if (lid_raw is not None and lid_raw > 0) else POS_NOUN_GENERAL
+            rid = rid_raw if (rid_raw is not None and rid_raw > 0) else POS_NOUN_GENERAL
+            orig_cost = _parse_int_or_none(parts[3])
+            surface = parts[4].strip()
+            if reading and surface:
+                eff_cost = orig_cost if orig_cost is not None else 8000
+                records.append(TokenRecord(reading, surface, orig_cost, lid, rid, source_id, eff_cost))
+        elif len(parts) >= 2:
+            reading = normalize_reading(parts[0])
+            surface = parts[1].strip()
+            orig_cost = _parse_int_or_none(parts[2]) if len(parts) >= 3 else None
+            if reading and surface:
+                eff_cost = orig_cost if orig_cost is not None else 6000
+                records.append(
+                    TokenRecord(
+                        reading, surface, orig_cost, POS_NOUN_GENERAL, POS_NOUN_GENERAL, source_id, eff_cost
+                    )
+                )
+
+    return records
+
+
+def load_score_cache(path: str) -> Dict[str, Tuple[float, int]]:
+    """Loads cached LLM surface NLL scores (`surface\\tnll\\tn_tokens`)."""
+    scores: Dict[str, Tuple[float, int]] = {}
+    if not path or not os.path.isfile(path):
+        return scores
+    with open(path, "r", encoding="utf-8", errors="replace") as f:
+        for line in f:
+            stripped = line.rstrip("\r\n")
+            if not stripped or stripped.startswith("#"):
+                continue
+            parts = stripped.split("\t")
+            if len(parts) < 2:
+                continue
+            surface = parts[0]
+            try:
+                nll = float(parts[1])
+            except ValueError:
+                continue
+            if not math.isfinite(nll):
+                continue
+            n_tok = 1
+            if len(parts) >= 3:
+                try:
+                    n_tok = max(1, int(parts[2]))
+                except ValueError:
+                    n_tok = 1
+            scores[surface] = (max(0.0, nll), n_tok)
+    return scores
+
+
+def append_score_cache(path: str, rows: Iterable[Tuple[str, float, int]]) -> None:
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    need_header = not os.path.isfile(path) or os.path.getsize(path) == 0
+    with open(path, "a", encoding="utf-8") as f:
+        if need_header:
+            f.write("# surface\tnll\tn_tokens\n")
+        for surface, nll, n_tokens in rows:
+            safe_surf = surface.replace("\t", " ").replace("\n", " ").replace("\r", " ")
+            f.write(f"{safe_surf}\t{nll:.6f}\t{max(1, int(n_tokens))}\n")
+
+
+def _shard_slice(items: List[str], shard_index: int, shard_count: int) -> List[str]:
+    if shard_count <= 1:
+        return items
+    if shard_index < 0 or shard_index >= shard_count:
+        raise ValueError(f"Invalid shard {shard_index}/{shard_count}")
+    return [item for idx, item in enumerate(items) if (idx % shard_count) == shard_index]
+
+
+def _score_with_llama_server(
+    surfaces: Sequence[str],
+    context_prefix: str,
+    server_url: str,
+) -> Iterable[Tuple[str, float, int]]:
+    parsed = urllib.parse.urlparse(server_url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError(f"Invalid llama.cpp server URL: {server_url!r}")
+
+    base = server_url.rstrip("/")
+    # Measure token count of context prefix once via /tokenize
+    req_tok = urllib.request.Request(
+        f"{base}/tokenize",
+        data=json.dumps({"content": context_prefix}).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    prefix_token_count = 0
+    try:
+        with urllib.request.urlopen(req_tok, timeout=30) as resp:
+            tok_data = json.loads(resp.read().decode("utf-8"))
+            prefix_token_count = len(tok_data.get("tokens") or [])
+    except Exception:
+        prefix_token_count = 0
+
+    for surface in surfaces:
+        payload = {
+            "prompt": f"{context_prefix}{surface}",
+            "n_predict": 0,
+            "cache_prompt": True,
+            "n_probs": 1,
+            "echo": True,
+        }
+        req = urllib.request.Request(
+            f"{base}/completion",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        probs = data.get("completion_probabilities") or data.get("probs") or []
+        suffix_probs = probs[prefix_token_count:] if prefix_token_count < len(probs) else probs[-1:]
+        nll = 0.0
+        n_tok = 0
+        for entry in suffix_probs:
+            logprob = entry.get("logprob")
+            if logprob is None and isinstance(entry.get("probs"), list) and entry["probs"]:
+                logprob = entry["probs"][0].get("logprob")
+                if logprob is None and entry["probs"][0].get("prob", 0.0) > 0.0:
+                    logprob = math.log(entry["probs"][0]["prob"])
+            if logprob is not None:
+                nll += max(0.0, -float(logprob))
+                n_tok += 1
+        if n_tok > 0:
+            yield (surface, nll, n_tok)
+
+
+def _score_with_hf(
+    surfaces: Sequence[str],
+    model_id: str,
+    context_prefix: str,
+    batch_size: int = 128,
+    dtype_str: str = "auto",
+) -> Iterable[Tuple[str, float, int]]:
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    if torch.cuda.is_available():
+        device = "cuda"
+        torch_dtype = torch.bfloat16 if dtype_str == "auto" else getattr(torch, dtype_str)
+    else:
+        device = "cpu"
+        torch_dtype = torch.float32 if dtype_str == "auto" else getattr(torch, dtype_str)
+
+    tokenizer = AutoTokenizer.from_pretrained(model_id, trust_remote_code=False)
+    if tokenizer.pad_token_id is None:
+        tokenizer.pad_token_id = tokenizer.eos_token_id
+    model = AutoModelForCausalLM.from_pretrained(
+        model_id,
+        torch_dtype=torch_dtype,
+        trust_remote_code=False,
+    ).to(device)
+    model.eval()
+
+    prefix_ids = tokenizer.encode(context_prefix, add_special_tokens=True)
+    prefix_len = len(prefix_ids)
+    prefix_tensor = torch.tensor([prefix_ids], dtype=torch.long, device=device)
+
+    with torch.no_grad():
+        prefix_out = model(input_ids=prefix_tensor, use_cache=True)
+        prefix_last_log_probs = torch.log_softmax(prefix_out.logits[:, -1, :].float(), dim=-1)
+        prefix_past = prefix_out.past_key_values
+
+    for start in range(0, len(surfaces), max(1, batch_size)):
+        batch_surfaces = list(surfaces[start : start + max(1, batch_size)])
+        tok_seqs = [tokenizer.encode(s, add_special_tokens=False) for s in batch_surfaces]
+        non_empty = [(s, seq) for s, seq in zip(batch_surfaces, tok_seqs) if len(seq) > 0]
+        if not non_empty:
+            continue
+
+        max_len = max(len(seq) for _, seq in non_empty)
+        bsz = len(non_empty)
+        pad_id = tokenizer.pad_token_id or 0
+
+        if max_len == 1:
+            # 1-token surfaces can be scored directly from cached prefix logits with 0 forward passes!
+            for s, seq in non_empty:
+                lp = float(prefix_last_log_probs[0, seq[0]].item())
+                yield (s, max(0.0, -lp), 1)
+            continue
+
+        # Multi-token surfaces: score full sequence [prefix + suffix] in batched forward pass
+        full_len = prefix_len + max_len
+        input_ids = torch.full((bsz, full_len), pad_id, dtype=torch.long, device=device)
+        attn_mask = torch.zeros((bsz, full_len), dtype=torch.long, device=device)
+        for row_idx, (_, seq) in enumerate(non_empty):
+            full = prefix_ids + seq
+            input_ids[row_idx, : len(full)] = torch.tensor(full, dtype=torch.long, device=device)
+            attn_mask[row_idx, : len(full)] = 1
+
+        with torch.no_grad():
+            outputs = model(input_ids=input_ids, attention_mask=attn_mask, use_cache=False)
+            logits = outputs.logits.float()
+            # Logit at position (prefix_len - 1 + j) predicts token seq[j]
+            for row_idx, (s, seq) in enumerate(non_empty):
+                nll = 0.0
+                for j, tok_id in enumerate(seq):
+                    pos = prefix_len - 1 + j
+                    row_lp = torch.log_softmax(logits[row_idx, pos, :], dim=-1)[tok_id]
+                    nll += max(0.0, -float(row_lp.item()))
+                yield (s, nll, len(seq))
+
+
+def _score_with_llama_cpp(
+    surfaces: Sequence[str],
+    model_path: str,
+    context_prefix: str,
+    n_threads: int = 4,
+) -> Iterable[Tuple[str, float, int]]:
+    from llama_cpp import Llama
+
+    llm = Llama(model_path=model_path, n_ctx=256, n_threads=n_threads, logits_all=True, verbose=False)
+    prefix_tokens = llm.tokenize(context_prefix.encode("utf-8"), add_bos=True)
+    prefix_len = len(prefix_tokens)
+
+    for surface in surfaces:
+        surf_tokens = llm.tokenize(surface.encode("utf-8"), add_bos=False)
+        if not surf_tokens:
+            continue
+        llm.reset()
+        llm.eval(prefix_tokens + surf_tokens)
+        nll = 0.0
+        for j, tok_id in enumerate(surf_tokens):
+            logits = llm.scores[prefix_len - 1 + j]
+            max_l = max(logits)
+            log_denom = max_l + math.log(sum(math.exp(v - max_l) for v in logits))
+            nll += max(0.0, -(float(logits[tok_id]) - log_denom))
+        yield (surface, nll, len(surf_tokens))
+
+
+def score_surfaces(
+    surfaces: Sequence[str],
+    cache_path: str,
+    backend: str = "cached",
+    model_id: str = DEFAULT_MODEL_ID,
+    context_prefix: str = DEFAULT_CONTEXT_PREFIX,
+    server_url: str = "http://127.0.0.1:8080",
+    batch_size: int = 128,
+    flush_every: int = 2000,
+    shard_index: int = 0,
+    shard_count: int = 1,
+    source_id: Optional[str] = None,
+    anchor_cache_path: Optional[str] = None,
+) -> Dict[str, Tuple[float, int]]:
+    """
+    Scores unique surface strings with an LLM backend (or loads cached scores)
+    while enforcing CC BY-SA score cache isolation when source_id == 'jawiki'.
+    """
+    if source_id and anchor_cache_path:
+        assert_score_cache_isolated(anchor_cache_path, cache_path, source_id)
+
+    cached = load_score_cache(cache_path)
+    if backend == "cached":
+        return cached
+
+    unique_surfaces = sorted(set(s for s in surfaces if s))
+    missing = [s for s in unique_surfaces if s not in cached]
+    missing = _shard_slice(missing, shard_index, shard_count)
+    if not missing:
+        return cached
+
+    if backend == "hf":
+        gen = _score_with_hf(missing, model_id=model_id, context_prefix=context_prefix, batch_size=batch_size)
+    elif backend == "llama_server":
+        gen = _score_with_llama_server(missing, context_prefix=context_prefix, server_url=server_url)
+    elif backend == "llama_cpp":
+        gen = _score_with_llama_cpp(missing, model_path=model_id, context_prefix=context_prefix)
+    else:
+        raise ValueError(f"Unsupported scoring backend: {backend!r}")
+
+    pending: List[Tuple[str, float, int]] = []
+    for surface, nll, n_tok in gen:
+        cached[surface] = (nll, n_tok)
+        pending.append((surface, nll, n_tok))
+        if len(pending) >= max(1, flush_every):
+            append_score_cache(cache_path, pending)
+            pending.clear()
+    if pending:
+        append_score_cache(cache_path, pending)
+    return cached
+
+
+# ==============================================================================
+# POS-Stratified Monotone Calibration (Pure Python Stdlib)
+# ==============================================================================
+
+
+def pos_bucket_for_lid(lid: int) -> str:
+    if lid == 1851:
+        return "noun_general"
+    if 1917 <= lid <= 1940:
+        return "proper_noun"
+    if lid == 1841 or (2035 <= lid <= 2150):
+        return "sahen_noun"
+    if 1841 <= lid <= 2195:
+        return "noun_other"
+    return "global"
+
+
+def _make_features(reading: str, surface: str, nll: float) -> List[float]:
+    s_len = float(max(1, len(surface)))
+    r_len = float(max(1, len(reading)))
+    return [1.0, float(nll), float(nll) / s_len, s_len, r_len]
+
+
+def _solve_linear_system(a: List[List[float]], b: List[float]) -> Optional[List[float]]:
+    n = len(b)
+    aug = [list(a[i]) + [b[i]] for i in range(n)]
+    for col in range(n):
+        pivot_row = max(range(col, n), key=lambda r: abs(aug[r][col]))
+        if abs(aug[pivot_row][col]) < 1e-12:
+            return None
+        if pivot_row != col:
+            aug[col], aug[pivot_row] = aug[pivot_row], aug[col]
+        pivot = aug[col][col]
+        for j in range(col, n + 1):
+            aug[col][j] /= pivot
+        for r in range(n):
+            if r == col:
+                continue
+            factor = aug[r][col]
+            if factor == 0.0:
+                continue
+            for j in range(col, n + 1):
+                aug[r][j] -= factor * aug[col][j]
+    return [aug[i][n] for i in range(n)]
+
+
+def fit_ridge_5x5(
+    features: Sequence[Sequence[float]],
+    targets: Sequence[float],
+    ridge_lambda: float = 1e-2,
+) -> List[float]:
+    """
+    Fits 5-feature Ridge regression [1, nll, nll/len_s, len_s, len_r] using pure stdlib,
+    enforcing non-negative NLL slopes (w[1] >= 1e-4, w[2] >= 0.0) so lower LLM probability
+    never reduces projected cost.
+    """
+    if not features:
+        return [4000.0, 400.0, 0.0, 0.0, 0.0]
+
+    def _fit_indices(active_cols: Sequence[int]) -> List[float]:
+        d = len(active_cols)
+        xtx = [[0.0] * d for _ in range(d)]
+        xty = [0.0] * d
+        for row, y in zip(features, targets):
+            vals = [row[c] for c in active_cols]
+            for i in range(d):
+                xty[i] += vals[i] * y
+                vi = vals[i]
+                for j in range(i, d):
+                    xtx[i][j] += vi * vals[j]
+        for i in range(d):
+            for j in range(i):
+                xtx[i][j] = xtx[j][i]
+            if active_cols[i] != 0:
+                xtx[i][i] += ridge_lambda
+        sol = _solve_linear_system(xtx, xty)
+        weights = [0.0] * 5
+        if sol is not None:
+            for col_idx, val in zip(active_cols, sol):
+                weights[col_idx] = float(val)
+        return weights
+
+    w = _fit_indices((0, 1, 2, 3, 4))
+    if w[1] >= 1e-4 and w[2] >= 0.0:
+        return w
+
+    w_no_norm = _fit_indices((0, 1, 3, 4))
+    if w_no_norm[1] >= 1e-4:
+        return w_no_norm
+
+    # Fallback: fit non-NLL covariates + positive univariate NLL slope centered on mean
+    n = len(targets)
+    mean_nll = sum(r[1] for r in features) / n
+    mean_y = sum(targets) / n
+    var_nll = sum((r[1] - mean_nll) ** 2 for r in features)
+    cov_nll = sum((r[1] - mean_nll) * (y - mean_y) for r, y in zip(features, targets))
+    slope_nll = max(1e-4, cov_nll / var_nll) if var_nll > 1e-12 else 400.0
+    resid_targets = [y - slope_nll * r[1] for r, y in zip(features, targets)]
+    w_base = _fit_indices((0, 3, 4))
+    # Refit intercept/length on residuals
+    d = 3
+    cols = (0, 3, 4)
+    xtx = [[0.0] * d for _ in range(d)]
+    xty = [0.0] * d
+    for row, ry in zip(features, resid_targets):
+        vals = [row[c] for c in cols]
+        for i in range(d):
+            xty[i] += vals[i] * ry
+            for j in range(i, d):
+                xtx[i][j] += vals[i] * vals[j]
+    for i in range(d):
+        for j in range(i):
+            xtx[i][j] = xtx[j][i]
+        if cols[i] != 0:
+            xtx[i][i] += ridge_lambda
+    sol = _solve_linear_system(xtx, xty)
+    if sol is not None:
+        w_base[0], w_base[3], w_base[4] = float(sol[0]), float(sol[1]), float(sol[2])
+    else:
+        w_base[0] = mean_y - slope_nll * mean_nll
+    w_base[1] = slope_nll
+    w_base[2] = 0.0
+    return w_base
+
+
+def fit_pava_isotonic(
+    xs: Sequence[float], ys: Sequence[float], max_knots: int = 256
+) -> Tuple[List[float], List[float]]:
+    """
+    Pure-Python Pool Adjacent Violators Algorithm (PAVA) for 1D monotonically
+    non-decreasing regression. Ties in x are pooled first, then blocks violating
+    monotonicity are merged in O(N log N) time.
+    """
+    if not xs:
+        return [0.0, 1.0], [6000.0, 6000.0]
+    pairs = sorted(zip(xs, ys), key=lambda p: p[0])
+
+    # Aggregate exact ties in x into initial blocks: [sum_y, count, x_min, x_max]
+    blocks: List[List[float]] = []
+    for x, y in pairs:
+        if blocks and x == blocks[-1][3]:
+            blocks[-1][0] += y
+            blocks[-1][1] += 1.0
+        else:
+            blocks.append([float(y), 1.0, float(x), float(x)])
+
+        while len(blocks) >= 2:
+            mean_prev = blocks[-2][0] / blocks[-2][1]
+            mean_curr = blocks[-1][0] / blocks[-1][1]
+            if mean_prev > mean_curr:
+                last = blocks.pop()
+                blocks[-1][0] += last[0]
+                blocks[-1][1] += last[1]
+                blocks[-1][3] = last[3]
+            else:
+                break
+
+    raw_x = [0.5 * (b[2] + b[3]) for b in blocks]
+    raw_y = [b[0] / b[1] for b in blocks]
+
+    if len(raw_x) <= max_knots:
+        return raw_x, raw_y
+
+    # Downsample preserving endpoints and strictly non-decreasing monotonicity
+    sampled_x: List[float] = []
+    sampled_y: List[float] = []
+    n = len(raw_x)
+    for k in range(max_knots):
+        idx = int(round(k * (n - 1) / (max_knots - 1)))
+        if not sampled_x or raw_x[idx] > sampled_x[-1]:
+            sampled_x.append(raw_x[idx])
+            sampled_y.append(max(sampled_y[-1] if sampled_y else raw_y[idx], raw_y[idx]))
+    return sampled_x, sampled_y
+
+
+def eval_piecewise_linear(x: float, x_knots: Sequence[float], y_knots: Sequence[float]) -> float:
+    if not x_knots:
+        return x
+    if len(x_knots) == 1 or x <= x_knots[0]:
+        return y_knots[0]
+    if x >= x_knots[-1]:
+        return y_knots[-1]
+    lo = 0
+    hi = len(x_knots) - 1
+    while lo + 1 < hi:
+        mid = (lo + hi) // 2
+        if x_knots[mid] <= x:
+            lo = mid
+        else:
+            hi = mid
+    x0, x1 = x_knots[lo], x_knots[hi]
+    y0, y1 = y_knots[lo], y_knots[hi]
+    if x1 <= x0:
+        return y0
+    t = (x - x0) / (x1 - x0)
+    return y0 + t * (y1 - y0)
+
+
+def _is_train_split(reading: str, surface: str) -> bool:
+    digest = hashlib.sha256(f"{reading}\t{surface}".encode("utf-8")).digest()
+    return digest[0] < 230  # ~90% train, ~10% held-out validation
+
+
+def _percentile(sorted_vals: Sequence[float], q: float) -> float:
+    if not sorted_vals:
+        return 0.0
+    if len(sorted_vals) == 1:
+        return float(sorted_vals[0])
+    pos = max(0.0, min(1.0, q)) * (len(sorted_vals) - 1)
+    lo = int(math.floor(pos))
+    hi = int(math.ceil(pos))
+    if lo == hi:
+        return float(sorted_vals[lo])
+    frac = pos - lo
+    return float(sorted_vals[lo] * (1.0 - frac) + sorted_vals[hi] * frac)
+
+
+def _rank_average_ties(values: Sequence[float]) -> List[float]:
+    n = len(values)
+    indexed = sorted(enumerate(values), key=lambda p: p[1])
+    ranks = [0.0] * n
+    i = 0
+    while i < n:
+        j = i + 1
+        while j < n and indexed[j][1] == indexed[i][1]:
+            j += 1
+        avg_rank = 0.5 * (i + j - 1) + 1.0
+        for k in range(i, j):
+            ranks[indexed[k][0]] = avg_rank
+        i = j
+    return ranks
+
+
+def _pearson(xs: Sequence[float], ys: Sequence[float]) -> float:
+    n = len(xs)
+    if n < 2:
+        return 0.0
+    mx = sum(xs) / n
+    my = sum(ys) / n
+    num = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
+    dx = math.sqrt(sum((x - mx) ** 2 for x in xs))
+    dy = math.sqrt(sum((y - my) ** 2 for y in ys))
+    if dx < 1e-12 or dy < 1e-12:
+        return 0.0
+    return num / (dx * dy)
+
+
+def _spearman(xs: Sequence[float], ys: Sequence[float]) -> float:
+    if len(xs) < 2:
+        return 0.0
+    return _pearson(_rank_average_ties(xs), _rank_average_ties(ys))
+
+
+@dataclass
+class BucketModel:
+    weights: List[float]
+    x_knots: List[float]
+    y_knots: List[float]
+    median_cost: float
+    sample_count: int
+
+    def predict(self, reading: str, surface: str, nll: float) -> float:
+        feats = _make_features(reading, surface, nll)
+        z = sum(w * f for w, f in zip(self.weights, feats))
+        return eval_piecewise_linear(z, self.x_knots, self.y_knots)
+
+    def to_dict(self) -> dict:
+        return {
+            "weights": list(self.weights),
+            "x_knots": list(self.x_knots),
+            "y_knots": list(self.y_knots),
+            "median_cost": float(self.median_cost),
+            "sample_count": int(self.sample_count),
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "BucketModel":
+        return cls(
+            weights=[float(v) for v in data["weights"]],
+            x_knots=[float(v) for v in data["x_knots"]],
+            y_knots=[float(v) for v in data["y_knots"]],
+            median_cost=float(data["median_cost"]),
+            sample_count=int(data["sample_count"]),
+        )
+
+
+class MozcCostCalibrator:
+    """
+    Two-stage monotone calibrator mapping (LLM NLL, surface length, reading length)
+    within each POS bucket onto the Mozc OSS unigram cost scale.
+    """
+
+    def __init__(
+        self,
+        buckets: Dict[str, BucketModel],
+        cost_floor: int,
+        max_cost_ceiling: int,
+        anchor_source_id: str,
+        model_id: str,
+        model_license: str,
+        context_prefix: str,
+        metrics: dict,
+    ):
+        assert_calibration_anchor_safe(anchor_source_id)
+        self.buckets = buckets
+        self.cost_floor = int(cost_floor)
+        self.max_cost_ceiling = int(max_cost_ceiling)
+        self.anchor_source_id = anchor_source_id
+        self.model_id = model_id
+        self.model_license = model_license
+        self.context_prefix = context_prefix
+        self.metrics = metrics
+
+    @classmethod
+    def fit_from_anchors(
+        cls,
+        anchor_records: Sequence[TokenRecord],
+        scores: Dict[str, Tuple[float, int]],
+        anchor_source_id: str = "mozc_general",
+        model_id: str = DEFAULT_MODEL_ID,
+        model_license: str = DEFAULT_MODEL_LICENSE,
+        context_prefix: str = DEFAULT_CONTEXT_PREFIX,
+        min_cost_floor: int = 3000,
+        max_cost_ceiling: int = 14000,
+        min_bucket_samples: int = 200,
+    ) -> "MozcCostCalibrator":
+        assert_calibration_anchor_safe(anchor_source_id)
+
+        train_rows: List[Tuple[TokenRecord, float]] = []
+        val_rows: List[Tuple[TokenRecord, float]] = []
+
+        for rec in anchor_records:
+            if rec.source_id != anchor_source_id:
+                assert_calibration_anchor_safe(rec.source_id)
+            if rec.orig_cost is None:
+                continue
+            sc = scores.get(rec.surface)
+            if sc is None:
+                continue
+            nll = sc[0]
+            if _is_train_split(rec.reading, rec.surface):
+                train_rows.append((rec, nll))
+            else:
+                val_rows.append((rec, nll))
+
+        if not train_rows and val_rows:
+            train_rows = list(val_rows)
+        if not train_rows:
+            raise ValueError("Cannot fit MozcCostCalibrator: zero matched anchor training records.")
+        if not val_rows:
+            val_rows = list(train_rows)
+
+        def _fit_bucket(rows: Sequence[Tuple[TokenRecord, float]]) -> BucketModel:
+            feats = [_make_features(r.reading, r.surface, nll) for r, nll in rows]
+            targets = [float(r.orig_cost) for r, _ in rows]
+            w = fit_ridge_5x5(feats, targets)
+            zs = [sum(wi * fi for wi, fi in zip(w, f)) for f in feats]
+            xk, yk = fit_pava_isotonic(zs, targets)
+            med = float(statistics.median(targets))
+            return BucketModel(
+                weights=w,
+                x_knots=xk,
+                y_knots=yk,
+                median_cost=med,
+                sample_count=len(rows),
+            )
+
+        buckets: Dict[str, BucketModel] = {"global": _fit_bucket(train_rows)}
+        by_bucket: Dict[str, List[Tuple[TokenRecord, float]]] = {}
+        for rec, nll in train_rows:
+            bname = pos_bucket_for_lid(rec.lid)
+            if bname != "global":
+                by_bucket.setdefault(bname, []).append((rec, nll))
+
+        for bname, rows in by_bucket.items():
+            if len(rows) >= min_bucket_samples:
+                buckets[bname] = _fit_bucket(rows)
+
+        anchor_costs = sorted(float(r.orig_cost) for r, _ in train_rows)
+        p05 = _percentile(anchor_costs, 0.05)
+        p50 = _percentile(anchor_costs, 0.50)
+        p95 = _percentile(anchor_costs, 0.95)
+        effective_floor = max(int(min_cost_floor), int(round(p05)))
+        if effective_floor >= max_cost_ceiling:
+            effective_floor = min(int(min_cost_floor), max_cost_ceiling - 100)
+
+        preds: List[float] = []
+        actuals: List[float] = []
+        for rec, nll in val_rows:
+            b = buckets.get(pos_bucket_for_lid(rec.lid)) or buckets["global"]
+            pred = max(float(effective_floor), min(float(max_cost_ceiling), b.predict(rec.reading, rec.surface, nll)))
+            preds.append(pred)
+            actuals.append(float(rec.orig_cost))
+
+        errs = [p - a for p, a in zip(preds, actuals)]
+        mae = sum(abs(e) for e in errs) / len(errs)
+        rmse = math.sqrt(sum(e * e for e in errs) / len(errs))
+        metrics = {
+            "n_train": len(train_rows),
+            "n_val": len(val_rows),
+            "pearson_r": round(_pearson(preds, actuals), 6),
+            "spearman_rho": round(_spearman(preds, actuals), 6),
+            "mae": round(mae, 3),
+            "rmse": round(rmse, 3),
+            "anchor_p05": round(p05, 2),
+            "anchor_p50": round(p50, 2),
+            "anchor_p95": round(p95, 2),
+        }
+        return cls(
+            buckets=buckets,
+            cost_floor=effective_floor,
+            max_cost_ceiling=max_cost_ceiling,
+            anchor_source_id=anchor_source_id,
+            model_id=model_id,
+            model_license=model_license,
+            context_prefix=context_prefix,
+            metrics=metrics,
+        )
+
+    def predict_cost(
+        self,
+        reading: str,
+        surface: str,
+        lid: int,
+        nll: Optional[float],
+        orig_cost: Optional[int] = None,
+        blend_alpha: float = 0.0,
+        cost_floor_override: Optional[int] = None,
+    ) -> int:
+        floor = int(cost_floor_override if cost_floor_override is not None else self.cost_floor)
+        ceiling = int(self.max_cost_ceiling)
+        b = self.buckets.get(pos_bucket_for_lid(lid)) or self.buckets["global"]
+
+        if nll is None or not math.isfinite(nll):
+            if orig_cost is not None:
+                raw = float(orig_cost)
+            else:
+                raw = b.median_cost + 1500.0
+        else:
+            cal = b.predict(reading, surface, float(nll))
+            if orig_cost is not None and blend_alpha > 0.0:
+                alpha = max(0.0, min(1.0, float(blend_alpha)))
+                raw = (1.0 - alpha) * cal + alpha * float(orig_cost)
+            else:
+                raw = cal
+
+        clamped = max(float(floor), min(float(ceiling), raw))
+        clamped = max(-32768.0, min(32767.0, clamped))
+        return int(round(clamped))
+
+    def to_dict(self) -> dict:
+        return {
+            "schemaVersion": 1,
+            "anchorSourceId": self.anchor_source_id,
+            "modelId": self.model_id,
+            "modelLicense": self.model_license,
+            "contextPrefix": self.context_prefix,
+            "costFloor": self.cost_floor,
+            "maxCostCeiling": self.max_cost_ceiling,
+            "metrics": dict(self.metrics),
+            "buckets": {k: v.to_dict() for k, v in self.buckets.items()},
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "MozcCostCalibrator":
+        anchor = str(data.get("anchorSourceId", ""))
+        assert_calibration_anchor_safe(anchor)
+        buckets = {k: BucketModel.from_dict(v) for k, v in data["buckets"].items()}
+        return cls(
+            buckets=buckets,
+            cost_floor=int(data["costFloor"]),
+            max_cost_ceiling=int(data["maxCostCeiling"]),
+            anchor_source_id=anchor,
+            model_id=str(data.get("modelId", DEFAULT_MODEL_ID)),
+            model_license=str(data.get("modelLicense", DEFAULT_MODEL_LICENSE)),
+            context_prefix=str(data.get("contextPrefix", DEFAULT_CONTEXT_PREFIX)),
+            metrics=dict(data.get("metrics") or {}),
+        )
+
+
+def apply_calibration(
+    records: Sequence[TokenRecord],
+    source_id: str,
+    calibrator: Optional[MozcCostCalibrator],
+    scores: Optional[Dict[str, Tuple[float, int]]] = None,
+    blend_alpha: float = 0.0,
+    cost_floor_override: Optional[int] = None,
+) -> List[TokenRecord]:
+    """
+    Applies calibrated costs to a single dictionary's records while strictly preserving
+    single-dictionary isolation and POS IDs.
+    """
+    assert_single_dictionary_binary_isolation([source_id] + [r.source_id for r in records])
+    out: List[TokenRecord] = []
+    score_map = scores or {}
+
+    for rec in records:
+        if calibrator is None:
+            eff_cost = rec.orig_cost if rec.orig_cost is not None else rec.cost
+        else:
+            sc = score_map.get(rec.surface)
+            nll = sc[0] if sc is not None else None
+            eff_cost = calibrator.predict_cost(
+                reading=rec.reading,
+                surface=rec.surface,
+                lid=rec.lid,
+                nll=nll,
+                orig_cost=rec.orig_cost,
+                blend_alpha=blend_alpha,
+                cost_floor_override=cost_floor_override,
+            )
+        eff_cost = max(-32768, min(32767, int(eff_cost)))
+        out.append(
+            TokenRecord(
+                reading=rec.reading,
+                surface=rec.surface,
+                orig_cost=rec.orig_cost,
+                lid=rec.lid,
+                rid=rec.rid,
+                source_id=source_id,
+                cost=eff_cost,
+            )
+        )
+    return out
+
+
+# ==============================================================================
+# Exact MYASRDIC v1 Compiler & Verifier (Matches MmapDictionary.kt)
+# ==============================================================================
+
+
+def _sha256_file(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _write_deterministic_gzip(src_path: str, dst_gz_path: str) -> None:
+    os.makedirs(os.path.dirname(os.path.abspath(dst_gz_path)), exist_ok=True)
+    tmp_gz = f"{dst_gz_path}.tmp"
+    with open(src_path, "rb") as f_in, open(tmp_gz, "wb") as raw_out:
+        with gzip.GzipFile(filename="", mode="wb", compresslevel=9, fileobj=raw_out, mtime=0) as gz_out:
+            shutil.copyfileobj(f_in, gz_out, length=65536)
+    os.replace(tmp_gz, dst_gz_path)
+
+
+def verify_myasrdic_v1_file(bin_path: str) -> dict:
+    """Verifies header, bounds, reading UTF-8 sort order, and token string offsets."""
+    if not os.path.isfile(bin_path):
+        raise FileNotFoundError(f"Missing binary file: {bin_path}")
+    file_size = os.path.getsize(bin_path)
+    if file_size < HEADER_SIZE or file_size > 0x7FFFFFFF:
+        raise ValueError(f"Invalid MYASRDIC file size {file_size} for {bin_path}")
+
+    with open(bin_path, "rb") as f:
+        data = f.read()
+
+    magic1, magic2, version, flags, num_readings, num_tokens, r_off, t_off, s_off, s_bytes = (
+        struct.unpack_from("<IIHHIIIIII", data, 0)
+    )
+    if magic1 != MAGIC_1 or magic2 != MAGIC_2 or version != VERSION:
+        raise ValueError(
+            f"Invalid MYASRDIC header in {bin_path}: magic=({hex(magic1)}, {hex(magic2)}), ver={version}"
+        )
+    if (
+        num_readings < 0
+        or num_tokens < 0
+        or s_bytes < 0
+        or r_off < HEADER_SIZE
+        or t_off < HEADER_SIZE
+        or s_off < HEADER_SIZE
+        or r_off + num_readings * READING_ENTRY_SIZE > file_size
+        or t_off + num_tokens * TOKEN_ENTRY_SIZE > file_size
+        or s_off + s_bytes > file_size
+    ):
+        raise ValueError(f"Out-of-bounds MYASRDIC header offsets in {bin_path}")
+
+    prev_r_bytes: Optional[bytes] = None
+    for idx in range(num_readings):
+        r_str_off, r_len, t_count, t_start = struct.unpack_from(
+            "<IHHI", data, r_off + idx * READING_ENTRY_SIZE
+        )
+        if r_str_off + r_len > s_bytes or t_start + t_count > num_tokens:
+            raise ValueError(f"Out-of-bounds reading entry #{idx} in {bin_path}")
+        r_bytes = data[s_off + r_str_off : s_off + r_str_off + r_len]
+        if prev_r_bytes is not None and r_bytes <= prev_r_bytes:
+            raise ValueError(f"Unsorted or duplicate reading at #{idx} in {bin_path}")
+        prev_r_bytes = r_bytes
+
+    for idx in range(num_tokens):
+        s_str_off, s_len, _cost, _lid, _rid = struct.unpack_from(
+            "<IHhHH", data, t_off + idx * TOKEN_ENTRY_SIZE
+        )
+        if s_str_off + s_len > s_bytes:
+            raise ValueError(f"Out-of-bounds token entry #{idx} in {bin_path}")
+
+    return {
+        "numReadings": num_readings,
+        "numTokens": num_tokens,
+        "sizeBytes": file_size,
+        "stringPoolBytes": s_bytes,
+    }
+
+
+def compile_myasrdic_v1(
+    records: Sequence[TokenRecord],
+    source_id: str,
+    output_bin_path: str,
+    output_gz_path: Optional[str] = None,
+) -> dict:
+    """
+    Compiles a single dictionary source into an immutable MYASRDIC v1.0 binary
+    (byte-compatible with MmapDictionary.kt and MmapDictionaryCompiler.kt).
+    """
+    assert_single_dictionary_binary_isolation([source_id] + [r.source_id for r in records])
+
+    # Deduplicate (reading, surface, lid, rid) retaining lowest cost
+    deduped: Dict[Tuple[str, str, int, int], TokenRecord] = {}
+    for rec in records:
+        if not rec.reading or not rec.surface:
+            continue
+        r_bytes_len = len(rec.reading.encode("utf-8"))
+        s_bytes_len = len(rec.surface.encode("utf-8"))
+        if r_bytes_len <= 0 or r_bytes_len > 65535 or s_bytes_len <= 0 or s_bytes_len > 65535:
+            continue
+        key = (rec.reading, rec.surface, rec.lid & 0xFFFF, rec.rid & 0xFFFF)
+        prev = deduped.get(key)
+        if prev is None or rec.cost < prev.cost:
+            deduped[key] = rec
+
+    by_reading: Dict[str, List[TokenRecord]] = {}
+    for rec in deduped.values():
+        by_reading.setdefault(rec.reading, []).append(rec)
+
+    sorted_readings = sorted(by_reading.keys(), key=lambda r: r.encode("utf-8"))
+    if not sorted_readings:
+        raise ValueError(f"No valid tokens to compile for {source_id!r}")
+
+    string_pool = bytearray()
+    reading_records = bytearray()
+    token_records = bytearray()
+
+    token_counter = 0
+    for reading in sorted_readings:
+        r_bytes = reading.encode("utf-8")
+        r_offset = len(string_pool)
+        string_pool.extend(r_bytes)
+
+        toks = by_reading[reading]
+        toks.sort(key=lambda t: (t.cost, t.surface.encode("utf-8"), t.lid, t.rid))
+        if len(toks) > 65535:
+            toks = toks[:65535]
+
+        t_count = len(toks)
+        t_start = token_counter
+        reading_records.extend(struct.pack("<IHHI", r_offset, len(r_bytes), t_count, t_start))
+
+        for tok in toks:
+            s_bytes = tok.surface.encode("utf-8")
+            s_offset = len(string_pool)
+            string_pool.extend(s_bytes)
+            cost_i16 = max(-32768, min(32767, int(tok.cost)))
+            token_records.extend(
+                struct.pack("<IHhHH", s_offset, len(s_bytes), cost_i16, tok.lid & 0xFFFF, tok.rid & 0xFFFF)
+            )
+            token_counter += 1
+
+    reading_table_offset = HEADER_SIZE
+    token_table_offset = reading_table_offset + len(reading_records)
+    string_pool_offset = token_table_offset + len(token_records)
+    total_size = string_pool_offset + len(string_pool)
+    if total_size > 0x7FFFFFFF:
+        raise ValueError(f"Compiled binary size {total_size} exceeds Int32 mmap limit.")
+
+    header = bytearray(HEADER_SIZE)
+    struct.pack_into(
+        "<IIHHIIIIII",
+        header,
+        0,
+        MAGIC_1,
+        MAGIC_2,
+        VERSION,
+        0,
+        len(sorted_readings),
+        token_counter,
+        reading_table_offset,
+        token_table_offset,
+        string_pool_offset,
+        len(string_pool),
+    )
+
+    os.makedirs(os.path.dirname(os.path.abspath(output_bin_path)), exist_ok=True)
+    tmp_bin = f"{output_bin_path}.tmp"
+    with open(tmp_bin, "wb") as f:
+        f.write(header)
+        f.write(reading_records)
+        f.write(token_records)
+        f.write(string_pool)
+    os.replace(tmp_bin, output_bin_path)
+
+    verified = verify_myasrdic_v1_file(output_bin_path)
+    result = {
+        "sourceId": source_id,
+        "binPath": output_bin_path,
+        "numReadings": verified["numReadings"],
+        "numTokens": verified["numTokens"],
+        "sizeBytes": verified["sizeBytes"],
+        "sha256": _sha256_file(output_bin_path),
+    }
+
+    if output_gz_path:
+        _write_deterministic_gzip(output_bin_path, output_gz_path)
+        result["gzPath"] = output_gz_path
+        result["gzSizeBytes"] = os.path.getsize(output_gz_path)
+        result["gzSha256"] = _sha256_file(output_gz_path)
+
+    return result
+
+
+# ==============================================================================
+# Upstream Download & CLI Subcommands
+# ==============================================================================
+
+
+def ensure_upstream_inputs(source_id: str, input_dir: str, offline: bool = False) -> List[Tuple[str, str]]:
+    """
+    Returns list of `(local_file_path, url_hint)` for the specified dictionary source,
+    downloading missing files over HTTPS unless `offline=True`.
+    """
+    spec = get_dictionary_spec(source_id)
+    src_dir = os.path.join(input_dir, source_id)
+    os.makedirs(src_dir, exist_ok=True)
+    results: List[Tuple[str, str]] = []
+
+    for url in spec.urls:
+        fname = os.path.basename(urllib.parse.urlparse(url).path)
+        local_path = os.path.join(src_dir, fname)
+        if not os.path.isfile(local_path) or os.path.getsize(local_path) == 0:
+            if offline:
+                raise FileNotFoundError(
+                    f"Missing local dictionary file in offline mode: {local_path}"
+                )
+            if not url.startswith("https://"):
+                raise ValueError(f"Refusing non-HTTPS URL: {url}")
+            tmp_path = f"{local_path}.tmp"
+            req = urllib.request.Request(url, headers={"User-Agent": "JotInput-LexiconBuilder/1.0"})
+            with urllib.request.urlopen(req, timeout=120) as resp, open(tmp_path, "wb") as out_f:
+                shutil.copyfileobj(resp, out_f, length=65536)
+            os.replace(tmp_path, local_path)
+        results.append((local_path, url))
+    return results
+
+
+def _load_records_for_source(source_id: str, file_paths_with_hints: Sequence[Tuple[str, str]]) -> List[TokenRecord]:
+    all_records: List[TokenRecord] = []
+    for path, hint in file_paths_with_hints:
+        all_records.extend(parse_dictionary_file(path, source_id=source_id, url_hint=hint))
+    return all_records
+
+
+def _cmd_score(args: argparse.Namespace) -> None:
+    files = (
+        [(p, p) for p in args.input]
+        if args.input
+        else ensure_upstream_inputs(args.source_id, args.input_dir, offline=args.offline)
+    )
+    records = _load_records_for_source(args.source_id, files)
+    surfaces = [r.surface for r in records]
+    scores = score_surfaces(
+        surfaces=surfaces,
+        cache_path=args.scores_out,
+        backend=args.backend,
+        model_id=args.model_id,
+        context_prefix=args.context_prefix,
+        server_url=args.server_url,
+        batch_size=args.batch_size,
+        flush_every=args.flush_every,
+        shard_index=args.shard_index,
+        shard_count=args.shard_count,
+        source_id=args.source_id,
+        anchor_cache_path=args.anchor_cache,
+    )
+    print(f"Scored {len(scores)} unique surfaces for {args.source_id} -> {args.scores_out}")
+
+
+def _cmd_calibrate(args: argparse.Namespace) -> None:
+    assert_calibration_anchor_safe(args.anchor_source_id)
+    files = (
+        [(p, p) for p in args.anchor_input]
+        if args.anchor_input
+        else ensure_upstream_inputs(args.anchor_source_id, args.input_dir, offline=args.offline)
+    )
+    records = _load_records_for_source(args.anchor_source_id, files)
+    scores = load_score_cache(args.scores)
+    calibrator = MozcCostCalibrator.fit_from_anchors(
+        anchor_records=records,
+        scores=scores,
+        anchor_source_id=args.anchor_source_id,
+        model_id=args.model_id,
+        model_license=args.model_license,
+        context_prefix=args.context_prefix,
+        min_cost_floor=args.min_cost_floor,
+        max_cost_ceiling=args.max_cost_ceiling,
+        min_bucket_samples=args.min_bucket_samples,
+    )
+    os.makedirs(os.path.dirname(os.path.abspath(args.out_model)), exist_ok=True)
+    with open(args.out_model, "w", encoding="utf-8") as f:
+        json.dump(calibrator.to_dict(), f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    print(json.dumps(calibrator.metrics, indent=2))
+
+
+def _cmd_compile(args: argparse.Namespace) -> None:
+    spec = get_dictionary_spec(args.source_id)
+    files = (
+        [(p, p) for p in args.input]
+        if args.input
+        else ensure_upstream_inputs(args.source_id, args.input_dir, offline=args.offline)
+    )
+    records = _load_records_for_source(args.source_id, files)
+
+    calibrator: Optional[MozcCostCalibrator] = None
+    scores: Dict[str, Tuple[float, int]] = {}
+    if args.calibration_model:
+        with open(args.calibration_model, "r", encoding="utf-8") as f:
+            calibrator = MozcCostCalibrator.from_dict(json.load(f))
+        if args.scores:
+            if args.anchor_cache:
+                assert_score_cache_isolated(args.anchor_cache, args.scores, args.source_id)
+            scores = load_score_cache(args.scores)
+
+    calibrated_flag = calibrator is not None and bool(scores)
+    calibrated_records = apply_calibration(
+        records=records,
+        source_id=args.source_id,
+        calibrator=calibrator if calibrated_flag else None,
+        scores=scores,
+        blend_alpha=args.blend_alpha,
+        cost_floor_override=args.cost_floor,
+    )
+
+    out_dir = os.path.abspath(args.out_dir)
+    os.makedirs(out_dir, exist_ok=True)
+    bin_path = os.path.join(out_dir, f"dict_{args.source_id}.bin")
+    gz_path = os.path.join(out_dir, f"dict_{args.source_id}.bin.gz") if args.gzip else None
+
+    stats = compile_myasrdic_v1(
+        records=calibrated_records,
+        source_id=args.source_id,
+        output_bin_path=bin_path,
+        output_gz_path=gz_path,
+    )
+    lic_path = os.path.join(out_dir, f"LICENSE_dict_{args.source_id}.txt")
+    with open(lic_path, "w", encoding="utf-8") as f_lic:
+        f_lic.write(
+            build_dictionary_license_text(
+                source_id=args.source_id,
+                model_id=calibrator.model_id if calibrator else DEFAULT_MODEL_ID,
+                model_license=calibrator.model_license if calibrator else DEFAULT_MODEL_LICENSE,
+                calibrated=calibrated_flag,
+            )
+        )
+    print(f"Compiled {spec.source_id}: {stats['numReadings']} readings, {stats['numTokens']} tokens -> {bin_path}")
+
+
+def run_pipeline(
+    dicts: Sequence[str],
+    input_dir: str,
+    scores_dir: str,
+    out_dir: str,
+    backend: str = "cached",
+    model_id: str = DEFAULT_MODEL_ID,
+    model_license: str = DEFAULT_MODEL_LICENSE,
+    context_prefix: str = DEFAULT_CONTEXT_PREFIX,
+    server_url: str = "http://127.0.0.1:8080",
+    blend_alpha: float = 0.0,
+    min_cost_floor: int = 3000,
+    max_cost_ceiling: int = 14000,
+    min_bucket_samples: int = 200,
+    offline: bool = False,
+    explicit_inputs: Optional[Dict[str, List[str]]] = None,
+) -> dict:
+    """
+    End-to-end orchestration building strictly channel-separated outputs:
+      - `<out_dir>/jp/` for permissive dictionaries
+      - `<out_dir>/jawiki/` for CC BY-SA Wikipedia dictionary
+    """
+    for d in dicts:
+        get_dictionary_spec(d)
+
+    os.makedirs(scores_dir, exist_ok=True)
+    jp_out = os.path.join(out_dir, "jp")
+    jawiki_out = os.path.join(out_dir, "jawiki")
+    os.makedirs(jp_out, exist_ok=True)
+    os.makedirs(jawiki_out, exist_ok=True)
+
+    anchor_cache_path = os.path.join(scores_dir, "scores_mozc_general.tsv")
+    calibrator: Optional[MozcCostCalibrator] = None
+
+    needs_calibration = any(get_dictionary_spec(d).calibrate_by_default for d in dicts)
+    if needs_calibration:
+        anchor_files = (
+            [(p, p) for p in explicit_inputs["mozc_general"]]
+            if explicit_inputs and "mozc_general" in explicit_inputs
+            else ensure_upstream_inputs("mozc_general", input_dir, offline=offline)
+        )
+        anchor_records = _load_records_for_source("mozc_general", anchor_files)
+        anchor_scores = score_surfaces(
+            surfaces=[r.surface for r in anchor_records],
+            cache_path=anchor_cache_path,
+            backend=backend,
+            model_id=model_id,
+            context_prefix=context_prefix,
+            server_url=server_url,
+            source_id="mozc_general",
+            anchor_cache_path=anchor_cache_path,
+        )
+        if anchor_scores:
+            calibrator = MozcCostCalibrator.fit_from_anchors(
+                anchor_records=anchor_records,
+                scores=anchor_scores,
+                anchor_source_id="mozc_general",
+                model_id=model_id,
+                model_license=model_license,
+                context_prefix=context_prefix,
+                min_cost_floor=min_cost_floor,
+                max_cost_ceiling=max_cost_ceiling,
+                min_bucket_samples=min_bucket_samples,
+            )
+            cal_path = os.path.join(jp_out, "calibration_model.json")
+            with open(cal_path, "w", encoding="utf-8") as f_cal:
+                json.dump(calibrator.to_dict(), f_cal, indent=2, ensure_ascii=False)
+                f_cal.write("\n")
+
+    summary: Dict[str, dict] = {"jp": {}, "jawiki": {}, "calibration": calibrator.metrics if calibrator else None}
+
+    for source_id in dicts:
+        spec = get_dictionary_spec(source_id)
+        files = (
+            [(p, p) for p in explicit_inputs[source_id]]
+            if explicit_inputs and source_id in explicit_inputs
+            else ensure_upstream_inputs(source_id, input_dir, offline=offline)
+        )
+        records = _load_records_for_source(source_id, files)
+
+        scores: Dict[str, Tuple[float, int]] = {}
+        use_calibration = spec.calibrate_by_default and calibrator is not None
+        if use_calibration:
+            target_cache = os.path.join(scores_dir, f"scores_{source_id}.tsv")
+            assert_score_cache_isolated(anchor_cache_path, target_cache, source_id)
+            scores = score_surfaces(
+                surfaces=[r.surface for r in records],
+                cache_path=target_cache,
+                backend=backend,
+                model_id=model_id,
+                context_prefix=context_prefix,
+                server_url=server_url,
+                source_id=source_id,
+                anchor_cache_path=anchor_cache_path,
+            )
+
+        calibrated_flag = use_calibration and bool(scores)
+        final_records = apply_calibration(
+            records=records,
+            source_id=source_id,
+            calibrator=calibrator if calibrated_flag else None,
+            scores=scores,
+            blend_alpha=blend_alpha,
+        )
+
+        target_dir = jawiki_out if spec.share_alike else jp_out
+        bin_path = os.path.join(target_dir, f"dict_{source_id}.bin")
+        gz_path = os.path.join(target_dir, f"dict_{source_id}.bin.gz")
+        stats = compile_myasrdic_v1(
+            records=final_records,
+            source_id=source_id,
+            output_bin_path=bin_path,
+            output_gz_path=gz_path,
+        )
+        stats["calibrated"] = calibrated_flag
+        stats["shareAlike"] = spec.share_alike
+
+        lic_path = os.path.join(target_dir, f"LICENSE_dict_{source_id}.txt")
+        with open(lic_path, "w", encoding="utf-8") as f_lic:
+            f_lic.write(
+                build_dictionary_license_text(
+                    source_id=source_id,
+                    model_id=model_id,
+                    model_license=model_license,
+                    calibrated=calibrated_flag,
+                )
+            )
+        summary[spec.release_channel][source_id] = stats
+
+    return summary
+
+
+def _cmd_pipeline(args: argparse.Namespace) -> None:
+    dicts = [d.strip() for d in args.dicts.split(",") if d.strip()]
+    summary = run_pipeline(
+        dicts=dicts,
+        input_dir=args.input_dir,
+        scores_dir=args.scores_dir,
+        out_dir=args.out_dir,
+        backend=args.backend,
+        model_id=args.model_id,
+        model_license=args.model_license,
+        context_prefix=args.context_prefix,
+        server_url=args.server_url,
+        blend_alpha=args.blend_alpha,
+        min_cost_floor=args.min_cost_floor,
+        max_cost_ceiling=args.max_cost_ceiling,
+        min_bucket_samples=args.min_bucket_samples,
+        offline=args.offline,
+    )
+    print(json.dumps(summary, indent=2, ensure_ascii=False))
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="LLM-Calibrated Japanese Dictionary Pipeline & MYASRDIC v1 Compiler"
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_score = sub.add_parser("score", help="Score unique dictionary surfaces using an LLM backend")
+    p_score.add_argument("--source-id", required=True, choices=sorted(DICTIONARY_SPECS.keys()))
+    p_score.add_argument("--input", action="append", default=None, help="Explicit input TSV/bz2 path (repeatable)")
+    p_score.add_argument("--input-dir", default=os.path.join(REPO_ROOT, "tools", "data_sources", "jp_dicts"))
+    p_score.add_argument("--offline", action="store_true")
+    p_score.add_argument("--scores-out", required=True)
+    p_score.add_argument("--anchor-cache", default=None)
+    p_score.add_argument("--backend", default="hf", choices=("hf", "llama_server", "llama_cpp", "cached"))
+    p_score.add_argument("--model-id", default=DEFAULT_MODEL_ID)
+    p_score.add_argument("--context-prefix", default=DEFAULT_CONTEXT_PREFIX)
+    p_score.add_argument("--server-url", default="http://127.0.0.1:8080")
+    p_score.add_argument("--batch-size", type=int, default=128)
+    p_score.add_argument("--flush-every", type=int, default=2000)
+    p_score.add_argument("--shard-index", type=int, default=0)
+    p_score.add_argument("--shard-count", type=int, default=1)
+
+    p_cal = sub.add_parser("calibrate", help="Fit POS-stratified monotone calibrator from Mozc OSS anchors")
+    p_cal.add_argument("--anchor-source-id", default="mozc_general")
+    p_cal.add_argument("--anchor-input", action="append", default=None)
+    p_cal.add_argument("--input-dir", default=os.path.join(REPO_ROOT, "tools", "data_sources", "jp_dicts"))
+    p_cal.add_argument("--offline", action="store_true")
+    p_cal.add_argument("--scores", required=True)
+    p_cal.add_argument("--out-model", required=True)
+    p_cal.add_argument("--model-id", default=DEFAULT_MODEL_ID)
+    p_cal.add_argument("--model-license", default=DEFAULT_MODEL_LICENSE)
+    p_cal.add_argument("--context-prefix", default=DEFAULT_CONTEXT_PREFIX)
+    p_cal.add_argument("--min-cost-floor", type=int, default=3000)
+    p_cal.add_argument("--max-cost-ceiling", type=int, default=14000)
+    p_cal.add_argument("--min-bucket-samples", type=int, default=200)
+
+    p_comp = sub.add_parser("compile", help="Compile a single dictionary source to MYASRDIC v1 binary")
+    p_comp.add_argument("--source-id", required=True, choices=sorted(DICTIONARY_SPECS.keys()))
+    p_comp.add_argument("--input", action="append", default=None)
+    p_comp.add_argument("--input-dir", default=os.path.join(REPO_ROOT, "tools", "data_sources", "jp_dicts"))
+    p_comp.add_argument("--offline", action="store_true")
+    p_comp.add_argument("--calibration-model", default=None)
+    p_comp.add_argument("--scores", default=None)
+    p_comp.add_argument("--anchor-cache", default=None)
+    p_comp.add_argument("--blend-alpha", type=float, default=0.0)
+    p_comp.add_argument("--cost-floor", type=int, default=None)
+    p_comp.add_argument("--out-dir", required=True)
+    p_comp.add_argument("--gzip", action="store_true", default=True)
+
+    p_pipe = sub.add_parser("pipeline", help="Run full calibration & channel-isolated compilation pipeline")
+    p_pipe.add_argument(
+        "--dicts",
+        default="mozc_general,sudachidict,place_names,personal_names,emoji_symbols,jawiki",
+    )
+    p_pipe.add_argument("--input-dir", default=os.path.join(REPO_ROOT, "tools", "data_sources", "jp_dicts"))
+    p_pipe.add_argument("--scores-dir", default=os.path.join(REPO_ROOT, "tools", "data_sources", "jp_scores"))
+    p_pipe.add_argument("--out-dir", required=True)
+    p_pipe.add_argument("--backend", default="cached", choices=("hf", "llama_server", "llama_cpp", "cached"))
+    p_pipe.add_argument("--model-id", default=DEFAULT_MODEL_ID)
+    p_pipe.add_argument("--model-license", default=DEFAULT_MODEL_LICENSE)
+    p_pipe.add_argument("--context-prefix", default=DEFAULT_CONTEXT_PREFIX)
+    p_pipe.add_argument("--server-url", default="http://127.0.0.1:8080")
+    p_pipe.add_argument("--blend-alpha", type=float, default=0.0)
+    p_pipe.add_argument("--min-cost-floor", type=int, default=3000)
+    p_pipe.add_argument("--max-cost-ceiling", type=int, default=14000)
+    p_pipe.add_argument("--min-bucket-samples", type=int, default=200)
+    p_pipe.add_argument("--offline", action="store_true")
+
+    args = parser.parse_args()
+    try:
+        if args.command == "score":
+            _cmd_score(args)
+        elif args.command == "calibrate":
+            _cmd_calibrate(args)
+        elif args.command == "compile":
+            _cmd_compile(args)
+        elif args.command == "pipeline":
+            _cmd_pipeline(args)
+    except LicenseIsolationError as exc:
+        sys.stderr.write(f"LICENSE ISOLATION VIOLATION: {exc}\n")
+        sys.exit(2)
+    except Exception as exc:
+        sys.stderr.write(f"ERROR: {exc}\n")
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
