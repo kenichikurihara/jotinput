@@ -206,7 +206,7 @@ sequenceDiagram
 
 ### 3. GitHub Actions 定期更新ワークフロー仕様（`.github/workflows/periodic-lexicon-update.yml`）
 
-定期実行を自動化する GitHub Actions ワークフローの構成定義：
+定期実行を自動化する GitHub Actions ワークフローの構成定義（[`tools/package_lexicon_release.py`](tools/package_lexicon_release.py) により月次スナップショットタグ `lexicon-YYYY.MM` およびローリングタグ `lexicon-latest` へ `--prerelease --latest=false` で配信アセットを公開し、公式アプリリリース `/releases/latest` や `v*` / `main-head` タグには一切干渉しない）：
 
 ```yaml
 name: Periodic Lexicon Update
@@ -218,9 +218,17 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Run audit and tests without opening a PR'
+        description: 'Run fetch, rebuild, audit, tests, and asset packaging without publishing releases or opening a PR'
         required: false
         default: 'false'
+      snapshot_tag:
+        description: 'Optional monthly snapshot tag override (default: lexicon-YYYY.MM in UTC)'
+        required: false
+        default: ''
+      open_pr:
+        description: 'Also open/update the monthly bundled-resource PR (auto/monthly-lexicon-update)'
+        required: false
+        default: 'true'
 
 jobs:
   update-english-lexicon:
@@ -234,7 +242,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python & Aspell
+      - name: Install Aspell and compression utilities
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends aspell aspell-en xz-utils bzip2
@@ -270,8 +278,23 @@ jobs:
       - name: Run Focused English, DDD, Alloy & Pipeline Unit Tests
         run: ./gradlew testDebugUnitTest --max-workers=2 --stacktrace ...
 
+      - name: Package Lexicon Release Assets
+        id: package
+        run: |
+          # Generates english_case_lexicon.tsv(.gz), english_lower_vocab.txt(.gz),
+          # english_spelling_vocab.txt(.gz), LICENSE_LEXICON.txt, SHA256SUMS.txt,
+          # lexicon-metadata.json, and RELEASE_NOTES.md for lexicon-YYYY.MM & lexicon-latest
+          python3 tools/package_lexicon_release.py ...
+
+      - name: Upload Packaged Lexicon Release Artifact (Inspection)
+        uses: actions/upload-artifact@v4
+
+      - name: Publish Lexicon Prereleases (lexicon-YYYY.MM & lexicon-latest)
+        if: github.event.inputs.dry_run != 'true' && github.ref == 'refs/heads/main'
+        # Creates/updates GitHub Prereleases with --prerelease --latest=false (uploads lexicon-metadata.json last)
+
       - name: Open Automated Pull Request with Audit Report
-        if: github.event.inputs.dry_run != 'true'
+        if: github.event.inputs.dry_run != 'true' && github.event.inputs.open_pr != 'false' && github.ref == 'refs/heads/main'
         uses: peter-evans/create-pull-request@v7
         with:
           branch: auto/monthly-lexicon-update
@@ -294,8 +317,8 @@ jobs:
 | フェーズ | スコープ | 主な成果物・変更ファイル | 状態 |
 |---|---|---|---|
 | **Phase 1: 多段コーパス辞書ビルド基盤＆高速ドメイン検索** | ・不変 NLTK シード保存 (`nltk_*_seed.*`)<br>・Debian / GGUF / Mozc OSS / Aspell / FUTO 5 ソース統合 (`tools/build_english_case_model.py`)<br>・`EnglishCaseModel.suggestPrefixAndTypo()` 二分探索＋頻度降順タイポバケット＋上界枝刈り<br>・DMN `EnglishPrefixCompletionPolicy` & Alloy `english_prefix_completion.als`<br>・`EnglishTruecasingEvaluationTest`（Rank 1・レイテンシ $< 0.5\text{ ms} / < 0.8\text{ ms}$） | [`tools/build_english_case_model.py`](tools/build_english_case_model.py)<br>[`EnglishCaseModel.kt`](app/src/main/java/com/example/myasr/context/english/domain/EnglishCaseModel.kt)<br>[`BayesianCaseRanker.kt`](app/src/main/java/com/example/myasr/context/english/domain/BayesianCaseRanker.kt)<br>[`EnglishTruecasingEvaluationTest.kt`](app/src/test/java/com/example/myasr/EnglishTruecasingEvaluationTest.kt) | **完了・稼働中** |
-| **Phase 2: 再現可能な上流コーパス自動フェッチャー＆月次 CI パイプライン** | ・ローカル `/var/lib/apt/lists` 非依存の [`tools/fetch_english_upstream_corpora.py`](tools/fetch_english_upstream_corpora.py)（Debian 公式ミラー `Translation-en.xz`、Homebrew `formula.json`/`cask.json`、Mozc-UT `jawiki`/`sudachidict` 英語固有名詞抽出）<br>・差分監査・異常検知スクリプト [`tools/audit_english_lexicon_diff.py`](tools/audit_english_lexicon_diff.py)<br>・GitHub Actions [`.github/workflows/periodic-lexicon-update.yml`](.github/workflows/periodic-lexicon-update.yml) | [`tools/fetch_english_upstream_corpora.py`](tools/fetch_english_upstream_corpora.py)<br>[`tools/audit_english_lexicon_diff.py`](tools/audit_english_lexicon_diff.py)<br>[`.github/workflows/periodic-lexicon-update.yml`](.github/workflows/periodic-lexicon-update.yml) | **完了・稼働中** |
-| **Phase 3: 英語拡張語彙の OTA オンデマンド差分配信統合** | ・APK 再インストール不要で月次新語を端末へ配信するため、`EnglishCaseModel` に不変スナップショット＆`reloadWithOtaOverlay()`（`{filesDir}/english/english_case_lexicon_ota.tsv`）を実装<br>・純粋 Kotlin ストリーミング JSON コンパイラ [`EnglishOtaLexiconCompiler`](app/src/main/java/com/example/myasr/context/provisioning/infrastructure/EnglishOtaLexiconCompiler.kt) と `DictionaryType.ENGLISH_LEXICON` 統合<br>・DMN `EnglishOtaOverlayAdmissionPolicy` & Alloy [`english_ota_overlay_lifecycle.als`](app/src/test/resources/alloy/english_ota_overlay_lifecycle.als)<br>・`DictionaryUpdateTracker` に HTTP `HEAD` (`Last-Modified`) の月次フロア判定 (`parseHttpDateToMonthlyFloorMillis`) を追加し月1回の更新通知を実現 | [`EnglishCaseModel.kt`](app/src/main/java/com/example/myasr/context/english/domain/EnglishCaseModel.kt)<br>[`EnglishAssistJudgement.kt`](app/src/main/java/com/example/myasr/context/english/domain/EnglishAssistJudgement.kt)<br>[`EnglishOtaLexiconCompiler.kt`](app/src/main/java/com/example/myasr/context/provisioning/infrastructure/EnglishOtaLexiconCompiler.kt)<br>[`MultiDictionaryManager.kt`](app/src/main/java/com/example/myasr/context/provisioning/infrastructure/MultiDictionaryManager.kt)<br>[`DictionaryUpdateTracker.kt`](app/src/main/java/com/example/myasr/context/provisioning/domain/DictionaryUpdateTracker.kt) | **完了・稼働中** |
+| **Phase 2: 再現可能な上流コーパス自動フェッチャー＆月次 CI パイプライン＆専用リリースタグ配信** | ・ローカル `/var/lib/apt/lists` 非依存の [`tools/fetch_english_upstream_corpora.py`](tools/fetch_english_upstream_corpora.py)（Debian 公式ミラー `Translation-en.xz`、Homebrew `formula.json`/`cask.json`、Mozc-UT `jawiki`/`sudachidict` 英語固有名詞抽出）<br>・差分監査・異常検知スクリプト [`tools/audit_english_lexicon_diff.py`](tools/audit_english_lexicon_diff.py)<br>・リリースアセット生成スクリプト [`tools/package_lexicon_release.py`](tools/package_lexicon_release.py)（raw / `.gz` 語彙、`LICENSE_LEXICON.txt`、`SHA256SUMS.txt`、`lexicon-metadata.json`、`RELEASE_NOTES.md`）<br>・GitHub Actions [`.github/workflows/periodic-lexicon-update.yml`](.github/workflows/periodic-lexicon-update.yml)（`lexicon-YYYY.MM` ＆ `lexicon-latest` を `--prerelease --latest=false` で公開し、任意で `auto/monthly-lexicon-update` PR も作成） | [`tools/fetch_english_upstream_corpora.py`](tools/fetch_english_upstream_corpora.py)<br>[`tools/audit_english_lexicon_diff.py`](tools/audit_english_lexicon_diff.py)<br>[`tools/package_lexicon_release.py`](tools/package_lexicon_release.py)<br>[`.github/workflows/periodic-lexicon-update.yml`](.github/workflows/periodic-lexicon-update.yml) | **完了・稼働中** |
+| **Phase 3: 英語拡張語彙の OTA オンデマンド差分配信統合** | ・APK 再インストール不要で月次新語を端末へ配信するため、`EnglishCaseModel` に不変スナップショット＆`reloadWithOtaOverlay()`（`{filesDir}/english/english_case_lexicon_ota.tsv`）を実装<br>・純粋 Kotlin ストリーミング JSON コンパイラ [`EnglishOtaLexiconCompiler`](app/src/main/java/com/example/myasr/context/provisioning/infrastructure/EnglishOtaLexiconCompiler.kt) と `DictionaryType.ENGLISH_LEXICON` 統合（今後 `lexicon-latest` リリースアセット `lexicon-metadata.json` / `english_case_lexicon.tsv.gz` への切り替えにも対応可能）<br>・DMN `EnglishOtaOverlayAdmissionPolicy` & Alloy [`english_ota_overlay_lifecycle.als`](app/src/test/resources/alloy/english_ota_overlay_lifecycle.als)<br>・`DictionaryUpdateTracker` に HTTP `HEAD` (`Last-Modified`) の月次フロア判定 (`parseHttpDateToMonthlyFloorMillis`) を追加し月1回の更新通知を実現 | [`EnglishCaseModel.kt`](app/src/main/java/com/example/myasr/context/english/domain/EnglishCaseModel.kt)<br>[`EnglishAssistJudgement.kt`](app/src/main/java/com/example/myasr/context/english/domain/EnglishAssistJudgement.kt)<br>[`EnglishOtaLexiconCompiler.kt`](app/src/main/java/com/example/myasr/context/provisioning/infrastructure/EnglishOtaLexiconCompiler.kt)<br>[`MultiDictionaryManager.kt`](app/src/main/java/com/example/myasr/context/provisioning/infrastructure/MultiDictionaryManager.kt)<br>[`DictionaryUpdateTracker.kt`](app/src/main/java/com/example/myasr/context/provisioning/domain/DictionaryUpdateTracker.kt) | **完了・稼働中** |
 
 ---
 

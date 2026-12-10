@@ -7,9 +7,17 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Run fetch, rebuild, audit, and tests without opening a PR'
+        description: 'Run fetch, rebuild, audit, tests, and asset packaging without publishing releases or opening a PR'
         required: false
         default: 'false'
+      snapshot_tag:
+        description: 'Optional monthly snapshot tag override (default: lexicon-YYYY.MM in UTC)'
+        required: false
+        default: ''
+      open_pr:
+        description: 'Also open/update the monthly bundled-resource PR (auto/monthly-lexicon-update)'
+        required: false
+        default: 'true'
 
 concurrency:
   group: periodic-lexicon-update
@@ -73,8 +81,96 @@ jobs:
             --tests "com.example.myasr.formal.AlloyVerificationTest" \
             --tests "com.example.myasr.PeriodicLexiconPipelineContractTest"
 
+      - name: Package Lexicon Release Assets
+        id: package
+        env:
+          SNAPSHOT_TAG_INPUT: ${{ github.event.inputs.snapshot_tag }}
+        run: |
+          SNAPSHOT_TAG="${SNAPSHOT_TAG_INPUT:-}"
+          if [ -z "${SNAPSHOT_TAG}" ]; then
+            SNAPSHOT_TAG="lexicon-$(date -u +%Y.%m)"
+          fi
+          echo "snapshot_tag=${SNAPSHOT_TAG}" >> "$GITHUB_OUTPUT"
+
+          python3 tools/package_lexicon_release.py \
+            --tag "${SNAPSHOT_TAG}" \
+            --snapshot-tag "${SNAPSHOT_TAG}" \
+            --out-dir "${RUNNER_TEMP}/lexicon-release-assets/snapshot" \
+            --audit-report /tmp/lexicon_diff_report.md
+
+          python3 tools/package_lexicon_release.py \
+            --tag "lexicon-latest" \
+            --snapshot-tag "${SNAPSHOT_TAG}" \
+            --out-dir "${RUNNER_TEMP}/lexicon-release-assets/latest" \
+            --audit-report /tmp/lexicon_diff_report.md
+
+      - name: Upload Packaged Lexicon Release Artifact (Inspection)
+        uses: actions/upload-artifact@v4
+        with:
+          name: lexicon-release-${{ steps.package.outputs.snapshot_tag }}
+          path: ${{ runner.temp }}/lexicon-release-assets
+          retention-days: 7
+
+      - name: Publish Lexicon Prereleases (lexicon-YYYY.MM & lexicon-latest)
+        if: github.event.inputs.dry_run != 'true' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SNAPSHOT_TAG: ${{ steps.package.outputs.snapshot_tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          publish_lexicon_release() {
+            local TAG="$1"
+            local TITLE="$2"
+            local ASSET_DIR="$3"
+
+            git tag -f "${TAG}" "${GITHUB_SHA}"
+            git push origin "refs/tags/${TAG}" --force
+
+            local DATA_ASSETS=(
+              "${ASSET_DIR}/english_case_lexicon.tsv"
+              "${ASSET_DIR}/english_case_lexicon.tsv.gz"
+              "${ASSET_DIR}/english_lower_vocab.txt"
+              "${ASSET_DIR}/english_lower_vocab.txt.gz"
+              "${ASSET_DIR}/english_spelling_vocab.txt"
+              "${ASSET_DIR}/english_spelling_vocab.txt.gz"
+              "${ASSET_DIR}/LICENSE_LEXICON.txt"
+              "${ASSET_DIR}/SHA256SUMS.txt"
+            )
+
+            if gh release view "${TAG}" >/dev/null 2>&1; then
+              gh release upload "${TAG}" "${DATA_ASSETS[@]}" --clobber
+              gh release upload "${TAG}" "${ASSET_DIR}/lexicon-metadata.json" --clobber
+              gh release edit "${TAG}" \
+                --title "${TITLE}" \
+                --notes-file "${ASSET_DIR}/RELEASE_NOTES.md" \
+                --prerelease \
+                --latest=false \
+                --target "${GITHUB_SHA}"
+            else
+              gh release create "${TAG}" "${DATA_ASSETS[@]}" \
+                --title "${TITLE}" \
+                --notes-file "${ASSET_DIR}/RELEASE_NOTES.md" \
+                --prerelease \
+                --latest=false \
+                --target "${GITHUB_SHA}"
+              gh release upload "${TAG}" "${ASSET_DIR}/lexicon-metadata.json" --clobber
+            fi
+          }
+
+          publish_lexicon_release \
+            "${SNAPSHOT_TAG}" \
+            "JotInput English Lexicon (${SNAPSHOT_TAG})" \
+            "${RUNNER_TEMP}/lexicon-release-assets/snapshot"
+
+          publish_lexicon_release \
+            "lexicon-latest" \
+            "JotInput English Lexicon (latest)" \
+            "${RUNNER_TEMP}/lexicon-release-assets/latest"
+
       - name: Open Automated Pull Request with Audit Report
-        if: github.event.inputs.dry_run != 'true'
+        if: github.event.inputs.dry_run != 'true' && github.event.inputs.open_pr != 'false' && github.ref == 'refs/heads/main'
         uses: peter-evans/create-pull-request@v7
         with:
           branch: auto/monthly-lexicon-update
