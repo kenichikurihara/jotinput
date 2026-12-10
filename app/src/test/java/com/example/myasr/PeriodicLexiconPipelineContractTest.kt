@@ -83,4 +83,44 @@ class PeriodicLexiconPipelineContractTest {
             exitCode
         )
     }
+
+    @Test
+    fun `periodic-lexicon-update workflow packages assets and publishes lexicon prereleases safely`() {
+        val repoRoot = resolveRepoRoot()
+        val yml = File(repoRoot, ".github/workflows/periodic-lexicon-update.yml").readText()
+
+        assertTrue(
+            "periodic-lexicon-update.yml must invoke python3 tools/package_lexicon_release.py",
+            yml.contains("python3 tools/package_lexicon_release.py")
+        )
+        assertTrue(
+            "periodic-lexicon-update.yml must publish rolling tag lexicon-latest",
+            yml.contains("lexicon-latest")
+        )
+        assertTrue(
+            "periodic-lexicon-update.yml must compute monthly UTC snapshot tag lexicon-\$(date -u +%Y.%m)",
+            yml.contains("lexicon-\$(date -u +%Y.%m)")
+        )
+        assertTrue(
+            "periodic-lexicon-update.yml must publish releases with --prerelease and --latest=false to protect /releases/latest",
+            yml.contains("--prerelease") && yml.contains("--latest=false")
+        )
+        assertTrue(
+            "periodic-lexicon-update.yml must upload lexicon-metadata.json and SHA256SUMS.txt",
+            yml.contains("lexicon-metadata.json") && yml.contains("SHA256SUMS.txt")
+        )
+        assertTrue(
+            "periodic-lexicon-update.yml must guard release publishing on dry_run != 'true' and github.ref == 'refs/heads/main'",
+            yml.contains("github.event.inputs.dry_run != 'true' && github.ref == 'refs/heads/main'")
+        )
+        assertFalse(
+            "periodic-lexicon-update.yml must never touch main-head tag",
+            yml.contains("main-head")
+        )
+        assertFalse(
+            "periodic-lexicon-update.yml must never trigger or tag v* app releases",
+            Regex("""tags:\s*\[?\s*['"]?v\*""").containsMatchIn(yml) ||
+                Regex("""git tag\b[^\n]*\bv[0-9*]""").containsMatchIn(yml)
+        )
+    }
 }

@@ -2,7 +2,10 @@
 """Offline unit tests for the periodic English lexicon pipeline."""
 
 import contextlib
+import gzip
+import hashlib
 import io
+import json
 import os
 import struct
 import sys
@@ -17,6 +20,7 @@ if TOOLS_DIR not in sys.path:
 import audit_english_lexicon_diff as auditor  # noqa: E402
 import build_english_case_model as builder  # noqa: E402
 import fetch_english_upstream_corpora as fetcher  # noqa: E402
+import package_lexicon_release as packager  # noqa: E402
 
 
 def _pack_gguf_str(text: str) -> bytes:
@@ -235,6 +239,129 @@ class TestPeriodicEnglishLexiconPipeline(unittest.TestCase):
             self.assertEqual(ctx.exception.code, 1)
             self.assertIn("## Periodic English Lexicon Diff & Safety Audit", stdout_fail_buf.getvalue())
             self.assertIn("Removal pct exceeded threshold", stderr_fail_buf.getvalue())
+
+    def test_release_tag_and_snapshot_tag_validation(self):
+        self.assertEqual(packager.validate_release_tag("lexicon-latest"), "lexicon-latest")
+        self.assertEqual(packager.validate_release_tag("lexicon-2026.12"), "lexicon-2026.12")
+        self.assertEqual(packager.validate_release_tag("lexicon-2026.12-r1"), "lexicon-2026.12-r1")
+
+        self.assertEqual(packager.validate_snapshot_tag("lexicon-2026.12"), "lexicon-2026.12")
+        self.assertEqual(packager.validate_snapshot_tag("lexicon-2026.12-r1"), "lexicon-2026.12-r1")
+        self.assertEqual(packager.extract_version_from_snapshot_tag("lexicon-2026.12"), "2026.12")
+
+        with self.assertRaises(ValueError):
+            packager.validate_snapshot_tag("lexicon-latest")
+
+        for invalid in ("v1.0.1", "main-head", "latest", "lexicon-2026", "../escape", "lexicon-2026.12/../bad", ""):
+            with self.assertRaises(ValueError, msg=f"Expected rejection for release tag {invalid!r}"):
+                packager.validate_release_tag(invalid)
+            with self.assertRaises(ValueError, msg=f"Expected rejection for snapshot tag {invalid!r}"):
+                packager.validate_snapshot_tag(invalid)
+
+    def test_package_release_generates_deterministic_assets_checksums_and_metadata(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            case_path = os.path.join(tmp, "english_case_lexicon.tsv")
+            lower_path = os.path.join(tmp, "english_lower_vocab.txt")
+            spell_path = os.path.join(tmp, "vocab.txt")
+            audit_path = os.path.join(tmp, "audit.md")
+            out_dir = os.path.join(tmp, "release_out")
+
+            case_content = "tailscale\t6.500\tTailscale:1.0000\nkubernetes\t7.200\tKubernetes:1.0000\n"
+            lower_content = "the\t10.000\ntail\t7.100\nan\t9.500\n"
+            spell_content = "the\nTailscale\nKubernetes\ntail\n"
+            audit_content = "## Periodic English Lexicon Diff & Safety Audit\n- Added: +2\n"
+
+            with open(case_path, "w", encoding="utf-8") as f:
+                f.write(case_content)
+            with open(lower_path, "w", encoding="utf-8") as f:
+                f.write(lower_content)
+            with open(spell_path, "w", encoding="utf-8") as f:
+                f.write(spell_content)
+            with open(audit_path, "w", encoding="utf-8") as f:
+                f.write(audit_content)
+
+            metadata = packager.package_release(
+                tag="lexicon-latest",
+                snapshot_tag="lexicon-2026.12",
+                out_dir=out_dir,
+                repo="kenichikurihara/jotinput",
+                git_sha="abcdef1234567890",
+                run_id=987654,
+                case_lexicon_path=case_path,
+                lower_vocab_path=lower_path,
+                spelling_vocab_path=spell_path,
+                audit_report_path=audit_path,
+                published_at_ms=1765315200000,
+            )
+
+            expected_files = [
+                "english_case_lexicon.tsv",
+                "english_case_lexicon.tsv.gz",
+                "english_lower_vocab.txt",
+                "english_lower_vocab.txt.gz",
+                "english_spelling_vocab.txt",
+                "english_spelling_vocab.txt.gz",
+                "LICENSE_LEXICON.txt",
+                "SHA256SUMS.txt",
+                "lexicon-metadata.json",
+                "RELEASE_NOTES.md",
+            ]
+            actual_files = sorted(os.listdir(out_dir))
+            self.assertEqual(actual_files, sorted(expected_files))
+
+            for raw_name in ("english_case_lexicon.tsv", "english_lower_vocab.txt", "english_spelling_vocab.txt"):
+                with open(os.path.join(out_dir, raw_name), "rb") as f_raw:
+                    raw_bytes = f_raw.read()
+                with gzip.open(os.path.join(out_dir, f"{raw_name}.gz"), "rb") as f_gz:
+                    self.assertEqual(f_gz.read(), raw_bytes)
+
+            with open(os.path.join(out_dir, "SHA256SUMS.txt"), "r", encoding="utf-8") as f_sums:
+                sum_lines = [line.strip() for line in f_sums if line.strip()]
+            self.assertEqual(len(sum_lines), 7)
+            parsed_sums = {}
+            for line in sum_lines:
+                digest, fname = line.split("  ", 1)
+                with open(os.path.join(out_dir, fname), "rb") as f_target:
+                    actual_digest = hashlib.sha256(f_target.read()).hexdigest()
+                self.assertEqual(digest, actual_digest)
+                parsed_sums[fname] = digest
+
+            with open(os.path.join(out_dir, "lexicon-metadata.json"), "r", encoding="utf-8") as f_meta:
+                loaded_meta = json.load(f_meta)
+            self.assertEqual(loaded_meta, metadata)
+            self.assertEqual(loaded_meta["schemaVersion"], 1)
+            self.assertEqual(loaded_meta["tag"], "lexicon-latest")
+            self.assertEqual(loaded_meta["snapshotTag"], "lexicon-2026.12")
+            self.assertEqual(loaded_meta["version"], "2026.12")
+            self.assertEqual(loaded_meta["gitSha"], "abcdef1234567890")
+            self.assertEqual(loaded_meta["runId"], 987654)
+
+            expected_counts = {
+                "caseLexicon": 2,
+                "caseLexiconGz": 2,
+                "lowerVocab": 3,
+                "lowerVocabGz": 3,
+                "spellingVocab": 4,
+                "spellingVocabGz": 4,
+            }
+            for asset_key, asset_info in loaded_meta["assets"].items():
+                fname = asset_info["name"]
+                self.assertEqual(
+                    asset_info["downloadUrl"],
+                    f"https://github.com/kenichikurihara/jotinput/releases/download/lexicon-latest/{fname}",
+                )
+                self.assertEqual(asset_info["sha256"], parsed_sums[fname])
+                self.assertEqual(asset_info["sizeBytes"], os.path.getsize(os.path.join(out_dir, fname)))
+                if asset_key in expected_counts:
+                    self.assertEqual(asset_info["entryCount"], expected_counts[asset_key])
+
+            with open(os.path.join(out_dir, "RELEASE_NOTES.md"), "r", encoding="utf-8") as f_notes:
+                notes = f_notes.read()
+            self.assertIn("lexicon-latest", notes)
+            self.assertIn("lexicon-2026.12", notes)
+            self.assertIn("--prerelease --latest=false", notes)
+            self.assertIn("/releases/latest", notes)
+            self.assertIn("## Periodic English Lexicon Diff & Safety Audit", notes)
 
 
 if __name__ == "__main__":
