@@ -173,4 +173,91 @@ class DictionaryUpdateTrackerTest {
         assertEquals(0L, DictionaryUpdateTracker.parseLexiconMetadataPublishedMillis("{}"))
         assertEquals(0L, DictionaryUpdateTracker.parseLexiconMetadataPublishedMillis("""{"publishedAtMs": 0}"""))
     }
+
+    @Test
+    fun testParsePrebuiltChannelMetadataFiltersPartialAssetsSafely() {
+        val ts = 1765315200000L
+        val partialJson = """
+            {
+              "schemaVersion": 1,
+              "channel": "jp",
+              "tag": "lexicon-jp-latest",
+              "notes": "escaped \"quote\" and {braces} before assets",
+              "publishedAtMs": $ts,
+              "assets": {
+                "sudachidict": {
+                  "asset": "dict_sudachidict.bin.gz",
+                  "sha256": "deadbeef",
+                  "extra": { "nested": "ignored" }
+                },
+                "emoji_symbols": {
+                  "asset": "dict_emoji_symbols.bin.gz",
+                  "sha256": "cafebabe"
+                }
+              }
+            }
+        """.trimIndent()
+
+        val parsed = DictionaryUpdateTracker.parsePrebuiltChannelMetadata(partialJson)
+        assertEquals(ts, parsed.publishedAtMs)
+        assertEquals(setOf("sudachidict", "emoji_symbols"), parsed.assetSourceIds)
+        assertEquals(ts, parsed.publishedMillisForSource("sudachidict"))
+        assertEquals(ts, parsed.publishedMillisForSource("emoji_symbols"))
+        assertEquals(0L, parsed.publishedMillisForSource("place_names"))
+        assertEquals(0L, parsed.publishedMillisForSource("asset"))
+        assertEquals(0L, parsed.publishedMillisForSource("sha256"))
+
+        // Empty assets block must yield 0L for all sources
+        val emptyAssets = DictionaryUpdateTracker.parsePrebuiltChannelMetadata(
+            """{"publishedAtMs": $ts, "assets": {}}"""
+        )
+        assertEquals(emptySet<String>(), emptyAssets.assetSourceIds)
+        assertEquals(0L, emptyAssets.publishedMillisForSource("sudachidict"))
+
+        // Legacy metadata without an assets block falls back to publishedAtMs
+        val noAssets = DictionaryUpdateTracker.parsePrebuiltChannelMetadata(
+            """{"publishedAtMs": $ts}"""
+        )
+        assertNull(noAssets.assetSourceIds)
+        assertEquals(ts, noAssets.publishedMillisForSource("sudachidict"))
+    }
+
+    @Test
+    fun testOption1ResolveEffectiveRemoteMillisPrefersPrebuiltWhenPublished() {
+        val prebuiltTs = 1765315200000L
+        val newerUpstreamTs = 1765401600000L
+        val olderUpstreamTs = 1765228800000L
+
+        // Option 1: once prebuilt is published (> 0), ignore newer uncalibrated upstream commits
+        assertEquals(
+            prebuiltTs,
+            DictionaryUpdateTracker.resolveEffectiveRemoteMillis(
+                upstreamMillis = newerUpstreamTs,
+                prebuiltMillis = prebuiltTs
+            )
+        )
+        assertEquals(
+            prebuiltTs,
+            DictionaryUpdateTracker.resolveEffectiveRemoteMillis(
+                upstreamMillis = olderUpstreamTs,
+                prebuiltMillis = prebuiltTs
+            )
+        )
+
+        // When prebuilt is unavailable / 404 / omitted from channel assets, fall back to upstream
+        assertEquals(
+            newerUpstreamTs,
+            DictionaryUpdateTracker.resolveEffectiveRemoteMillis(
+                upstreamMillis = newerUpstreamTs,
+                prebuiltMillis = 0L
+            )
+        )
+        assertEquals(
+            0L,
+            DictionaryUpdateTracker.resolveEffectiveRemoteMillis(
+                upstreamMillis = 0L,
+                prebuiltMillis = 0L
+            )
+        )
+    }
 }
