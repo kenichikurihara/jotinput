@@ -7,9 +7,14 @@ import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.IOException
+import java.io.InputStream
 import java.io.OutputStream
+import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.security.MessageDigest
+import java.util.Locale
 
 /**
  * On-device compiler that builds a zero-heap, memory-mapped binary dictionary
@@ -541,6 +546,115 @@ object MmapDictionaryCompiler {
             j += Character.charCount(cpB)
         }
         return (lenA - i) - (lenB - j)
+    }
+
+    /**
+     * Streams a prebuilt MYASRDIC v1.0 binary into [targetFile] via a temporary staging file,
+     * validating size bounds, 64-byte header integrity/offsets, and optional SHA-256 digest
+     * before atomically replacing any existing dictionary file.
+     */
+    fun installPrebuiltBinaryStream(
+        binaryStream: InputStream,
+        targetFile: File,
+        expectedSha256: String? = null,
+        maxBytes: Long = 256L * 1024L * 1024L,
+        isCancelled: () -> Boolean = { false }
+    ): Result<Int> {
+        val parentDir = targetFile.parentFile ?: return Result.failure(IllegalStateException("No parent dir"))
+        if (!parentDir.exists() && !parentDir.mkdirs() && !parentDir.isDirectory) {
+            return Result.failure(IOException("Cannot create dictionary directory: ${parentDir.absolutePath}"))
+        }
+        val tempFile = File(parentDir, "${targetFile.name}.tmp")
+        return try {
+            val digest = MessageDigest.getInstance("SHA-256")
+            val buf = ByteArray(IO_BUFFER_SIZE)
+            var totalWritten = 0L
+            BufferedOutputStream(FileOutputStream(tempFile), IO_BUFFER_SIZE).use { fos ->
+                while (true) {
+                    if (isCancelled() || Thread.currentThread().isInterrupted) {
+                        throw java.util.concurrent.CancellationException("Installation cancelled")
+                    }
+                    val n = binaryStream.read(buf)
+                    if (n == -1) break
+                    if (n == 0) continue
+                    totalWritten += n
+                    if (totalWritten > maxBytes) {
+                        throw IOException("Prebuilt binary ${targetFile.name} exceeded maximum allowed size ($maxBytes bytes)")
+                    }
+                    digest.update(buf, 0, n)
+                    fos.write(buf, 0, n)
+                }
+                fos.flush()
+            }
+
+            val fileSize = tempFile.length()
+            if (fileSize < 64L || fileSize > Int.MAX_VALUE.toLong()) {
+                throw IOException("Invalid MYASRDIC file size: $fileSize bytes")
+            }
+
+            val headerBytes = ByteArray(64)
+            RandomAccessFile(tempFile, "r").use { raf ->
+                raf.readFully(headerBytes)
+            }
+            val hdr = ByteBuffer.wrap(headerBytes).order(ByteOrder.LITTLE_ENDIAN)
+            val magic1 = hdr.getInt(0)
+            val magic2 = hdr.getInt(4)
+            val version = hdr.getShort(8).toInt() and 0xFFFF
+            if (magic1 != MmapDictionary.MAGIC_1 || magic2 != MmapDictionary.MAGIC_2 || version != MmapDictionary.VERSION) {
+                throw IOException(
+                    "Invalid MYASRDIC header in ${targetFile.name}: " +
+                        "magic1=0x${Integer.toHexString(magic1)}, magic2=0x${Integer.toHexString(magic2)}, ver=$version"
+                )
+            }
+
+            val numReadings = hdr.getInt(12)
+            val numTokens = hdr.getInt(16)
+            val readingTableOffset = hdr.getInt(20)
+            val tokenTableOffset = hdr.getInt(24)
+            val stringPoolOffset = hdr.getInt(28)
+            val stringPoolBytes = hdr.getInt(32)
+
+            val readingsEnd = readingTableOffset.toLong() + numReadings.toLong() * MmapDictionary.READING_ENTRY_SIZE
+            val tokensEnd = tokenTableOffset.toLong() + numTokens.toLong() * MmapDictionary.TOKEN_ENTRY_SIZE
+            val stringPoolEnd = stringPoolOffset.toLong() + stringPoolBytes.toLong()
+
+            val headerInvalid = numReadings <= 0 ||
+                numTokens <= 0 ||
+                stringPoolBytes < 0 ||
+                readingTableOffset < 64 ||
+                tokenTableOffset < 64 ||
+                stringPoolOffset < 64 ||
+                readingsEnd > fileSize ||
+                tokensEnd > fileSize ||
+                stringPoolEnd > fileSize
+            if (headerInvalid) {
+                throw IOException(
+                    "Out-of-bounds MYASRDIC header in ${targetFile.name}: readings=$numReadings, " +
+                        "tokens=$numTokens, fileSize=$fileSize"
+                )
+            }
+
+            val expectedClean = expectedSha256?.trim()?.lowercase(Locale.US)?.takeIf { it.isNotEmpty() }
+            if (expectedClean != null) {
+                val actualHex = digest.digest().joinToString("") { b -> String.format(Locale.US, "%02x", b.toInt() and 0xFF) }
+                if (actualHex != expectedClean) {
+                    throw IOException("SHA-256 mismatch for ${targetFile.name}: expected $expectedClean, got $actualHex")
+                }
+            }
+
+            if (targetFile.exists()) {
+                targetFile.delete()
+            }
+            if (!tempFile.renameTo(targetFile)) {
+                tempFile.copyTo(targetFile, overwrite = true)
+                tempFile.delete()
+            }
+            Log.i(TAG, "Installed prebuilt ${targetFile.name}: $numReadings readings, $numTokens tokens (${fileSize / 1024} KB)")
+            Result.success(numTokens)
+        } catch (e: Exception) {
+            runCatching { tempFile.delete() }
+            Result.failure(e)
+        }
     }
 }
 

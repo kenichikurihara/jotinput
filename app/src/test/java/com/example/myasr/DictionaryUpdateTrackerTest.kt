@@ -6,6 +6,7 @@ import com.example.myasr.context.provisioning.domain.DictionaryUpdateTracker
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.TimeZone
@@ -143,5 +144,33 @@ class DictionaryUpdateTrackerTest {
         // Month rollover advances remote timestamp -> triggers clean monthly update notification
         assertTrue("Expected December floor > November floor", dec02 > nov23)
         assertEquals("2026/12/01", DictionaryUpdateTracker.formatDateMillis(dec02, timeZone = TimeZone.getTimeZone("UTC")))
+    }
+
+    @Test
+    fun testPrebuiltMetadataEndpointsPreserveCcBySaSeparation() {
+        val jpMeta = "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jp-latest/jp-lexicon-metadata.json"
+        val wikiMeta = "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jawiki-latest/jawiki-lexicon-metadata.json"
+
+        for (id in listOf("mozc_general", "sudachidict", "place_names", "personal_names", "emoji_symbols")) {
+            assertEquals(jpMeta, DictionaryUpdateTracker.getPrebuiltMetadataEndpoint(id))
+        }
+        assertEquals(wikiMeta, DictionaryUpdateTracker.getPrebuiltMetadataEndpoint("jawiki"))
+        assertNull(DictionaryUpdateTracker.getPrebuiltMetadataEndpoint(DictionaryUpdateTracker.BASE_DICT_ID))
+        assertNull(DictionaryUpdateTracker.getPrebuiltMetadataEndpoint("english_lexicon"))
+    }
+
+    @Test
+    fun testParseLexiconMetadataPublishedMillis() {
+        val validJson = """
+            {
+              "schemaVersion": 1,
+              "channel": "jawiki",
+              "tag": "lexicon-jawiki-latest",
+              "publishedAtMs": 1765315200000
+            }
+        """.trimIndent()
+        assertEquals(1765315200000L, DictionaryUpdateTracker.parseLexiconMetadataPublishedMillis(validJson))
+        assertEquals(0L, DictionaryUpdateTracker.parseLexiconMetadataPublishedMillis("{}"))
+        assertEquals(0L, DictionaryUpdateTracker.parseLexiconMetadataPublishedMillis("""{"publishedAtMs": 0}"""))
     }
 }

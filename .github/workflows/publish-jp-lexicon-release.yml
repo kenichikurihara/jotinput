@@ -1,0 +1,277 @@
+name: Publish JP Lexicon Releases
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run tests, build, and package bundles without publishing GitHub Releases'
+        type: boolean
+        required: false
+        default: true
+      snapshot_month:
+        description: 'Optional monthly snapshot month override (YYYY.MM in UTC; default: current UTC month)'
+        type: string
+        required: false
+        default: ''
+      dicts:
+        description: 'Comma-separated JP dictionaries to build (e.g. mozc_general,sudachidict,place_names,personal_names,emoji_symbols,jawiki)'
+        type: string
+        required: false
+        default: 'mozc_general,sudachidict,place_names,personal_names,emoji_symbols,jawiki'
+      scores_archive_url:
+        description: 'Optional HTTPS URL to tar.gz/zip archive of precomputed Qwen3.5-2B scores_*.tsv files'
+        type: string
+        required: false
+        default: ''
+      publish_jawiki:
+        description: 'Also publish isolated Wikipedia CC BY-SA channel (lexicon-jawiki-YYYY.MM & lexicon-jawiki-latest)'
+        type: boolean
+        required: false
+        default: true
+
+concurrency:
+  group: publish-jp-lexicon-release
+  cancel-in-progress: true
+
+jobs:
+  build-and-publish-jp-lexicons:
+    name: Build, Calibrate, Isolate & Publish JP Lexicon Bundles
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Python Calibration & License Isolation Safety Gate
+        run: |
+          python3 -m py_compile tools/calibrate_mozc_dict_with_llm.py tools/package_jp_lexicon_release.py tools/test_llm_lexicon_calibration.py
+          python3 tools/test_llm_lexicon_calibration.py
+
+      - name: Prepare Optional Precomputed Qwen3.5-2B Score Cache
+        env:
+          SCORES_ARCHIVE_URL: ${{ github.event.inputs.scores_archive_url }}
+        run: |
+          SCORES_DIR="${RUNNER_TEMP}/jp-scores"
+          mkdir -p "${SCORES_DIR}"
+          if [ -z "${SCORES_ARCHIVE_URL}" ]; then
+            echo "No scores_archive_url specified; compiling uncalibrated baseline unless cached scores exist."
+            exit 0
+          fi
+          case "${SCORES_ARCHIVE_URL}" in
+            https://*) ;;
+            *)
+              echo "ERROR: scores_archive_url must use https://"
+              exit 1
+              ;;
+          esac
+          ARCHIVE_PATH="${RUNNER_TEMP}/jp-scores-archive"
+          curl -fsSL --proto '=https' --tlsv1.2 "${SCORES_ARCHIVE_URL}" -o "${ARCHIVE_PATH}"
+          python3 - "${ARCHIVE_PATH}" "${SCORES_DIR}" << 'EOF'
+          import os, sys, tarfile, zipfile
+
+          archive_path, out_dir = sys.argv[1], os.path.abspath(sys.argv[2])
+          def safe_join(base, name):
+              rel = os.path.basename(name)
+              if not rel or not rel.endswith(".tsv"):
+                  return None
+              target = os.path.abspath(os.path.join(base, rel))
+              if not target.startswith(base + os.sep):
+                  raise ValueError(f"Unsafe archive member path: {name}")
+              return target
+
+          if zipfile.is_zipfile(archive_path):
+              with zipfile.ZipFile(archive_path, "r") as zf:
+                  for info in zf.infolist():
+                      if info.is_dir():
+                          continue
+                      dst = safe_join(out_dir, info.filename)
+                      if dst:
+                          with zf.open(info) as src, open(dst, "wb") as out:
+                              out.write(src.read())
+          elif tarfile.is_tarfile(archive_path):
+              with tarfile.open(archive_path, "r:*") as tf:
+                  for member in tf.getmembers():
+                      if not member.isfile():
+                          continue
+                      dst = safe_join(out_dir, member.name)
+                      if dst:
+                          src = tf.extractfile(member)
+                          if src is not None:
+                              with src, open(dst, "wb") as out:
+                                  out.write(src.read())
+          else:
+              raise ValueError("Unsupported scores archive format (expected .zip or .tar.gz/.tar.bz2)")
+          print("Extracted score TSVs:", sorted(os.listdir(out_dir)))
+          EOF
+
+      - name: Build & Verify Channel-Isolated MYASRDIC v1 Binaries
+        env:
+          INPUT_DICTS: ${{ github.event.inputs.dicts }}
+        run: |
+          python3 tools/calibrate_mozc_dict_with_llm.py pipeline \
+            --dicts "${INPUT_DICTS}" \
+            --input-dir "${RUNNER_TEMP}/jp-inputs" \
+            --scores-dir "${RUNNER_TEMP}/jp-scores" \
+            --out-dir "${RUNNER_TEMP}/jp-build" \
+            --backend cached
+
+      - name: Package Channel-Isolated Release Bundles (jp vs jawiki)
+        id: package
+        env:
+          SNAPSHOT_MONTH_INPUT: ${{ github.event.inputs.snapshot_month }}
+          INPUT_DICTS: ${{ github.event.inputs.dicts }}
+          PUBLISH_JAWIKI: ${{ github.event.inputs.publish_jawiki }}
+        run: |
+          SNAPSHOT_MONTH="${SNAPSHOT_MONTH_INPUT:-}"
+          if [ -z "${SNAPSHOT_MONTH}" ]; then
+            SNAPSHOT_MONTH="$(date -u +%Y.%m)"
+          fi
+          echo "snapshot_month=${SNAPSHOT_MONTH}" >> "$GITHUB_OUTPUT"
+
+          JP_DICTS=$(python3 -c '
+          import sys
+          allowed = {"mozc_general", "sudachidict", "place_names", "personal_names", "emoji_symbols"}
+          items = [x.strip() for x in sys.argv[1].split(",") if x.strip() in allowed]
+          print(",".join(items))
+          ' "${INPUT_DICTS}")
+
+          HAS_JAWIKI=$(python3 -c '
+          import sys
+          items = {x.strip() for x in sys.argv[1].split(",") if x.strip()}
+          print("true" if ("jawiki" in items and sys.argv[2].lower() == "true") else "false")
+          ' "${INPUT_DICTS}" "${PUBLISH_JAWIKI}")
+
+          echo "jp_dicts=${JP_DICTS}" >> "$GITHUB_OUTPUT"
+          echo "has_jawiki=${HAS_JAWIKI}" >> "$GITHUB_OUTPUT"
+
+          RELEASE_STAGE="${RUNNER_TEMP}/jp-release-assets"
+          mkdir -p "${RELEASE_STAGE}"
+
+          if [ -n "${JP_DICTS}" ]; then
+            python3 tools/package_jp_lexicon_release.py \
+              --channel jp \
+              --tag "lexicon-jp-${SNAPSHOT_MONTH}" \
+              --snapshot-tag "lexicon-jp-${SNAPSHOT_MONTH}" \
+              --input-dir "${RUNNER_TEMP}/jp-build/jp" \
+              --out-dir "${RELEASE_STAGE}/jp-snapshot" \
+              --dicts "${JP_DICTS}"
+
+            python3 tools/package_jp_lexicon_release.py \
+              --channel jp \
+              --tag "lexicon-jp-latest" \
+              --snapshot-tag "lexicon-jp-${SNAPSHOT_MONTH}" \
+              --input-dir "${RUNNER_TEMP}/jp-build/jp" \
+              --out-dir "${RELEASE_STAGE}/jp-latest" \
+              --dicts "${JP_DICTS}"
+          fi
+
+          if [ "${HAS_JAWIKI}" = "true" ]; then
+            python3 tools/package_jp_lexicon_release.py \
+              --channel jawiki \
+              --tag "lexicon-jawiki-${SNAPSHOT_MONTH}" \
+              --snapshot-tag "lexicon-jawiki-${SNAPSHOT_MONTH}" \
+              --input-dir "${RUNNER_TEMP}/jp-build/jawiki" \
+              --out-dir "${RELEASE_STAGE}/jawiki-snapshot" \
+              --dicts "jawiki"
+
+            python3 tools/package_jp_lexicon_release.py \
+              --channel jawiki \
+              --tag "lexicon-jawiki-latest" \
+              --snapshot-tag "lexicon-jawiki-${SNAPSHOT_MONTH}" \
+              --input-dir "${RUNNER_TEMP}/jp-build/jawiki" \
+              --out-dir "${RELEASE_STAGE}/jawiki-latest" \
+              --dicts "jawiki"
+          fi
+
+      - name: Upload Packaged JP Lexicon Artifact (Inspection)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jp-lexicon-release-${{ steps.package.outputs.snapshot_month }}
+          path: ${{ runner.temp }}/jp-release-assets
+          retention-days: 7
+
+      - name: Publish Channel-Isolated Prereleases (lexicon-jp-* & lexicon-jawiki-*)
+        if: github.event.inputs.dry_run != 'true' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SNAPSHOT_MONTH: ${{ steps.package.outputs.snapshot_month }}
+          JP_DICTS: ${{ steps.package.outputs.jp_dicts }}
+          HAS_JAWIKI: ${{ steps.package.outputs.has_jawiki }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          publish_channel_release() {
+            local TAG="$1"
+            local TITLE="$2"
+            local ASSET_DIR="$3"
+            local META_FILE="$4"
+
+            if [ ! -f "${ASSET_DIR}/SHA256SUMS.txt" ] || [ ! -f "${ASSET_DIR}/${META_FILE}" ]; then
+              echo "ERROR: Missing SHA256SUMS.txt or ${META_FILE} in ${ASSET_DIR}"
+              exit 1
+            fi
+
+            git tag -f "${TAG}" "${GITHUB_SHA}"
+            git push origin "refs/tags/${TAG}" --force
+
+            local DATA_ASSETS=()
+            for f in "${ASSET_DIR}"/*; do
+              [ -f "$f" ] || continue
+              local base
+              base="$(basename "$f")"
+              if [ "${base}" = "RELEASE_NOTES.md" ] || [ "${base}" = "${META_FILE}" ]; then
+                continue
+              fi
+              DATA_ASSETS+=("$f")
+            done
+
+            if gh release view "${TAG}" >/dev/null 2>&1; then
+              gh release upload "${TAG}" "${DATA_ASSETS[@]}" --clobber
+              gh release upload "${TAG}" "${ASSET_DIR}/${META_FILE}" --clobber
+              gh release edit "${TAG}" \
+                --title "${TITLE}" \
+                --notes-file "${ASSET_DIR}/RELEASE_NOTES.md" \
+                --prerelease \
+                --latest=false \
+                --target "${GITHUB_SHA}"
+            else
+              gh release create "${TAG}" "${DATA_ASSETS[@]}" \
+                --title "${TITLE}" \
+                --notes-file "${ASSET_DIR}/RELEASE_NOTES.md" \
+                --prerelease \
+                --latest=false \
+                --target "${GITHUB_SHA}"
+              gh release upload "${TAG}" "${ASSET_DIR}/${META_FILE}" --clobber
+            fi
+          }
+
+          if [ -n "${JP_DICTS}" ]; then
+            publish_channel_release \
+              "lexicon-jp-${SNAPSHOT_MONTH}" \
+              "JotInput Japanese Lexicons (lexicon-jp-${SNAPSHOT_MONTH})" \
+              "${RUNNER_TEMP}/jp-release-assets/jp-snapshot" \
+              "jp-lexicon-metadata.json"
+
+            publish_channel_release \
+              "lexicon-jp-latest" \
+              "JotInput Japanese Lexicons (latest)" \
+              "${RUNNER_TEMP}/jp-release-assets/jp-latest" \
+              "jp-lexicon-metadata.json"
+          fi
+
+          if [ "${HAS_JAWIKI}" = "true" ]; then
+            publish_channel_release \
+              "lexicon-jawiki-${SNAPSHOT_MONTH}" \
+              "JotInput Japanese Wikipedia Dictionary [CC BY-SA] (lexicon-jawiki-${SNAPSHOT_MONTH})" \
+              "${RUNNER_TEMP}/jp-release-assets/jawiki-snapshot" \
+              "jawiki-lexicon-metadata.json"
+
+            publish_channel_release \
+              "lexicon-jawiki-latest" \
+              "JotInput Japanese Wikipedia Dictionary [CC BY-SA] (latest)" \
+              "${RUNNER_TEMP}/jp-release-assets/jawiki-latest" \
+              "jawiki-lexicon-metadata.json"
+          fi

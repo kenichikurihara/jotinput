@@ -34,7 +34,8 @@ enum class DictionaryType(
     val estimatedDownloadSize: String,
     val downloadUrls: List<String>,
     val isBz2: Boolean,
-    val isCustomParser: Boolean = false
+    val isCustomParser: Boolean = false,
+    val prebuiltBinaryUrl: String? = null
 ) {
     MOZC_GENERAL(
         id = "mozc_general",
@@ -45,7 +46,8 @@ enum class DictionaryType(
         downloadUrls = (0..9).map {
             "https://raw.githubusercontent.com/google/mozc/master/src/data/dictionary_oss/dictionary%02d.txt".format(it)
         },
-        isBz2 = false
+        isBz2 = false,
+        prebuiltBinaryUrl = "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jp-latest/dict_mozc_general.bin.gz"
     ),
     SUDACHIDICT(
         id = "sudachidict",
@@ -56,7 +58,8 @@ enum class DictionaryType(
         downloadUrls = listOf(
             "https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-sudachidict/master/mozcdic-ut-sudachidict.txt.bz2"
         ),
-        isBz2 = true
+        isBz2 = true,
+        prebuiltBinaryUrl = "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jp-latest/dict_sudachidict.bin.gz"
     ),
     JAWIKI(
         id = "jawiki",
@@ -67,7 +70,8 @@ enum class DictionaryType(
         downloadUrls = listOf(
             "https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-jawiki/master/mozcdic-ut-jawiki.txt.bz2"
         ),
-        isBz2 = true
+        isBz2 = true,
+        prebuiltBinaryUrl = "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jawiki-latest/dict_jawiki.bin.gz"
     ),
     PLACE_NAMES(
         id = "place_names",
@@ -78,7 +82,8 @@ enum class DictionaryType(
         downloadUrls = listOf(
             "https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-place-names/master/mozcdic-ut-place-names.txt.bz2"
         ),
-        isBz2 = true
+        isBz2 = true,
+        prebuiltBinaryUrl = "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jp-latest/dict_place_names.bin.gz"
     ),
     PERSONAL_NAMES(
         id = "personal_names",
@@ -89,7 +94,8 @@ enum class DictionaryType(
         downloadUrls = listOf(
             "https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-personal-names/master/mozcdic-ut-personal-names.txt.bz2"
         ),
-        isBz2 = true
+        isBz2 = true,
+        prebuiltBinaryUrl = "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jp-latest/dict_personal_names.bin.gz"
     ),
     EMOJI_SYMBOLS(
         id = "emoji_symbols",
@@ -104,7 +110,8 @@ enum class DictionaryType(
             "https://raw.githubusercontent.com/google/mozc/master/src/data/symbol/symbol.tsv"
         ),
         isBz2 = false,
-        isCustomParser = true
+        isCustomParser = true,
+        prebuiltBinaryUrl = "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jp-latest/dict_emoji_symbols.bin.gz"
     ),
     ENGLISH_LEXICON(
         id = "english_lexicon",
@@ -117,7 +124,8 @@ enum class DictionaryType(
             "https://formulae.brew.sh/api/cask.json"
         ),
         isBz2 = false,
-        isCustomParser = true
+        isCustomParser = true,
+        prebuiltBinaryUrl = null
     );
 
     companion object {
@@ -321,6 +329,117 @@ class MultiDictionaryManager(private val context: Context) {
         return Result.success(writtenCount)
     }
 
+    private suspend fun tryDownloadPrebuiltBinary(
+        type: DictionaryType,
+        primaryTargetFile: java.io.File,
+        onProgress: (percent: Int, statusText: String) -> Unit
+    ): Pair<java.io.File, Int>? {
+        val prebuiltUrl = type.prebuiltBinaryUrl ?: return null
+        var conn: HttpURLConnection? = null
+        try {
+            val ctx = currentCoroutineContext()
+            ctx.ensureActive()
+            onProgress(8, "${type.displayName} 最適化済み辞書を確認中...")
+
+            val resolved = HttpsDownloadGuard.openHttpsConnection(
+                initialUrl = prebuiltUrl,
+                connectTimeoutMs = 15_000,
+                readTimeoutMs = 60_000,
+                maxRedirects = 5,
+                checkActive = { ctx.ensureActive() }
+            )
+            conn = resolved.connection
+            if (resolved.responseCode != HttpURLConnection.HTTP_OK) {
+                Log.i(
+                    TAG,
+                    "Prebuilt dictionary unavailable for ${type.id} (HTTP ${resolved.responseCode}); falling back to upstream compilation."
+                )
+                return null
+            }
+
+            val contentLength = conn.contentLengthLong
+            val counting = CountingInputStream(conn.inputStream, contentLength) { bytesRead, totalLen ->
+                val pct = if (totalLen > 0L) {
+                    10 + ((bytesRead.toDouble() / totalLen.toDouble()) * 80.0).toInt()
+                } else {
+                    25
+                }
+                onProgress(
+                    pct.coerceIn(10, 90),
+                    "${type.displayName} 最適化済み辞書を取得中 (${bytesRead / 1024} KB)..."
+                )
+            }
+            val isGzipped = prebuiltUrl.endsWith(".gz", ignoreCase = true) ||
+                conn.contentEncoding?.equals("gzip", ignoreCase = true) == true
+            val payloadStream: InputStream = if (isGzipped) GZIPInputStream(counting) else counting
+            val bounded = HttpsDownloadGuard.BoundedInputStream(
+                payloadStream,
+                256L * 1024L * 1024L,
+                prebuiltUrl
+            )
+
+            val installResult = bounded.use { stream ->
+                MmapDictionaryCompiler.installPrebuiltBinaryStream(
+                    binaryStream = stream,
+                    targetFile = primaryTargetFile,
+                    isCancelled = { !ctx.isActive }
+                )
+            }
+            if (installResult.isFailure) {
+                val failure = installResult.exceptionOrNull()
+                if (failure is CancellationException) throw failure
+                Log.w(
+                    TAG,
+                    "Prebuilt binary install failed for ${type.id} (${failure?.message}); falling back to upstream compilation."
+                )
+                return null
+            }
+            val tokenCount = installResult.getOrDefault(0)
+            if (tokenCount <= 0) return null
+            return primaryTargetFile to tokenCount
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(
+                TAG,
+                "Prebuilt dictionary download failed for ${type.id} (${e.message}); falling back to upstream compilation."
+            )
+            return null
+        } finally {
+            runCatching { conn?.disconnect() }
+        }
+    }
+
+    private fun finalizeInstalledBinary(
+        type: DictionaryType,
+        effectiveTargetFile: java.io.File,
+        totalTokens: Int,
+        engine: KanaKanjiEngine,
+        onProgress: (percent: Int, statusText: String) -> Unit
+    ): Result<Int> {
+        // Clean up any older duplicate binary in secondary mozc directories so newest file is unambiguous
+        val effectiveCanonical = runCatching { effectiveTargetFile.canonicalPath }.getOrElse { effectiveTargetFile.absolutePath }
+        for (dir in engine.getMozcSearchDirs()) {
+            val otherFile = java.io.File(dir, effectiveTargetFile.name)
+            val otherCanonical = runCatching { otherFile.canonicalPath }.getOrElse { otherFile.absolutePath }
+            if (otherCanonical != effectiveCanonical && otherFile.exists()) {
+                runCatching { otherFile.delete() }
+            }
+        }
+
+        onProgress(96, "変換エンジンへ反映中...")
+        engine.reloadDictionaries()
+        val tracker = AsrApp.instanceOrNull?.dictionaryUpdateTracker
+        tracker?.markDictionaryUpdated(type.id)
+        if (type == DictionaryType.MOZC_GENERAL) {
+            tracker?.markDictionaryUpdated(DictionaryUpdateTracker.BASE_DICT_ID)
+        }
+
+        onProgress(100, "完了 (${totalTokens}語)")
+        Log.i(TAG, "Completed ${type.displayName}: $totalTokens tokens installed at ${effectiveTargetFile.absolutePath}")
+        return Result.success(totalTokens)
+    }
+
     suspend fun downloadDictionary(
         type: DictionaryType,
         onProgress: (percent: Int, statusText: String) -> Unit
@@ -334,6 +453,17 @@ class MultiDictionaryManager(private val context: Context) {
 
             val engine = KanaKanjiEngine.getInstance(context)
             val primaryTargetFile = getDictFileForWrite(type)
+
+            val prebuiltResult = tryDownloadPrebuiltBinary(type, primaryTargetFile, onProgress)
+            if (prebuiltResult != null) {
+                return@withContext finalizeInstalledBinary(
+                    type = type,
+                    effectiveTargetFile = prebuiltResult.first,
+                    totalTokens = prebuiltResult.second,
+                    engine = engine,
+                    onProgress = onProgress
+                )
+            }
 
             var builder: MmapDictionaryCompiler.StreamingBuilder? = null
             var lastStreamError: IOException? = null
@@ -451,27 +581,13 @@ class MultiDictionaryManager(private val context: Context) {
                 return@withContext Result.failure(IllegalStateException("${type.displayName} のコンパイル結果が0語でした"))
             }
 
-            // Clean up any older duplicate binary in secondary mozc directories so newest file is unambiguous
-            val effectiveCanonical = runCatching { effectiveTargetFile.canonicalPath }.getOrElse { effectiveTargetFile.absolutePath }
-            for (dir in engine.getMozcSearchDirs()) {
-                val otherFile = java.io.File(dir, effectiveTargetFile.name)
-                val otherCanonical = runCatching { otherFile.canonicalPath }.getOrElse { otherFile.absolutePath }
-                if (otherCanonical != effectiveCanonical && otherFile.exists()) {
-                    runCatching { otherFile.delete() }
-                }
-            }
-
-            onProgress(96, "変換エンジンへ反映中...")
-            engine.reloadDictionaries()
-            val tracker = AsrApp.instanceOrNull?.dictionaryUpdateTracker
-            tracker?.markDictionaryUpdated(type.id)
-            if (type == DictionaryType.MOZC_GENERAL) {
-                tracker?.markDictionaryUpdated(DictionaryUpdateTracker.BASE_DICT_ID)
-            }
-
-            onProgress(100, "完了 (${totalTokens}語)")
-            Log.i(TAG, "Completed ${type.displayName}: $totalTokens tokens compiled to ${effectiveTargetFile.absolutePath}")
-            Result.success(totalTokens)
+            finalizeInstalledBinary(
+                type = type,
+                effectiveTargetFile = effectiveTargetFile,
+                totalTokens = totalTokens,
+                engine = engine,
+                onProgress = onProgress
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (t: Throwable) {
