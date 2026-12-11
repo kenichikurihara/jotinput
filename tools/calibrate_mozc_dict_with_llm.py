@@ -910,12 +910,9 @@ def _score_with_llama_bigram(
             os.makedirs(os.path.dirname(os.path.abspath(pair_cache_path)), exist_ok=True)
             cmd.extend(["--checkpoint", pair_cache_path])
 
-        proc = subprocess.run(cmd, capture_output=True, text=True)
+        proc = subprocess.run(cmd, stdout=sys.stderr, stderr=sys.stderr, text=True)
         if proc.returncode != 0:
-            raise RuntimeError(
-                f"qwen_bigram_scorer exited with code {proc.returncode}:\n"
-                f"STDOUT: {proc.stdout}\nSTDERR: {proc.stderr}"
-            )
+            raise RuntimeError(f"qwen_bigram_scorer exited with code {proc.returncode}")
 
         scored_map, _ = load_score_cache_with_meta(out_tsv)
         for s in clean_surfaces:
@@ -923,6 +920,93 @@ def _score_with_llama_bigram(
             entry = scored_map.get(key)
             if entry is not None:
                 yield (s, entry[0], entry[1])
+
+
+def _score_channel_batch_with_llama_bigram(
+    dict_surfaces: Dict[str, Sequence[str]],
+    gguf_path: str = DEFAULT_GGUF_PATH,
+    context_prefix: str = DEFAULT_CONTEXT_PREFIX,
+    scorer_bin: Optional[str] = None,
+    threads: Optional[int] = None,
+    pair_cache_path: Optional[str] = None,
+    label: str = "JP",
+) -> Dict[str, List[Tuple[str, float, int]]]:
+    """
+    Runs a single qwen_bigram_scorer invocation across multiple permissive dictionary
+    surface lists (--dict <id>:<in_txt>:<out_tsv>) so GGUF loading and KV prefix seeding
+    happen only once per run. Strictly forbids CC BY-SA 'jawiki' in a permissive batch.
+    """
+    clean_by_dict: Dict[str, List[str]] = {}
+    for sid, surfaces in dict_surfaces.items():
+        spec = DICTIONARY_SPECS.get(sid)
+        if sid == "jawiki" or (spec and spec.share_alike):
+            raise LicenseIsolationError(
+                f"ShareAlike dictionary {sid!r} cannot be batched into permissive channel {label!r}."
+            )
+        clean = [s for s in surfaces if s]
+        if clean:
+            clean_by_dict[sid] = clean
+
+    if not clean_by_dict:
+        return {}
+    if pair_cache_path and "jawiki" in os.path.basename(pair_cache_path).lower():
+        raise LicenseIsolationError(
+            f"Permissive channel batch {label!r} cannot write to ShareAlike checkpoint {pair_cache_path!r}."
+        )
+
+    resolved_bin = _resolve_llama_bigram_bin(scorer_bin)
+    if not gguf_path or not os.path.isfile(gguf_path):
+        raise FileNotFoundError(
+            f"Missing Qwen3.5-2B GGUF model at {gguf_path!r}; download Qwen3.5-2B-Q4_K_M.gguf or pass --gguf-path."
+        )
+
+    with tempfile.TemporaryDirectory(prefix="qwen_bigram_batch_") as tmpdir:
+        cmd = [
+            resolved_bin,
+            "--model",
+            gguf_path,
+            "--prefix",
+            context_prefix,
+            "--label",
+            label,
+        ]
+        out_paths: Dict[str, str] = {}
+        for sid, clean in clean_by_dict.items():
+            in_txt = os.path.join(tmpdir, f"uniq_{sid}.txt")
+            out_tsv = os.path.join(tmpdir, f"scored_{sid}.tsv")
+            with open(in_txt, "w", encoding="utf-8") as f_in:
+                for s in clean:
+                    safe = s.replace("\r", " ").replace("\n", " ").strip()
+                    if safe:
+                        f_in.write(safe + "\n")
+            cmd.extend(["--dict", f"{sid}:{in_txt}:{out_tsv}"])
+            out_paths[sid] = out_tsv
+
+        if threads is not None:
+            cmd.extend(["--threads", str(max(1, int(threads)))])
+        if pair_cache_path:
+            os.makedirs(os.path.dirname(os.path.abspath(pair_cache_path)), exist_ok=True)
+            cmd.extend(["--checkpoint", pair_cache_path])
+
+        proc = subprocess.run(cmd, stdout=sys.stderr, stderr=sys.stderr, text=True)
+        if proc.returncode != 0:
+            raise RuntimeError(f"qwen_bigram_scorer batch exited with code {proc.returncode}")
+
+        results: Dict[str, List[Tuple[str, float, int]]] = {}
+        for sid, out_tsv in out_paths.items():
+            scored_map, _ = load_score_cache_with_meta(out_tsv)
+            rows: List[Tuple[str, float, int]] = []
+            seen_keys = set()
+            for s in clean_by_dict[sid]:
+                key = s.replace("\r", " ").replace("\n", " ").strip()
+                if key in seen_keys:
+                    continue
+                seen_keys.add(key)
+                entry = scored_map.get(key)
+                if entry is not None:
+                    rows.append((s, entry[0], entry[1]))
+            results[sid] = rows
+        return results
 
 
 def score_surfaces(
@@ -2036,6 +2120,11 @@ def compute_corpus_diff(
 
     for source_id in ordered:
         spec = get_dictionary_spec(source_id)
+        files = (
+            [(p, p) for p in explicit_inputs[source_id]]
+            if explicit_inputs and source_id in explicit_inputs
+            else ensure_upstream_inputs(source_id, input_dir, offline=offline, refresh=refresh_inputs)
+        )
         if not spec.calibrate_by_default and source_id != "mozc_general":
             per_dict[source_id] = {
                 "channel": spec.release_channel,
@@ -2050,12 +2139,6 @@ def compute_corpus_diff(
                 "sampleAdded": [],
             }
             continue
-
-        files = (
-            [(p, p) for p in explicit_inputs[source_id]]
-            if explicit_inputs and source_id in explicit_inputs
-            else ensure_upstream_inputs(source_id, input_dir, offline=offline, refresh=refresh_inputs)
-        )
         records = _load_records_for_source(source_id, files)
         cache_path = resolve_score_cache_path(scores_dir, source_id)
         cached, cache_meta = load_score_cache_with_meta(cache_path)
@@ -2285,33 +2368,99 @@ def run_pipeline(
     anchor_diff_before: Optional[dict] = None
     anchor_newly_scored = 0
 
+    preloaded_records: Dict[str, List[TokenRecord]] = {}
+    preloaded_diff_before: Dict[str, dict] = {}
+    preloaded_newly_scored: Dict[str, int] = {}
+
+    if backend == "llama_bigram":
+        jp_scoring_ids = [
+            sid
+            for sid in ordered_dicts
+            if not get_dictionary_spec(sid).share_alike
+            and (get_dictionary_spec(sid).calibrate_by_default or sid == "mozc_general")
+        ]
+        if len(jp_scoring_ids) >= 2:
+            missing_by_dict: Dict[str, Sequence[str]] = {}
+            preloaded_cache_paths: Dict[str, str] = {}
+            for sid in jp_scoring_ids:
+                files = (
+                    [(p, p) for p in explicit_inputs[sid]]
+                    if explicit_inputs and sid in explicit_inputs
+                    else ensure_upstream_inputs(sid, input_dir, offline=offline, refresh=refresh_inputs)
+                )
+                recs = _load_records_for_source(sid, files)
+                cpath = anchor_cache_path if sid == "mozc_general" else resolve_score_cache_path(scores_dir, sid)
+                assert_score_cache_isolated(anchor_cache_path, cpath, sid)
+                cached_map, cached_meta = load_score_cache_with_meta(cpath)
+                assert_score_cache_compatible(
+                    cache_meta=cached_meta,
+                    backend=backend,
+                    context_prefix=context_prefix,
+                    allow_mixed=allow_mixed_scoring,
+                )
+                surfs = [r.surface for r in recs]
+                diff_before = compute_surface_diff(surfs, cached_map)
+                preloaded_records[sid] = recs
+                preloaded_diff_before[sid] = diff_before
+                preloaded_cache_paths[sid] = cpath
+                if diff_before["addedSurfaces"]:
+                    missing_by_dict[sid] = diff_before["addedSurfaces"]
+
+            if missing_by_dict:
+                batch_rows = _score_channel_batch_with_llama_bigram(
+                    missing_by_dict,
+                    gguf_path=gguf_path,
+                    context_prefix=context_prefix,
+                    scorer_bin=scorer_bin,
+                    threads=threads,
+                    pair_cache_path=_pair_cache_for_channel("jp"),
+                    label="JP",
+                )
+                cache_header_meta = {
+                    "score_cache_version": "1",
+                    "model_id": eff_model_id,
+                    "scoring_method": eff_scoring_method or "bigram_factorized",
+                    "context_prefix": context_prefix,
+                }
+                for sid, rows in batch_rows.items():
+                    if rows:
+                        append_score_cache(preloaded_cache_paths[sid], rows, meta=cache_header_meta)
+                    preloaded_newly_scored[sid] = len(rows)
+
     def _load_and_score_anchor() -> Tuple[List[TokenRecord], Dict[str, Tuple[float, int]], dict, int]:
-        files = (
-            [(p, p) for p in explicit_inputs["mozc_general"]]
-            if explicit_inputs and "mozc_general" in explicit_inputs
-            else ensure_upstream_inputs("mozc_general", input_dir, offline=offline, refresh=refresh_inputs)
-        )
-        recs = _load_records_for_source("mozc_general", files)
-        surfs = [r.surface for r in recs]
-        pre_cached, _ = load_score_cache_with_meta(anchor_cache_path)
-        diff_before = compute_surface_diff(surfs, pre_cached)
-        scored = score_surfaces(
-            surfaces=surfs,
-            cache_path=anchor_cache_path,
-            backend=backend,
-            model_id=eff_model_id,
-            context_prefix=context_prefix,
-            server_url=server_url,
-            source_id="mozc_general",
-            anchor_cache_path=anchor_cache_path,
-            gguf_path=gguf_path,
-            scorer_bin=scorer_bin,
-            threads=threads,
-            pair_cache_path=_pair_cache_for_channel("jp"),
-            allow_mixed_scoring=allow_mixed_scoring,
-        )
+        if "mozc_general" in preloaded_records:
+            recs = preloaded_records["mozc_general"]
+            scored, _ = load_score_cache_with_meta(anchor_cache_path)
+            diff_before = preloaded_diff_before["mozc_general"]
+            newly = preloaded_newly_scored.get("mozc_general", 0)
+            surfs = [r.surface for r in recs]
+        else:
+            files = (
+                [(p, p) for p in explicit_inputs["mozc_general"]]
+                if explicit_inputs and "mozc_general" in explicit_inputs
+                else ensure_upstream_inputs("mozc_general", input_dir, offline=offline, refresh=refresh_inputs)
+            )
+            recs = _load_records_for_source("mozc_general", files)
+            surfs = [r.surface for r in recs]
+            pre_cached, _ = load_score_cache_with_meta(anchor_cache_path)
+            diff_before = compute_surface_diff(surfs, pre_cached)
+            scored = score_surfaces(
+                surfaces=surfs,
+                cache_path=anchor_cache_path,
+                backend=backend,
+                model_id=eff_model_id,
+                context_prefix=context_prefix,
+                server_url=server_url,
+                source_id="mozc_general",
+                anchor_cache_path=anchor_cache_path,
+                gguf_path=gguf_path,
+                scorer_bin=scorer_bin,
+                threads=threads,
+                pair_cache_path=_pair_cache_for_channel("jp"),
+                allow_mixed_scoring=allow_mixed_scoring,
+            )
+            newly = sum(1 for s in diff_before["addedSurfaces"] if s in scored)
         unique_set = {s for s in surfs if s}
-        newly = sum(1 for s in diff_before["addedSurfaces"] if s in scored)
         missing_after = len([s for s in unique_set if s not in scored])
         if fail_on_missing_scores and missing_after > 0:
             raise RuntimeError(
@@ -2398,6 +2547,8 @@ def run_pipeline(
 
         if source_id == "mozc_general" and anchor_records is not None:
             records = anchor_records
+        elif source_id in preloaded_records:
+            records = preloaded_records[source_id]
         else:
             files = (
                 [(p, p) for p in explicit_inputs[source_id]]
@@ -2416,6 +2567,12 @@ def run_pipeline(
                 cache_path_used = anchor_cache_path
                 diff_before = anchor_diff_before or compute_surface_diff([r.surface for r in records], scores)
                 newly_scored = anchor_newly_scored
+            elif source_id in preloaded_diff_before:
+                cache_path_used = resolve_score_cache_path(scores_dir, source_id)
+                assert_score_cache_isolated(anchor_cache_path, cache_path_used, source_id)
+                scores, _ = load_score_cache_with_meta(cache_path_used)
+                diff_before = preloaded_diff_before[source_id]
+                newly_scored = preloaded_newly_scored.get(source_id, 0)
             else:
                 cache_path_used = resolve_score_cache_path(scores_dir, source_id)
                 assert_score_cache_isolated(anchor_cache_path, cache_path_used, source_id)

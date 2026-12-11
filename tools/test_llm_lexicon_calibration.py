@@ -804,6 +804,175 @@ class TestLlmLexiconCalibration(unittest.TestCase):
                     dicts=["sudachidict"],
                 )
 
+    def test_diff_ensures_emoji_symbols_batch_jp_isolation_and_jawiki_model_id(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            input_dir = os.path.join(tmp, "inputs")
+            scores_dir = os.path.join(tmp, "scores")
+            out_dir = os.path.join(tmp, "build")
+            pair_dir = os.path.join(tmp, "pair_caches")
+            os.makedirs(scores_dir, exist_ok=True)
+
+            # Seed realistic Mozc anchor corpus (30 tokens across distinct costs)
+            mozc_lines = [
+                f"あんか{i:02d}\t1\t1\t{3500 + i * 180}\t錨語{i:02d}\n"
+                for i in range(30)
+            ]
+            suda_lines = [
+                "すだちいち\t0\t0\t8500\t酢橘新語一\n",
+                "すだちにつ\t0\t0\t8500\t酢橘新語二\n",
+            ]
+            wiki_lines = [
+                "うぃきいち\t0\t0\t8500\t百科事典項目一\n",
+                "うぃきに\t0\t0\t8500\t百科事典項目二\n",
+            ]
+            emoji_lines = [
+                "U+1F600\t😀\tえがお わらい\n",
+            ]
+
+            for sid in ("mozc_general", "sudachidict", "emoji_symbols", "jawiki"):
+                os.makedirs(os.path.join(input_dir, sid), exist_ok=True)
+            with open(os.path.join(input_dir, "mozc_general", "dictionary00.txt"), "w", encoding="utf-8") as f:
+                f.writelines(mozc_lines)
+            with bz2.open(os.path.join(input_dir, "sudachidict", "mozcdic-ut-sudachidict.txt.bz2"), "wt", encoding="utf-8") as f:
+                f.writelines(suda_lines)
+            with bz2.open(os.path.join(input_dir, "jawiki", "mozcdic-ut-jawiki.txt.bz2"), "wt", encoding="utf-8") as f:
+                f.writelines(wiki_lines)
+
+            # Fake downloaded emoji_data.tsv written by mocked ensure_upstream_inputs
+            emoji_target = os.path.join(input_dir, "emoji_symbols", "emoji_data.tsv")
+            ensure_calls = []
+
+            def fake_ensure(source_id, inp_dir, offline=False, refresh=False):
+                ensure_calls.append((source_id, offline, refresh))
+                if source_id == "mozc_general":
+                    return [(os.path.join(inp_dir, "mozc_general", "dictionary00.txt"), "https://example.test/dictionary00.txt")]
+                if source_id == "sudachidict":
+                    return [(os.path.join(inp_dir, "sudachidict", "mozcdic-ut-sudachidict.txt.bz2"), "https://example.test/mozcdic-ut-sudachidict.txt.bz2")]
+                if source_id == "jawiki":
+                    return [(os.path.join(inp_dir, "jawiki", "mozcdic-ut-jawiki.txt.bz2"), "https://example.test/mozcdic-ut-jawiki.txt.bz2")]
+                if source_id == "emoji_symbols":
+                    if not os.path.isfile(emoji_target):
+                        with open(emoji_target, "w", encoding="utf-8") as f_em:
+                            f_em.writelines(emoji_lines)
+                    return [(emoji_target, "https://example.test/emoji_data.tsv")]
+                raise AssertionError(f"Unexpected source_id {source_id}")
+
+            with patch.object(cal, "ensure_upstream_inputs", side_effect=fake_ensure):
+                diff_rep = cal.compute_corpus_diff(
+                    dicts=["mozc_general", "sudachidict", "emoji_symbols", "jawiki"],
+                    input_dir=input_dir,
+                    scores_dir=scores_dir,
+                    refresh_inputs=True,
+                    offline=False,
+                )
+
+            # emoji_symbols must be ensured during diff so offline pipeline finds emoji_data.tsv
+            self.assertIn(("emoji_symbols", False, True), ensure_calls)
+            self.assertTrue(os.path.isfile(emoji_target))
+            self.assertTrue(diff_rep["needsScoring"])
+            self.assertEqual(diff_rep["dictionaries"]["mozc_general"]["addedCount"], 30)
+            self.assertEqual(diff_rep["dictionaries"]["sudachidict"]["addedCount"], 2)
+            self.assertEqual(diff_rep["dictionaries"]["jawiki"]["addedCount"], 2)
+            self.assertEqual(diff_rep["dictionaries"]["emoji_symbols"]["calibrateByDefault"], False)
+
+            # Mock qwen_bigram_scorer binary logging invocations & args
+            fake_gguf = os.path.join(tmp, "Qwen3.5-2B-Q4_K_M.gguf")
+            with open(fake_gguf, "wb") as f_gguf:
+                f_gguf.write(b"GGUF_FAKE")
+            invocations_log = os.path.join(tmp, "scorer_invocations.jsonl")
+            mock_bin = os.path.join(tmp, "mock_qwen_bigram_scorer.py")
+            with open(mock_bin, "w", encoding="utf-8") as f_bin:
+                f_bin.write(
+                    f"""#!/usr/bin/env python3
+import json, sys
+
+args = sys.argv[1:]
+label = ""
+ckpt = ""
+dicts = []
+i = 0
+while i < len(args):
+    if args[i] == "--label":
+        label = args[i + 1]
+        i += 2
+    elif args[i] == "--checkpoint":
+        ckpt = args[i + 1]
+        i += 2
+    elif args[i] == "--dict":
+        dicts.append(args[i + 1])
+        i += 2
+    else:
+        i += 2
+
+with open({invocations_log!r}, "a", encoding="utf-8") as f_log:
+    f_log.write(json.dumps({{"label": label, "checkpoint": ckpt, "dicts": [d.split(":")[0] for d in dicts]}}) + "\\n")
+
+for spec in dicts:
+    sid, in_path, out_path = spec.split(":", 2)
+    with open(in_path, "r", encoding="utf-8") as f_in, open(out_path, "w", encoding="utf-8") as f_out:
+        for idx, line in enumerate(f_in):
+            surf = line.strip()
+            if surf:
+                f_out.write(f"{{surf}}\\t{{5.0 + idx * 0.25:.6f}}\\t2\\n")
+"""
+                )
+            os.chmod(mock_bin, 0o755)
+
+            # Now run pipeline strictly offline (just like CI after diff step)
+            with patch.object(cal, "ensure_upstream_inputs", side_effect=fake_ensure):
+                summary = cal.run_pipeline(
+                    dicts=["mozc_general", "sudachidict", "emoji_symbols", "jawiki"],
+                    input_dir=input_dir,
+                    scores_dir=scores_dir,
+                    out_dir=out_dir,
+                    pair_cache_dir=pair_dir,
+                    backend="llama_bigram",
+                    gguf_path=fake_gguf,
+                    scorer_bin=mock_bin,
+                    min_bucket_samples=2,
+                    offline=True,
+                    fail_on_missing_scores=True,
+                )
+
+            with open(invocations_log, "r", encoding="utf-8") as f_inv:
+                invocations = [json.loads(line) for line in f_inv if line.strip()]
+
+            # Expect 2 invocations total: 1 batched JP call + 1 isolated JAWIKI call
+            self.assertEqual(len(invocations), 2, invocations)
+            self.assertEqual(invocations[0]["label"], "JP")
+            self.assertEqual(sorted(invocations[0]["dicts"]), ["mozc_general", "sudachidict"])
+            self.assertTrue(invocations[0]["checkpoint"].endswith("jp_pair_lp.bin"))
+            self.assertEqual(invocations[1]["label"], "JAWIKI")
+            self.assertEqual(invocations[1]["dicts"], ["JAWIKI"])
+            self.assertTrue(invocations[1]["checkpoint"].endswith("jawiki_pair_lp.bin"))
+
+            self.assertIn("emoji_symbols", summary["jp"])
+            self.assertEqual(summary["jp"]["mozc_general"]["diffStats"]["newlyScored"], 30)
+            self.assertEqual(summary["jp"]["sudachidict"]["diffStats"]["newlyScored"], 2)
+            self.assertEqual(summary["jawiki"]["jawiki"]["diffStats"]["newlyScored"], 2)
+
+            # Verify jawiki packaging automatically propagates scoreCaches.jawiki.modelId into top-level calibrationModel
+            wiki_rel = os.path.join(tmp, "rel_jawiki")
+            wiki_meta = pkg.package_jp_release(
+                channel="jawiki",
+                tag="lexicon-jawiki-latest",
+                snapshot_tag="lexicon-jawiki-2026.12",
+                input_dir=os.path.join(out_dir, "jawiki"),
+                out_dir=wiki_rel,
+                dicts=["jawiki"],
+                git_sha="deadbeef",
+            )
+            self.assertEqual(wiki_meta["calibrationModel"], cal.DEFAULT_BIGRAM_MODEL_ID)
+            self.assertNotIn("calibrationModelAsset", wiki_meta)
+
+            # Also verify batch helper itself enforces strict jawiki LicenseIsolationError guard
+            with self.assertRaises(cal.LicenseIsolationError):
+                cal._score_channel_batch_with_llama_bigram(
+                    {"mozc_general": ["テスト"], "jawiki": ["漏洩"]},
+                    gguf_path=fake_gguf,
+                    scorer_bin=mock_bin,
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
