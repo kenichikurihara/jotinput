@@ -489,10 +489,27 @@ def parse_score_cache_lines(lines: Iterable[str]) -> Tuple[Dict[str, Tuple[float
             continue
         if stripped.startswith("#"):
             body = stripped[1:].strip()
-            if "=" in body and not body.startswith("surface\t"):
+            if body.startswith("surface\t"):
+                continue
+            tab_parts = stripped.split("\t")
+            if len(tab_parts) >= 2:
+                try:
+                    nll = float(tab_parts[1])
+                except ValueError:
+                    nll = math.nan
+                if math.isfinite(nll):
+                    n_tok = 1
+                    if len(tab_parts) >= 3:
+                        try:
+                            n_tok = max(1, int(tab_parts[2]))
+                        except ValueError:
+                            n_tok = 1
+                    scores[tab_parts[0]] = (max(0.0, nll), n_tok)
+                    continue
+            if "=" in body and "\t" not in body:
                 k, v = body.split("=", 1)
                 k_clean = k.strip()
-                if k_clean and "\t" not in k_clean and " " not in k_clean:
+                if k_clean and " " not in k_clean:
                     meta[k_clean] = v.strip()
             continue
         parts = stripped.split("\t")
