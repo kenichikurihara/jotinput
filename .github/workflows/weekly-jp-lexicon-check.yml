@@ -1,0 +1,28 @@
+name: Weekly JP Lexicon Upstream Check
+
+on:
+  schedule:
+    - cron: '0 18 * * 0'   # Sunday 18:00 UTC = Monday 03:00 JST
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  check-upstream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Detect upstream dictionary changes
+        id: detect
+        run: |
+          python3 tools/check_jp_dict_upstream_changes.py --json --fail-on-error > "$RUNNER_TEMP/changes.json"
+          cat "$RUNNER_TEMP/changes.json"
+          echo "changed=$(jq -r '(.jpNeedsRelease or .jawikiNeedsRelease)' "$RUNNER_TEMP/changes.json")" >> "$GITHUB_OUTPUT"
+      - name: Trigger differential build & publish (only if changed)
+        if: steps.detect.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run publish-jp-lexicon-release.yml --ref main -f dry_run=false
