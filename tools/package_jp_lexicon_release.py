@@ -435,6 +435,10 @@ def package_jp_release(
             "modelId": effective_cal_model_id,
             "anchorSourceId": anchor_id,
         }
+    elif ch == "jawiki" and effective_cal_model_id == DEFAULT_MODEL_ID and "jawiki" in score_caches:
+        wiki_model = str(score_caches["jawiki"].get("modelId") or "").strip()
+        if wiki_model:
+            effective_cal_model_id = wiki_model
 
     sha_map = {}
     for fname in checksum_files:
