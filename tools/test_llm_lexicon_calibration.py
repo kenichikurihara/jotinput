@@ -973,6 +973,100 @@ for spec in dicts:
                     scorer_bin=mock_bin,
                 )
 
+    def test_score_cache_preserves_hash_prefixed_surfaces_and_headers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            raw_lines = [
+                "# score_cache_version=1\n",
+                f"# model_id={cal.DEFAULT_BIGRAM_MODEL_ID}\n",
+                "# scoring_method=bigram_factorized\n",
+                "# context_prefix=これは\n",
+                "# comment without tabs\n",
+                "# surface\tnll\tn_tokens\n",
+                "#\t10.500000\t1\n",
+                "#SleepMeister\t35.716318\t4\n",
+                "#foo=bar\t12.345000\t2\n",
+                "#Twitterトレンド大賞\t40.312198\t5\n",
+                "通常語\t8.125000\t2\n",
+            ]
+            parsed, meta = cal.parse_score_cache_lines(raw_lines)
+            self.assertEqual(meta["score_cache_version"], "1")
+            self.assertEqual(meta["model_id"], cal.DEFAULT_BIGRAM_MODEL_ID)
+            self.assertEqual(meta["scoring_method"], "bigram_factorized")
+            self.assertEqual(meta["context_prefix"], "これは")
+            self.assertNotIn("foo", meta)
+            self.assertEqual(set(parsed.keys()), {"#", "#SleepMeister", "#foo=bar", "#Twitterトレンド大賞", "通常語"})
+            self.assertAlmostEqual(parsed["#SleepMeister"][0], 35.716318, places=6)
+            self.assertEqual(parsed["#SleepMeister"][1], 4)
+
+            # Roundtrip .tsv + append_score_cache + .tsv.gz pruning/loading
+            tsv_path = os.path.join(tmp, "scores_sudachidict.tsv")
+            gz_path = os.path.join(tmp, "scores_sudachidict.tsv.gz")
+            cal.write_score_cache(tsv_path, {"#SleepMeister": (35.716318, 4), "通常語": (8.125, 2)}, meta=meta)
+            cal.append_score_cache(tsv_path, [("#", 10.5, 1), ("#foo=bar", 12.345, 2), ("#Twitterトレンド大賞", 40.312198, 5)], meta=meta)
+            loaded_tsv, tsv_meta = cal.load_score_cache_with_meta(tsv_path)
+            self.assertEqual(set(loaded_tsv.keys()), {"#", "#SleepMeister", "#foo=bar", "#Twitterトレンド大賞", "通常語"})
+            self.assertEqual(tsv_meta["scoring_method"], "bigram_factorized")
+
+            cal.write_score_cache(gz_path, loaded_tsv, meta=meta)
+            cal.append_score_cache(gz_path, [("#vs WORLD", 36.054007, 3)], meta=meta)
+            loaded_gz, gz_meta = cal.load_score_cache_with_meta(gz_path)
+            self.assertEqual(set(loaded_gz.keys()), {"#", "#SleepMeister", "#foo=bar", "#Twitterトレンド大賞", "#vs WORLD", "通常語"})
+            self.assertEqual(gz_meta["model_id"], cal.DEFAULT_BIGRAM_MODEL_ID)
+
+            # Verify compute_corpus_diff & run_pipeline(fail_on_missing_scores=True) see 0 missing
+            inp_dir = os.path.join(tmp, "inputs")
+            suda_dir = os.path.join(inp_dir, "sudachidict")
+            scores_dir = os.path.join(tmp, "scores")
+            out_dir = os.path.join(tmp, "out")
+            os.makedirs(suda_dir, exist_ok=True)
+            os.makedirs(scores_dir, exist_ok=True)
+
+            suda_bz2 = os.path.join(suda_dir, "mozcdic-ut-sudachidict.txt.bz2")
+            with bz2.open(suda_bz2, "wt", encoding="utf-8") as f_bz:
+                for idx, surf in enumerate(["#", "#SleepMeister", "#foo=bar", "#vs WORLD", "通常語"]):
+                    f_bz.write(f"よみ{idx}\t0\t0\t8500\t{surf}\n")
+
+            # Seed only .tsv.gz cache + valid Mozc anchor & calibration model
+            suda_gz = os.path.join(scores_dir, "scores_sudachidict.tsv.gz")
+            cal.write_score_cache(suda_gz, loaded_gz, meta=meta)
+
+            diff_rep = cal.compute_corpus_diff(
+                dicts=["sudachidict"],
+                input_dir=inp_dir,
+                scores_dir=scores_dir,
+                offline=True,
+                explicit_inputs={"sudachidict": [suda_bz2]},
+            )
+            self.assertEqual(diff_rep["totalMissing"], 0)
+            self.assertFalse(diff_rep["needsScoring"])
+
+            # Create calibrator & run fail-closed offline cached pipeline
+            anchor_recs = [
+                cal.TokenRecord(f"あ{i}", f"語{i}", 3600 + i * 200, 1851, 1851, "mozc_general", 3600 + i * 200)
+                for i in range(25)
+            ]
+            anchor_scores = {f"語{i}": (4.0 + i * 0.3, 1) for i in range(25)}
+            calibrator = cal.MozcCostCalibrator.fit_from_anchors(anchor_recs, anchor_scores, model_id=cal.DEFAULT_BIGRAM_MODEL_ID, min_bucket_samples=2)
+            cal_path = os.path.join(tmp, "calibration_model.json")
+            with open(cal_path, "w", encoding="utf-8") as f_cal:
+                json.dump(calibrator.to_dict(), f_cal)
+
+            summary = cal.run_pipeline(
+                dicts=["sudachidict"],
+                input_dir=inp_dir,
+                scores_dir=scores_dir,
+                out_dir=out_dir,
+                backend="cached",
+                calibration_model_path=cal_path,
+                offline=True,
+                fail_on_missing_scores=True,
+                explicit_inputs={"sudachidict": [suda_bz2]},
+            )
+            self.assertEqual(summary["jp"]["sudachidict"]["diffStats"]["missingAfterScoring"], 0)
+            self.assertEqual(summary["jp"]["sudachidict"]["diffStats"]["cachedHits"], 5)
+            exported_scores, _ = cal.load_score_cache_with_meta(os.path.join(out_dir, "jp", "scores_sudachidict.tsv.gz"))
+            self.assertEqual(set(exported_scores.keys()), {"#", "#SleepMeister", "#foo=bar", "#vs WORLD", "通常語"})
+
 
 if __name__ == "__main__":
     unittest.main()
