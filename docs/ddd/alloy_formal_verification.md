@@ -60,6 +60,7 @@ DMN 決定表（BC-2 / BC-8）の不変条件を検証する：
 - **`NeverPromptDownloadWhenInstalledOrDisabled` / `DownloadCtaOnlyWhenEnabledAndMissing`**: 導入済み・無効化済み・ダウンロード中の SLM モデルに対して重複ダウンロード確認やインライン取得 CTA を表示しないこと。
 - **`HeroSelectImeSingleSourceWhenEnabledAndUnselected` / `NoSwitchImeCtaWhenAlreadySelectedOrDisabled`**: IME 有効かつ未選択時のみ Hero Card に `HeroSelectIme`（`showHeroSwitchImeCta = True`）を唯一提示し、IME 未有効時または選択済み時は非表示としてホーム画面上の入力方法切替 CTA の重複・残存を防ぐこと。
 - **`DictDownloadAlwaysShowsBulkAndItemProgress` / `TargetedDictItemShowsProgressAndDisablesButton` / `HeroReflectsActiveDictDownload`**: 辞書ダウンロード実行中（`dictDownloading = True`）はグローバル進捗バナー・一括カード進捗・対象辞書行進捗（`dictItemTargeted = True`）が必ず表示されてボタンが無効化（重複タップ抑止）され、未導入・要更新辞書の取得中はホーム Hero カードも `HeroDownloadingDicts` へ遷移すること。
+- **`BulkButtonDisabledWhenAllPrebuiltUpToDate` / `BulkButtonDisabledWhenNoPrebuiltAvailable` / `DictItemButtonDisabledWhenPrebuiltUnavailable` / `ItemRepairButtonRemainsEnabledWhenUpToDateAndPrebuiltAvailable`**: 事前ビルド辞書がすべて最新または配信未公開のときは一括ボタンが無効化され、事前ビルド未配信の個別行は「準備中」として操作不可、一方すべて最新時でも個別行の「再取得」（破損復旧）は事前ビルド配信中なら有効維持されること。
 - **`HeroPlaceholderSettingTableIsTotal` / `PlaceholderOptionHiddenWhenAntiJitterDisabled` / `PlaceholderNeverActiveWhenAntiJitterDisabled`**: 詳細設定の `HeroPlaceholderSettingUiDecisionTable` の網羅性と、ゼロ・ジッター候補UI無効時にプレイスホルダー設定が非表示・非アクティブになる段階的開示不変条件を検証すること。
 
 

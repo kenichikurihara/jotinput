@@ -54,7 +54,7 @@
         android:backgroundTint="@color/badge_neutral_bg"
         android:paddingHorizontal="8dp"
         android:paddingVertical="4dp"
-        android:text="端末更新: 未導入  ｜  ネット最新: 確認中..."
+        android:text="端末更新: 未導入  ｜  配信最新: 確認中..."
         android:textColor="@color/text_secondary"
         android:textSize="11sp"
         android:textStyle="bold" />

@@ -454,7 +454,9 @@ class MainActivity : AppCompatActivity() {
     ) {
         val manager = AsrApp.instance.multiDictionaryManager
         val tracker = AsrApp.instance.dictionaryUpdateTracker
-        val outdatedCount = tracker.getAllStatusInfo().count { it.state == DictUpdateState.UPDATE_AVAILABLE }
+        val outdatedCount = tracker.getAllStatusInfo().count {
+            it.isPrebuiltPublished && it.state == DictUpdateState.UPDATE_AVAILABLE
+        }
         val isDictDownloading = provisioningState.isDictDownloadActive() ||
             provisioningState.isDictDownloadQueuedOnly()
 
@@ -962,9 +964,9 @@ class MainActivity : AppCompatActivity() {
             val isVisible = layoutDictDetailsContainer.visibility == View.VISIBLE
             layoutDictDetailsContainer.visibility = if (isVisible) View.GONE else View.VISIBLE
             btnToggleDictDetails.text = if (isVisible) {
-                "個別の拡張辞書を管理 ▼"
+                "個別のビルド済み辞書を管理 ▼"
             } else {
-                "個別の拡張辞書を閉じる ▲"
+                "個別のビルド済み辞書を閉じる ▲"
             }
         }
 
@@ -1588,7 +1590,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun triggerDictionaryUpdateCheck(force: Boolean) {
         if (force) {
-            tvDictUpdateBanner.text = "ネット上の最新辞書更新日を確認中..."
+            tvDictUpdateBanner.text = "ビルド済み辞書の最新公開日を確認中..."
             btnCheckDictUpdates.isEnabled = false
         }
         lifecycleScope.launch {
@@ -1601,11 +1603,13 @@ class MainActivity : AppCompatActivity() {
                 refreshMultiDictionaryUI()
                 refreshHomeHeroCard()
                 if (force) {
-                    val outdatedCount = statuses.count { it.state == DictUpdateState.UPDATE_AVAILABLE }
+                    val outdatedCount = statuses.count {
+                        it.isPrebuiltPublished && it.state == DictUpdateState.UPDATE_AVAILABLE
+                    }
                     val msg = if (outdatedCount > 0) {
-                        "🔔 ${outdatedCount}件の辞書に新しい更新が見つかりました"
+                        "🔔 ${outdatedCount}件のビルド済み辞書に新しい更新が見つかりました"
                     } else {
-                        "辞書の更新日確認が完了しました（導入済みの辞書は最新です）"
+                        "ビルド済み辞書の更新確認が完了しました（導入済みの辞書は最新です）"
                     }
                     Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
                 }
@@ -1625,17 +1629,20 @@ class MainActivity : AppCompatActivity() {
         tvDates: TextView
     ) {
         tvDates.text = statusInfo.formatComparisonLine()
-        when (statusInfo.state) {
-            DictUpdateState.UPDATE_AVAILABLE -> {
+        when {
+            !statusInfo.isPrebuiltPublished -> {
+                tvDates.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.badge_neutral_bg))
+                tvDates.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+            }
+            statusInfo.state == DictUpdateState.UPDATE_AVAILABLE -> {
                 tvDates.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.badge_warning_bg))
                 tvDates.setTextColor(ContextCompat.getColor(this, R.color.badge_warning_text))
             }
-            DictUpdateState.UP_TO_DATE -> {
+            statusInfo.state == DictUpdateState.UP_TO_DATE -> {
                 tvDates.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.badge_info_bg))
                 tvDates.setTextColor(ContextCompat.getColor(this, R.color.badge_info_text))
             }
-            DictUpdateState.INSTALLED_REMOTE_UNKNOWN,
-            DictUpdateState.NOT_INSTALLED -> {
+            else -> {
                 tvDates.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.badge_neutral_bg))
                 tvDates.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
             }
@@ -1683,26 +1690,38 @@ class MainActivity : AppCompatActivity() {
     private fun refreshMultiDictionaryUI() {
         val tracker = AsrApp.instance.dictionaryUpdateTracker
         val allStatuses = tracker.getAllStatusInfo()
-        val outdatedList = allStatuses.filter { it.state == DictUpdateState.UPDATE_AVAILABLE }
+        val outdatedList = allStatuses.filter {
+            it.isPrebuiltPublished && it.state == DictUpdateState.UPDATE_AVAILABLE
+        }
         val installedList = allStatuses.filter { it.isInstalled }
+        val missingPrebuiltCount = allStatuses.count { !it.isInstalled && it.isPrebuiltPublished }
+        val availablePrebuiltCount = allStatuses.count { it.isPrebuiltPublished }
 
         if (outdatedList.isNotEmpty()) {
             val latestRemoteStr = DictionaryUpdateTracker.formatDateMillis(outdatedList.maxOf { it.remoteUpdatedAtMillis })
-            tvDictUpdateBanner.text = "🔔 ${outdatedList.size}件の辞書に更新があります (ネット最新: $latestRemoteStr)"
+            tvDictUpdateBanner.text = "🔔 ${outdatedList.size}件のビルド済み辞書に更新があります (配信最新: $latestRemoteStr)"
             layoutDictUpdateBanner.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.badge_warning_bg))
             tvDictUpdateBanner.setTextColor(ContextCompat.getColor(this, R.color.badge_warning_text))
+        } else if (availablePrebuiltCount == 0) {
+            tvDictUpdateBanner.text = "ビルド済み辞書は配信準備中です"
+            layoutDictUpdateBanner.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.badge_neutral_bg))
+            tvDictUpdateBanner.setTextColor(ContextCompat.getColor(this, R.color.badge_neutral_text))
         } else if (installedList.isNotEmpty() && installedList.all { it.state == DictUpdateState.UP_TO_DATE }) {
             val latestRemoteStr = DictionaryUpdateTracker.formatDateMillis(allStatuses.maxOfOrNull { it.remoteUpdatedAtMillis } ?: 0L)
-            tvDictUpdateBanner.text = "✓ 導入済みの辞書はすべて最新です (ネット最新: $latestRemoteStr)"
+            tvDictUpdateBanner.text = if (missingPrebuiltCount == 0) {
+                "✓ ビルド済み辞書はすべて最新です (配信最新: $latestRemoteStr)"
+            } else {
+                "✓ 導入済みの辞書は最新です（未導入: ${missingPrebuiltCount}件 / 配信最新: $latestRemoteStr）"
+            }
             layoutDictUpdateBanner.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.badge_success_bg))
             tvDictUpdateBanner.setTextColor(ContextCompat.getColor(this, R.color.badge_success_text))
         } else {
             val maxRemote = allStatuses.maxOfOrNull { it.remoteUpdatedAtMillis } ?: 0L
             if (maxRemote > 0L) {
                 val latestRemoteStr = DictionaryUpdateTracker.formatDateMillis(maxRemote)
-                tvDictUpdateBanner.text = "ネット上の最新辞書公開日: $latestRemoteStr"
+                tvDictUpdateBanner.text = "ビルド済み辞書の最新公開日: $latestRemoteStr"
             } else {
-                tvDictUpdateBanner.text = "ネット上の辞書更新日を確認中..."
+                tvDictUpdateBanner.text = "ビルド済み辞書の更新日を確認中..."
             }
             layoutDictUpdateBanner.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.badge_neutral_bg))
             tvDictUpdateBanner.setTextColor(ContextCompat.getColor(this, R.color.badge_neutral_text))
@@ -1721,7 +1740,11 @@ class MainActivity : AppCompatActivity() {
         val manager = AsrApp.instance.multiDictionaryManager
         val tracker = AsrApp.instance.dictionaryUpdateTracker
         val allStatuses = tracker.getAllStatusInfo()
-        val outdatedCount = allStatuses.count { it.state == DictUpdateState.UPDATE_AVAILABLE }
+        val outdatedCount = allStatuses.count {
+            it.isPrebuiltPublished && it.state == DictUpdateState.UPDATE_AVAILABLE
+        }
+        val missingPrebuiltCount = allStatuses.count { !it.isInstalled && it.isPrebuiltPublished }
+        val availablePrebuiltCount = allStatuses.count { it.isPrebuiltPublished }
         val totalCombined = manager.getTotalWordCount()
         val totalFormatted = String.format(java.util.Locale.US, "%,d", totalCombined)
 
@@ -1746,7 +1769,9 @@ class MainActivity : AppCompatActivity() {
                 statusText = bulkStatusText,
                 totalWords = totalCombined,
                 totalWordsFormatted = totalFormatted,
-                outdatedCount = outdatedCount
+                outdatedCount = outdatedCount,
+                missingPrebuiltCount = missingPrebuiltCount,
+                availablePrebuiltCount = availablePrebuiltCount
             )
         )
 
@@ -1799,7 +1824,8 @@ class MainActivity : AppCompatActivity() {
                     progressPercent = rowProgress,
                     statusText = rowStatus,
                     installStatus = statusInfo.state.toInstallStatus(),
-                    wordCountLabel = countFormatted
+                    wordCountLabel = countFormatted,
+                    isPrebuiltAvailable = statusInfo.isPrebuiltPublished
                 )
             )
             row.tvStatusBadge.text = itemDecision.badgeText
@@ -1822,6 +1848,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startDownloadSingleDict(type: DictionaryType) {
+        if (!AsrApp.instance.dictionaryUpdateTracker.getStatusInfo(type.id).isPrebuiltPublished) {
+            Toast.makeText(this, "${type.displayName} のビルド済み辞書は配信準備中です", Toast.LENGTH_SHORT).show()
+            return
+        }
         startBackgroundProvisioning(ProvisioningTaskKind.SINGLE_DICTIONARY, type.id)
     }
 

@@ -141,4 +141,43 @@ class EnglishOtaOverlayTest {
             otaFile.delete()
         }
     }
+
+    @Test
+    fun `OTA prebuilt TSV install preserves entries beyond MAX_OTA_ENTRIES without tail truncation`() {
+        val totalRows = EnglishOtaLexiconCompiler.MAX_OTA_ENTRIES + 1_000
+        val tsv = buildString(totalRows * 36) {
+            for (i in 0 until totalRows) {
+                var v = i
+                val suffix = CharArray(4)
+                for (k in 0 until 4) {
+                    suffix[k] = ('a'.code + (v % 26)).toChar()
+                    v /= 26
+                }
+                val key = "zqx" + String(suffix)
+                val cap = key.replaceFirstChar { it.uppercaseChar() }
+                append(key).append('\t').append("3.500\t").append(cap).append(":1.0000\n")
+            }
+        }
+        val tailKey = buildString {
+            var v = totalRows - 1
+            append("zqx")
+            repeat(4) {
+                append(('a'.code + (v % 26)).toChar())
+                v /= 26
+            }
+        }
+
+        val otaFile = Files.createTempFile("jotinput_ota_full_", ".tsv").toFile()
+        try {
+            val installedCount = EnglishOtaLexiconCompiler.installPrebuiltTsvStream(
+                ByteArrayInputStream(tsv.toByteArray(Charsets.UTF_8)),
+                otaFile
+            )
+            assertEquals(totalRows, installedCount)
+            assertEquals(totalRows, EnglishOtaLexiconCompiler.countValidEntries(otaFile))
+            assertTrue("Expected tail row '$tailKey' to survive installPrebuiltTsvStream", otaFile.readText().contains("$tailKey\t"))
+        } finally {
+            otaFile.delete()
+        }
+    }
 }

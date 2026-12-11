@@ -28,7 +28,6 @@ import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -47,7 +46,8 @@ data class DictionaryStatusInfo(
     val wordCount: Int,
     val localUpdatedAtMillis: Long,
     val remoteUpdatedAtMillis: Long,
-    val state: DictUpdateState
+    val state: DictUpdateState,
+    val isPrebuiltPublished: Boolean = true
 ) {
     fun formatLocalDate(): String {
         if (!isInstalled || localUpdatedAtMillis <= 0L) return "未導入"
@@ -61,13 +61,16 @@ data class DictionaryStatusInfo(
 
     fun formatComparisonLine(): String {
         val localStr = formatLocalDate()
+        if (!isPrebuiltPublished) {
+            return "端末更新: $localStr  ｜  配信状態: 準備中"
+        }
         val remoteStr = formatRemoteDate()
         val suffix = when (state) {
             DictUpdateState.UPDATE_AVAILABLE -> " (要更新)"
             DictUpdateState.UP_TO_DATE -> " (最新)"
             else -> ""
         }
-        return "端末更新: $localStr  ｜  ネット最新: $remoteStr$suffix"
+        return "端末更新: $localStr  ｜  配信最新: $remoteStr$suffix"
     }
 }
 
@@ -77,9 +80,18 @@ data class PrebuiltChannelMetadata(
 ) {
     fun publishedMillisForSource(sourceId: String): Long {
         if (publishedAtMs <= 0L) return 0L
-        if (assetSourceIds != null && sourceId !in assetSourceIds) return 0L
+        if (assetSourceIds != null) {
+            val expectedKeys = DictionaryUpdateTracker.metadataAssetKeysForSource(sourceId)
+            if (expectedKeys.none { it in assetSourceIds }) return 0L
+        }
         return publishedAtMs
     }
+}
+
+private sealed class PrebuiltFetchResult {
+    data class Found(val metadata: PrebuiltChannelMetadata) : PrebuiltFetchResult()
+    object NotFound : PrebuiltFetchResult()
+    object NetworkError : PrebuiltFetchResult()
 }
 
 class DictionaryUpdateTracker(private val context: Context) {
@@ -91,6 +103,7 @@ class DictionaryUpdateTracker(private val context: Context) {
         private const val KEY_LAST_NOTIFIED_REMOTE_MS = "last_notified_remote_ms"
         private const val PREFIX_LOCAL_UPDATED_MS = "local_updated_ms_"
         private const val PREFIX_REMOTE_UPDATED_MS = "remote_updated_ms_"
+        private const val PREFIX_PREBUILT_PUBLISHED = "prebuilt_published_"
 
         const val BASE_DICT_ID = "base_dictionary"
         const val BASE_DICT_DISPLAY_NAME = "Mozc 基本・標準語彙 (コア辞書)"
@@ -101,22 +114,13 @@ class DictionaryUpdateTracker(private val context: Context) {
         private const val NOTIFICATION_CHANNEL_ID = "dictionary_update_channel"
         private const val NOTIFICATION_ID = 4102
 
-        private val ATOM_UPDATED_REGEX = Regex("""<updated>\s*([^<\s]+)\s*</updated>""")
-        private val GIST_UPDATED_AT_REGEX = Regex(""""updated_at"\s*:\s*"([^"]+)"""")
         private val LEXICON_METADATA_PUBLISHED_MS_REGEX = Regex(""""publishedAtMs"\s*:\s*(\d+)""")
         private val LEXICON_METADATA_ASSETS_START_REGEX = Regex(""""assets"\s*:\s*\{""")
 
-        fun getRemoteCheckEndpoint(sourceId: String): String? {
+        fun metadataAssetKeysForSource(sourceId: String): Set<String> {
             return when (sourceId) {
-                BASE_DICT_ID -> "https://api.github.com/gists/39665c6e7ba6e63d6fe86c4c4b1bbd42"
-                DictionaryType.MOZC_GENERAL.id -> "https://github.com/google/mozc/commits/master/src/data/dictionary_oss.atom"
-                DictionaryType.SUDACHIDICT.id -> "https://github.com/utuhiro78/mozcdic-ut-sudachidict/commits/main.atom"
-                DictionaryType.JAWIKI.id -> "https://github.com/utuhiro78/mozcdic-ut-jawiki/commits/main.atom"
-                DictionaryType.PLACE_NAMES.id -> "https://github.com/utuhiro78/mozcdic-ut-place-names/commits/main.atom"
-                DictionaryType.PERSONAL_NAMES.id -> "https://github.com/utuhiro78/mozcdic-ut-personal-names/commits/main.atom"
-                DictionaryType.EMOJI_SYMBOLS.id -> "https://github.com/google/mozc/commits/master/src/data/emoji.atom"
-                DictionaryType.ENGLISH_LEXICON.id -> "https://formulae.brew.sh/api/formula.json"
-                else -> null
+                DictionaryType.ENGLISH_LEXICON.id -> setOf("english_lexicon", "caseLexiconGz", "caseLexicon")
+                else -> setOf(sourceId)
             }
         }
 
@@ -130,25 +134,13 @@ class DictionaryUpdateTracker(private val context: Context) {
                     "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jp-latest/jp-lexicon-metadata.json"
                 DictionaryType.JAWIKI.id ->
                     "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jawiki-latest/jawiki-lexicon-metadata.json"
+                DictionaryType.ENGLISH_LEXICON.id ->
+                    "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-latest/lexicon-metadata.json"
                 else -> null
             }
         }
 
-        fun getAllSourceIds(): List<String> {
-            val list = mutableListOf(BASE_DICT_ID)
-            DictionaryType.values().forEach { list.add(it.id) }
-            return list
-        }
-
-        fun parseAtomFeedUpdatedMillis(xmlContent: String): Long {
-            val match = ATOM_UPDATED_REGEX.find(xmlContent) ?: return 0L
-            return parseIso8601ToMillis(match.groupValues[1])
-        }
-
-        fun parseGistUpdatedMillis(jsonContent: String): Long {
-            val match = GIST_UPDATED_AT_REGEX.find(jsonContent) ?: return 0L
-            return parseIso8601ToMillis(match.groupValues[1])
-        }
+        fun getAllSourceIds(): List<String> = DictionaryType.values().map { it.id }
 
         fun parseLexiconMetadataPublishedMillis(jsonContent: String): Long {
             val match = LEXICON_METADATA_PUBLISHED_MS_REGEX.find(jsonContent) ?: return 0L
@@ -157,12 +149,24 @@ class DictionaryUpdateTracker(private val context: Context) {
         }
 
         /**
-         * Option 1 (Prebuilt-Authoritative): once an LLM-calibrated prebuilt channel release is
-         * published for a dictionary source, notify updates solely from `prebuiltMillis` so
-         * users never receive update prompts for uncalibrated upstream commits.
+         * Strict Prebuilt-Only policy: updates and freshness are determined exclusively from
+         * published prebuilt release metadata (no fallback to raw upstream commits or APIs).
          */
-        fun resolveEffectiveRemoteMillis(upstreamMillis: Long, prebuiltMillis: Long): Long {
-            return if (prebuiltMillis > 0L) prebuiltMillis else upstreamMillis
+        fun resolveEffectiveRemoteMillis(prebuiltMillis: Long): Long {
+            return if (prebuiltMillis > 0L) prebuiltMillis else 0L
+        }
+
+        /**
+         * Selects only published prebuilt dictionaries that are either not installed yet
+         * or have a newer prebuilt release available (`UPDATE_AVAILABLE`).
+         * Unpublished prebuilt dictionaries (`!isPrebuiltPublished`) and already up-to-date
+         * dictionaries are excluded so bulk downloads stay strictly Prebuilt-Only and idempotent.
+         */
+        fun selectBulkDownloadSourceIds(statuses: List<DictionaryStatusInfo>): List<String> {
+            return statuses
+                .filter { it.isPrebuiltPublished && (!it.isInstalled || it.state == DictUpdateState.UPDATE_AVAILABLE) }
+                .map { it.sourceId }
+                .distinct()
         }
 
         fun parsePrebuiltChannelMetadata(jsonContent: String): PrebuiltChannelMetadata {
@@ -320,43 +324,6 @@ class DictionaryUpdateTracker(private val context: Context) {
             return 0L
         }
 
-        /**
-         * Parses an HTTP `Last-Modified` date header (RFC-1123/GMT) and floors it to
-         * the 1st of that UTC month (`YYYY-MM-01T00:00:00Z`) so hourly-rebuilt feeds
-         * like Homebrew metadata trigger a clean monthly update cadence without daily spam.
-         */
-        fun parseHttpDateToMonthlyFloorMillis(httpDateHeader: String): Long {
-            val trimmed = httpDateHeader.trim()
-            if (trimmed.isEmpty()) return 0L
-            val patterns = arrayOf(
-                "EEE, dd MMM yyyy HH:mm:ss zzz",
-                "EEE, dd MMM yyyy HH:mm:ss 'GMT'",
-                "EEEE, dd-MMM-yy HH:mm:ss zzz",
-                "EEE MMM d HH:mm:ss yyyy"
-            )
-            for (pattern in patterns) {
-                try {
-                    val sdf = SimpleDateFormat(pattern, Locale.US).apply {
-                        timeZone = TimeZone.getTimeZone("UTC")
-                    }
-                    val parsed = sdf.parse(trimmed)
-                    if (parsed != null && parsed.time > 0L) {
-                        val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
-                            time = parsed
-                            set(Calendar.DAY_OF_MONTH, 1)
-                            set(Calendar.HOUR_OF_DAY, 0)
-                            set(Calendar.MINUTE, 0)
-                            set(Calendar.SECOND, 0)
-                            set(Calendar.MILLISECOND, 0)
-                        }
-                        return cal.timeInMillis
-                    }
-                } catch (_: Exception) {
-                }
-            }
-            return 0L
-        }
-
         fun evaluateUpdateState(
             isInstalled: Boolean,
             localUpdatedAtMillis: Long,
@@ -454,6 +421,18 @@ class DictionaryUpdateTracker(private val context: Context) {
         }
     }
 
+    fun clearRemoteUpdatedAtMillis(sourceId: String) {
+        prefs.edit().remove(PREFIX_REMOTE_UPDATED_MS + sourceId).apply()
+    }
+
+    fun isPrebuiltPublished(sourceId: String): Boolean {
+        return prefs.getBoolean(PREFIX_PREBUILT_PUBLISHED + sourceId, true)
+    }
+
+    fun setPrebuiltPublished(sourceId: String, published: Boolean) {
+        prefs.edit().putBoolean(PREFIX_PREBUILT_PUBLISHED + sourceId, published).apply()
+    }
+
     fun getLastCheckTimestampMillis(): Long {
         return prefs.getLong(KEY_LAST_CHECK_MS, 0L)
     }
@@ -464,17 +443,14 @@ class DictionaryUpdateTracker(private val context: Context) {
     fun getStatusInfo(sourceId: String): DictionaryStatusInfo {
         val manager = AsrApp.instanceOrNull?.multiDictionaryManager ?: MultiDictionaryManager(context)
 
-        val isInstalled: Boolean
-        val wordCount: Int
-        val displayName: String
-
         val type = if (sourceId == BASE_DICT_ID) DictionaryType.MOZC_GENERAL else DictionaryType.fromId(sourceId)
-        wordCount = if (type != null) manager.getWordCount(type) else 0
-        isInstalled = wordCount > 0
-        displayName = type?.displayName ?: sourceId
+        val wordCount = if (type != null) manager.getWordCount(type) else 0
+        val isInstalled = wordCount > 0
+        val displayName = type?.displayName ?: sourceId
 
         val localMs = getLocalUpdatedAtMillis(sourceId, isInstalled)
-        val remoteMs = getRemoteUpdatedAtMillis(sourceId)
+        val published = isPrebuiltPublished(sourceId)
+        val remoteMs = if (published) getRemoteUpdatedAtMillis(sourceId) else 0L
         val state = evaluateUpdateState(isInstalled, localMs, remoteMs)
 
         return DictionaryStatusInfo(
@@ -484,12 +460,13 @@ class DictionaryUpdateTracker(private val context: Context) {
             wordCount = wordCount,
             localUpdatedAtMillis = localMs,
             remoteUpdatedAtMillis = remoteMs,
-            state = state
+            state = state,
+            isPrebuiltPublished = published
         )
     }
 
     /**
-     * Returns status snapshots for all 8 dictionaries (Base + 7 Extended).
+     * Returns status snapshots for all 7 Prebuilt-Only dictionaries (6 JP + 1 EN).
      */
     fun getAllStatusInfo(): List<DictionaryStatusInfo> {
         return getAllSourceIds().map { getStatusInfo(it) }
@@ -503,12 +480,12 @@ class DictionaryUpdateTracker(private val context: Context) {
         if (lastCheck <= 0L || (nowMillis - lastCheck) >= AUTO_CHECK_INTERVAL_MS) {
             return true
         }
-        // Also check if any source is still missing its remote timestamp
-        return getAllSourceIds().any { getRemoteUpdatedAtMillis(it) <= 0L }
+        // Only re-check when a published prebuilt source is still missing its remote timestamp
+        return getAllSourceIds().any { isPrebuiltPublished(it) && getRemoteUpdatedAtMillis(it) <= 0L }
     }
 
     /**
-     * Asynchronously fetches the latest upstream update dates for all dictionaries from GitHub / Gist.
+     * Asynchronously fetches the latest prebuilt release metadata for all dictionaries from GitHub Releases.
      * Posts an Android notification if new updates are discovered for installed dictionaries.
      */
     suspend fun checkRemoteUpdates(
@@ -530,32 +507,28 @@ class DictionaryUpdateTracker(private val context: Context) {
             }
             val prebuiltResults = prebuiltJobs.mapValues { (_, deferred) -> deferred.await() }
 
-            val prebuiltMillisBySource = sourceIds.associateWith { sourceId ->
-                getPrebuiltMetadataEndpoint(sourceId)
-                    ?.let { prebuiltResults[it]?.publishedMillisForSource(sourceId) }
-                    ?: 0L
-            }
-
-            // Option 1: only query upstream Atom/Gist/Brew endpoints when prebuilt metadata is
-            // absent (not yet published, HTTP 404, offline fallback, or excluded from channel assets).
-            val upstreamJobs = sourceIds
-                .filter { (prebuiltMillisBySource[it] ?: 0L) <= 0L }
-                .map { sourceId ->
-                    async {
-                        val endpoint = getRemoteCheckEndpoint(sourceId)
-                        val upstreamMillis = if (endpoint != null) fetchRemoteTimestamp(sourceId, endpoint) else 0L
-                        sourceId to upstreamMillis
-                    }
-                }
-            val upstreamMap = upstreamJobs.awaitAll().toMap()
-
             for (sourceId in sourceIds) {
-                val prebuiltMillis = prebuiltMillisBySource[sourceId] ?: 0L
-                val upstreamMillis = upstreamMap[sourceId] ?: 0L
-                val remoteMillis = resolveEffectiveRemoteMillis(upstreamMillis, prebuiltMillis)
-                if (remoteMillis > 0L) {
-                    setRemoteUpdatedAtMillis(sourceId, remoteMillis)
-                    anyFetched = true
+                val endpoint = getPrebuiltMetadataEndpoint(sourceId) ?: continue
+                when (val fetchResult = prebuiltResults[endpoint]) {
+                    is PrebuiltFetchResult.Found -> {
+                        val ms = resolveEffectiveRemoteMillis(fetchResult.metadata.publishedMillisForSource(sourceId))
+                        if (ms > 0L) {
+                            setRemoteUpdatedAtMillis(sourceId, ms)
+                            setPrebuiltPublished(sourceId, true)
+                        } else {
+                            clearRemoteUpdatedAtMillis(sourceId)
+                            setPrebuiltPublished(sourceId, false)
+                        }
+                        anyFetched = true
+                    }
+                    PrebuiltFetchResult.NotFound -> {
+                        clearRemoteUpdatedAtMillis(sourceId)
+                        setPrebuiltPublished(sourceId, false)
+                        anyFetched = true
+                    }
+                    PrebuiltFetchResult.NetworkError, null -> {
+                        // Offline or transient network error: preserve existing cached metadata
+                    }
                 }
             }
         }
@@ -571,7 +544,7 @@ class DictionaryUpdateTracker(private val context: Context) {
         statuses
     }
 
-    private fun fetchPrebuiltChannelMetadata(urlStr: String): PrebuiltChannelMetadata? {
+    private fun fetchPrebuiltChannelMetadata(urlStr: String): PrebuiltFetchResult {
         var conn: HttpURLConnection? = null
         return try {
             var currentUrl = urlStr
@@ -580,7 +553,7 @@ class DictionaryUpdateTracker(private val context: Context) {
                 val url = URL(currentUrl)
                 if (!url.protocol.equals("https", ignoreCase = true)) {
                     Log.w(TAG, "Refusing non-HTTPS prebuilt metadata URL: ${url.protocol}")
-                    return null
+                    return PrebuiltFetchResult.NetworkError
                 }
                 val candidate = (url.openConnection() as HttpURLConnection).apply {
                     instanceFollowRedirects = false
@@ -600,7 +573,7 @@ class DictionaryUpdateTracker(private val context: Context) {
                     val location = candidate.getHeaderField("Location")
                     candidate.disconnect()
                     if (location.isNullOrBlank() || redirectCount >= 5) {
-                        return null
+                        return PrebuiltFetchResult.NetworkError
                     }
                     currentUrl = URL(url, location).toString()
                     redirectCount++
@@ -611,8 +584,11 @@ class DictionaryUpdateTracker(private val context: Context) {
             }
 
             val code = conn!!.responseCode
+            if (code == HttpURLConnection.HTTP_NOT_FOUND || code == HttpURLConnection.HTTP_GONE) {
+                return PrebuiltFetchResult.NotFound
+            }
             if (code != HttpURLConnection.HTTP_OK) {
-                return null
+                return PrebuiltFetchResult.NetworkError
             }
 
             val content = StringBuilder()
@@ -626,101 +602,15 @@ class DictionaryUpdateTracker(private val context: Context) {
                     totalChars += read
                 }
             }
-            parsePrebuiltChannelMetadata(content.toString())
-        } catch (e: Exception) {
-            Log.d(TAG, "Prebuilt metadata unavailable ($urlStr): ${e.message}")
-            null
-        } finally {
-            try {
-                conn?.disconnect()
-            } catch (_: Exception) {
-            }
-        }
-    }
-
-    private fun fetchRemoteTimestamp(sourceId: String, urlStr: String): Long {
-        var conn: HttpURLConnection? = null
-        return try {
-            val isHttpHeadSource = (sourceId == DictionaryType.ENGLISH_LEXICON.id)
-            var currentUrl = urlStr
-            var redirectCount = 0
-            while (true) {
-                val url = URL(currentUrl)
-                if (!url.protocol.equals("https", ignoreCase = true)) {
-                    Log.w(TAG, "Refusing non-HTTPS URL for $sourceId: ${url.protocol}")
-                    return 0L
-                }
-                val candidate = (url.openConnection() as HttpURLConnection).apply {
-                    instanceFollowRedirects = false
-                    connectTimeout = 8000
-                    readTimeout = 8000
-                    requestMethod = if (isHttpHeadSource) "HEAD" else "GET"
-                    setRequestProperty("User-Agent", "JotInput-Android/1.0")
-                    if (sourceId == BASE_DICT_ID) {
-                        setRequestProperty("Accept", "application/vnd.github+json")
-                    } else if (!isHttpHeadSource) {
-                        setRequestProperty("Accept", "application/atom+xml, application/xml, text/xml")
-                    }
-                }
-                val code = candidate.responseCode
-                if (code == HttpURLConnection.HTTP_MOVED_PERM ||
-                    code == HttpURLConnection.HTTP_MOVED_TEMP ||
-                    code == HttpURLConnection.HTTP_SEE_OTHER ||
-                    code == 307 ||
-                    code == 308
-                ) {
-                    val location = candidate.getHeaderField("Location")
-                    candidate.disconnect()
-                    if (location.isNullOrBlank() || redirectCount >= 5) {
-                        Log.w(TAG, "Invalid or excessive redirect for $sourceId (HTTP $code)")
-                        return 0L
-                    }
-                    currentUrl = URL(url, location).toString()
-                    redirectCount++
-                    continue
-                }
-                conn = candidate
-                break
-            }
-
-            val code = conn!!.responseCode
-            if (code != HttpURLConnection.HTTP_OK) {
-                Log.w(TAG, "HTTP $code when checking remote update for $sourceId ($urlStr)")
-                return 0L
-            }
-
-            if (isHttpHeadSource) {
-                val lastMod = conn.getHeaderField("Last-Modified") ?: ""
-                val millis = parseHttpDateToMonthlyFloorMillis(lastMod)
-                Log.d(TAG, "Fetched monthly-floored HTTP HEAD date for $sourceId: ${formatDateMillis(millis)} ($millis)")
-                return millis
-            }
-
-            val content = StringBuilder()
-            BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use { reader ->
-                var line: String?
-                var linesRead = 0
-                // We only need the first ~40 lines of the Atom feed or Gist JSON to find the timestamp
-                while (reader.readLine().also { line = it } != null && linesRead < 60) {
-                    content.append(line).append('\n')
-                    linesRead++
-                    if (sourceId != BASE_DICT_ID && line!!.contains("</updated>")) {
-                        break
-                    }
-                }
-            }
-
-            val body = content.toString()
-            val millis = if (sourceId == BASE_DICT_ID) {
-                parseGistUpdatedMillis(body)
+            val parsed = parsePrebuiltChannelMetadata(content.toString())
+            if (parsed.publishedAtMs > 0L) {
+                PrebuiltFetchResult.Found(parsed)
             } else {
-                parseAtomFeedUpdatedMillis(body)
+                PrebuiltFetchResult.NetworkError
             }
-            Log.d(TAG, "Fetched remote date for $sourceId: ${formatDateMillis(millis)} ($millis)")
-            millis
         } catch (e: Exception) {
-            Log.w(TAG, "Failed to fetch remote timestamp for $sourceId: ${e.message}")
-            0L
+            Log.d(TAG, "Prebuilt metadata fetch failed ($urlStr): ${e.message}")
+            PrebuiltFetchResult.NetworkError
         } finally {
             try {
                 conn?.disconnect()
@@ -730,7 +620,9 @@ class DictionaryUpdateTracker(private val context: Context) {
     }
 
     private fun notifyIfNewUpdatesAvailable(statuses: List<DictionaryStatusInfo>) {
-        val outdatedList = statuses.filter { it.state == DictUpdateState.UPDATE_AVAILABLE }
+        val outdatedList = statuses.filter {
+            it.isPrebuiltPublished && it.state == DictUpdateState.UPDATE_AVAILABLE
+        }
         if (outdatedList.isEmpty()) return
 
         val maxRemoteMillis = outdatedList.maxOfOrNull { it.remoteUpdatedAtMillis } ?: 0L
@@ -757,7 +649,7 @@ class DictionaryUpdateTracker(private val context: Context) {
                     "辞書アップデート通知",
                     NotificationManager.IMPORTANCE_DEFAULT
                 ).apply {
-                    description = "ネット上の変換辞書に新しい更新が公開された際に通知します"
+                    description = "新しいビルド済み変換辞書が公開された際に通知します"
                 }
                 nm.createNotificationChannel(channel)
             }
@@ -776,11 +668,11 @@ class DictionaryUpdateTracker(private val context: Context) {
 
             val notification = NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
-                .setContentTitle("変換辞書の更新があります (${outdatedList.size}件)")
+                .setContentTitle("ビルド済み変換辞書の更新があります (${outdatedList.size}件)")
                 .setContentText("$namesSummary に最新版 ($latestDateStr) が公開されています。タップして更新できます。")
                 .setStyle(
                     NotificationCompat.BigTextStyle().bigText(
-                        "$namesSummary に最新版 ($latestDateStr) が公開されています。JotInputを開いてワンタップで最新語彙へ更新できます。"
+                        "$namesSummary に最新版 ($latestDateStr) が公開されています。JotInputを開いてワンタップで最新辞書へ更新できます。"
                     )
                 )
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -789,7 +681,7 @@ class DictionaryUpdateTracker(private val context: Context) {
                 .build()
 
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
-            Log.i(TAG, "Posted system notification for ${outdatedList.size} outdated dictionaries.")
+            Log.i(TAG, "Posted system notification for ${outdatedList.size} outdated prebuilt dictionaries.")
         } catch (e: Exception) {
             Log.w(TAG, "Could not post dictionary update notification: ${e.message}")
         }

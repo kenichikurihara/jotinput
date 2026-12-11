@@ -61,7 +61,7 @@ data class ProvisioningTaskRequest(
     fun displayTitle(): String = when (kind) {
         ProvisioningTaskKind.JAPANESE_ASR_MODEL -> "日本語音声認識モデル"
         ProvisioningTaskKind.SINGLE_DICTIONARY -> DictionaryType.fromId(dictId ?: "")?.displayName ?: "拡張辞書"
-        ProvisioningTaskKind.ALL_OR_OUTDATED_DICTIONARIES -> "辞書の一括ダウンロード・コンパイル"
+        ProvisioningTaskKind.ALL_OR_OUTDATED_DICTIONARIES -> "ビルド済み辞書の一括取得・更新"
         ProvisioningTaskKind.ENGLISH_SPELLING_MODEL -> "英語スペル補正モデル"
         ProvisioningTaskKind.ENGLISH_ASR_MODEL -> "英語音声認識モデル"
         ProvisioningTaskKind.SLM_MODEL -> {
@@ -487,11 +487,13 @@ class ProvisioningForegroundService : Service() {
 
         app.hotwordsGenerator.reloadTokensSet()
         val engine = KanaKanjiEngine.getInstance(this)
-        if (!engine.isBaseDictionaryDownloaded()) {
+        if (!engine.isBaseDictionaryDownloaded() &&
+            app.dictionaryUpdateTracker.isPrebuiltPublished(DictionaryType.MOZC_GENERAL.id)
+        ) {
             reportProgress(
                 task = task,
                 percent = 0,
-                statusText = "Mozc 基本辞書をダウンロード・コンパイル中...",
+                statusText = "Mozc 基本ビルド済み辞書を取得中...",
                 notifTitle = "Mozc 基本辞書を準備中"
             )
             app.multiDictionaryManager.downloadDictionary(DictionaryType.MOZC_GENERAL) { pct, statusText ->
@@ -519,6 +521,14 @@ class ProvisioningForegroundService : Service() {
     private suspend fun runSingleDictionaryDownload(task: ProvisioningTaskRequest): ProvisioningEvent {
         val dictType = DictionaryType.fromId(task.dictId ?: "")
             ?: return ProvisioningEvent(eventCounter.incrementAndGet(), task, false, "不明な辞書ID: ${task.dictId}")
+        if (!AsrApp.instance.dictionaryUpdateTracker.isPrebuiltPublished(dictType.id)) {
+            return ProvisioningEvent(
+                eventId = eventCounter.incrementAndGet(),
+                task = task,
+                success = false,
+                message = "${dictType.displayName} のビルド済み辞書は配信準備中です"
+            )
+        }
         val manager = AsrApp.instance.multiDictionaryManager
         reportDictProgress(
             task = task,
@@ -570,129 +580,71 @@ class ProvisioningForegroundService : Service() {
         val app = AsrApp.instance
         val manager = app.multiDictionaryManager
         val tracker = app.dictionaryUpdateTracker
-        val outdatedStatuses = tracker.getAllStatusInfo().filter { it.state == DictUpdateState.UPDATE_AVAILABLE }
-        val outdatedTypes = outdatedStatuses.mapNotNull { status ->
-            if (status.sourceId == DictionaryUpdateTracker.BASE_DICT_ID) {
-                DictionaryType.MOZC_GENERAL
-            } else {
-                DictionaryType.fromId(status.sourceId)
-            }
-        }.distinct()
+        val allStatuses = tracker.getAllStatusInfo()
+        if (allStatuses.none { it.isPrebuiltPublished }) {
+            return ProvisioningEvent(
+                eventId = eventCounter.incrementAndGet(),
+                task = task,
+                success = false,
+                message = "ビルド済み辞書は配信準備中です"
+            )
+        }
+        val targetTypes = DictionaryUpdateTracker.selectBulkDownloadSourceIds(allStatuses)
+            .mapNotNull { DictionaryType.fromId(it) }
+            .distinct()
+        if (targetTypes.isEmpty()) {
+            return ProvisioningEvent(
+                eventId = eventCounter.incrementAndGet(),
+                task = task,
+                success = true,
+                message = "ビルド済み辞書はすべて最新です"
+            )
+        }
 
-        return if (outdatedTypes.isNotEmpty()) {
-            var updatedTotalWords = 0
-            val totalSteps = outdatedTypes.size
-            val pendingIds = outdatedTypes.map { it.id }.toMutableSet()
-            val failedDicts = mutableListOf<String>()
-            var firstError: String? = null
-
-            outdatedTypes.forEachIndexed { idx, dictType ->
-                pendingIds.remove(dictType.id)
-                val pendingSnapshot = pendingIds.toSet()
-                val stepBase = (idx.toDouble() / totalSteps * 100).toInt()
-                val stepRange = (1.0 / totalSteps * 100).toInt()
-
-                reportDictProgress(
-                    task = task,
-                    dictId = dictType.id,
-                    dictPercent = 0,
-                    dictStatus = "${dictType.displayName} を準備中...",
-                    pendingIds = pendingSnapshot,
-                    overallPercent = stepBase,
-                    overallStatus = "更新中 (${idx + 1}/$totalSteps): ${dictType.displayName}",
-                    notifTitle = "辞書を更新中 (${idx + 1}/$totalSteps)"
-                )
-
-                val res = manager.downloadDictionary(dictType) { pct, msg ->
-                    val overall = (stepBase + pct * stepRange / 100).coerceIn(0, 99)
-                    reportDictProgress(
-                        task = task,
-                        dictId = dictType.id,
-                        dictPercent = pct,
-                        dictStatus = msg,
-                        pendingIds = pendingSnapshot,
-                        overallPercent = overall,
-                        overallStatus = msg,
-                        notifTitle = "辞書を更新中 (${idx + 1}/$totalSteps)"
-                    )
-                }
-
+        var lastCompletedSeen = 0
+        val result = manager.downloadAllDictionaries(
+            targetTypes = targetTypes,
+            onDictProgress = { dictId, dictPct, dictMsg, pendingSnapshot, completedCount ->
                 synchronized(stateLock) {
                     val cur = _state.value
-                    _state.value = cur.copy(completedDictCount = cur.completedDictCount + 1)
-                }
-
-                if (res.isSuccess) {
-                    updatedTotalWords += res.getOrDefault(0)
-                } else {
-                    failedDicts.add(dictType.displayName)
-                    val err = res.exceptionOrNull()?.message
-                    if (firstError == null && !err.isNullOrBlank()) {
-                        firstError = err
+                    val nextCompleted = if (completedCount > lastCompletedSeen) {
+                        lastCompletedSeen = completedCount
+                        cur.completedDictCount + 1
+                    } else {
+                        cur.completedDictCount
                     }
+                    _state.value = cur.copy(
+                        activeDictId = dictId,
+                        activeDictProgress = dictPct.coerceIn(0, 100),
+                        activeDictStatusText = dictMsg,
+                        pendingBatchDictIds = pendingSnapshot,
+                        completedDictCount = nextCompleted
+                    )
                 }
             }
-            if (failedDicts.isNotEmpty()) {
-                val reasonSuffix = firstError?.let { ": $it" } ?: ""
-                ProvisioningEvent(
-                    eventId = eventCounter.incrementAndGet(),
-                    task = task,
-                    success = false,
-                    message = "一部の辞書の更新に失敗しました (${failedDicts.joinToString("・")})$reasonSuffix"
-                )
-            } else {
-                ProvisioningEvent(
-                    eventId = eventCounter.incrementAndGet(),
-                    task = task,
-                    success = true,
-                    message = "${outdatedTypes.size}件の辞書を最新版に更新しました (計${updatedTotalWords}語)"
-                )
-            }
+        ) { pct, msg ->
+            reportProgress(
+                task = task,
+                percent = pct.coerceIn(0, 100),
+                statusText = msg,
+                notifTitle = "ビルド済み辞書を取得中"
+            )
+        }
+        return if (result.isSuccess) {
+            val totalWords = result.getOrDefault(0)
+            ProvisioningEvent(
+                eventId = eventCounter.incrementAndGet(),
+                task = task,
+                success = true,
+                message = "${targetTypes.size}件のビルド済み辞書の取得・更新が完了しました (計${totalWords}語)"
+            )
         } else {
-            var lastCompletedSeen = 0
-            val result = manager.downloadAllDictionaries(
-                onDictProgress = { dictId, dictPct, dictMsg, pendingSnapshot, completedCount ->
-                    synchronized(stateLock) {
-                        val cur = _state.value
-                        val nextCompleted = if (completedCount > lastCompletedSeen) {
-                            lastCompletedSeen = completedCount
-                            cur.completedDictCount + 1
-                        } else {
-                            cur.completedDictCount
-                        }
-                        _state.value = cur.copy(
-                            activeDictId = dictId,
-                            activeDictProgress = dictPct.coerceIn(0, 100),
-                            activeDictStatusText = dictMsg,
-                            pendingBatchDictIds = pendingSnapshot,
-                            completedDictCount = nextCompleted
-                        )
-                    }
-                }
-            ) { pct, msg ->
-                reportProgress(
-                    task = task,
-                    percent = pct.coerceIn(0, 100),
-                    statusText = msg,
-                    notifTitle = "辞書をダウンロード・コンパイル中"
-                )
-            }
-            if (result.isSuccess) {
-                val totalWords = result.getOrDefault(0)
-                ProvisioningEvent(
-                    eventId = eventCounter.incrementAndGet(),
-                    task = task,
-                    success = true,
-                    message = "全辞書・言語データの導入が完了しました (計${totalWords}語)"
-                )
-            } else {
-                ProvisioningEvent(
-                    eventId = eventCounter.incrementAndGet(),
-                    task = task,
-                    success = false,
-                    message = "一部の辞書ダウンロードに失敗しました: ${result.exceptionOrNull()?.message}"
-                )
-            }
+            ProvisioningEvent(
+                eventId = eventCounter.incrementAndGet(),
+                task = task,
+                success = false,
+                message = "一部のビルド済み辞書の取得に失敗しました: ${result.exceptionOrNull()?.message}"
+            )
         }
     }
 
@@ -986,7 +938,7 @@ class ProvisioningForegroundService : Service() {
                     eventId = eventCounter.incrementAndGet(),
                     task = cancelledTask,
                     success = false,
-                    message = "ダウンロード・コンパイルをキャンセルしました"
+                    message = "ダウンロードをキャンセルしました"
                 )
             )
         }
@@ -1004,7 +956,7 @@ class ProvisioningForegroundService : Service() {
                     "辞書・モデル バックグラウンド処理",
                     NotificationManager.IMPORTANCE_LOW
                 ).apply {
-                    description = "辞書や音声モデルのダウンロードおよびコンパイルの進行状況"
+                    description = "ビルド済み辞書や音声モデルのダウンロード進行状況"
                     setShowBadge(false)
                 }
                 nm.createNotificationChannel(progressChannel)
@@ -1015,7 +967,7 @@ class ProvisioningForegroundService : Service() {
                     "辞書・モデル 完了通知",
                     NotificationManager.IMPORTANCE_DEFAULT
                 ).apply {
-                    description = "辞書や音声モデルのダウンロード・コンパイル完了通知"
+                    description = "ビルド済み辞書や音声モデルのダウンロード完了通知"
                 }
                 nm.createNotificationChannel(completeChannel)
             }

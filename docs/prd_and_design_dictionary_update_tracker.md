@@ -12,53 +12,84 @@ JotInput が採用しているオンデマンド辞書アーキテクチャ（Mo
 
 ---
 
+### 1.5 v2 Prebuilt-Only ポリシー（事前ビルド辞書専用・Fail-Closed 改定）
+
+ベンチマーク評価により、事前ビルド（Qwen3.5-2B 較正済み `MYASRDIC v1` / コーパス検証済み英語語彙）辞書は未較正の上流生辞書に対し変換精度（Top-1 +14件 / Top-16 +11件）・応答レイテンシ（P50 -0.30ms）の両面で優れることが実証された。一方、従来のフォールバック設計には「一時的な通信エラー時に未較正上流辞書へサイレント劣化する」「端末内で重い `.bz2` 展開・コンパイルや API パースが走る」「英語辞書だけ Homebrew API 直結で更新通知が頻発する」課題があった。v2 ではアプリ UI・更新検知・ダウンロード経路のすべてを **事前ビルド配布物専用（Prebuilt-Only / Fail-Closed）** へ統一する。
+
+#### 1.5.1 Jobs to be Done (JTBD)
+- **ユーザー文脈 (Context)**: 音声・フリック・QWERTY 入力の精度を最大化するため、最新かつ品質検証済みの日本語・英語辞書をアプリから迷わず安全に導入・維持したい。
+- **動機と期待成果 (Motivation & Outcome)**:
+  1. **品質保証**: アプリから取得・更新した辞書が常に Qwen3.5-2B 較正済み・品質ゲート通過済みの事前ビルド辞書であること（未較正生辞書へ勝手に劣化しないこと）。
+  2. **明確な可否判断**: すべて最新なら一括更新ボタンを無効化して「最新です」と安心感を示し、逆に未公開・配信停止中の辞書は押せない状態（`準備中`）にして失敗操作を防ぐ。
+  3. **破損時復旧の維持**: すべて最新であっても、個別管理リストからは端末破損・削除後の「再取得」を行える。
+
+#### 1.5.2 Critical User Journeys (CUJ)
+- **CUJ-1（初回一括導入）**: 全7辞書（日本語6種＋英語拡張1種）が未導入・配信済み → 一括CTA「ビルド済み辞書を一括ダウンロード (約400万語)」が有効 → `lexicon-jp-latest` / `lexicon-jawiki-latest` / `lexicon-latest` から `.bin.gz` / `.tsv.gz` を直接ストリーム検証インストール。
+- **CUJ-2（部分導入の不足補完）**: 一部のみ導入済みで他が未導入 → 一括CTA「未導入のビルド済み辞書を一括取得 (N件)」で未導入かつ配信済みのビルド済み辞書のみを追加取得。
+- **CUJ-3（事前ビルド更新の適用）**: リモート `*-metadata.json` の `publishedAtMs > localUpdatedAtMillis` を検知 → 更新バナー・ホーム Hero・更新CTAで差分があるビルド済み辞書のみを一括更新（または個別行「更新」）。
+- **CUJ-4（全辞書最新状態 — Option 1）**: 配信可能なすべての事前ビルド辞書が導入済みかつ最新 → **一括ボタンは無効化（「ビルド済み辞書はすべて最新です」）** し、個別行の「再取得」のみ破損リカバリ用に有効維持する。
+- **CUJ-5（事前ビルド未公開 / 404 / アセット除外 — Fail-Closed）**: チャネルメタデータ HTTP 404/410 または `assets` から除外された辞書は `isPrebuiltPublished = false` と記録し、個別行は「配信準備中 / ボタン無効（`準備中`）」・一括対象からも除外。すべて未公開時は一括ボタンも無効化。ダウンロード失敗時も生の上流リポジトリや Homebrew API へフォールバックせず明示的に失敗を返す。
+- **CUJ-6（オフライン起動・更新確認失敗）**: ネットワークエラー・タイムアウト時は既存のキャッシュ済み `remoteUpdatedAtMillis` および `isPrebuiltPublished` を保持し、導入済みユーザーが不当にロックアウトされない。
+
+#### 1.5.3 DMN / Alloy 対応仕様
+- **DMN (`MainAppUiDecisionModel`)**:
+  - `BulkDictionaryDownloadUiDecisionTable`: `BULK_DICT_ACTIVE` / `BULK_DICT_QUEUED` / `BULK_DICT_NO_PREBUILT` (`availablePrebuiltCount <= 0` → 無効) / `BULK_DICT_OUTDATED` / `BULK_DICT_PARTIAL_MISSING` / `BULK_DICT_UP_TO_DATE`（無効・最新表示） / `BULK_DICT_NOT_INSTALLED`。
+  - `DictionaryItemUiDecisionTable`: `DICT_ITEM_ACTIVE` / `DICT_ITEM_QUEUED` / `DICT_ITEM_PREBUILT_UNAVAILABLE`（`!isPrebuiltAvailable` → ボタン無効「準備中」） / `DICT_ITEM_UPDATE_AVAILABLE` / `DICT_ITEM_UP_TO_DATE`（破損復旧用「再取得」有効） / `DICT_ITEM_INSTALLED_UNKNOWN` / `DICT_ITEM_NOT_INSTALLED`。
+- **Alloy ([`main_app_ui_state.als`](../app/src/test/resources/alloy/main_app_ui_state.als))**:
+  - `BulkButtonDisabledWhenAllPrebuiltUpToDate`, `BulkButtonDisabledWhenNoPrebuiltAvailable`, `DictItemButtonDisabledWhenPrebuiltUnavailable`, `ItemRepairButtonRemainsEnabledWhenUpToDateAndPrebuiltAvailable` の4不変条件を検証。
+
+---
+
 ### 2. 背景と課題 (Background & Problem Statement)
 - **現状の課題**:
   - JotInput は APK サイズをコンパクト（$\le 110\text{ MB}$）に保つため、約400万語の拡張辞書群を端末ストレージへオンデマンドダウンロードする設計（Model & Lexicon Decoupling Contract）を採っている。
-  - しかし現在の UI（Card 3）では、各辞書について `有効 (1,284,512 語)` という語数バッジと `再取得` ボタンしか表示されない。
-  - そのため、ユーザーからは **「自分が最後にいつ辞書をダウンロードしたのか」「ネット上の辞書（SudachiDict や Wikipedia 等）に新しい語彙が追加されているのか」「いつ『再取得』ボタンを押すべきなのか」が全く分からない** という課題があった。
+  - しかし従来の UI（Card 3）では、各辞書について `有効 (1,284,512 語)` という語数バッジと `再取得` ボタンしか表示されない。
+  - そのため、ユーザーからは **「自分が最後にいつ辞書をダウンロードしたのか」「ネット上の事前ビルド辞書に新しいリリースが公開されているのか」「いつ『再取得』ボタンを押すべきなのか」が全く分からない** という課題があった。
 - **目指すユーザー体験 (Target UX)**:
-  - アプリを開いた瞬間に、自動でネット上の最新辞書更新日がチェックされ、古い辞書があれば「🔔 N件の辞書に新しい更新があります」と案内される。
-  - 個別の辞書一覧を開くと、すべての辞書について `端末更新: YYYY/MM/DD ｜ ネット最新: YYYY/MM/DD` が一目で比較でき、更新が必要な辞書だけを狙ってワンタップで更新（または一括更新）できる。
+  - アプリを開いた瞬間に、自動で GitHub Releases 上の事前ビルド辞書メタデータがチェックされ、古い辞書があれば「🔔 N件のビルド済み辞書に更新があります」と案内される。
+  - 個別の辞書一覧を開くと、全7種について `端末更新: YYYY/MM/DD ｜ 配信最新: YYYY/MM/DD` が一目で比較でき、更新・導入が必要な事前ビルド辞書だけを狙ってワンタップで更新（または一括導入・更新）できる。
 
 ---
 
 ### 3. 機能要件 (Functional Requirements)
 
-#### FR-1: 7種の全辞書に対する更新日トラッキング
-以下の全7種の辞書データソースを対象とする：
+#### FR-1: 全7種（JP 6辞書 + EN 1辞書）の事前ビルド辞書更新日トラッキング
+以下の事前ビルド配信済み全7辞書を対象とする（旧 `base_dictionary` Gist・生上流 `.atom`/`.bz2`・Homebrew 直アクセスは廃止）：
 
-| # | 辞書ID (`sourceId`) | 表示名 | リモート配信元 | 更新頻度目安 |
+| # | 辞書ID (`sourceId`) | 表示名 | 事前ビルド配信チャネル (`tag`) | メタデータ・バイナリ |
 | :--- | :--- | :--- | :--- | :--- |
-| 0 | `base_dictionary` | Mozc 基本・標準語彙 (コア辞書) | GitHub Gist (`kenichikurihara/39665c6e7ba6e63d6fe86c4c4b1bbd42`) | 随時 |
-| 1 | `mozc_general` | Mozc 基本・一般語彙 | `google/mozc` (`src/data/dictionary_oss`) | 月1〜数回 |
-| 2 | `sudachidict` | SudachiDict 現代語・複合語・新語 | `utuhiro78/mozcdic-ut-sudachidict` | 月1〜2回 |
-| 3 | `jawiki` | Wikipedia 百科事典 | `utuhiro78/mozcdic-ut-jawiki` | 月1〜2回 |
-| 4 | `place_names` | 地名・駅名・郵便番号 | `utuhiro78/mozcdic-ut-place-names` | 月1〜2回 |
-| 5 | `personal_names` | 人名・姓名辞書 | `utuhiro78/mozcdic-ut-personal-names` | 月1〜2回 |
-| 6 | `emoji_symbols` | 絵文字・記号・単漢字 | `google/mozc` (`src/data/emoji` 他) | 四半期〜随時 |
+| 1 | `mozc_general` | Mozc 基本・一般語彙 | `lexicon-jp-latest` | `dict_mozc_general.bin.gz` / `jp-lexicon-metadata.json` |
+| 2 | `sudachidict` | SudachiDict 現代語・複合語・新語 | `lexicon-jp-latest` | `dict_sudachidict.bin.gz` / `jp-lexicon-metadata.json` |
+| 3 | `jawiki` | Wikipedia 百科事典 (CC BY-SA 隔離) | `lexicon-jawiki-latest` | `dict_jawiki.bin.gz` / `jawiki-lexicon-metadata.json` |
+| 4 | `place_names` | 地名・駅名・郵便番号 | `lexicon-jp-latest` | `dict_place_names.bin.gz` / `jp-lexicon-metadata.json` |
+| 5 | `personal_names` | 人名・姓名辞書 | `lexicon-jp-latest` | `dict_personal_names.bin.gz` / `jp-lexicon-metadata.json` |
+| 6 | `emoji_symbols` | 絵文字・記号・単漢字 | `lexicon-jp-latest` | `dict_emoji_symbols.bin.gz` / `jp-lexicon-metadata.json` |
+| 7 | `english_lexicon` | 英語拡張・最新技術語彙辞書 | `lexicon-latest` | `english_case_lexicon.tsv.gz` / `lexicon-metadata.json` (`caseLexiconGz`) |
 
 #### FR-2: 辞書一覧 UI における更新日・ステータスのひと目表示
 各辞書アイテム（`item_multi_dict.xml`）および Card 3 サマリーにおいて、以下の情報をひと目で判別可能にする：
 - **日付比較行 (`tvDictDates`)**:
-  - フォーマット: `端末更新: YYYY/MM/DD ｜ ネット最新: YYYY/MM/DD`
-  - 未導入の場合: `端末更新: 未導入 ｜ ネット最新: YYYY/MM/DD`
-  - オフライン等でリモート未取得の場合: `端末更新: YYYY/MM/DD ｜ ネット最新: 確認中... (または未確認)`
+  - フォーマット: `端末更新: YYYY/MM/DD ｜ 配信最新: YYYY/MM/DD`
+  - 未導入の場合: `端末更新: 未導入 ｜ 配信最新: YYYY/MM/DD`
+  - 配信準備中の場合 (`!isPrebuiltPublished`): `端末更新: YYYY/MM/DD (または未導入) ｜ 配信状態: 準備中`
+  - オフライン等でリモート未取得の場合: `端末更新: YYYY/MM/DD ｜ 配信最新: 未確認`
 - **ステータスバッジ (`tvDictStatusBadge`) の色分け**:
   - **最新 (`UP_TO_DATE`)**: 緑バッジ（`@color/badge_success_bg` / `最新 (1,284,512 語)`）
-  - **更新あり (`UPDATE_AVAILABLE`)**: オレンジ/警告バッジ（`@color/badge_warning_bg` または強調色 / `更新あり (1,284,512 語)`）
+  - **更新あり (`UPDATE_AVAILABLE`)**: オレンジ/警告バッジ（`@color/badge_warning_bg` / `更新あり (1,284,512 語)`）
   - **未取得 (`NOT_INSTALLED`)**: グレーバッジ（`@color/badge_neutral_bg` / `未取得`）
-- **アクションボタン (`btnDictAction`) のラベル最適化**:
+  - **配信準備中 (`!isPrebuiltAvailable`)**: 既導入時は `導入済 (語数)`、未導入時は `配信準備中`
+- **アクションボタン (`btnDictAction`) の制御**:
+  - 事前ビルド未配信時: `準備中`（無効）
   - 未取得時: `取得`
-  - 更新あり時: `更新`（プライマリ強調スタイル）
-  - 最新時: `再取得`
+  - 更新あり時: `更新`
+  - 最新 / 導入済（オフライン不明時）: `再取得`（破損復旧用。一括ボタン `btnDownloadAllDicts` は全事前ビルド辞書が最新時は「ビルド済み辞書はすべて最新です」で無効化）
 
 #### FR-3: 自動更新チェックと通知（In-App & Android システム通知）
 1. **起動時・復帰時の自動バックグラウンドチェック**:
-   - `MainActivity` 起動時（および前回のチェックから一定時間［デフォルト6時間］経過時、または手動更新チェック時）に非同期でリモート更新日を取得する。
+   - `MainActivity` 起動時（および前回のチェックから一定時間［デフォルト6時間］経過時、または事前ビルド配信可能ソースの公開日時未取得時）に非同期で `*-metadata.json` を並列取得する。
 2. **In-App 更新通知バナー（Card 3 内）**:
-   - 導入済みの辞書の中に `ネット最新 > 端末更新` となる辞書が1件以上存在する場合、Card 3 内に目立つ更新通知バー（`🔔 N件の辞書に新しい更新があります`）を表示し、一括ボタンを `更新がある辞書を一括アップデート (N件)`（または全辞書一括更新）として強調する。
-   - すべての導入済み辞書が最新の場合は、`✓ 導入済みの辞書はすべて最新です（最終確認: MM/DD HH:mm）` と安心感のあるステータスを表示する。
+   - 配信済み辞書の中に `配信最新 > 端末更新` となる辞書が1件以上存在する場合、Card 3 内に目立つ更新通知バー（`🔔 N件のビルド済み辞書に更新があります`）を表示し、一括ボタンを有効化する。
+   - すべての事前ビルド辞書が導入済みかつ最新のときは `✓ ビルド済み辞書はすべて最新です` と表示し、一括ボタンを無効化する。
 3. **Android OS システム通知 (`NotificationCompat`)**:
    - 新しいリモート更新日時を検知した際（同一のリモート更新日時につき1回のみ通知し、スパム通知を防止）、Android システム通知チャネル（`辞書アップデート通知`）へ通知を発行する。通知をタップすると `MainActivity` が開き、直ちに更新を行える。
 
@@ -67,32 +98,30 @@ JotInput が採用しているオンデマンド辞書アーキテクチャ（Mo
 ### 4. 非機能要件・UIガバナンス遵守 (Non-Functional Requirements & Governance)
 - **UI Simplicity Contract（4カード上限ルール）の厳守**:
   - [`docs/ui_design_and_simplicity_guidelines.md`](docs/ui_design_and_simplicity_guidelines.md) に従い、新たなトップレベル `MaterialCardView` は追加しない。すべての UI 要素は既存の **Card 3 (`cardMozcDict`: 辞書・言語データ)** の内部および `item_multi_dict.xml` 内に美しく統合する。
-- **レートリミット耐性と低通信量**:
-  - 辞書本体（数MB〜十数MB）をダウンロードせずに更新日時だけを取得するため、数KB以下の軽量メタデータ通信（GitHub Commits Atom Feed XML / Gist API）を使用する。
+- **事前ビルド専用・低通信量・Fail-Closed**:
+  - 更新日時およびアセット有無の判定には、3チャネル（`lexicon-jp-latest`, `lexicon-jawiki-latest`, `lexicon-latest`）の軽量 JSON メタデータ（各数 KB）のみを参照し、レート制限・上流ソースへのフォールバックを行わない。
 - **レガシー導入済み環境のフォールバック**:
-  - 本機能導入前にすでに辞書をダウンロード済みの端末では、SharedPreferences に導入日時が記録されていない。その場合は辞書ファイル（`base_dictionary.tsv` または `mozc_dictionaries.db`）のファイルシステム最終更新日時（`File.lastModified()`）を初期の「端末更新日」として自動フォールバックし、「不明」表示を回避する。
+  - 本機能導入前にすでに辞書をダウンロード済みの端末では、辞書ファイル（`dict_*.bin` 等）のファイルシステム最終更新日時（`File.lastModified()`）を初期の「端末更新日」として補完し、「未確認」連発を防ぐ。
 
 ---
 
 ### 5. PRD におけるオープンクエスチョンとベスト解 (Open Questions & Best Solutions)
 
-#### Q1: `raw.githubusercontent.com` の HTTP `HEAD` リクエストには `Last-Modified` ヘッダが含まれないが、ネット上の辞書更新日をどうやって正確かつレート制限なしに取得するか？
+#### Q1: なぜアプリ側から上流生リポジトリ（Atom / Homebrew API）へのフォールバックを完全に禁止するのか？
 > **【ベスト解】**
-> **GitHub のコミット Atom フィード (`https://github.com/{owner}/{repo}/commits/{branch}/{path}.atom`) を第一手段として使用し、Gist には GitHub Gist API (`https://api.github.com/gists/{id}`) を使用するハイブリッド方式を採用する。**
+> **GitHub Releases の専用プレリリース（`lexicon-jp-latest` / `lexicon-jawiki-latest` / `lexicon-latest`）の `*-metadata.json` とビルド済みアセットのみを信頼（Prebuilt-Only / Fail-Closed）する。**
 > - **理由**:
->   1. `raw.githubusercontent.com` は CDN キャッシュの都合上 `Last-Modified` ヘッダを返さない（`ETag` のみ）。
->   2. 一方、GitHub REST API (`api.github.com/repos/.../commits`) は未認証 IP あたり **60リクエスト/時** の厳しいレート制限がある（7種の辞書を毎回チェックするとすぐに上限に達するリスクがある）。
->   3. これに対し、GitHub の **Atom フィード (`/commits/main.atom` 等)** は API レート制限（60回/時）の対象外でありながら、先頭 `<updated>2026-11-03T19:29:10Z</updated>` タグに **正確な最新コミット日時（ISO-8601）** と `<id>`（コミット SHA）を含んでいる。また、万一 Atom フィードが失敗した場合のフォールバックとして REST API も併用できる。
+>   1. 実測評価で未較正の上流辞書は Qwen3.5-2B 較正済み辞書より Top-1/Top-16/レイテンシのすべてで劣り、一時的なネットワーク失敗でサイレント劣化させるべきではない。
+>   2. 端末側での `.txt.bz2` 展開や JSON ストリーミング解析が不要になり、通信量・CPU負荷・メモリ消費・失敗率が大幅に低下する。
+>   3. 全7辞書が GitHub Releases JSON に統一されるため、レート制限（API 60回/時）も回避できる。
 
-#### Q2: ユーザーが「今日」辞書を更新した場合、ネット上の辞書の公開日（例: 2026/11/03）と端末の更新日（例: 2026/11/08）はどう比較・表示されるべきか？
+#### Q2: ユーザーが「今日」辞書を更新した場合、配信日と端末の更新日はどう比較・表示されるべきか？
 > **【ベスト解】**
-> **画面には実際の「端末更新日（例: 2026/11/08）」と「ネット最新日（例: 2026/11/03）」の両方を事実通り表示し、判定ロジックは `remoteUpdatedAtMillis > localUpdatedAtMillis` のときのみ「更新あり」と判定する。**
-> - さらに、ダウンロード完了時点において `localUpdatedAtMillis = max(System.currentTimeMillis(), remoteUpdatedAtMillis)`（またはダウンロード時のリモートコミット日時を記録）とすることで、時計のわずかなズレがあってもダウンロード直後は確実に **「最新 (`UP_TO_DATE`)」** 状態となることを保証する。
+> **画面には実際の「端末更新日」と「配信最新日」の両方を表示し、`remoteUpdatedAtMillis > localUpdatedAtMillis` のときのみ「更新あり」と判定する。ダウンロード完了時に `localUpdatedAtMillis = max(System.currentTimeMillis(), remoteUpdatedAtMillis)` と保存することで即座に「最新」になる。**
 
-#### Q3: 一括アップデートボタンを押したとき、すでに「最新」の辞書まで毎回再ダウンロードすべきか？
+#### Q3: すべて「最新」または一部未導入の状態での一括ボタン・個別ボタンの振る舞いはどうすべきか？
 > **【ベスト解】**
-> **更新が必要な辞書（`UPDATE_AVAILABLE`）または未導入の辞書（`NOT_INSTALLED`）が存在する場合は、それら（差分のある辞書のみ）を優先的にスマート一括更新し、すべて最新の状態でユーザーが明示的に押した場合のみ全辞書を再取得する。**
-> - **理由**: 約400万語すべてを毎回再パース・SQLite 挿入すると数分かかるが、更新があった辞書（例: SudachiDict 1種のみ）だけを更新すれば数秒〜十数秒で完了し、通信量・バッテリー・待ち時間を劇的に削減できるため。
+> **Option 1（一括無効・個別再取得残し）**: 一括ボタンは「導入済み以外で未導入がある」または「更新ありがある」場合のみ有効化し、すべて最新ならボタンを無効化して明示する。個別行のみファイル破損時の自己復旧用に「再取得」ボタンを有効のまま残す（事前ビルド未公開時は「準備中」として無効化）。
 
 ---
 
@@ -102,27 +131,25 @@ JotInput が採用しているオンデマンド辞書アーキテクチャ（Mo
 
 ```mermaid
 flowchart TD
-    subgraph UI Layer ["MainActivity (Card 3: 辞書・言語データ)"]
+    subgraph UI Layer ["MainActivity (Card 3: 変換辞書・言語データ)"]
         Header["Card 3 Header & Update Summary Banner\n(tvDictUpdateBanner / btnCheckDictUpdates)"]
-        BatchBtn["Smart Action Button (btnDownloadAllDicts)\n'更新がある辞書を一括更新 (N件)' / '推奨拡張辞書を一括ダウンロード'"]
-        ItemList["Individual Dictionary List (layoutDictItemsContainer)\nitem_multi_dict.xml × 7 (Base + 6 Extended)"]
+        BatchBtn["Smart Action Button (btnDownloadAllDicts)\nDMN: BulkDictionaryDownloadUiDecisionTable"]
+        ItemList["Individual Dictionary List (layoutDictItemsContainer)\nitem_multi_dict.xml × 7 (DMN: DictionaryItemUiDecisionTable)"]
     end
 
-    subgraph Domain Layer ["DictionaryUpdateTracker"]
-        Tracker["DictionaryUpdateTracker\n- checkUpdatesIfNeeded(force)\n- getDictStatusInfo(sourceId)\n- markInstalled(sourceId)"]
+    subgraph Domain Layer ["DictionaryUpdateTracker & MainAppUiDecisionModel"]
+        Tracker["DictionaryUpdateTracker\n- checkRemoteUpdates(force)\n- getStatusInfo(sourceId)\n- markDictionaryUpdated(sourceId)"]
         Notifier["DictionaryUpdateNotifier\n- postSystemNotificationIfNeeded()"]
     end
 
-    subgraph Storage & Network ["Persistence & Upstream Endpoints"]
-        Prefs["SharedPreferences ('dict_update_prefs')\n- local_updated_ms_{id}\n- remote_updated_ms_{id}\n- last_notified_remote_ms_{id}\n- last_check_timestamp_ms"]
-        GitHubAtom["GitHub Commits Atom Feed (XML)\n- google/mozc (.../dictionary_oss.atom, .../emoji.atom)\n- utuhiro78/mozcdic-ut-* (commits/main.atom)"]
-        GistApi["GitHub Gist API (JSON)\n- api.github.com/gists/39665c..."]
+    subgraph Storage & Network ["Persistence & Prebuilt Release Channels"]
+        Prefs["SharedPreferences ('dictionary_update_metadata')\n- local_updated_ms_{id}\n- remote_updated_ms_{id}\n- prebuilt_published_{id}"]
+        Releases["GitHub Releases (Prebuilt Only)\n- lexicon-jp-latest (jp-lexicon-metadata.json)\n- lexicon-jawiki-latest (jawiki-lexicon-metadata.json)\n- lexicon-latest (lexicon-metadata.json)"]
     end
 
     UI Layer --> Tracker
     Tracker --> Prefs
-    Tracker --> GitHubAtom
-    Tracker --> GistApi
+    Tracker --> Releases
     Tracker --> Notifier
 ```
 
@@ -152,29 +179,31 @@ data class DictionaryStatusInfo(
     val isInstalled: Boolean,
     val wordCount: Int,
     val localUpdatedAtMillis: Long,   // 0L if not installed
-    val remoteUpdatedAtMillis: Long,  // 0L if not fetched yet
-    val state: DictUpdateState
+    val remoteUpdatedAtMillis: Long,  // 0L if not fetched or unpublished
+    val state: DictUpdateState,
+    val isPrebuiltPublished: Boolean = true
 ) {
-    fun formatLocalDate(): String // "2026/11/08" or "未導入"
-    fun formatRemoteDate(): String // "2026/11/03" or "未確認"
+    fun formatLocalDate(): String // "2026/12/10" or "未導入"
+    fun formatRemoteDate(): String // "2026/12/10" or "未確認"
+    fun formatComparisonLine(): String
 }
 ```
 
 ---
 
-### 3. リモート更新日取得プロトコル詳細 (Remote Update Fetching Protocol)
+### 3. リモート更新日取得プロトコル詳細 (Prebuilt-Only Protocol)
 
-各辞書の `sourceId` とリモート更新日取得エンドポイントのマッピング：
+各辞書の `sourceId` と事前ビルドメタデータおよび配布物のマッピング（上流フォールバックなし）：
 
-| `sourceId` | 取得方式 | エンドポイント URL | 抽出ルール |
-| :--- | :--- | :--- | :--- |
-| `base_dictionary` | Gist JSON API | `https://api.github.com/gists/39665c6e7ba6e63d6fe86c4c4b1bbd42` | JSON の `"updated_at"` フィールド (`ISO-8601`) をパース |
-| `mozc_general` | Atom Feed XML | `https://github.com/google/mozc/commits/master/src/data/dictionary_oss.atom` | `<feed>` または先頭 `<entry>` 内の `<updated>` タグ (`ISO-8601`) を抽出 |
-| `sudachidict` | Atom Feed XML | `https://github.com/utuhiro78/mozcdic-ut-sudachidict/commits/main.atom` | 同上 |
-| `jawiki` | Atom Feed XML | `https://github.com/utuhiro78/mozcdic-ut-jawiki/commits/main.atom` | 同上 |
-| `place_names` | Atom Feed XML | `https://github.com/utuhiro78/mozcdic-ut-place-names/commits/main.atom` | 同上 |
-| `personal_names` | Atom Feed XML | `https://github.com/utuhiro78/mozcdic-ut-personal-names/commits/main.atom` | 同上 |
-| `emoji_symbols` | Atom Feed XML | `https://github.com/google/mozc/commits/master/src/data/emoji.atom` | 同上 |
+| `sourceId` | 配信チャネル | メタデータ URL | アセット確認キー | 配布アセット |
+| :--- | :--- | :--- | :--- | :--- |
+| `mozc_general` | `lexicon-jp-latest` | `.../lexicon-jp-latest/jp-lexicon-metadata.json` | `mozc_general` | `dict_mozc_general.bin.gz` |
+| `sudachidict` | `lexicon-jp-latest` | `.../lexicon-jp-latest/jp-lexicon-metadata.json` | `sudachidict` | `dict_sudachidict.bin.gz` |
+| `jawiki` | `lexicon-jawiki-latest` | `.../lexicon-jawiki-latest/jawiki-lexicon-metadata.json` | `jawiki` | `dict_jawiki.bin.gz` |
+| `place_names` | `lexicon-jp-latest` | `.../lexicon-jp-latest/jp-lexicon-metadata.json` | `place_names` | `dict_place_names.bin.gz` |
+| `personal_names` | `lexicon-jp-latest` | `.../lexicon-jp-latest/jp-lexicon-metadata.json` | `personal_names` | `dict_personal_names.bin.gz` |
+| `emoji_symbols` | `lexicon-jp-latest` | `.../lexicon-jp-latest/jp-lexicon-metadata.json` | `emoji_symbols` | `dict_emoji_symbols.bin.gz` |
+| `english_lexicon` | `lexicon-latest` | `.../lexicon-latest/lexicon-metadata.json` | `caseLexiconGz` / `caseLexicon` | `english_case_lexicon.tsv.gz` |
 
 #### 3.1 パーサー設計 (`parseIso8601ToMillis`)
 - GitHub の Atom フィードおよび REST API はすべて UTC の ISO-8601 形式（例: `2026-11-03T19:29:10Z` または `2026-10-20T07:38:20-07:00`）を返す。

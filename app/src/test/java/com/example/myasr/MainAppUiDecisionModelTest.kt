@@ -435,7 +435,7 @@ class MainAppUiDecisionModelTest {
     }
 
     @Test
-    fun `bulkDictionaryDownloadUiDecisionTable covers active, starting, queued, outdated, installed, and empty states`() {
+    fun `bulkDictionaryDownloadUiDecisionTable covers active, queued, no-prebuilt, outdated, partial-missing, up-to-date-disabled, and empty states`() {
         val activeZero = MainAppUiDecisionModel.evaluateBulkDictionaryUiWithTrace(
             BulkDictionaryUiInput(
                 isDictTaskActive = true,
@@ -453,14 +453,14 @@ class MainAppUiDecisionModelTest {
         assertFalse(activeZero.result.buttonEnabled)
         assertTrue(activeZero.result.showProgress)
         assertTrue(activeZero.result.isProgressIndeterminate)
-        assertEquals("バックグラウンドで処理中...", activeZero.result.statusMessage)
+        assertEquals("ビルド済み辞書を取得中...", activeZero.result.statusMessage)
 
         val activeDeterminate = MainAppUiDecisionModel.evaluateBulkDictionaryUi(
             BulkDictionaryUiInput(
                 isDictTaskActive = true,
                 isDictTaskQueued = false,
                 progressPercent = 65,
-                statusText = "SudachiDict 解析中...",
+                statusText = "SudachiDict 取得中...",
                 totalWords = 1200000,
                 totalWordsFormatted = "1,200,000",
                 outdatedCount = 1
@@ -490,31 +490,68 @@ class MainAppUiDecisionModelTest {
         assertTrue(queued.result.isProgressIndeterminate)
         assertEquals("取得待機中", queued.result.badgeText)
 
-        val outdated = MainAppUiDecisionModel.evaluateBulkDictionaryUi(
-            BulkDictionaryUiInput(false, false, 0, "", 1200000, "1,200,000", 2)
+        val noPrebuilt = MainAppUiDecisionModel.evaluateBulkDictionaryUiWithTrace(
+            BulkDictionaryUiInput(
+                isDictTaskActive = false,
+                isDictTaskQueued = false,
+                progressPercent = 0,
+                statusText = "",
+                totalWords = 0,
+                totalWordsFormatted = "0",
+                outdatedCount = 0,
+                missingPrebuiltCount = 0,
+                availablePrebuiltCount = 0
+            )
         )
-        assertTrue(outdated.buttonEnabled)
-        assertFalse(outdated.showProgress)
-        assertEquals(StatusTone.WARNING, outdated.tone)
-        assertTrue(outdated.buttonLabel.contains("2件"))
+        assertEquals("BULK_DICT_NO_PREBUILT", noPrebuilt.selectedRuleId)
+        assertFalse(noPrebuilt.result.buttonEnabled)
+        assertEquals("配信準備中", noPrebuilt.result.badgeText)
+        assertEquals("ビルド済み辞書は配信準備中です", noPrebuilt.result.buttonLabel)
 
-        val installed = MainAppUiDecisionModel.evaluateBulkDictionaryUi(
-            BulkDictionaryUiInput(false, false, 0, "", 1200000, "1,200,000", 0)
+        val outdatedOnly = MainAppUiDecisionModel.evaluateBulkDictionaryUiWithTrace(
+            BulkDictionaryUiInput(false, false, 0, "", 1200000, "1,200,000", outdatedCount = 2, missingPrebuiltCount = 0)
         )
-        assertTrue(installed.buttonEnabled)
-        assertFalse(installed.showProgress)
-        assertEquals(StatusTone.SUCCESS, installed.tone)
+        assertEquals("BULK_DICT_OUTDATED", outdatedOnly.selectedRuleId)
+        assertTrue(outdatedOnly.result.buttonEnabled)
+        assertFalse(outdatedOnly.result.showProgress)
+        assertEquals(StatusTone.WARNING, outdatedOnly.result.tone)
+        assertTrue(outdatedOnly.result.buttonLabel.contains("2件"))
 
-        val empty = MainAppUiDecisionModel.evaluateBulkDictionaryUi(
-            BulkDictionaryUiInput(false, false, 0, "", 0, "0", 0)
+        val outdatedAndMissing = MainAppUiDecisionModel.evaluateBulkDictionaryUiWithTrace(
+            BulkDictionaryUiInput(false, false, 0, "", 1200000, "1,200,000", outdatedCount = 2, missingPrebuiltCount = 1)
         )
-        assertTrue(empty.buttonEnabled)
-        assertFalse(empty.showProgress)
-        assertEquals(StatusTone.NEUTRAL, empty.tone)
+        assertEquals("BULK_DICT_OUTDATED", outdatedAndMissing.selectedRuleId)
+        assertTrue(outdatedAndMissing.result.buttonEnabled)
+        assertTrue(outdatedAndMissing.result.buttonLabel.contains("3件"))
+
+        val partialMissing = MainAppUiDecisionModel.evaluateBulkDictionaryUiWithTrace(
+            BulkDictionaryUiInput(false, false, 0, "", 1200000, "1,200,000", outdatedCount = 0, missingPrebuiltCount = 2)
+        )
+        assertEquals("BULK_DICT_PARTIAL_MISSING", partialMissing.selectedRuleId)
+        assertTrue(partialMissing.result.buttonEnabled)
+        assertTrue(partialMissing.result.buttonLabel.contains("2件"))
+
+        // Option 1: when all available prebuilt dictionaries are installed and up to date, disable bulk button
+        val upToDate = MainAppUiDecisionModel.evaluateBulkDictionaryUiWithTrace(
+            BulkDictionaryUiInput(false, false, 0, "", 1200000, "1,200,000", outdatedCount = 0, missingPrebuiltCount = 0)
+        )
+        assertEquals("BULK_DICT_UP_TO_DATE", upToDate.selectedRuleId)
+        assertFalse(upToDate.result.buttonEnabled)
+        assertFalse(upToDate.result.showProgress)
+        assertEquals(StatusTone.SUCCESS, upToDate.result.tone)
+        assertEquals("ビルド済み辞書はすべて最新です", upToDate.result.buttonLabel)
+
+        val empty = MainAppUiDecisionModel.evaluateBulkDictionaryUiWithTrace(
+            BulkDictionaryUiInput(false, false, 0, "", 0, "0", outdatedCount = 0, missingPrebuiltCount = 7)
+        )
+        assertEquals("BULK_DICT_NOT_INSTALLED", empty.selectedRuleId)
+        assertTrue(empty.result.buttonEnabled)
+        assertFalse(empty.result.showProgress)
+        assertEquals(StatusTone.NEUTRAL, empty.result.tone)
     }
 
     @Test
-    fun `dictionaryItemUiDecisionTable covers active, queued, and all install states`() {
+    fun `dictionaryItemUiDecisionTable covers active, queued, prebuilt-unavailable, and all install states`() {
         val activeStart = MainAppUiDecisionModel.evaluateDictionaryItemUiWithTrace(
             DictionaryItemUiInput(
                 isActiveDownload = true,
@@ -537,7 +574,7 @@ class MainAppUiDecisionModelTest {
                 isActiveDownload = true,
                 isQueuedDownload = false,
                 progressPercent = 48,
-                statusText = "取得中 (1/1: 4200 KB)...",
+                statusText = "取得中 (4200 KB)...",
                 installStatus = DictionaryInstallStatus.UP_TO_DATE,
                 wordCountLabel = "1,280,000語"
             )
@@ -565,6 +602,38 @@ class MainAppUiDecisionModelTest {
         assertTrue(queued.result.showProgress)
         assertTrue(queued.result.isProgressIndeterminate)
 
+        val unavailableNotInstalled = MainAppUiDecisionModel.evaluateDictionaryItemUiWithTrace(
+            DictionaryItemUiInput(
+                isActiveDownload = false,
+                isQueuedDownload = false,
+                progressPercent = 0,
+                statusText = "",
+                installStatus = DictionaryInstallStatus.NOT_INSTALLED,
+                wordCountLabel = "0語",
+                isPrebuiltAvailable = false
+            )
+        )
+        assertEquals("DICT_ITEM_PREBUILT_UNAVAILABLE", unavailableNotInstalled.selectedRuleId)
+        assertEquals("配信準備中", unavailableNotInstalled.result.badgeText)
+        assertEquals("準備中", unavailableNotInstalled.result.buttonLabel)
+        assertFalse(unavailableNotInstalled.result.buttonEnabled)
+
+        val unavailableInstalled = MainAppUiDecisionModel.evaluateDictionaryItemUiWithTrace(
+            DictionaryItemUiInput(
+                isActiveDownload = false,
+                isQueuedDownload = false,
+                progressPercent = 0,
+                statusText = "",
+                installStatus = DictionaryInstallStatus.UP_TO_DATE,
+                wordCountLabel = "87,000語",
+                isPrebuiltAvailable = false
+            )
+        )
+        assertEquals("DICT_ITEM_PREBUILT_UNAVAILABLE", unavailableInstalled.selectedRuleId)
+        assertEquals("導入済 (87,000語)", unavailableInstalled.result.badgeText)
+        assertEquals("準備中", unavailableInstalled.result.buttonLabel)
+        assertFalse(unavailableInstalled.result.buttonEnabled)
+
         val updateAvailable = MainAppUiDecisionModel.evaluateDictionaryItemUi(
             DictionaryItemUiInput(false, false, 0, "", DictionaryInstallStatus.UPDATE_AVAILABLE, "87,000語")
         )
@@ -573,16 +642,19 @@ class MainAppUiDecisionModelTest {
         assertFalse(updateAvailable.showProgress)
         assertEquals(StatusTone.WARNING, updateAvailable.tone)
 
+        // Option 1: row keeps "再取得" enabled for corruption recovery when up to date
         val upToDate = MainAppUiDecisionModel.evaluateDictionaryItemUi(
             DictionaryItemUiInput(false, false, 0, "", DictionaryInstallStatus.UP_TO_DATE, "87,000語")
         )
         assertEquals("再取得", upToDate.buttonLabel)
+        assertTrue(upToDate.buttonEnabled)
         assertEquals(StatusTone.SUCCESS, upToDate.tone)
 
         val installedUnknown = MainAppUiDecisionModel.evaluateDictionaryItemUi(
             DictionaryItemUiInput(false, false, 0, "", DictionaryInstallStatus.INSTALLED_REMOTE_UNKNOWN, "87,000語")
         )
         assertEquals("再取得", installedUnknown.buttonLabel)
+        assertTrue(installedUnknown.buttonEnabled)
         assertEquals("導入済 (87,000語)", installedUnknown.badgeText)
 
         val notInstalled = MainAppUiDecisionModel.evaluateDictionaryItemUi(

@@ -63,8 +63,8 @@ JotInput では、DDD の `Judgement<in I, out O>` 契約によってドメイ�
 | **BC-7: IME Session & UI** | `MainAppUiDecisionModel` | `SlmDownloadPromptDecisionTable` | `FIRST` | 未導入 SLM モデル選択時のダウンロード確認ダイアログ提案可否決定 |
 | **BC-7: IME Session & UI** | `MainAppUiDecisionModel` | `RerankEngineSelectionDecisionTable` | `FIRST` | リランクON/OFF切替時のモデル選定・Qwen3.5-0.8Bデフォルト選定・整合性不変条件保護 |
 | **BC-7: IME Session & UI** | `MainAppUiDecisionModel` | `BottomNavVisibilityDecisionTable` | `FIRST` | IME 表示時のボトムナビゲーション非表示（キーボード連動・無駄なスクロール/ホワイトスペース排除）決定 |
-| **BC-7: IME Session & UI** | `MainAppUiDecisionModel` | `BulkDictionaryDownloadUiDecisionTable` | `FIRST` | 拡張辞書一括取得カードの「取得中/待機中/更新あり/最新/未取得」UI・進捗・ボタン制御決定 |
-| **BC-7: IME Session & UI** | `MainAppUiDecisionModel` | `DictionaryItemUiDecisionTable` | `FIRST` | 個別拡張辞書行の「取得中/待機中/更新/再取得/取得」バッジ・行内進捗バー・ボタン制御決定 |
+| **BC-7: IME Session & UI** | `MainAppUiDecisionModel` | `BulkDictionaryDownloadUiDecisionTable` | `FIRST` | 事前ビルド済み辞書一括取得カードの「取得中/待機中/配信準備中(無効)/更新あり/一部未導入/すべて最新(無効)/未取得」UI・進捗・ボタン制御決定 |
+| **BC-7: IME Session & UI** | `MainAppUiDecisionModel` | `DictionaryItemUiDecisionTable` | `FIRST` | 個別事前ビルド辞書行の「取得中/待機中/準備中(未配信無効)/更新/再取得(破損復旧用)/取得」バッジ・行内進捗バー・ボタン制御決定 |
 | **BC-7: IME Session & UI** | `ImeHeaderDecisionModel` | `ImeHeaderVisibilityDecisionTable` | `FIRST` | フリック入力（キー押下中）・未確定中におけるマイク・辞書・クリップボードアイコン非表示と候補表示幅最大化決定 |
 | **BC-7: IME Session & UI** | `ImeSubtypeDecisionModel` | `ImeInitialModeResolutionPolicy` | `FIRST` | `onStartInputView` 時の初期キーボードモード（パスワード/`FORCE_ASCII` 優先・OSサブタイプ同期・単一サブタイプ保存値尊重）裁定 |
 | **BC-7: IME Session & UI** | `ImeSubtypeDecisionModel` | `ImeOsSubtypeChangePolicy` | `FIRST` | Android OS `onCurrentInputMethodSubtypeChanged` 時のレイアウト切替要否・エコー抑止・永続化裁定 |

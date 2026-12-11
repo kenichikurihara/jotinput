@@ -79,7 +79,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="SudachiDict新語・Wikipedia・地名・人名・絵文字などの拡張語彙を一括管理します（品詞連接行列は内包済）。"
+                    android:text="事前ビルド・最適化済みの日本語拡張辞書および英語語彙を一括管理します（品詞連接行列は内包済）。"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
@@ -101,7 +101,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="ネット上の辞書更新日を確認中..."
+                        android:text="ビルド済み辞書の更新日を確認中..."
                         android:textColor="@color/badge_neutral_text"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -150,7 +150,7 @@
                     android:backgroundTint="@color/primary"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="推奨拡張辞書を一括ダウンロード (約400万語)"
+                    android:text="ビルド済み辞書を一括ダウンロード (約400万語)"
                     android:textAllCaps="false"
                     android:textColor="@color/on_primary"
                     android:textSize="13sp"
@@ -165,7 +165,7 @@
                     android:layout_marginTop="4dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="個別の拡張辞書を管理 ▼"
+                    android:text="個別のビルド済み辞書を管理 ▼"
                     android:textAllCaps="false"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
