@@ -150,6 +150,7 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
           cache-cleanup: ${{ github.ref == 'refs/heads/main' && 'on-success' || 'never' }}
           with-native: ${{ needs.detect-changes.outputs.code_changed }}
+          with-robolectric-cache: 'true'
 
       - name: Decode Debug Keystore
         if: needs.detect-changes.outputs.code_changed == 'true'

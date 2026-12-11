@@ -14,6 +14,10 @@ inputs:
     description: Whether to restore NDK, CMake, ccache, and llama.cpp for native C++ builds
     required: false
     default: 'true'
+  with-robolectric-cache:
+    description: Whether to cache Robolectric Android SDK jars under ~/.m2/repository/org/robolectric
+    required: false
+    default: 'false'
 
 runs:
   using: composite
@@ -47,6 +51,15 @@ runs:
       with:
         cache-read-only: ${{ inputs.cache-read-only }}
         cache-cleanup: ${{ inputs.cache-cleanup }}
+
+    - name: Cache Robolectric Android SDK jars
+      if: inputs.with-robolectric-cache == 'true'
+      uses: actions/cache@v4
+      with:
+        path: ~/.m2/repository/org/robolectric
+        key: robolectric-sdk-v1-${{ hashFiles('app/build.gradle.kts') }}
+        restore-keys: |
+          robolectric-sdk-v1-
 
     - name: Cache ccache binary
       id: ccache-bin-cache
