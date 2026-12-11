@@ -43,6 +43,8 @@ tools/mozc/
 tools/llama_cpp_src/
 tools/data_sources/KWDLC/
 tools/data_sources/english_corpora/
+tools/data_sources/jp_dicts/
+tools/data_sources/jp_scores/
 tools/mozc_slm_integration_test
 tools/mozc_phase4_test
 tools/bench_ime_latency
@@ -50,6 +52,7 @@ tools/eval_context_free_slm
 tools/bench_1000_context_free
 tools/cv_optimize_alpha
 tools/slm_scorer_cli
+tools/qwen_bigram_scorer
 
 # Signing keys & local environment overrides
 *.keystore

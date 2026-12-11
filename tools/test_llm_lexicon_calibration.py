@@ -15,6 +15,7 @@ import random
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 TOOLS_DIR = os.path.dirname(os.path.abspath(__file__))
 if TOOLS_DIR not in sys.path:
@@ -440,6 +441,368 @@ class TestLlmLexiconCalibration(unittest.TestCase):
         self.assertEqual(anchor_rep["jawikiBuildDicts"], ["jawiki"])
         self.assertEqual(anchor_rep["dictionaries"]["jawiki"]["reason"], "anchor_mozc_general_updated")
         self.assertEqual(anchor_rep["dictionaries"]["emoji_symbols"]["reason"], "up_to_date")
+
+    def test_surface_diff_tsv_gz_roundtrip_pruning_and_compatibility_guard(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cache_gz = os.path.join(tmp, "scores_sudachidict.tsv.gz")
+            initial = {
+                "東京": (2.1, 1),
+                "古い語": (8.5, 2),
+                "新語": (4.2, 2),
+            }
+            meta = {
+                "score_cache_version": "1",
+                "model_id": cal.DEFAULT_BIGRAM_MODEL_ID,
+                "scoring_method": "bigram_factorized",
+                "context_prefix": cal.DEFAULT_CONTEXT_PREFIX,
+            }
+            wstats = cal.write_score_cache(
+                cache_gz,
+                initial,
+                meta=meta,
+                active_surfaces=["新語", "東京"],
+            )
+            self.assertEqual(wstats["written"], 2)
+            self.assertEqual(wstats["pruned"], 1)
+            self.assertEqual(cal.resolve_score_cache_path(tmp, "sudachidict"), cache_gz)
+
+            loaded, loaded_meta = cal.load_score_cache_with_meta(cache_gz)
+            self.assertEqual(set(loaded.keys()), {"東京", "新語"})
+            self.assertAlmostEqual(loaded["東京"][0], 2.1, places=5)
+            self.assertEqual(loaded_meta["scoring_method"], "bigram_factorized")
+            self.assertEqual(loaded_meta["model_id"], cal.DEFAULT_BIGRAM_MODEL_ID)
+
+            diff = cal.compute_surface_diff(["東京", "新語", "差分の単語"], loaded)
+            self.assertEqual(diff["totalUniqueSurfaces"], 3)
+            self.assertEqual(diff["cachedHits"], 2)
+            self.assertEqual(diff["addedCount"], 1)
+            self.assertEqual(diff["removedCount"], 0)
+            self.assertEqual(diff["addedSurfaces"], ["差分の単語"])
+            self.assertTrue(diff["needsScoring"])
+
+            # Mixing exact_autoregressive into bigram_factorized cache must fail closed
+            cal.assert_score_cache_compatible(loaded_meta, "llama_bigram", cal.DEFAULT_CONTEXT_PREFIX)
+            with self.assertRaises(ValueError):
+                cal.assert_score_cache_compatible(loaded_meta, "hf", cal.DEFAULT_CONTEXT_PREFIX)
+            with self.assertRaises(ValueError):
+                cal.assert_score_cache_compatible(loaded_meta, "llama_bigram", "別コンテキスト")
+            cal.assert_score_cache_compatible(
+                loaded_meta, "hf", cal.DEFAULT_CONTEXT_PREFIX, allow_mixed=True
+            )
+
+    def test_differential_scoring_invokes_backend_only_for_missing_surfaces(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cache_tsv = os.path.join(tmp, "scores_sudachidict.tsv")
+            cal.write_score_cache(
+                cache_tsv,
+                {"既存A": (1.5, 1), "既存B": (2.5, 1), "既存C": (3.5, 2)},
+                meta={
+                    "score_cache_version": "1",
+                    "model_id": cal.DEFAULT_BIGRAM_MODEL_ID,
+                    "scoring_method": "bigram_factorized",
+                    "context_prefix": cal.DEFAULT_CONTEXT_PREFIX,
+                },
+            )
+            recorded_calls = []
+
+            def fake_bigram(surfaces, **kwargs):
+                recorded_calls.append(list(surfaces))
+                for s in surfaces:
+                    yield (s, 7.25, 2)
+
+            with patch.object(cal, "_score_with_llama_bigram", side_effect=fake_bigram):
+                # 1. All cached -> zero backend calls
+                res1 = cal.score_surfaces(
+                    ["既存A", "既存B"],
+                    cache_path=cache_tsv,
+                    backend="llama_bigram",
+                    source_id="sudachidict",
+                )
+                self.assertEqual(recorded_calls, [])
+                self.assertEqual(len(res1), 3)
+
+                # 2. Mix of cached + 2 new surfaces -> backend sees ONLY the 2 new surfaces
+                res2 = cal.score_surfaces(
+                    ["既存A", "新規D", "既存B", "新規E"],
+                    cache_path=cache_tsv,
+                    backend="llama_bigram",
+                    source_id="sudachidict",
+                )
+                self.assertEqual(recorded_calls, [["新規D", "新規E"]])
+                self.assertAlmostEqual(res2["既存A"][0], 1.5, places=5)
+                self.assertAlmostEqual(res2["新規D"][0], 7.25, places=5)
+                self.assertAlmostEqual(res2["新規E"][0], 7.25, places=5)
+
+    def test_hydrate_score_caches_verifies_sha256_merges_and_enforces_cc_by_sa_isolation(self):
+        rng = random.Random(99)
+        with tempfile.TemporaryDirectory() as tmp:
+            # Fit a real Mozc-anchored calibration model JSON
+            anchors = []
+            anchor_scores = {}
+            for i in range(60):
+                nll = 2.0 + (i / 59.0) * 10.0
+                cost = int(3500 + 420 * nll + rng.uniform(-30, 30))
+                surf = f"アンカー{i}"
+                anchors.append(cal.TokenRecord(f"あんかー{i}", surf, cost, 1851, 1851, "mozc_general", cost))
+                anchor_scores[surf] = (nll, 1)
+            calibrator = cal.MozcCostCalibrator.fit_from_anchors(
+                anchors,
+                anchor_scores,
+                model_id=cal.DEFAULT_BIGRAM_MODEL_ID,
+                min_bucket_samples=15,
+            )
+            cal_bytes = json.dumps(calibrator.to_dict()).encode("utf-8")
+
+            suda_gz = os.path.join(tmp, "remote_suda.tsv.gz")
+            wiki_gz = os.path.join(tmp, "remote_wiki.tsv.gz")
+            meta_hdr = {
+                "model_id": cal.DEFAULT_BIGRAM_MODEL_ID,
+                "scoring_method": "bigram_factorized",
+                "context_prefix": cal.DEFAULT_CONTEXT_PREFIX,
+            }
+            cal.write_score_cache(suda_gz, {"遠隔語": (4.0, 2), "共通語": (3.0, 1)}, meta=meta_hdr)
+            cal.write_score_cache(wiki_gz, {"百科語": (5.0, 2)}, meta=meta_hdr)
+            with open(suda_gz, "rb") as f:
+                suda_bytes = f.read()
+            with open(wiki_gz, "rb") as f:
+                wiki_bytes = f.read()
+
+            url_bytes = {
+                "https://example.test/jp/scores_sudachidict.tsv.gz": suda_bytes,
+                "https://example.test/jp/calibration_model.json": cal_bytes,
+                "https://example.test/jawiki/scores_jawiki.tsv.gz": wiki_bytes,
+            }
+            jp_meta_ok = {
+                "scoreCaches": {
+                    "sudachidict": {
+                        "downloadUrl": "https://example.test/jp/scores_sudachidict.tsv.gz",
+                        "sha256": hashlib.sha256(suda_bytes).hexdigest(),
+                        "scoringMethod": "bigram_factorized",
+                        "modelId": cal.DEFAULT_BIGRAM_MODEL_ID,
+                    }
+                },
+                "calibrationModelAsset": {
+                    "downloadUrl": "https://example.test/jp/calibration_model.json",
+                    "sha256": hashlib.sha256(cal_bytes).hexdigest(),
+                    "modelId": cal.DEFAULT_BIGRAM_MODEL_ID,
+                    "anchorSourceId": "mozc_general",
+                },
+            }
+            wiki_meta_ok = {
+                "scoreCaches": {
+                    "jawiki": {
+                        "downloadUrl": "https://example.test/jawiki/scores_jawiki.tsv.gz",
+                        "sha256": hashlib.sha256(wiki_bytes).hexdigest(),
+                        "scoringMethod": "bigram_factorized",
+                        "modelId": cal.DEFAULT_BIGRAM_MODEL_ID,
+                    }
+                }
+            }
+
+            scores_dir = os.path.join(tmp, "hydrated_scores")
+            os.makedirs(scores_dir)
+            # Pre-seed local cache to verify local-precedence merge
+            cal.write_score_cache(
+                os.path.join(scores_dir, "scores_sudachidict.tsv"),
+                {"共通語": (1.1, 1), "ローカル専用": (6.6, 2)},
+                meta=meta_hdr,
+            )
+            cal_out = os.path.join(scores_dir, "calibration_model.json")
+
+            res = cal.hydrate_score_caches(
+                dicts=["sudachidict", "jawiki"],
+                scores_dir=scores_dir,
+                calibration_model_out=cal_out,
+                metadata_fetcher=lambda ch: jp_meta_ok if ch == "jp" else wiki_meta_ok,
+                downloader=lambda url: url_bytes[url],
+            )
+            self.assertTrue(res["calibrationModelHydrated"])
+            merged_suda = cal.load_score_cache(os.path.join(scores_dir, "scores_sudachidict.tsv"))
+            self.assertAlmostEqual(merged_suda["共通語"][0], 1.1, places=5)  # local preserved
+            self.assertAlmostEqual(merged_suda["遠隔語"][0], 4.0, places=5)  # remote merged
+            self.assertAlmostEqual(merged_suda["ローカル専用"][0], 6.6, places=5)
+            self.assertIn("百科語", cal.load_score_cache(os.path.join(scores_dir, "scores_jawiki.tsv")))
+            self.assertTrue(os.path.isfile(cal_out))
+
+            # SHA-256 tamper detection must fail
+            jp_bad_sha = json.loads(json.dumps(jp_meta_ok))
+            jp_bad_sha["scoreCaches"]["sudachidict"]["sha256"] = "0" * 64
+            with self.assertRaises(ValueError):
+                cal.hydrate_score_caches(
+                    dicts=["sudachidict"],
+                    scores_dir=os.path.join(tmp, "bad_sha"),
+                    metadata_fetcher=lambda ch: jp_bad_sha,
+                    downloader=lambda url: url_bytes[url],
+                )
+
+            # Isolation violation: jawiki cache inside jp metadata OR calibrationModelAsset inside jawiki metadata
+            jp_polluted = json.loads(json.dumps(jp_meta_ok))
+            jp_polluted["scoreCaches"]["jawiki"] = wiki_meta_ok["scoreCaches"]["jawiki"]
+            with self.assertRaises(cal.LicenseIsolationError):
+                cal.hydrate_score_caches(
+                    dicts=["sudachidict"],
+                    scores_dir=os.path.join(tmp, "polluted_jp"),
+                    metadata_fetcher=lambda ch: jp_polluted,
+                    downloader=lambda url: url_bytes[url],
+                )
+
+            wiki_polluted = json.loads(json.dumps(wiki_meta_ok))
+            wiki_polluted["calibrationModelAsset"] = jp_meta_ok["calibrationModelAsset"]
+            with self.assertRaises(cal.LicenseIsolationError):
+                cal.hydrate_score_caches(
+                    dicts=["jawiki"],
+                    scores_dir=os.path.join(tmp, "polluted_wiki"),
+                    metadata_fetcher=lambda ch: wiki_polluted,
+                    downloader=lambda url: url_bytes[url],
+                )
+
+    def test_pipeline_calibrator_reuse_fail_on_missing_and_packaged_score_caches(self):
+        rng = random.Random(123)
+        with tempfile.TemporaryDirectory() as tmp:
+            input_dir = os.path.join(tmp, "inputs")
+            scores_dir = os.path.join(tmp, "scores")
+            build_dir = os.path.join(tmp, "build")
+            os.makedirs(input_dir)
+            os.makedirs(scores_dir)
+
+            anchors = []
+            anchor_scores = {}
+            for i in range(60):
+                nll = 2.0 + (i / 59.0) * 10.0
+                cost = int(3400 + 430 * nll + rng.uniform(-40, 40))
+                surf = f"基本語{i}"
+                anchors.append(cal.TokenRecord(f"きほん{i}", surf, cost, 1851, 1851, "mozc_general", cost))
+                anchor_scores[surf] = (nll, 1)
+            calibrator = cal.MozcCostCalibrator.fit_from_anchors(
+                anchors,
+                anchor_scores,
+                model_id=cal.DEFAULT_BIGRAM_MODEL_ID,
+                min_bucket_samples=15,
+            )
+            cal_file = os.path.join(scores_dir, "calibration_model.json")
+            with open(cal_file, "w", encoding="utf-8") as f:
+                json.dump(calibrator.to_dict(), f)
+
+            suda_tsv = os.path.join(input_dir, "sudachi.tsv")
+            wiki_tsv = os.path.join(input_dir, "jawiki.tsv")
+            with open(suda_tsv, "w", encoding="utf-8") as f:
+                f.write("すだち\t1851\t1851\t8800\t巣立ち\n")
+                f.write("しんちしき\t新知識\n")
+            with open(wiki_tsv, "w", encoding="utf-8") as f:
+                f.write("うぃき\t1917\t1917\t8900\tウィキ\n")
+                f.write("しんうぃき\t新ウィキ項目\n")
+
+            hdr = {
+                "model_id": cal.DEFAULT_BIGRAM_MODEL_ID,
+                "scoring_method": "bigram_factorized",
+                "context_prefix": cal.DEFAULT_CONTEXT_PREFIX,
+            }
+            cal.write_score_cache(os.path.join(scores_dir, "scores_sudachidict.tsv"), {"巣立ち": (2.1, 1), "削除語": (9.0, 2)}, meta=hdr)
+            cal.write_score_cache(os.path.join(scores_dir, "scores_jawiki.tsv"), {"ウィキ": (2.8, 1)}, meta=hdr)
+
+            # 1. Fail closed when missing diff scores are unhandled under backend='cached'
+            with self.assertRaises(RuntimeError):
+                cal.run_pipeline(
+                    dicts=["sudachidict", "jawiki"],
+                    input_dir=input_dir,
+                    scores_dir=scores_dir,
+                    out_dir=os.path.join(tmp, "fail_build"),
+                    backend="cached",
+                    offline=True,
+                    explicit_inputs={"sudachidict": [suda_tsv], "jawiki": [wiki_tsv]},
+                    calibration_model_path=cal_file,
+                    fail_on_missing_scores=True,
+                )
+
+            # 2. Differential run scores ONLY missing diff words and reuses calibration_model.json
+            backend_seen = []
+
+            def fake_diff_scorer(surfaces, **kwargs):
+                backend_seen.append(list(surfaces))
+                for s in surfaces:
+                    yield (s, 5.5, 2)
+
+            with patch.object(cal, "_score_with_llama_bigram", side_effect=fake_diff_scorer):
+                summary = cal.run_pipeline(
+                    dicts=["sudachidict", "jawiki"],
+                    input_dir=input_dir,
+                    scores_dir=scores_dir,
+                    out_dir=build_dir,
+                    backend="llama_bigram",
+                    offline=True,
+                    explicit_inputs={"sudachidict": [suda_tsv], "jawiki": [wiki_tsv]},
+                    calibration_model_path=cal_file,
+                    fail_on_missing_scores=True,
+                )
+
+            self.assertTrue(summary["calibratorReused"])
+            self.assertEqual(backend_seen, [["新知識"], ["新ウィキ項目"]])
+            self.assertEqual(summary["jp"]["sudachidict"]["diffStats"]["cachedHits"], 1)
+            self.assertEqual(summary["jp"]["sudachidict"]["diffStats"]["newlyScored"], 1)
+            self.assertEqual(summary["jp"]["sudachidict"]["diffStats"]["prunedCount"], 1)
+            self.assertEqual(summary["jawiki"]["jawiki"]["diffStats"]["cachedHits"], 1)
+            self.assertEqual(summary["jawiki"]["jawiki"]["diffStats"]["newlyScored"], 1)
+
+            # 3. Package both channels cleanly and verify scoreCaches + calibrationModelAsset isolation
+            jp_rel = os.path.join(tmp, "rel_jp")
+            wiki_rel = os.path.join(tmp, "rel_jawiki")
+            jp_meta = pkg.package_jp_release(
+                channel="jp",
+                tag="lexicon-jp-latest",
+                snapshot_tag="lexicon-jp-2026.12",
+                input_dir=os.path.join(build_dir, "jp"),
+                out_dir=jp_rel,
+                dicts=["sudachidict"],
+                git_sha="deadbeef",
+                published_at_ms=1796912004848,
+            )
+            wiki_meta = pkg.package_jp_release(
+                channel="jawiki",
+                tag="lexicon-jawiki-latest",
+                snapshot_tag="lexicon-jawiki-2026.12",
+                input_dir=os.path.join(build_dir, "jawiki"),
+                out_dir=wiki_rel,
+                dicts=["jawiki"],
+                git_sha="deadbeef",
+                published_at_ms=1796912007538,
+            )
+
+            self.assertIn("sudachidict", jp_meta["scoreCaches"])
+            self.assertEqual(jp_meta["scoreCaches"]["sudachidict"]["surfaceCount"], 2)
+            self.assertEqual(jp_meta["scoreCaches"]["sudachidict"]["scoringMethod"], "bigram_factorized")
+            self.assertIn("calibrationModelAsset", jp_meta)
+            self.assertIn("jawiki", wiki_meta["scoreCaches"])
+            self.assertEqual(wiki_meta["scoreCaches"]["jawiki"]["surfaceCount"], 2)
+            self.assertNotIn("calibrationModelAsset", wiki_meta)
+
+            # Cross-channel score / calibration asset leaks must fail
+            shutil_src = os.path.join(build_dir, "jp", "calibration_model.json")
+            leaked_cal = os.path.join(build_dir, "jawiki", "calibration_model.json")
+            with open(shutil_src, "rb") as f_in, open(leaked_cal, "wb") as f_out:
+                f_out.write(f_in.read())
+            with self.assertRaises(cal.LicenseIsolationError):
+                pkg.package_jp_release(
+                    channel="jawiki",
+                    tag="lexicon-jawiki-latest",
+                    snapshot_tag="lexicon-jawiki-2026.12",
+                    input_dir=os.path.join(build_dir, "jawiki"),
+                    out_dir=os.path.join(tmp, "rel_leak_cal"),
+                    dicts=["jawiki"],
+                )
+            os.remove(leaked_cal)
+
+            leaked_wiki_scores = os.path.join(build_dir, "jp", "scores_jawiki.tsv.gz")
+            with open(os.path.join(build_dir, "jawiki", "scores_jawiki.tsv.gz"), "rb") as f_in, open(leaked_wiki_scores, "wb") as f_out:
+                f_out.write(f_in.read())
+            with self.assertRaises(cal.LicenseIsolationError):
+                pkg.package_jp_release(
+                    channel="jp",
+                    tag="lexicon-jp-latest",
+                    snapshot_tag="lexicon-jp-2026.12",
+                    input_dir=os.path.join(build_dir, "jp"),
+                    out_dir=os.path.join(tmp, "rel_leak_wiki"),
+                    dicts=["sudachidict"],
+                )
 
 
 if __name__ == "__main__":

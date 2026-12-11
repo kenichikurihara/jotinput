@@ -248,4 +248,75 @@ class DictionaryUpdateTrackerTest {
         val selected = DictionaryUpdateTracker.selectBulkDownloadSourceIds(statuses)
         assertEquals(listOf("mozc_general", "sudachidict"), selected)
     }
+
+    @Test
+    fun testParsePrebuiltChannelMetadataIgnoresScoreCachesAndCalibrationModelAsset() {
+        val ts = 1796912004848L
+        val jpMetaWithScoreCaches = """
+            {
+              "schemaVersion": 1,
+              "channel": "jp",
+              "tag": "lexicon-jp-latest",
+              "publishedAtMs": $ts,
+              "calibrationModelAsset": {
+                "name": "calibration_model.json",
+                "sha256": "deadbeef"
+              },
+              "scoreCaches": {
+                "mozc_general": {
+                  "name": "scores_mozc_general.tsv.gz",
+                  "sha256": "cafebabe"
+                },
+                "jawiki": {
+                  "name": "hypothetical_ignored_key.tsv.gz"
+                }
+              },
+              "assets": {
+                "sudachidict": {
+                  "name": "dict_sudachidict.bin.gz",
+                  "sha256": "1111"
+                },
+                "emoji_symbols": {
+                  "name": "dict_emoji_symbols.bin.gz",
+                  "sha256": "2222"
+                }
+              }
+            }
+        """.trimIndent()
+
+        val parsedJp = DictionaryUpdateTracker.parsePrebuiltChannelMetadata(jpMetaWithScoreCaches)
+        assertEquals(ts, parsedJp.publishedAtMs)
+        assertEquals(setOf("sudachidict", "emoji_symbols"), parsedJp.assetSourceIds)
+        assertEquals(ts, parsedJp.publishedMillisForSource("sudachidict"))
+        assertEquals(ts, parsedJp.publishedMillisForSource("emoji_symbols"))
+        assertEquals(0L, parsedJp.publishedMillisForSource("mozc_general"))
+        assertEquals(0L, parsedJp.publishedMillisForSource("jawiki"))
+
+        val wikiMetaWithScoreCaches = """
+            {
+              "schemaVersion": 1,
+              "channel": "jawiki",
+              "tag": "lexicon-jawiki-latest",
+              "publishedAtMs": $ts,
+              "assets": {
+                "jawiki": {
+                  "name": "dict_jawiki.bin.gz",
+                  "sha256": "3333"
+                }
+              },
+              "scoreCaches": {
+                "jawiki": {
+                  "name": "scores_jawiki.tsv.gz",
+                  "sha256": "4444"
+                }
+              }
+            }
+        """.trimIndent()
+
+        val parsedWiki = DictionaryUpdateTracker.parsePrebuiltChannelMetadata(wikiMetaWithScoreCaches)
+        assertEquals(ts, parsedWiki.publishedAtMs)
+        assertEquals(setOf("jawiki"), parsedWiki.assetSourceIds)
+        assertEquals(ts, parsedWiki.publishedMillisForSource("jawiki"))
+        assertEquals(0L, parsedWiki.publishedMillisForSource("sudachidict"))
+    }
 }

@@ -8,8 +8,8 @@ JotInput supports optional external Japanese lexicons (`sudachidict`, `place_nam
 
 1. **Offline LLM Scoring**: Compute context-free token negative log-likelihood (`NLL`) for unique dictionary surfaces using an Apache-2.0 causal LM (default: `Qwen/Qwen3.5-2B`, context prefix `"これは"`).
 2. **POS-Stratified Monotone Calibration**: Fit a two-stage Ridge + PAVA Isotonic regression model anchored **strictly** to Mozc OSS CRF-trained unigram costs (`mozc_general`), mapping `(NLL, surface_len, reading_len)` onto the Mozc Viterbi unigram integer (`i16`) cost scale.
-3. **Channel-Isolated Packaging & Prebuilt Distribution**: Compile standalone single-source `MYASRDIC v1` binaries and publish two license-isolated GitHub prerelease channels (`lexicon-jp-*` and `lexicon-jawiki-*`).
-4. **Zero-Regression Android Consumer**: JotInput on Android attempts to download the prebuilt `dict_<id>.bin.gz` via `HttpsDownloadGuard`, verifies the `MYASRDIC v1` header and bounds via `MmapDictionaryCompiler.installPrebuiltBinaryStream`, and transparently falls back to upstream TSV/bz2 + on-device compilation on HTTP 404 or network/validation error.
+3. **Channel-Isolated Packaging & Prebuilt Distribution**: Compile standalone single-source `MYASRDIC v1` binaries and publish two license-isolated GitHub prerelease channels (`lexicon-jp-*` and `lexicon-jawiki-*`), along with compressed surface score caches (`scores_<id>.tsv.gz`) and Mozc-anchored `calibration_model.json`.
+4. **Prebuilt-Only Fail-Closed Android Consumer**: JotInput on Android downloads exclusively the prebuilt `dict_<id>.bin.gz` via `HttpsDownloadGuard`, verifies the `MYASRDIC v1` header and bounds via `MmapDictionaryCompiler.installPrebuiltBinaryStream`, and refuses silent degradation to uncalibrated upstream text/bz2 dictionaries.
 
 This design complies with:
 - **Anti-Anecdotal Tuning Policy**: zero manual unigram cost patches; all weights derive systematically from Mozc OSS corpus CRF statistics and LLM NLL calibration.
@@ -36,11 +36,11 @@ Custom/unweighted 2-column UTF-8 TSV inputs (`reading\tsurface`) are also suppor
 | :--- | :--- | :--- | :--- |
 | `v*` | Stable App APK releases (`.github/workflows/release.yml`) | Signed release | **Yes** |
 | `main-head` | Rolling APK prerelease (`.github/workflows/android-ci.yml`) | `--prerelease --latest=false` | No |
-| `lexicon-<YYYY.MM>` / `lexicon-latest` | English new-words neural/swipe lexicon | `--prerelease --latest=false` | No |
-| **`lexicon-jp-<YYYY.MM>` / `lexicon-jp-latest`** | Permissive Japanese `MYASRDIC v1` bundles (`jp-lexicon-metadata.json`) | `--prerelease --latest=false` | **No** |
-| **`lexicon-jawiki-<YYYY.MM>` / `lexicon-jawiki-latest`** | Isolated CC BY-SA Wikipedia `MYASRDIC v1` bundle (`jawiki-lexicon-metadata.json`) | `--prerelease --latest=false` | **No** |
+| `lexicon-<YYYY.MM>` / `lexicon-latest` | English prebuilt lexicon (`english_case_lexicon.tsv.gz`) | `--prerelease --latest=false` | No |
+| **`lexicon-jp-<YYYY.MM>` / `lexicon-jp-latest`** | Permissive Japanese `MYASRDIC v1` bundles + `scoreCaches` + `calibration_model.json` | `--prerelease --latest=false` | **No** |
+| **`lexicon-jawiki-<YYYY.MM>` / `lexicon-jawiki-latest`** | Isolated CC BY-SA Wikipedia `MYASRDIC v1` bundle + `scores_jawiki.tsv.gz` | `--prerelease --latest=false` | **No** |
 
-Notice that metadata JSON (`jp-lexicon-metadata.json` / `jawiki-lexicon-metadata.json`) is uploaded **after** all `dict_*.bin.gz`, `LICENSE_*.txt`, and `SHA256SUMS.txt` assets in `.github/workflows/publish-jp-lexicon-release.yml` so clients checking updates never observe a metadata file pointing to an unuploaded binary.
+Notice that metadata JSON (`jp-lexicon-metadata.json` / `jawiki-lexicon-metadata.json`) is uploaded **after** all `dict_*.bin.gz`, `scores_*.tsv.gz`, `calibration_model.json`, `LICENSE_*.txt`, and `SHA256SUMS.txt` assets in `.github/workflows/publish-jp-lexicon-release.yml` so clients checking updates never observe a metadata file pointing to an unuploaded asset.
 
 ---
 
@@ -50,11 +50,11 @@ Because Japanese Wikipedia titles and entities are licensed under CC BY-SA 3.0 /
 
 1. **Calibration Anchor Restriction (`assert_calibration_anchor_safe`)**: Only `mozc_general` is permitted to fit `MozcCostCalibrator`. Any `share_alike=True` source or `jawiki` is rejected before calibration runs. The fitted regression + PAVA model is purely a function of Apache-2.0 LLM likelihoods (`Qwen/Qwen3.5-2B`) and permissive Mozc OSS costs—never Wikipedia data.
 2. **Single-Source Binary Isolation (`assert_single_dictionary_binary_isolation`)**: Every compiled `dict_<id>.bin` must originate from **strictly one** `source_id`. Merging `jawiki` with any other dictionary into a shared `MYASRDIC v1` binary is impossible.
-3. **Score Cache Isolation (`assert_score_cache_isolated`)**: `jawiki` surface NLL caches (`scores_jawiki.tsv`) cannot share or write into the calibration anchor cache path (`scores_mozc_general.tsv`), and the `pipeline` subcommand isolates work directories into `<out_dir>/jp/` and `<out_dir>/jawiki/`.
+3. **Score Cache Isolation (`assert_score_cache_isolated`)**: `jawiki` surface NLL caches (`scores_jawiki.tsv` / `scores_jawiki.tsv.gz` and `jawiki_pair_lp.bin`) cannot share or write into the calibration anchor cache path (`scores_mozc_general.tsv`), and the `pipeline` subcommand isolates work directories into `<out_dir>/jp/` and `<out_dir>/jawiki/`.
 4. **Per-Binary Explicit Attribution (`build_dictionary_license_text`)**: Every binary ships alongside `LICENSE_dict_<id>.txt`. `LICENSE_dict_jawiki.txt` documents CC BY-SA 3.0 / 4.0, Japanese Wikipedia contributor attribution, upstream `utuhiro78/mozcdic-ut-jawiki` provenance, and the exact modification (recalibrated `i16` unigram costs in `MYASRDIC v1` format).
-5. **Channel-Isolated Packaging & Endpoints (`package_jp_release`, `DictionaryUpdateTracker`)**:
-   - Channel `jp` rejects `jawiki` and emits `jp-lexicon-metadata.json`.
-   - Channel `jawiki` rejects every source except `jawiki` and emits `jawiki-lexicon-metadata.json`.
+5. **Channel-Isolated Packaging & Endpoints (`package_jp_release`, `hydrate_score_caches`, `DictionaryUpdateTracker`)**:
+   - Channel `jp` rejects `jawiki` (both `dict_jawiki*` and `scores_jawiki*`) and emits `jp-lexicon-metadata.json`.
+   - Channel `jawiki` rejects every source except `jawiki` (including non-`jawiki` `scores_*` and `calibration_model.json`) and emits `jawiki-lexicon-metadata.json`.
    - Android checks `lexicon-jp-latest/.../jp-lexicon-metadata.json` for `mozc_general`, `sudachidict`, `place_names`, `personal_names`, and `emoji_symbols`, and checks `lexicon-jawiki-latest/.../jawiki-lexicon-metadata.json` exclusively for `jawiki`.
 
 ---
@@ -82,111 +82,73 @@ Implemented in pure Python 3.12 standard library inside `tools/calibrate_mozc_di
 
 ---
 
-## 5. Android Consumer Architecture & Fallback Flow
+## 5. Android Consumer Architecture (Prebuilt-Only / Fail-Closed)
 
 1. **[`MmapDictionaryCompiler.installPrebuiltBinaryStream`](../app/src/main/java/com/example/myasr/context/kanakanji/infrastructure/MmapDictionaryCompiler.kt)**:
-   - Accepts an uncompressed raw `MYASRDIC v1` byte stream (supplied by `MultiDictionaryManager.tryDownloadPrebuiltBinary` after `GZIPInputStream` decompression wrapped in `HttpsDownloadGuard.BoundedInputStream` capped at 256 MiB), verifies optional SHA-256, checks magic `MYAS` / `RDIC`, `version == 1`, file length `>= 64`, `readingTableOffset == 64`, `readingCount > 0`, `tokenCount > 0`, and non-zero reading/surface string pools.
+   - Accepts an uncompressed raw `MYASRDIC v1` byte stream (supplied by `MultiDictionaryManager.downloadPrebuiltBinary` after `GZIPInputStream` decompression wrapped in `HttpsDownloadGuard.BoundedInputStream` capped at 256 MiB), verifies optional SHA-256, checks magic `MYAS` / `RDIC`, `version == 1`, file length `>= 64`, `readingTableOffset == 64`, `readingCount > 0`, `tokenCount > 0`, and non-zero reading/surface string pools.
    - Stages to a temporary file and atomically replaces `targetFile` only after full validation (leaving any previously installed `.bin` untouched on cancellation or corruption).
 2. **[`MultiDictionaryManager`](../app/src/main/java/com/example/myasr/context/provisioning/infrastructure/MultiDictionaryManager.kt)**:
-   - Each [`DictionaryType`](../app/src/main/java/com/example/myasr/context/provisioning/infrastructure/MultiDictionaryManager.kt) exposes an optional `prebuiltBinaryUrl`:
-     - `MOZC_GENERAL` -> `.../releases/download/lexicon-jp-latest/dict_mozc_general.bin.gz`
-     - `SUDACHIDICT` -> `.../releases/download/lexicon-jp-latest/dict_sudachidict.bin.gz`
-     - `PLACE_NAMES` -> `.../releases/download/lexicon-jp-latest/dict_place_names.bin.gz`
-     - `PERSONAL_NAMES` -> `.../releases/download/lexicon-jp-latest/dict_personal_names.bin.gz`
-     - `EMOJI_SYMBOLS` -> `.../releases/download/lexicon-jp-latest/dict_emoji_symbols.bin.gz`
-     - `JAWIKI` -> `.../releases/download/lexicon-jawiki-latest/dict_jawiki.bin.gz`
-   - `downloadDictionary` tries `tryDownloadPrebuiltBinary` first (decompressing `.bin.gz` via `GZIPInputStream` inside `HttpsDownloadGuard.BoundedInputStream` capped at 256 MiB before calling `MmapDictionaryCompiler.installPrebuiltBinaryStream`). If the release does not exist yet (HTTP 404) or stream validation fails, it silently falls back to the upstream TSV/bz2 download + `MmapDictionaryCompiler.compileFromTextStream`.
+   - Every [`DictionaryType`](../app/src/main/java/com/example/myasr/context/provisioning/infrastructure/MultiDictionaryManager.kt) mandates a `prebuiltBinaryUrl` and downloads exclusively from GitHub Releases (`lexicon-jp-latest`, `lexicon-jawiki-latest`, `lexicon-latest`), failing closed on error without compiling raw upstream dictionaries on-device.
 3. **[`DictionaryUpdateTracker`](../app/src/main/java/com/example/myasr/context/provisioning/domain/DictionaryUpdateTracker.kt)**:
    - Maps `sourceId` via `getPrebuiltMetadataEndpoint(sourceId)` (`jp-lexicon-metadata.json` for `jp` sources, `jawiki-lexicon-metadata.json` for `jawiki`).
-   - Uses **Option 1 (Prebuilt-Authoritative)** via `parsePrebuiltChannelMetadata` and `resolveEffectiveRemoteMillis`: once a prebuilt channel release is published (`publishedAtMs > 0` and `sourceId` is listed in top-level `assets`), Android notifies updates strictly from `prebuiltMillis` and does not prompt for uncalibrated upstream commits until a calibrated prebuilt release is published.
-   - Only when a prebuilt release is absent (HTTP 404, offline fallback, or `sourceId` omitted from `assets`) does it fall back to upstream Atom feeds (`*.atom`), Gist API, or Brew formula API (`getRemoteCheckEndpoint`).
+   - Uses strict **Prebuilt-Only + Option 1**: notifies updates strictly when `publishedAtMs > 0` and `sourceId` appears in top-level `assets` (`scoreCaches` / `calibrationModelAsset` are ignored by `extractTopLevelAssetsKeys` so Android never confuses score caches with dictionary binary assets).
 
 ---
 
-## 6. Offline Calibration & Release Runbook
+## 6. Differential Word-Weight Calculation (Incremental Upstream Updates)
 
-### A. Generate LLM Scores Locally (GPU or `llama-server`)
+To prevent recomputing 3.78M LLM scores whenever Mozc OSS or `mozcdic-ut-*` adds new entries, the pipeline persists baseline NLL caches cleanly in each channel release and computes inference strictly on missing diff surfaces:
 
-Score `mozc_general` anchors plus target dictionaries using `Qwen/Qwen3.5-2B` (outputs go into an isolated directory with separate `scores_<source_id>.tsv` files):
+1. **Release-Persisted Baseline Caches (`scoreCaches` & `calibrationModelAsset`)**:
+   - [`tools/package_jp_lexicon_release.py`](../tools/package_jp_lexicon_release.py) ships pruned, UTF-8-sorted gzip TSVs (`scores_<id>.tsv.gz`) with `# model_id`, `# scoring_method`, `# context_prefix` headers alongside `calibration_model.json` (on `jp` only) and records their SHA-256 digests under `scoreCaches` / `calibrationModelAsset` in metadata JSON.
+   - Deleted upstream entries are automatically pruned during each release export so score caches never accumulate unbounded dead entries.
+2. **Release Hydration (`hydrate-cache`)**:
+   - [`hydrate_score_caches`](../tools/calibrate_mozc_dict_with_llm.py) downloads `scores_*.tsv.gz` and `calibration_model.json` over HTTPS, verifies SHA-256, checks `LicenseIsolationError` isolation boundaries and scoring-method compatibility, and merges underneath any local cache entries.
+3. **Surface Diff Inspection (`diff`)**:
+   - [`compute_surface_diff`](../tools/calibrate_mozc_dict_with_llm.py) / `compute_corpus_diff` reports exact cached hit rate, `addedCount` (surfaces needing inference), and `removedCount` (to be pruned) without running any LLM inference.
+4. **Native Diff Scorer (`--backend llama_bigram` / `tools/qwen_bigram_scorer.cc`)**:
+   - [`tools/build_qwen_bigram_scorer.sh`](../tools/build_qwen_bigram_scorer.sh) builds the static OpenMP C++ binary using `tools/llama_cpp_src` + `Qwen3.5-2B-Q4_K_M.gguf`.
+   - When `diff` finds newly added surfaces (`addedCount > 0`), `score_surfaces` writes ONLY those missing surfaces to a temporary input list, scores them with bigram factorized NLL (`"これは"` prefix parity-verified), and atomically appends them to the cache.
+   - `qwen_bigram_scorer.cc` verifies per-edge completeness `(u, v) in pair_lp` and persists all completed edges in checkpoints so differential runs never throw `std::out_of_range` on unseen token transitions.
+5. **Calibrator Reuse & Fail-Closed Guard**:
+   - When `mozc_general` is unchanged (`addedCount == 0` or not rebuilt), `run_pipeline` reuses the hydrated/persisted `calibration_model.json` (verified compatible with scoring method and `context_prefix`) rather than refitting all anchor weights.
+   - `--fail-on-missing-scores` ensures a build fails loudly instead of silently emitting uncalibrated default costs (`8000`) when diff surfaces remain unscored.
 
-#### Option 1: HuggingFace Transformers (`torch` + `transformers` on GPU)
+---
 
+## 7. Runbook & GitHub Actions Weekly / On-Demand Workflow
+
+### Local Differential Refresh Example
 ```bash
-for src in mozc_general sudachidict place_names personal_names jawiki; do
-  python3 tools/calibrate_mozc_dict_with_llm.py score \
-    --source-id "${src}" \
-    --backend hf \
-    --model-id Qwen/Qwen3.5-2B \
-    --batch-size 128 \
-    --anchor-cache tools/data_sources/jp_scores/scores_mozc_general.tsv \
-    --scores-out "tools/data_sources/jp_scores/scores_${src}.tsv"
-done
-```
+# 1. Build host C++ bigram scorer once
+./tools/build_qwen_bigram_scorer.sh
 
-#### Option 2: Running `llama-server` (`Qwen3.5-2B-Q4_K_M.gguf`)
+# 2. Hydrate latest baseline caches & check diff
+python3 tools/calibrate_mozc_dict_with_llm.py hydrate-cache \
+  --scores-dir tools/data_sources/jp_scores \
+  --calibration-model-out tools/data_sources/jp_scores/calibration_model.json
 
-Start `llama-server` locally on port `8080`, then run:
+python3 tools/calibrate_mozc_dict_with_llm.py diff \
+  --scores-dir tools/data_sources/jp_scores \
+  --refresh-inputs
 
-```bash
-for src in mozc_general sudachidict place_names personal_names jawiki; do
-  python3 tools/calibrate_mozc_dict_with_llm.py score \
-    --source-id "${src}" \
-    --backend llama_server \
-    --server-url http://127.0.0.1:8080 \
-    --anchor-cache tools/data_sources/jp_scores/scores_mozc_general.tsv \
-    --scores-out "tools/data_sources/jp_scores/scores_${src}.tsv"
-done
-```
-
-Package `tools/data_sources/jp_scores/scores_*.tsv` into a `.tar.gz` archive uploaded to an HTTPS host (e.g., temporary artifact/bucket) if executing the GitHub workflow remotely.
-
-### B. Fit Calibrator & Compile Binaries Locally
-
-```bash
+# 3. Score ONLY missing diff words, calibrate & compile channel-isolated binaries
 python3 tools/calibrate_mozc_dict_with_llm.py pipeline \
   --dicts mozc_general,sudachidict,place_names,personal_names,emoji_symbols,jawiki \
   --input-dir tools/data_sources/jp_dicts \
   --scores-dir tools/data_sources/jp_scores \
   --out-dir build/jp_lexicons \
-  --backend cached
+  --backend llama_bigram \
+  --fail-on-missing-scores
 ```
 
-Outputs are partitioned strictly into `build/jp_lexicons/jp/` (with `calibration_model.json`, `dict_*.bin.gz`, `LICENSE_dict_*.txt`) and `build/jp_lexicons/jawiki/` (`dict_jawiki.bin.gz`, `LICENSE_dict_jawiki.txt`).
+### Automated GitHub Actions (`.github/workflows/publish-jp-lexicon-release.yml`)
+- With `hydrate_from_release=true`, `score_diff_in_ci=true`, and `fail_on_missing_scores=true`:
+  - Hydrates `scores_*.tsv.gz` & `calibration_model.json` from `lexicon-*-latest`
+  - Computes surface diffs (`totalMissing`) and publishes an audit table to `$GITHUB_STEP_SUMMARY`
+  - Only builds `tools/qwen_bigram_scorer` and downloads `Qwen3.5-2B-Q4_K_M.gguf` (cached on runner) if `needs_scoring == true`
+  - Scores strictly the diff surfaces on CPU with `--backend llama_bigram`, exports compacted `scores_*.tsv.gz` + `dict_*.bin.gz`, and publishes atomically (`*-lexicon-metadata.json` uploaded last).
 
-### C. Dry-Run or Publish via GitHub Actions
-
-1. **Dry run** (builds, verifies `MYASRDIC v1` headers & isolation, uploads workflow artifact without touching releases):
-   ```bash
-   gh workflow run publish-jp-lexicon-release.yml \
-     --ref main \
-     -f dry_run=true \
-     -f dicts=mozc_general,sudachidict,place_names,personal_names,emoji_symbols,jawiki
-   ```
-2. **Publish prereleases** (creates/updates `lexicon-jp-YYYY.MM` + `lexicon-jp-latest` and `lexicon-jawiki-YYYY.MM` + `lexicon-jawiki-latest` with `--prerelease --latest=false`):
-   ```bash
-   gh workflow run publish-jp-lexicon-release.yml \
-     --ref main \
-     -f dry_run=false \
-     -f snapshot_month=2026.12 \
-     -f scores_archive_url="https://<host>/jp-qwen35-2b-scores.tar.gz" \
-     -f publish_jawiki=true
-   ```
-
----
-
-## 7. Weekly Upstream Change Detection & Antigravity Automation
-
-Because Android uses **Option 1** (notifying only on `publishedAtMs` from prebuilt channels once published), upstream dictionary updates must trigger offline calibration and channel publication automatically:
-
-1. **Change Detection Gate (`tools/check_jp_dict_upstream_changes.py`)**:
-   ```bash
-   python3 tools/check_jp_dict_upstream_changes.py --json
-   ```
-   - Compares each upstream Atom commit feed (`google/mozc` `dictionary_oss.atom` / `emoji.atom`, `utuhiro78/mozcdic-ut-*` `main.atom`) against `lexicon-jp-latest/jp-lexicon-metadata.json` and `lexicon-jawiki-latest/jawiki-lexicon-metadata.json`.
-   - Emits separate `jpNeedsRelease` (`jpBuildDicts`) and `jawikiNeedsRelease` (`jawikiBuildDicts`) plans while cascading anchor rebuilds only when `mozc_general` changes.
-2. **Antigravity Skill (`.agents/skills/jp-lexicon-weekly-release/SKILL.md`)**:
-   - Exposes the end-to-end weekly runbook to Antigravity Automations (short-circuit on no changes -> Python isolation tests -> incremental Qwen3.5-2B scoring -> pipeline compile -> channel-isolated prerelease publish).
-3. **Weekly Antigravity Scheduling (`CRON_TZ=Asia/Tokyo 0 4 * * 1`)**:
-   - **Antigravity App / Web (`/automation`)**: Schedule a weekly prompt invoking `.agents/skills/jp-lexicon-weekly-release/SKILL.md`.
-   - **Local Antigravity App Sidecar (`~/.gemini/config/sidecars/jp-lexicon-weekly-release/sidecar.json`)**: Runs `builtin: schedule` on local hardware where CUDA GPU (`--backend hf`) or `llama-server` (`--backend llama_server`) is available, then publishes calibrated releases cleanly.
+### Weekly Antigravity Automation (`CRON_TZ=Asia/Tokyo 0 4 * * 1`)
+- `.agents/skills/jp-lexicon-weekly-release/SKILL.md` detects upstream Atom changes via `tools/check_jp_dict_upstream_changes.py --json`, hydrates caches, checks `diff`, runs incremental scoring only on newly added words, compiles & packages changed channels only, and preserves `v*` Latest and `main-head`.
 

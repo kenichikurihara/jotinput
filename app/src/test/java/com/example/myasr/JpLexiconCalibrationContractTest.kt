@@ -189,6 +189,10 @@ class JpLexiconCalibrationContractTest {
 
         assertTrue(yml.contains("tools/calibrate_mozc_dict_with_llm.py"))
         assertTrue(yml.contains("tools/package_jp_lexicon_release.py"))
+        assertTrue(yml.contains("hydrate-cache"))
+        assertTrue(yml.contains("score_diff_in_ci"))
+        assertTrue(yml.contains("fail_on_missing_scores"))
+        assertTrue(yml.contains("llama_bigram"))
         assertTrue(yml.contains("lexicon-jp-latest"))
         assertTrue(yml.contains("lexicon-jawiki-latest"))
         assertTrue(yml.contains("jp-lexicon-metadata.json"))

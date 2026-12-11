@@ -38,6 +38,9 @@ from calibrate_mozc_dict_with_llm import (  # noqa: E402
     TOKEN_ENTRY_SIZE,
     VERSION,
     LicenseIsolationError,
+    assert_calibration_anchor_safe,
+    infer_scoring_method_from_model_id,
+    load_score_cache_with_meta,
 )
 
 REPO_ROOT = os.path.dirname(TOOLS_DIR)
@@ -203,9 +206,12 @@ def _assert_channel_dict_isolation(channel: str, dicts: Sequence[str], input_dir
         if os.path.isdir(input_dir):
             for fname in os.listdir(input_dir):
                 low = fname.lower()
-                if low.startswith("dict_") and "jawiki" not in low:
+                if (
+                    ((low.startswith("dict_") or low.startswith("scores_")) and "jawiki" not in low)
+                    or low == "calibration_model.json"
+                ):
                     raise LicenseIsolationError(
-                        f"Found non-jawiki binary {fname!r} inside 'jawiki' input directory {input_dir!r}."
+                        f"Found non-jawiki asset {fname!r} inside 'jawiki' input directory {input_dir!r}."
                     )
 
     return unique_dicts
@@ -227,6 +233,8 @@ def _build_release_notes(
     run_id: int,
     cal_model_id: str,
     assets: Dict[str, dict],
+    score_caches: Optional[Dict[str, dict]] = None,
+    calibration_model_asset: Optional[dict] = None,
 ) -> str:
     short_sha = git_sha[:7] if git_sha else "unknown"
     is_jawiki = (channel == "jawiki")
@@ -272,6 +280,18 @@ def _build_release_notes(
             f"| `{source_id}` | `{info['name']}` | {info['numTokens']:,} | "
             f"{info['numReadings']:,} | {_format_size(info['sizeBytes'])} | `{info['licenseSpdx']}` |"
         )
+    if score_caches or calibration_model_asset:
+        lines.extend(["", "### Differential LLM Score Caches", ""])
+        if calibration_model_asset:
+            lines.append(
+                f"- `calibration_model.json` ({_format_size(calibration_model_asset['sizeBytes'])}, "
+                f"anchor `{calibration_model_asset['anchorSourceId']}`)"
+            )
+        for source_id, info in (score_caches or {}).items():
+            lines.append(
+                f"- `{info['name']}`: {info['surfaceCount']:,} cached surfaces "
+                f"({_format_size(info['sizeBytes'])}, method `{info['scoringMethod']}`)"
+            )
     lines.extend(
         [
             "",
@@ -311,6 +331,7 @@ def package_jp_release(
     base_url = f"https://github.com/{resolved_repo}/releases/download/{validated_tag}"
 
     assets: Dict[str, dict] = {}
+    score_caches: Dict[str, dict] = {}
     checksum_files: List[str] = []
 
     for source_id in ordered_dicts:
@@ -366,13 +387,54 @@ def package_jp_release(
             "shareAlike": spec.share_alike,
         }
 
-    # Include calibration model summary if present on permissive jp channel
+        if source_id != "emoji_symbols":
+            scores_gz_name = f"scores_{source_id}.tsv.gz"
+            src_scores_gz = os.path.join(input_dir, scores_gz_name)
+            if os.path.isfile(src_scores_gz):
+                dst_scores_gz = os.path.join(out_dir, scores_gz_name)
+                if os.path.abspath(src_scores_gz) != os.path.abspath(dst_scores_gz):
+                    shutil.copyfile(src_scores_gz, dst_scores_gz)
+                scores_map, score_meta = load_score_cache_with_meta(dst_scores_gz)
+                score_sha = _sha256_file(dst_scores_gz)
+                checksum_files.append(scores_gz_name)
+                score_model_id = str(score_meta.get("model_id") or calibration_model_id)
+                scoring_method = str(
+                    score_meta.get("scoring_method")
+                    or infer_scoring_method_from_model_id(score_model_id)
+                )
+                score_caches[source_id] = {
+                    "name": scores_gz_name,
+                    "downloadUrl": f"{base_url}/{scores_gz_name}",
+                    "sizeBytes": os.path.getsize(dst_scores_gz),
+                    "sha256": score_sha,
+                    "surfaceCount": len(scores_map),
+                    "scoringMethod": scoring_method,
+                    "modelId": score_model_id,
+                    "shareAlike": spec.share_alike,
+                }
+
+    # Include calibration_model.json cleanly ONLY on permissive jp channel
     cal_src = os.path.join(input_dir, "calibration_model.json")
     effective_cal_model_id = calibration_model_id
+    calibration_model_asset: Optional[dict] = None
     if ch == "jp" and os.path.isfile(cal_src):
         with open(cal_src, "r", encoding="utf-8") as f_cal:
             cal_json = json.load(f_cal)
+            anchor_id = str(cal_json.get("anchorSourceId") or "")
+            assert_calibration_anchor_safe(anchor_id)
             effective_cal_model_id = str(cal_json.get("modelId") or effective_cal_model_id)
+        dst_cal = os.path.join(out_dir, "calibration_model.json")
+        if os.path.abspath(cal_src) != os.path.abspath(dst_cal):
+            shutil.copyfile(cal_src, dst_cal)
+        checksum_files.append("calibration_model.json")
+        calibration_model_asset = {
+            "name": "calibration_model.json",
+            "downloadUrl": f"{base_url}/calibration_model.json",
+            "sizeBytes": os.path.getsize(dst_cal),
+            "sha256": _sha256_file(dst_cal),
+            "modelId": effective_cal_model_id,
+            "anchorSourceId": anchor_id,
+        }
 
     sha_map = {}
     for fname in checksum_files:
@@ -385,7 +447,7 @@ def package_jp_release(
 
     ts_ms = int(published_at_ms if published_at_ms is not None else time.time() * 1000)
     metadata_filename = "jawiki-lexicon-metadata.json" if ch == "jawiki" else "jp-lexicon-metadata.json"
-    metadata = {
+    metadata: Dict[str, object] = {
         "schemaVersion": 1,
         "channel": ch,
         "tag": validated_tag,
@@ -398,7 +460,11 @@ def package_jp_release(
         "calibrationModel": effective_cal_model_id,
         "calibrationAnchor": "mozc_general",
         "assets": assets,
+        "scoreCaches": score_caches,
     }
+    if calibration_model_asset is not None:
+        metadata["calibrationModelAsset"] = calibration_model_asset
+
     metadata_path = os.path.join(out_dir, metadata_filename)
     with open(metadata_path, "w", encoding="utf-8") as f_meta:
         json.dump(metadata, f_meta, indent=2, ensure_ascii=False)
@@ -415,6 +481,8 @@ def package_jp_release(
                 run_id=int(run_id),
                 cal_model_id=effective_cal_model_id,
                 assets=assets,
+                score_caches=score_caches,
+                calibration_model_asset=calibration_model_asset,
             )
         )
 
@@ -442,6 +510,7 @@ def main() -> None:
     parser.add_argument("--git-sha", default=os.environ.get("GITHUB_SHA", ""))
     parser.add_argument("--run-id", type=int, default=int(os.environ.get("GITHUB_RUN_ID", "0") or "0"))
     parser.add_argument("--calibration-model-id", default=DEFAULT_MODEL_ID)
+    parser.add_argument("--published-at-ms", type=int, default=None)
     args = parser.parse_args()
 
     dicts = [d.strip() for d in args.dicts.split(",") if d.strip()]
@@ -457,6 +526,7 @@ def main() -> None:
             git_sha=args.git_sha,
             run_id=args.run_id,
             calibration_model_id=args.calibration_model_id,
+            published_at_ms=args.published_at_ms,
         )
     except LicenseIsolationError as exc:
         sys.stderr.write(f"LICENSE ISOLATION VIOLATION: {exc}\n")
@@ -467,7 +537,8 @@ def main() -> None:
 
     print(
         f"Packaged {meta['channel']} lexicon release '{meta['tag']}' "
-        f"(snapshot={meta['snapshotTag']}, dicts={sorted(meta['assets'].keys())}) -> {args.out_dir}"
+        f"(snapshot={meta['snapshotTag']}, dicts={sorted(meta['assets'].keys())}, "
+        f"scoreCaches={sorted(meta['scoreCaches'].keys())}) -> {args.out_dir}"
     )
 
 

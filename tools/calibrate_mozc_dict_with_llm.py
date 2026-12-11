@@ -28,13 +28,15 @@ import os
 import shutil
 import statistics
 import struct
+import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 MAGIC_1 = 0x4D594153  # "MYAS"
 MAGIC_2 = 0x52444943  # "RDIC"
@@ -48,9 +50,30 @@ POS_SYMBOL = 2632
 
 DEFAULT_CONTEXT_PREFIX = "これは"
 DEFAULT_MODEL_ID = "Qwen/Qwen3.5-2B"
+DEFAULT_BIGRAM_MODEL_ID = "Qwen/Qwen3.5-2B (Q4_K_M bigram-factorized)"
 DEFAULT_MODEL_LICENSE = "Apache-2.0"
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_GGUF_PATH = os.path.join(REPO_ROOT, "tools", "models", "Qwen3.5-2B-Q4_K_M.gguf")
+DEFAULT_GGUF_URL = (
+    "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf"
+)
+DEFAULT_GGUF_SHA256 = "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"
+
+
+def scoring_method_for_backend(backend: str) -> Optional[str]:
+    b = (backend or "").strip()
+    if b == "cached":
+        return None
+    if b == "llama_bigram":
+        return "bigram_factorized"
+    if b in ("hf", "llama_server", "llama_cpp"):
+        return "exact_autoregressive"
+    raise ValueError(f"Unsupported scoring backend: {backend!r}")
+
+
+def infer_scoring_method_from_model_id(model_id: str) -> str:
+    return "bigram_factorized" if "bigram" in (model_id or "").lower() else "exact_autoregressive"
 
 
 class LicenseIsolationError(ValueError):
@@ -440,45 +463,223 @@ def parse_dictionary_file(
     return records
 
 
-def load_score_cache(path: str) -> Dict[str, Tuple[float, int]]:
-    """Loads cached LLM surface NLL scores (`surface\\tnll\\tn_tokens`)."""
+def _is_gzip_file(path: str) -> bool:
+    if path.lower().endswith(".gz"):
+        return True
+    try:
+        with open(path, "rb") as fb:
+            return fb.read(2) == b"\x1f\x8b"
+    except OSError:
+        return False
+
+
+def _open_cache_text(path: str):
+    if _is_gzip_file(path):
+        return gzip.open(path, "rt", encoding="utf-8", errors="replace")
+    return open(path, "r", encoding="utf-8", errors="replace")
+
+
+def parse_score_cache_lines(lines: Iterable[str]) -> Tuple[Dict[str, Tuple[float, int]], Dict[str, str]]:
+    """Parses score TSV lines (`surface\\tnll\\tn_tokens`) along with `# key=value` headers."""
     scores: Dict[str, Tuple[float, int]] = {}
-    if not path or not os.path.isfile(path):
-        return scores
-    with open(path, "r", encoding="utf-8", errors="replace") as f:
-        for line in f:
-            stripped = line.rstrip("\r\n")
-            if not stripped or stripped.startswith("#"):
-                continue
-            parts = stripped.split("\t")
-            if len(parts) < 2:
-                continue
-            surface = parts[0]
+    meta: Dict[str, str] = {}
+    for line in lines:
+        stripped = line.rstrip("\r\n")
+        if not stripped:
+            continue
+        if stripped.startswith("#"):
+            body = stripped[1:].strip()
+            if "=" in body and not body.startswith("surface\t"):
+                k, v = body.split("=", 1)
+                k_clean = k.strip()
+                if k_clean and "\t" not in k_clean and " " not in k_clean:
+                    meta[k_clean] = v.strip()
+            continue
+        parts = stripped.split("\t")
+        if len(parts) < 2:
+            continue
+        surface = parts[0]
+        try:
+            nll = float(parts[1])
+        except ValueError:
+            continue
+        if not math.isfinite(nll):
+            continue
+        n_tok = 1
+        if len(parts) >= 3:
             try:
-                nll = float(parts[1])
+                n_tok = max(1, int(parts[2]))
             except ValueError:
-                continue
-            if not math.isfinite(nll):
-                continue
-            n_tok = 1
-            if len(parts) >= 3:
-                try:
-                    n_tok = max(1, int(parts[2]))
-                except ValueError:
-                    n_tok = 1
-            scores[surface] = (max(0.0, nll), n_tok)
+                n_tok = 1
+        scores[surface] = (max(0.0, nll), n_tok)
+    return scores, meta
+
+
+def load_score_cache_with_meta(path: str) -> Tuple[Dict[str, Tuple[float, int]], Dict[str, str]]:
+    """Loads cached LLM surface NLL scores and `# key=value` metadata from `.tsv` or `.tsv.gz`."""
+    if not path or not os.path.isfile(path):
+        return {}, {}
+    with _open_cache_text(path) as f:
+        return parse_score_cache_lines(f)
+
+
+def load_score_cache(path: str) -> Dict[str, Tuple[float, int]]:
+    """Loads cached LLM surface NLL scores (`surface\\tnll\\tn_tokens`) from `.tsv` or `.tsv.gz`."""
+    scores, _ = load_score_cache_with_meta(path)
     return scores
 
 
-def append_score_cache(path: str, rows: Iterable[Tuple[str, float, int]]) -> None:
+def resolve_score_cache_path(scores_dir: str, source_id: str) -> str:
+    """Prefers plain `.tsv` cache if present, else `.tsv.gz`, otherwise returns default `.tsv` path."""
+    tsv_path = os.path.join(scores_dir, f"scores_{source_id}.tsv")
+    gz_path = os.path.join(scores_dir, f"scores_{source_id}.tsv.gz")
+    if os.path.isfile(tsv_path):
+        return tsv_path
+    if os.path.isfile(gz_path):
+        return gz_path
+    return tsv_path
+
+
+def _format_score_header_lines(meta: Optional[Dict[str, str]]) -> List[str]:
+    lines: List[str] = []
+    if meta:
+        ordered_keys = ["score_cache_version", "model_id", "scoring_method", "context_prefix"]
+        seen = set()
+        for k in ordered_keys + sorted(meta.keys()):
+            if k in seen:
+                continue
+            seen.add(k)
+            val = meta.get(k)
+            if val is not None and str(val).strip() != "":
+                clean_v = str(val).replace("\r", " ").replace("\n", " ").strip()
+                lines.append(f"# {k}={clean_v}\n")
+    lines.append("# surface\tnll\tn_tokens\n")
+    return lines
+
+
+def write_score_cache(
+    path: str,
+    scores: Dict[str, Tuple[float, int]],
+    meta: Optional[Dict[str, str]] = None,
+    active_surfaces: Optional[Iterable[str]] = None,
+) -> dict:
+    """
+    Atomically writes deterministically UTF-8-sorted score cache (`.tsv` or deterministic `.tsv.gz`).
+    If `active_surfaces` is supplied, deleted upstream surfaces are pruned on write.
+    """
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    active_set = {s for s in active_surfaces if s} if active_surfaces is not None else None
+    pruned = 0
+    if active_set is not None:
+        keys = []
+        for s in scores.keys():
+            if s in active_set:
+                keys.append(s)
+            else:
+                pruned += 1
+    else:
+        keys = list(scores.keys())
+    keys.sort(key=lambda s: s.encode("utf-8"))
+
+    eff_meta = dict(meta or {})
+    if eff_meta and "score_cache_version" not in eff_meta:
+        eff_meta["score_cache_version"] = "1"
+    header_lines = _format_score_header_lines(eff_meta if eff_meta else None)
+
+    tmp_path = f"{path}.tmp"
+    if path.lower().endswith(".gz"):
+        with open(tmp_path, "wb") as raw_out:
+            with gzip.GzipFile(filename="", mode="wb", compresslevel=9, fileobj=raw_out, mtime=0) as gz:
+                for hline in header_lines:
+                    gz.write(hline.encode("utf-8"))
+                for surface in keys:
+                    nll, n_tok = scores[surface]
+                    safe_surf = surface.replace("\t", " ").replace("\n", " ").replace("\r", " ")
+                    gz.write(f"{safe_surf}\t{float(nll):.6f}\t{max(1, int(n_tok))}\n".encode("utf-8"))
+    else:
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            for hline in header_lines:
+                f.write(hline)
+            for surface in keys:
+                nll, n_tok = scores[surface]
+                safe_surf = surface.replace("\t", " ").replace("\n", " ").replace("\r", " ")
+                f.write(f"{safe_surf}\t{float(nll):.6f}\t{max(1, int(n_tok))}\n")
+    os.replace(tmp_path, path)
+    return {"written": len(keys), "pruned": pruned}
+
+
+def append_score_cache(
+    path: str,
+    rows: Iterable[Tuple[str, float, int]],
+    meta: Optional[Dict[str, str]] = None,
+) -> None:
+    row_list = list(rows)
+    if path.lower().endswith(".gz"):
+        existing, existing_meta = load_score_cache_with_meta(path)
+        for surface, nll, n_tokens in row_list:
+            existing[surface] = (max(0.0, float(nll)), max(1, int(n_tokens)))
+        merged_meta = dict(meta or {})
+        merged_meta.update(existing_meta)
+        write_score_cache(path, existing, meta=merged_meta or None)
+        return
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     need_header = not os.path.isfile(path) or os.path.getsize(path) == 0
     with open(path, "a", encoding="utf-8") as f:
         if need_header:
-            f.write("# surface\tnll\tn_tokens\n")
-        for surface, nll, n_tokens in rows:
+            for hline in _format_score_header_lines(meta):
+                f.write(hline)
+        for surface, nll, n_tokens in row_list:
             safe_surf = surface.replace("\t", " ").replace("\n", " ").replace("\r", " ")
-            f.write(f"{safe_surf}\t{nll:.6f}\t{max(1, int(n_tokens))}\n")
+            f.write(f"{safe_surf}\t{float(nll):.6f}\t{max(1, int(n_tokens))}\n")
+
+
+def assert_score_cache_compatible(
+    cache_meta: Dict[str, str],
+    backend: str,
+    context_prefix: str,
+    allow_mixed: bool = False,
+) -> None:
+    """
+    Fail-closed guard preventing mixing incompatible scoring methods (e.g., bigram_factorized
+    vs exact_autoregressive) or context prefixes unless explicitly permitted.
+    """
+    if allow_mixed or backend == "cached" or not cache_meta:
+        return
+    expected_method = scoring_method_for_backend(backend)
+    existing_method = (cache_meta.get("scoring_method") or "").strip()
+    if expected_method and existing_method and existing_method != expected_method:
+        raise ValueError(
+            f"Incompatible score cache scoring_method={existing_method!r} for backend={backend!r} "
+            f"(expected {expected_method!r}); pass allow_mixed_scoring=True to override."
+        )
+    existing_prefix = cache_meta.get("context_prefix")
+    if existing_prefix is not None and existing_prefix != "" and existing_prefix != context_prefix:
+        raise ValueError(
+            f"Incompatible score cache context_prefix={existing_prefix!r} "
+            f"(expected {context_prefix!r}); pass allow_mixed_scoring=True to override."
+        )
+
+
+def compute_surface_diff(
+    surfaces: Sequence[str], cached: Dict[str, Tuple[float, int]]
+) -> dict:
+    """Computes added, unchanged/cached, and removed unique surface sets for differential scoring."""
+    unique_surfaces = sorted({s for s in surfaces if s})
+    unique_set = set(unique_surfaces)
+    added = [s for s in unique_surfaces if s not in cached]
+    removed = sorted(s for s in cached.keys() if s not in unique_set)
+    cached_hits = len(unique_surfaces) - len(added)
+    hit_rate = (cached_hits / len(unique_surfaces)) if unique_surfaces else 1.0
+    return {
+        "totalUniqueSurfaces": len(unique_surfaces),
+        "cachedHits": cached_hits,
+        "addedCount": len(added),
+        "removedCount": len(removed),
+        "cacheHitRate": round(hit_rate, 6),
+        "needsScoring": bool(added),
+        "addedSurfaces": added,
+        "removedSurfaces": removed,
+    }
 
 
 def _shard_slice(items: List[str], shard_index: int, shard_count: int) -> List[str]:
@@ -650,6 +851,80 @@ def _score_with_llama_cpp(
         yield (surface, nll, len(surf_tokens))
 
 
+def _resolve_llama_bigram_bin(scorer_bin: Optional[str] = None) -> str:
+    candidates = [
+        scorer_bin,
+        os.path.join(REPO_ROOT, "tools", "qwen_bigram_scorer"),
+        "/tmp/llama_host_build/qwen_bigram_scorer",
+    ]
+    for cand in candidates:
+        if cand and os.path.isfile(cand) and os.access(cand, os.X_OK):
+            return cand
+    raise FileNotFoundError(
+        "Compiled C++ bigram scorer `tools/qwen_bigram_scorer` not found or not executable. "
+        "Build it with `./tools/build_qwen_bigram_scorer.sh` or pass `--scorer-bin`."
+    )
+
+
+def _score_with_llama_bigram(
+    surfaces: Sequence[str],
+    gguf_path: str = DEFAULT_GGUF_PATH,
+    context_prefix: str = DEFAULT_CONTEXT_PREFIX,
+    scorer_bin: Optional[str] = None,
+    threads: Optional[int] = None,
+    pair_cache_path: Optional[str] = None,
+    label: str = "DIFF",
+) -> Iterable[Tuple[str, float, int]]:
+    clean_surfaces = [s for s in surfaces if s]
+    if not clean_surfaces:
+        return
+    resolved_bin = _resolve_llama_bigram_bin(scorer_bin)
+    if not gguf_path or not os.path.isfile(gguf_path):
+        raise FileNotFoundError(
+            f"Missing Qwen3.5-2B GGUF model at {gguf_path!r}; download Qwen3.5-2B-Q4_K_M.gguf or pass --gguf-path."
+        )
+
+    with tempfile.TemporaryDirectory(prefix="qwen_bigram_diff_") as tmpdir:
+        in_txt = os.path.join(tmpdir, "missing_surfaces.txt")
+        out_tsv = os.path.join(tmpdir, "scored_surfaces.tsv")
+        with open(in_txt, "w", encoding="utf-8") as f_in:
+            for s in clean_surfaces:
+                safe = s.replace("\r", " ").replace("\n", " ").strip()
+                if safe:
+                    f_in.write(safe + "\n")
+
+        cmd = [
+            resolved_bin,
+            "--model",
+            gguf_path,
+            "--prefix",
+            context_prefix,
+            "--label",
+            label,
+            "--dict",
+            f"{label}:{in_txt}:{out_tsv}",
+        ]
+        if threads is not None:
+            cmd.extend(["--threads", str(max(1, int(threads)))])
+        if pair_cache_path:
+            os.makedirs(os.path.dirname(os.path.abspath(pair_cache_path)), exist_ok=True)
+            cmd.extend(["--checkpoint", pair_cache_path])
+
+        proc = subprocess.run(cmd, capture_output=True, text=True)
+        if proc.returncode != 0:
+            raise RuntimeError(
+                f"qwen_bigram_scorer exited with code {proc.returncode}:\n"
+                f"STDOUT: {proc.stdout}\nSTDERR: {proc.stderr}"
+            )
+
+        scored_map, _ = load_score_cache_with_meta(out_tsv)
+        for s in clean_surfaces:
+            key = s.replace("\r", " ").replace("\n", " ").strip()
+            entry = scored_map.get(key)
+            if entry is not None:
+                yield (s, entry[0], entry[1])
+
+
 def score_surfaces(
     surfaces: Sequence[str],
     cache_path: str,
@@ -663,30 +938,80 @@ def score_surfaces(
     shard_count: int = 1,
     source_id: Optional[str] = None,
     anchor_cache_path: Optional[str] = None,
+    gguf_path: str = DEFAULT_GGUF_PATH,
+    scorer_bin: Optional[str] = None,
+    threads: Optional[int] = None,
+    pair_cache_path: Optional[str] = None,
+    allow_mixed_scoring: bool = False,
+    prune_removed: bool = False,
 ) -> Dict[str, Tuple[float, int]]:
     """
-    Scores unique surface strings with an LLM backend (or loads cached scores)
+    Scores unique surface strings incrementally with an LLM backend (or loads cached scores)
     while enforcing CC BY-SA score cache isolation when source_id == 'jawiki'.
     """
     if source_id and anchor_cache_path:
         assert_score_cache_isolated(anchor_cache_path, cache_path, source_id)
+        if pair_cache_path:
+            assert_score_cache_isolated(anchor_cache_path, pair_cache_path, source_id)
+            spec = DICTIONARY_SPECS.get(source_id)
+            if (source_id == "jawiki" or (spec and spec.share_alike)) and "jp_" in os.path.basename(pair_cache_path).lower():
+                raise LicenseIsolationError(
+                    f"ShareAlike dictionary {source_id!r} cannot use permissive pair cache {pair_cache_path!r}."
+                )
 
-    cached = load_score_cache(cache_path)
+    cached, cache_meta = load_score_cache_with_meta(cache_path)
+    diff = compute_surface_diff(surfaces, cached)
+
     if backend == "cached":
+        if prune_removed and diff["removedCount"] > 0 and cache_path:
+            unique_surfaces = sorted({s for s in surfaces if s})
+            write_score_cache(cache_path, cached, meta=cache_meta or None, active_surfaces=unique_surfaces)
+            return load_score_cache(cache_path)
         return cached
 
-    unique_surfaces = sorted(set(s for s in surfaces if s))
-    missing = [s for s in unique_surfaces if s not in cached]
-    missing = _shard_slice(missing, shard_index, shard_count)
+    assert_score_cache_compatible(
+        cache_meta=cache_meta,
+        backend=backend,
+        context_prefix=context_prefix,
+        allow_mixed=allow_mixed_scoring,
+    )
+
+    missing = _shard_slice(diff["addedSurfaces"], shard_index, shard_count)
     if not missing:
+        if prune_removed and diff["removedCount"] > 0 and cache_path:
+            unique_surfaces = sorted({s for s in surfaces if s})
+            write_score_cache(cache_path, cached, meta=cache_meta or None, active_surfaces=unique_surfaces)
+            return load_score_cache(cache_path)
         return cached
+
+    eff_model_id = (
+        DEFAULT_BIGRAM_MODEL_ID
+        if backend == "llama_bigram" and model_id == DEFAULT_MODEL_ID
+        else model_id
+    )
+    cache_header_meta = {
+        "score_cache_version": "1",
+        "model_id": eff_model_id,
+        "scoring_method": scoring_method_for_backend(backend) or "exact_autoregressive",
+        "context_prefix": context_prefix,
+    }
 
     if backend == "hf":
-        gen = _score_with_hf(missing, model_id=model_id, context_prefix=context_prefix, batch_size=batch_size)
+        gen = _score_with_hf(missing, model_id=eff_model_id, context_prefix=context_prefix, batch_size=batch_size)
     elif backend == "llama_server":
         gen = _score_with_llama_server(missing, context_prefix=context_prefix, server_url=server_url)
     elif backend == "llama_cpp":
-        gen = _score_with_llama_cpp(missing, model_path=model_id, context_prefix=context_prefix)
+        gen = _score_with_llama_cpp(missing, model_path=eff_model_id, context_prefix=context_prefix)
+    elif backend == "llama_bigram":
+        gen = _score_with_llama_bigram(
+            missing,
+            gguf_path=gguf_path,
+            context_prefix=context_prefix,
+            scorer_bin=scorer_bin,
+            threads=threads,
+            pair_cache_path=pair_cache_path,
+            label=(source_id or "DIFF").upper(),
+        )
     else:
         raise ValueError(f"Unsupported scoring backend: {backend!r}")
 
@@ -695,11 +1020,227 @@ def score_surfaces(
         cached[surface] = (nll, n_tok)
         pending.append((surface, nll, n_tok))
         if len(pending) >= max(1, flush_every):
-            append_score_cache(cache_path, pending)
+            append_score_cache(cache_path, pending, meta=cache_header_meta)
             pending.clear()
     if pending:
-        append_score_cache(cache_path, pending)
+        append_score_cache(cache_path, pending, meta=cache_header_meta)
+
+    if prune_removed and diff["removedCount"] > 0 and cache_path:
+        unique_surfaces = sorted({s for s in surfaces if s})
+        merged_meta = dict(cache_header_meta)
+        merged_meta.update(cache_meta)
+        write_score_cache(cache_path, cached, meta=merged_meta, active_surfaces=unique_surfaces)
+        cached, _ = load_score_cache_with_meta(cache_path)
+
     return cached
+
+
+def _default_fetch_release_metadata(channel: str, repo: str, timeout: int = 60) -> Optional[dict]:
+    meta_filename = "jawiki-lexicon-metadata.json" if channel == "jawiki" else "jp-lexicon-metadata.json"
+    url = f"https://github.com/{repo}/releases/download/lexicon-{channel}-latest/{meta_filename}"
+    if not url.startswith("https://"):
+        raise ValueError(f"Refusing non-HTTPS URL: {url!r}")
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "JotInput-LexiconBuilder/1.0", "Accept": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return None
+        raise RuntimeError(f"HTTP {exc.code} fetching {url}") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"Network error fetching {url}: {exc.reason}") from exc
+
+
+def _default_download_https_bytes(url: str, timeout: int = 60) -> bytes:
+    if not (url or "").startswith("https://"):
+        raise ValueError(f"Refusing non-HTTPS asset URL: {url!r}")
+    req = urllib.request.Request(url, headers={"User-Agent": "JotInput-LexiconBuilder/1.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read()
+
+
+def hydrate_score_caches(
+    dicts: Sequence[str],
+    scores_dir: str,
+    repo: str = "kenichikurihara/jotinput",
+    calibration_model_out: Optional[str] = None,
+    force: bool = False,
+    timeout: int = 60,
+    metadata_fetcher: Optional[Any] = None,
+    downloader: Optional[Any] = None,
+) -> dict:
+    """
+    Hydrates compressed baseline score caches (`scores_<id>.tsv.gz`) and optional Mozc-anchored
+    `calibration_model.json` from published channel-isolated GitHub Releases (`lexicon-jp-latest`
+    and `lexicon-jawiki-latest`), preserving CC BY-SA isolation and local scores.
+    """
+    ordered: List[str] = []
+    seen = set()
+    for d in dicts:
+        get_dictionary_spec(d)
+        if d not in seen:
+            seen.add(d)
+            ordered.append(d)
+
+    os.makedirs(scores_dir, exist_ok=True)
+    fetch_meta = metadata_fetcher or (lambda ch: _default_fetch_release_metadata(ch, repo=repo, timeout=timeout))
+    fetch_bytes = downloader or (lambda url: _default_download_https_bytes(url, timeout=timeout))
+
+    jp_requested = [d for d in ordered if not DICTIONARY_SPECS[d].share_alike]
+    jawiki_requested = [d for d in ordered if DICTIONARY_SPECS[d].share_alike]
+    anchor_cache_path = os.path.join(scores_dir, "scores_mozc_general.tsv")
+
+    hydrated_sources: Dict[str, dict] = {}
+    missing_sources: List[str] = []
+    calibration_model_hydrated = False
+
+    def _hydrate_entry(source_id: str, entry: dict) -> None:
+        url = str(entry.get("downloadUrl") or "").strip()
+        expected_sha = str(entry.get("sha256") or "").strip().lower()
+        if not url.startswith("https://"):
+            raise ValueError(f"Invalid HTTPS downloadUrl for score cache {source_id!r}: {url!r}")
+        if not expected_sha or len(expected_sha) != 64:
+            raise ValueError(f"Missing/invalid sha256 for score cache {source_id!r}")
+
+        raw_bytes = fetch_bytes(url)
+        actual_sha = hashlib.sha256(raw_bytes).hexdigest().lower()
+        if actual_sha != expected_sha:
+            raise ValueError(
+                f"SHA-256 mismatch hydrating score cache {source_id!r}: expected {expected_sha}, got {actual_sha}"
+            )
+
+        raw_text = (
+            gzip.decompress(raw_bytes).decode("utf-8", errors="replace")
+            if url.lower().endswith(".gz") or raw_bytes[:2] == b"\x1f\x8b"
+            else raw_bytes.decode("utf-8", errors="replace")
+        )
+        remote_scores, remote_meta = parse_score_cache_lines(raw_text.splitlines())
+
+        target_path = os.path.join(scores_dir, f"scores_{source_id}.tsv")
+        assert_score_cache_isolated(anchor_cache_path, target_path, source_id)
+
+        if not force and os.path.isfile(target_path):
+            local_scores, local_meta = load_score_cache_with_meta(target_path)
+            if (
+                local_meta.get("scoring_method")
+                and remote_meta.get("scoring_method")
+                and local_meta["scoring_method"] != remote_meta["scoring_method"]
+            ):
+                raise ValueError(
+                    f"Incompatible local/remote scoring_method for {source_id!r}: "
+                    f"local={local_meta['scoring_method']!r}, remote={remote_meta['scoring_method']!r}"
+                )
+            if (
+                local_meta.get("context_prefix")
+                and remote_meta.get("context_prefix")
+                and local_meta["context_prefix"] != remote_meta["context_prefix"]
+            ):
+                raise ValueError(
+                    f"Incompatible local/remote context_prefix for {source_id!r}: "
+                    f"local={local_meta['context_prefix']!r}, remote={remote_meta['context_prefix']!r}"
+                )
+            merged_scores = dict(remote_scores)
+            merged_scores.update(local_scores)  # Preserve unpushed local work on top
+            eff_meta = dict(remote_meta)
+            eff_meta.update(local_meta)
+        else:
+            merged_scores = remote_scores
+            eff_meta = dict(remote_meta)
+
+        if not eff_meta.get("scoring_method") and entry.get("scoringMethod"):
+            eff_meta["scoring_method"] = str(entry["scoringMethod"])
+        if not eff_meta.get("model_id") and entry.get("modelId"):
+            eff_meta["model_id"] = str(entry["modelId"])
+        if not eff_meta.get("context_prefix"):
+            eff_meta["context_prefix"] = DEFAULT_CONTEXT_PREFIX
+
+        write_score_cache(target_path, merged_scores, meta=eff_meta)
+        hydrated_sources[source_id] = {
+            "path": target_path,
+            "remoteCount": len(remote_scores),
+            "mergedCount": len(merged_scores),
+            "sha256": actual_sha,
+        }
+
+    # 1. Permissive `jp` channel (+ calibration_model.json fitted strictly on Mozc OSS)
+    if jp_requested or calibration_model_out:
+        jp_meta = fetch_meta("jp")
+        if jp_meta is not None:
+            jp_caches = jp_meta.get("scoreCaches") or {}
+            if not isinstance(jp_caches, dict):
+                raise ValueError("Invalid scoreCaches field in jp-lexicon-metadata.json")
+            for k in jp_caches.keys():
+                kspec = DICTIONARY_SPECS.get(k)
+                if k == "jawiki" or (kspec and kspec.share_alike):
+                    raise LicenseIsolationError(
+                        f"Refusing ShareAlike score cache {k!r} inside permissive 'jp' metadata."
+                    )
+
+            for src in jp_requested:
+                if src == "emoji_symbols":
+                    continue
+                if src in jp_caches:
+                    _hydrate_entry(src, jp_caches[src])
+                else:
+                    missing_sources.append(src)
+
+            cal_asset = jp_meta.get("calibrationModelAsset")
+            if calibration_model_out and isinstance(cal_asset, dict) and cal_asset.get("downloadUrl"):
+                if force or not os.path.isfile(calibration_model_out):
+                    cal_url = str(cal_asset.get("downloadUrl") or "").strip()
+                    cal_sha = str(cal_asset.get("sha256") or "").strip().lower()
+                    cal_bytes = fetch_bytes(cal_url)
+                    actual_cal_sha = hashlib.sha256(cal_bytes).hexdigest().lower()
+                    if not cal_sha or actual_cal_sha != cal_sha:
+                        raise ValueError(
+                            f"SHA-256 mismatch hydrating calibration_model.json: expected {cal_sha}, got {actual_cal_sha}"
+                        )
+                    cal_data = json.loads(cal_bytes.decode("utf-8"))
+                    # Enforces anchorSourceId == 'mozc_general'
+                    MozcCostCalibrator.from_dict(cal_data)
+                    os.makedirs(os.path.dirname(os.path.abspath(calibration_model_out)), exist_ok=True)
+                    tmp_cal = f"{calibration_model_out}.tmp"
+                    with open(tmp_cal, "wb") as f_cal:
+                        f_cal.write(cal_bytes)
+                    os.replace(tmp_cal, calibration_model_out)
+                    calibration_model_hydrated = True
+        else:
+            for src in jp_requested:
+                if src != "emoji_symbols":
+                    missing_sources.append(src)
+
+    # 2. Strictly isolated Wikipedia CC BY-SA `jawiki` channel
+    if jawiki_requested:
+        wiki_meta = fetch_meta("jawiki")
+        if wiki_meta is not None:
+            wiki_caches = wiki_meta.get("scoreCaches") or {}
+            if not isinstance(wiki_caches, dict):
+                raise ValueError("Invalid scoreCaches field in jawiki-lexicon-metadata.json")
+            if "calibrationModelAsset" in wiki_meta and wiki_meta["calibrationModelAsset"]:
+                raise LicenseIsolationError(
+                    "jawiki channel metadata must never host calibrationModelAsset."
+                )
+            for k in wiki_caches.keys():
+                if k != "jawiki":
+                    raise LicenseIsolationError(
+                        f"Refusing non-jawiki score cache {k!r} inside isolated 'jawiki' metadata."
+                    )
+            if "jawiki" in wiki_caches:
+                _hydrate_entry("jawiki", wiki_caches["jawiki"])
+            else:
+                missing_sources.append("jawiki")
+        else:
+            missing_sources.append("jawiki")
+
+    return {
+        "hydratedSources": hydrated_sources,
+        "missingSources": sorted(set(missing_sources)),
+        "calibrationModelHydrated": calibration_model_hydrated,
+    }
 
 
 # ==============================================================================
@@ -1428,10 +1969,15 @@ def compile_myasrdic_v1(
 # ==============================================================================
 
 
-def ensure_upstream_inputs(source_id: str, input_dir: str, offline: bool = False) -> List[Tuple[str, str]]:
+def ensure_upstream_inputs(
+    source_id: str,
+    input_dir: str,
+    offline: bool = False,
+    refresh: bool = False,
+) -> List[Tuple[str, str]]:
     """
     Returns list of `(local_file_path, url_hint)` for the specified dictionary source,
-    downloading missing files over HTTPS unless `offline=True`.
+    downloading missing (or refreshed) files over HTTPS unless `offline=True`.
     """
     spec = get_dictionary_spec(source_id)
     src_dir = os.path.join(input_dir, source_id)
@@ -1441,7 +1987,8 @@ def ensure_upstream_inputs(source_id: str, input_dir: str, offline: bool = False
     for url in spec.urls:
         fname = os.path.basename(urllib.parse.urlparse(url).path)
         local_path = os.path.join(src_dir, fname)
-        if not os.path.isfile(local_path) or os.path.getsize(local_path) == 0:
+        missing = not os.path.isfile(local_path) or os.path.getsize(local_path) == 0
+        if missing or (refresh and not offline):
             if offline:
                 raise FileNotFoundError(
                     f"Missing local dictionary file in offline mode: {local_path}"
@@ -1464,11 +2011,96 @@ def _load_records_for_source(source_id: str, file_paths_with_hints: Sequence[Tup
     return all_records
 
 
+def compute_corpus_diff(
+    dicts: Sequence[str],
+    input_dir: str,
+    scores_dir: str,
+    refresh_inputs: bool = False,
+    offline: bool = False,
+    explicit_inputs: Optional[Dict[str, List[str]]] = None,
+) -> dict:
+    """Computes per-dictionary surface diffs against cached scores without running inference."""
+    ordered: List[str] = []
+    seen = set()
+    for d in dicts:
+        get_dictionary_spec(d)
+        if d not in seen:
+            seen.add(d)
+            ordered.append(d)
+
+    per_dict: Dict[str, dict] = {}
+    total_unique = 0
+    total_hits = 0
+    total_missing = 0
+    total_removed = 0
+
+    for source_id in ordered:
+        spec = get_dictionary_spec(source_id)
+        if not spec.calibrate_by_default and source_id != "mozc_general":
+            per_dict[source_id] = {
+                "channel": spec.release_channel,
+                "shareAlike": spec.share_alike,
+                "calibrateByDefault": False,
+                "totalUniqueSurfaces": 0,
+                "cachedHits": 0,
+                "addedCount": 0,
+                "removedCount": 0,
+                "cacheHitRate": 1.0,
+                "needsScoring": False,
+                "sampleAdded": [],
+            }
+            continue
+
+        files = (
+            [(p, p) for p in explicit_inputs[source_id]]
+            if explicit_inputs and source_id in explicit_inputs
+            else ensure_upstream_inputs(source_id, input_dir, offline=offline, refresh=refresh_inputs)
+        )
+        records = _load_records_for_source(source_id, files)
+        cache_path = resolve_score_cache_path(scores_dir, source_id)
+        cached, cache_meta = load_score_cache_with_meta(cache_path)
+        diff = compute_surface_diff([r.surface for r in records], cached)
+
+        total_unique += diff["totalUniqueSurfaces"]
+        total_hits += diff["cachedHits"]
+        total_missing += diff["addedCount"]
+        total_removed += diff["removedCount"]
+
+        per_dict[source_id] = {
+            "channel": spec.release_channel,
+            "shareAlike": spec.share_alike,
+            "calibrateByDefault": spec.calibrate_by_default,
+            "cachePath": cache_path if os.path.isfile(cache_path) else "",
+            "cacheScoringMethod": cache_meta.get("scoring_method", ""),
+            "totalUniqueSurfaces": diff["totalUniqueSurfaces"],
+            "cachedHits": diff["cachedHits"],
+            "addedCount": diff["addedCount"],
+            "removedCount": diff["removedCount"],
+            "cacheHitRate": diff["cacheHitRate"],
+            "needsScoring": diff["needsScoring"],
+            "sampleAdded": diff["addedSurfaces"][:10],
+        }
+
+    overall_hit_rate = (total_hits / total_unique) if total_unique else 1.0
+    return {
+        "schemaVersion": 1,
+        "totalUniqueSurfaces": total_unique,
+        "totalCachedHits": total_hits,
+        "totalMissing": total_missing,
+        "totalRemoved": total_removed,
+        "overallCacheHitRate": round(overall_hit_rate, 6),
+        "needsScoring": total_missing > 0,
+        "dictionaries": per_dict,
+    }
+
+
 def _cmd_score(args: argparse.Namespace) -> None:
     files = (
         [(p, p) for p in args.input]
         if args.input
-        else ensure_upstream_inputs(args.source_id, args.input_dir, offline=args.offline)
+        else ensure_upstream_inputs(
+            args.source_id, args.input_dir, offline=args.offline, refresh=args.refresh_inputs
+        )
     )
     records = _load_records_for_source(args.source_id, files)
     surfaces = [r.surface for r in records]
@@ -1485,6 +2117,11 @@ def _cmd_score(args: argparse.Namespace) -> None:
         shard_count=args.shard_count,
         source_id=args.source_id,
         anchor_cache_path=args.anchor_cache,
+        gguf_path=args.gguf_path,
+        scorer_bin=args.scorer_bin,
+        threads=args.threads,
+        pair_cache_path=args.pair_cache,
+        allow_mixed_scoring=args.allow_mixed_scoring,
     )
     print(f"Scored {len(scores)} unique surfaces for {args.source_id} -> {args.scores_out}")
 
@@ -1585,14 +2222,31 @@ def run_pipeline(
     min_bucket_samples: int = 200,
     offline: bool = False,
     explicit_inputs: Optional[Dict[str, List[str]]] = None,
+    hydrate_from_release: bool = False,
+    repo: str = "kenichikurihara/jotinput",
+    refresh_inputs: bool = False,
+    calibration_model_path: Optional[str] = None,
+    refit_calibrator: bool = False,
+    fail_on_missing_scores: bool = False,
+    gguf_path: str = DEFAULT_GGUF_PATH,
+    scorer_bin: Optional[str] = None,
+    threads: Optional[int] = None,
+    pair_cache_dir: Optional[str] = None,
+    allow_mixed_scoring: bool = False,
 ) -> dict:
     """
     End-to-end orchestration building strictly channel-separated outputs:
-      - `<out_dir>/jp/` for permissive dictionaries
-      - `<out_dir>/jawiki/` for CC BY-SA Wikipedia dictionary
+      - `<out_dir>/jp/` for permissive dictionaries (`calibration_model.json`, `scores_*.tsv.gz`)
+      - `<out_dir>/jawiki/` for CC BY-SA Wikipedia dictionary (`scores_jawiki.tsv.gz` ONLY)
+    Supports differential-only LLM scoring over newly added/changed surfaces.
     """
+    ordered_dicts: List[str] = []
+    seen = set()
     for d in dicts:
         get_dictionary_spec(d)
+        if d not in seen:
+            seen.add(d)
+            ordered_dicts.append(d)
 
     os.makedirs(scores_dir, exist_ok=True)
     jp_out = os.path.join(out_dir, "jp")
@@ -1600,71 +2254,226 @@ def run_pipeline(
     os.makedirs(jp_out, exist_ok=True)
     os.makedirs(jawiki_out, exist_ok=True)
 
-    anchor_cache_path = os.path.join(scores_dir, "scores_mozc_general.tsv")
-    calibrator: Optional[MozcCostCalibrator] = None
+    hydrated_cal_path = os.path.join(scores_dir, "calibration_model.json")
+    hydration_info = None
+    if hydrate_from_release:
+        hydration_info = hydrate_score_caches(
+            dicts=ordered_dicts,
+            scores_dir=scores_dir,
+            repo=repo,
+            calibration_model_out=hydrated_cal_path,
+            force=False,
+        )
 
-    needs_calibration = any(get_dictionary_spec(d).calibrate_by_default for d in dicts)
-    if needs_calibration:
-        anchor_files = (
+    eff_model_id = (
+        DEFAULT_BIGRAM_MODEL_ID
+        if backend == "llama_bigram" and model_id == DEFAULT_MODEL_ID
+        else model_id
+    )
+    eff_scoring_method = scoring_method_for_backend(backend)
+
+    def _pair_cache_for_channel(release_channel: str) -> Optional[str]:
+        if not pair_cache_dir:
+            return None
+        fname = "jawiki_pair_lp.bin" if release_channel == "jawiki" else "jp_pair_lp.bin"
+        return os.path.join(pair_cache_dir, fname)
+
+    anchor_cache_path = resolve_score_cache_path(scores_dir, "mozc_general")
+    calibrator: Optional[MozcCostCalibrator] = None
+    anchor_records: Optional[List[TokenRecord]] = None
+    anchor_scores: Optional[Dict[str, Tuple[float, int]]] = None
+    anchor_diff_before: Optional[dict] = None
+    anchor_newly_scored = 0
+
+    def _load_and_score_anchor() -> Tuple[List[TokenRecord], Dict[str, Tuple[float, int]], dict, int]:
+        files = (
             [(p, p) for p in explicit_inputs["mozc_general"]]
             if explicit_inputs and "mozc_general" in explicit_inputs
-            else ensure_upstream_inputs("mozc_general", input_dir, offline=offline)
+            else ensure_upstream_inputs("mozc_general", input_dir, offline=offline, refresh=refresh_inputs)
         )
-        anchor_records = _load_records_for_source("mozc_general", anchor_files)
-        anchor_scores = score_surfaces(
-            surfaces=[r.surface for r in anchor_records],
+        recs = _load_records_for_source("mozc_general", files)
+        surfs = [r.surface for r in recs]
+        pre_cached, _ = load_score_cache_with_meta(anchor_cache_path)
+        diff_before = compute_surface_diff(surfs, pre_cached)
+        scored = score_surfaces(
+            surfaces=surfs,
             cache_path=anchor_cache_path,
             backend=backend,
-            model_id=model_id,
+            model_id=eff_model_id,
             context_prefix=context_prefix,
             server_url=server_url,
             source_id="mozc_general",
             anchor_cache_path=anchor_cache_path,
+            gguf_path=gguf_path,
+            scorer_bin=scorer_bin,
+            threads=threads,
+            pair_cache_path=_pair_cache_for_channel("jp"),
+            allow_mixed_scoring=allow_mixed_scoring,
         )
-        if anchor_scores:
-            calibrator = MozcCostCalibrator.fit_from_anchors(
-                anchor_records=anchor_records,
-                scores=anchor_scores,
-                anchor_source_id="mozc_general",
-                model_id=model_id,
-                model_license=model_license,
-                context_prefix=context_prefix,
-                min_cost_floor=min_cost_floor,
-                max_cost_ceiling=max_cost_ceiling,
-                min_bucket_samples=min_bucket_samples,
+        unique_set = {s for s in surfs if s}
+        newly = sum(1 for s in diff_before["addedSurfaces"] if s in scored)
+        missing_after = len([s for s in unique_set if s not in scored])
+        if fail_on_missing_scores and missing_after > 0:
+            raise RuntimeError(
+                f"Fail-closed: {missing_after} unique anchor surfaces in 'mozc_general' are missing scores after backend={backend!r}."
             )
-            cal_path = os.path.join(jp_out, "calibration_model.json")
-            with open(cal_path, "w", encoding="utf-8") as f_cal:
-                json.dump(calibrator.to_dict(), f_cal, indent=2, ensure_ascii=False)
-                f_cal.write("\n")
+        return recs, scored, diff_before, newly
 
-    summary: Dict[str, dict] = {"jp": {}, "jawiki": {}, "calibration": calibrator.metrics if calibrator else None}
+    needs_calibration = any(get_dictionary_spec(d).calibrate_by_default for d in ordered_dicts)
+    candidate_cal = calibration_model_path or (
+        hydrated_cal_path if os.path.isfile(hydrated_cal_path) else None
+    )
 
-    for source_id in dicts:
-        spec = get_dictionary_spec(source_id)
-        files = (
-            [(p, p) for p in explicit_inputs[source_id]]
-            if explicit_inputs and source_id in explicit_inputs
-            else ensure_upstream_inputs(source_id, input_dir, offline=offline)
+    if "mozc_general" in ordered_dicts:
+        anchor_records, anchor_scores, anchor_diff_before, anchor_newly_scored = _load_and_score_anchor()
+
+    reused_calibrator = False
+    if needs_calibration:
+        can_reuse = (
+            not refit_calibrator
+            and candidate_cal is not None
+            and os.path.isfile(candidate_cal)
+            and ("mozc_general" not in ordered_dicts or (anchor_diff_before is not None and anchor_diff_before["addedCount"] == 0))
         )
-        records = _load_records_for_source(source_id, files)
+        if can_reuse:
+            with open(candidate_cal, "r", encoding="utf-8") as f_cal:
+                loaded_cal = MozcCostCalibrator.from_dict(json.load(f_cal))
+            # Reuse only when context/scoring method matches (or backend == 'cached')
+            cal_method = infer_scoring_method_from_model_id(loaded_cal.model_id)
+            method_ok = (
+                allow_mixed_scoring
+                or backend == "cached"
+                or eff_scoring_method == cal_method
+            )
+            prefix_ok = (loaded_cal.context_prefix == context_prefix) or allow_mixed_scoring
+            if method_ok and prefix_ok:
+                calibrator = loaded_cal
+                reused_calibrator = True
+
+        if calibrator is None:
+            if anchor_records is None or anchor_scores is None:
+                if hydrate_from_release and not os.path.isfile(anchor_cache_path):
+                    hydrate_score_caches(
+                        dicts=["mozc_general"],
+                        scores_dir=scores_dir,
+                        repo=repo,
+                        force=False,
+                    )
+                anchor_records, anchor_scores, anchor_diff_before, anchor_newly_scored = _load_and_score_anchor()
+            if anchor_scores:
+                calibrator = MozcCostCalibrator.fit_from_anchors(
+                    anchor_records=anchor_records,
+                    scores=anchor_scores,
+                    anchor_source_id="mozc_general",
+                    model_id=eff_model_id,
+                    model_license=model_license,
+                    context_prefix=context_prefix,
+                    min_cost_floor=min_cost_floor,
+                    max_cost_ceiling=max_cost_ceiling,
+                    min_bucket_samples=min_bucket_samples,
+                )
+            elif fail_on_missing_scores:
+                raise RuntimeError(
+                    "Fail-closed: no 'mozc_general' anchor scores available to fit MozcCostCalibrator."
+                )
+
+    has_jp_dicts = any(not get_dictionary_spec(d).share_alike for d in ordered_dicts)
+    if calibrator is not None and (has_jp_dicts or not reused_calibrator):
+        cal_path = os.path.join(jp_out, "calibration_model.json")
+        with open(cal_path, "w", encoding="utf-8") as f_cal:
+            json.dump(calibrator.to_dict(), f_cal, indent=2, ensure_ascii=False)
+            f_cal.write("\n")
+
+    summary: Dict[str, Any] = {
+        "jp": {},
+        "jawiki": {},
+        "calibration": calibrator.metrics if calibrator else None,
+        "calibratorReused": reused_calibrator,
+        "hydration": hydration_info,
+    }
+
+    for source_id in ordered_dicts:
+        spec = get_dictionary_spec(source_id)
+        target_dir = jawiki_out if spec.share_alike else jp_out
+
+        if source_id == "mozc_general" and anchor_records is not None:
+            records = anchor_records
+        else:
+            files = (
+                [(p, p) for p in explicit_inputs[source_id]]
+                if explicit_inputs and source_id in explicit_inputs
+                else ensure_upstream_inputs(source_id, input_dir, offline=offline, refresh=refresh_inputs)
+            )
+            records = _load_records_for_source(source_id, files)
 
         scores: Dict[str, Tuple[float, int]] = {}
-        use_calibration = spec.calibrate_by_default and calibrator is not None
-        if use_calibration:
-            target_cache = os.path.join(scores_dir, f"scores_{source_id}.tsv")
-            assert_score_cache_isolated(anchor_cache_path, target_cache, source_id)
-            scores = score_surfaces(
-                surfaces=[r.surface for r in records],
-                cache_path=target_cache,
-                backend=backend,
-                model_id=model_id,
-                context_prefix=context_prefix,
-                server_url=server_url,
-                source_id=source_id,
-                anchor_cache_path=anchor_cache_path,
-            )
+        diff_stats: Optional[dict] = None
+        should_maintain_scores = spec.calibrate_by_default or source_id == "mozc_general"
 
+        if should_maintain_scores:
+            if source_id == "mozc_general" and anchor_scores is not None:
+                scores = anchor_scores
+                cache_path_used = anchor_cache_path
+                diff_before = anchor_diff_before or compute_surface_diff([r.surface for r in records], scores)
+                newly_scored = anchor_newly_scored
+            else:
+                cache_path_used = resolve_score_cache_path(scores_dir, source_id)
+                assert_score_cache_isolated(anchor_cache_path, cache_path_used, source_id)
+                pre_cached, _ = load_score_cache_with_meta(cache_path_used)
+                surfs = [r.surface for r in records]
+                diff_before = compute_surface_diff(surfs, pre_cached)
+                scores = score_surfaces(
+                    surfaces=surfs,
+                    cache_path=cache_path_used,
+                    backend=backend,
+                    model_id=eff_model_id,
+                    context_prefix=context_prefix,
+                    server_url=server_url,
+                    source_id=source_id,
+                    anchor_cache_path=anchor_cache_path,
+                    gguf_path=gguf_path,
+                    scorer_bin=scorer_bin,
+                    threads=threads,
+                    pair_cache_path=_pair_cache_for_channel(spec.release_channel),
+                    allow_mixed_scoring=allow_mixed_scoring,
+                )
+                newly_scored = sum(1 for s in diff_before["addedSurfaces"] if s in scores)
+
+            unique_surfaces = sorted({r.surface for r in records if r.surface})
+            missing_after = len([s for s in unique_surfaces if s not in scores])
+            if fail_on_missing_scores and missing_after > 0:
+                raise RuntimeError(
+                    f"Fail-closed: {missing_after} unique surfaces in {source_id!r} remain unscored "
+                    f"(backend={backend!r})."
+                )
+
+            _, cache_meta_now = load_score_cache_with_meta(cache_path_used)
+            export_meta = {
+                "score_cache_version": "1",
+                "model_id": cache_meta_now.get("model_id")
+                or (calibrator.model_id if calibrator else eff_model_id),
+                "scoring_method": cache_meta_now.get("scoring_method")
+                or eff_scoring_method
+                or infer_scoring_method_from_model_id(calibrator.model_id if calibrator else eff_model_id),
+                "context_prefix": cache_meta_now.get("context_prefix") or context_prefix,
+            }
+            export_gz_path = os.path.join(target_dir, f"scores_{source_id}.tsv.gz")
+            export_info = write_score_cache(
+                export_gz_path,
+                scores,
+                meta=export_meta,
+                active_surfaces=unique_surfaces,
+            )
+            diff_stats = {
+                "totalUniqueSurfaces": diff_before["totalUniqueSurfaces"],
+                "cachedHits": diff_before["cachedHits"],
+                "newlyScored": newly_scored,
+                "missingAfterScoring": missing_after,
+                "prunedCount": export_info["pruned"],
+                "exportedScoreCacheGz": export_gz_path,
+            }
+
+        use_calibration = spec.calibrate_by_default and calibrator is not None
         calibrated_flag = use_calibration and bool(scores)
         final_records = apply_calibration(
             records=records,
@@ -1674,7 +2483,6 @@ def run_pipeline(
             blend_alpha=blend_alpha,
         )
 
-        target_dir = jawiki_out if spec.share_alike else jp_out
         bin_path = os.path.join(target_dir, f"dict_{source_id}.bin")
         gz_path = os.path.join(target_dir, f"dict_{source_id}.bin.gz")
         stats = compile_myasrdic_v1(
@@ -1685,20 +2493,80 @@ def run_pipeline(
         )
         stats["calibrated"] = calibrated_flag
         stats["shareAlike"] = spec.share_alike
+        if diff_stats is not None:
+            stats["diffStats"] = diff_stats
 
         lic_path = os.path.join(target_dir, f"LICENSE_dict_{source_id}.txt")
         with open(lic_path, "w", encoding="utf-8") as f_lic:
             f_lic.write(
                 build_dictionary_license_text(
                     source_id=source_id,
-                    model_id=model_id,
-                    model_license=model_license,
+                    model_id=(calibrator.model_id if calibrator else eff_model_id),
+                    model_license=(calibrator.model_license if calibrator else model_license),
                     calibrated=calibrated_flag,
                 )
             )
         summary[spec.release_channel][source_id] = stats
 
     return summary
+
+
+def _cmd_hydrate_cache(args: argparse.Namespace) -> None:
+    dicts = [d.strip() for d in args.dicts.split(",") if d.strip()]
+    result = hydrate_score_caches(
+        dicts=dicts,
+        scores_dir=args.scores_dir,
+        repo=args.repo,
+        calibration_model_out=args.calibration_model_out,
+        force=args.force,
+        timeout=args.timeout,
+    )
+    if args.json:
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+    else:
+        for sid, info in sorted(result["hydratedSources"].items()):
+            print(f"Hydrated {sid}: remote={info['remoteCount']} merged={info['mergedCount']} -> {info['path']}")
+        if result["calibrationModelHydrated"]:
+            print(f"Hydrated calibration model -> {args.calibration_model_out}")
+        if result["missingSources"]:
+            print(f"Missing remote score caches: {result['missingSources']}")
+
+
+def _cmd_diff(args: argparse.Namespace) -> None:
+    dicts = [d.strip() for d in args.dicts.split(",") if d.strip()]
+    if args.hydrate_from_release:
+        hydrate_score_caches(
+            dicts=dicts,
+            scores_dir=args.scores_dir,
+            repo=args.repo,
+            calibration_model_out=os.path.join(args.scores_dir, "calibration_model.json"),
+            force=False,
+            timeout=args.timeout,
+        )
+    report = compute_corpus_diff(
+        dicts=dicts,
+        input_dir=args.input_dir,
+        scores_dir=args.scores_dir,
+        refresh_inputs=args.refresh_inputs,
+        offline=args.offline,
+    )
+    if args.json:
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+    else:
+        print(
+            f"needsScoring={report['needsScoring']} "
+            f"totalUnique={report['totalUniqueSurfaces']} "
+            f"cachedHits={report['totalCachedHits']} "
+            f"totalMissing={report['totalMissing']} "
+            f"hitRate={report['overallCacheHitRate']:.4f}"
+        )
+        for sid, info in report["dictionaries"].items():
+            print(
+                f"  - {sid} [{info['channel']}]: unique={info['totalUniqueSurfaces']} "
+                f"hits={info['cachedHits']} missing={info['addedCount']} removed={info['removedCount']}"
+            )
+    if args.exit_code_on_missing and report["needsScoring"]:
+        sys.exit(10)
 
 
 def _cmd_pipeline(args: argparse.Namespace) -> None:
@@ -1718,6 +2586,17 @@ def _cmd_pipeline(args: argparse.Namespace) -> None:
         max_cost_ceiling=args.max_cost_ceiling,
         min_bucket_samples=args.min_bucket_samples,
         offline=args.offline,
+        hydrate_from_release=args.hydrate_from_release,
+        repo=args.repo,
+        refresh_inputs=args.refresh_inputs,
+        calibration_model_path=args.calibration_model,
+        refit_calibrator=args.refit_calibrator,
+        fail_on_missing_scores=args.fail_on_missing_scores,
+        gguf_path=args.gguf_path,
+        scorer_bin=args.scorer_bin,
+        threads=args.threads,
+        pair_cache_dir=args.pair_cache_dir,
+        allow_mixed_scoring=args.allow_mixed_scoring,
     )
     print(json.dumps(summary, indent=2, ensure_ascii=False))
 
@@ -1728,21 +2607,64 @@ def main() -> None:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_score = sub.add_parser("score", help="Score unique dictionary surfaces using an LLM backend")
+    p_score = sub.add_parser("score", help="Score unique dictionary surfaces incrementally using an LLM backend")
     p_score.add_argument("--source-id", required=True, choices=sorted(DICTIONARY_SPECS.keys()))
     p_score.add_argument("--input", action="append", default=None, help="Explicit input TSV/bz2 path (repeatable)")
     p_score.add_argument("--input-dir", default=os.path.join(REPO_ROOT, "tools", "data_sources", "jp_dicts"))
+    p_score.add_argument("--refresh-inputs", action="store_true")
     p_score.add_argument("--offline", action="store_true")
     p_score.add_argument("--scores-out", required=True)
     p_score.add_argument("--anchor-cache", default=None)
-    p_score.add_argument("--backend", default="hf", choices=("hf", "llama_server", "llama_cpp", "cached"))
+    p_score.add_argument(
+        "--backend",
+        default="hf",
+        choices=("hf", "llama_server", "llama_cpp", "llama_bigram", "cached"),
+    )
     p_score.add_argument("--model-id", default=DEFAULT_MODEL_ID)
     p_score.add_argument("--context-prefix", default=DEFAULT_CONTEXT_PREFIX)
     p_score.add_argument("--server-url", default="http://127.0.0.1:8080")
+    p_score.add_argument("--gguf-path", default=DEFAULT_GGUF_PATH)
+    p_score.add_argument("--scorer-bin", default=None)
+    p_score.add_argument("--threads", type=int, default=None)
+    p_score.add_argument("--pair-cache", default=None)
+    p_score.add_argument("--allow-mixed-scoring", action="store_true")
     p_score.add_argument("--batch-size", type=int, default=128)
     p_score.add_argument("--flush-every", type=int, default=2000)
     p_score.add_argument("--shard-index", type=int, default=0)
     p_score.add_argument("--shard-count", type=int, default=1)
+
+    p_hyd = sub.add_parser(
+        "hydrate-cache",
+        help="Hydrate baseline score caches (.tsv.gz) and calibration_model.json from GitHub Releases",
+    )
+    p_hyd.add_argument(
+        "--dicts",
+        default="mozc_general,sudachidict,place_names,personal_names,emoji_symbols,jawiki",
+    )
+    p_hyd.add_argument("--scores-dir", default=os.path.join(REPO_ROOT, "tools", "data_sources", "jp_scores"))
+    p_hyd.add_argument("--calibration-model-out", default=None)
+    p_hyd.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "kenichikurihara/jotinput"))
+    p_hyd.add_argument("--force", action="store_true")
+    p_hyd.add_argument("--timeout", type=int, default=60)
+    p_hyd.add_argument("--json", action="store_true")
+
+    p_diff = sub.add_parser(
+        "diff",
+        help="Compute surface diff between upstream dictionary corpora and cached LLM scores",
+    )
+    p_diff.add_argument(
+        "--dicts",
+        default="mozc_general,sudachidict,place_names,personal_names,emoji_symbols,jawiki",
+    )
+    p_diff.add_argument("--input-dir", default=os.path.join(REPO_ROOT, "tools", "data_sources", "jp_dicts"))
+    p_diff.add_argument("--scores-dir", default=os.path.join(REPO_ROOT, "tools", "data_sources", "jp_scores"))
+    p_diff.add_argument("--hydrate-from-release", action="store_true")
+    p_diff.add_argument("--refresh-inputs", action="store_true")
+    p_diff.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "kenichikurihara/jotinput"))
+    p_diff.add_argument("--offline", action="store_true")
+    p_diff.add_argument("--timeout", type=int, default=60)
+    p_diff.add_argument("--json", action="store_true")
+    p_diff.add_argument("--exit-code-on-missing", action="store_true")
 
     p_cal = sub.add_parser("calibrate", help="Fit POS-stratified monotone calibrator from Mozc OSS anchors")
     p_cal.add_argument("--anchor-source-id", default="mozc_general")
@@ -1771,7 +2693,7 @@ def main() -> None:
     p_comp.add_argument("--out-dir", required=True)
     p_comp.add_argument("--gzip", action="store_true", default=True)
 
-    p_pipe = sub.add_parser("pipeline", help="Run full calibration & channel-isolated compilation pipeline")
+    p_pipe = sub.add_parser("pipeline", help="Run full incremental calibration & channel-isolated compilation pipeline")
     p_pipe.add_argument(
         "--dicts",
         default="mozc_general,sudachidict,place_names,personal_names,emoji_symbols,jawiki",
@@ -1779,11 +2701,26 @@ def main() -> None:
     p_pipe.add_argument("--input-dir", default=os.path.join(REPO_ROOT, "tools", "data_sources", "jp_dicts"))
     p_pipe.add_argument("--scores-dir", default=os.path.join(REPO_ROOT, "tools", "data_sources", "jp_scores"))
     p_pipe.add_argument("--out-dir", required=True)
-    p_pipe.add_argument("--backend", default="cached", choices=("hf", "llama_server", "llama_cpp", "cached"))
+    p_pipe.add_argument(
+        "--backend",
+        default="cached",
+        choices=("hf", "llama_server", "llama_cpp", "llama_bigram", "cached"),
+    )
     p_pipe.add_argument("--model-id", default=DEFAULT_MODEL_ID)
     p_pipe.add_argument("--model-license", default=DEFAULT_MODEL_LICENSE)
     p_pipe.add_argument("--context-prefix", default=DEFAULT_CONTEXT_PREFIX)
     p_pipe.add_argument("--server-url", default="http://127.0.0.1:8080")
+    p_pipe.add_argument("--gguf-path", default=DEFAULT_GGUF_PATH)
+    p_pipe.add_argument("--scorer-bin", default=None)
+    p_pipe.add_argument("--threads", type=int, default=None)
+    p_pipe.add_argument("--pair-cache-dir", default=None)
+    p_pipe.add_argument("--hydrate-from-release", action="store_true")
+    p_pipe.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "kenichikurihara/jotinput"))
+    p_pipe.add_argument("--refresh-inputs", action="store_true")
+    p_pipe.add_argument("--calibration-model", default=None)
+    p_pipe.add_argument("--refit-calibrator", action="store_true")
+    p_pipe.add_argument("--fail-on-missing-scores", action="store_true")
+    p_pipe.add_argument("--allow-mixed-scoring", action="store_true")
     p_pipe.add_argument("--blend-alpha", type=float, default=0.0)
     p_pipe.add_argument("--min-cost-floor", type=int, default=3000)
     p_pipe.add_argument("--max-cost-ceiling", type=int, default=14000)
@@ -1794,6 +2731,10 @@ def main() -> None:
     try:
         if args.command == "score":
             _cmd_score(args)
+        elif args.command == "hydrate-cache":
+            _cmd_hydrate_cache(args)
+        elif args.command == "diff":
+            _cmd_diff(args)
         elif args.command == "calibrate":
             _cmd_calibrate(args)
         elif args.command == "compile":
