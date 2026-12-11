@@ -51,44 +51,42 @@ python3 tools/test_llm_lexicon_calibration.py
 
 ---
 
-## 3. Select LLM Backend & Score Changed Surfaces Incrementally
+## 3. Hydrate Release Score Caches & Score Changed Surfaces Incrementally
 
-Before compiling any calibrated dictionary (`mozc_general`, `sudachidict`, `place_names`, `personal_names`, `jawiki`), verify that an LLM scorer or complete cached scores exist:
-
-1. **Option A — HuggingFace Transformers (GPU / `--backend hf`)**:
-   ```bash
-   python3 -c "import torch, transformers; assert torch.cuda.is_available()"
-   ```
-2. **Option B — Running `llama-server` (`--backend llama_server`)**:
-   ```bash
-   curl -fsS http://127.0.0.1:8080/health
-   ```
-3. **Fail-Closed Policy**:
-   - If neither GPU `hf` nor reachable `llama-server` is available **and** new/missing surfaces in `tools/data_sources/jp_scores/scores_*.tsv` require scoring, **stop cleanly and alert the user** rather than publishing uncalibrated weights.
-
-When a backend is available (e.g. `BACKEND=llama_server` or `BACKEND=hf`), score only needed sources (always keeping `scores_mozc_general.tsv` populated first if any calibrated dict needs rebuilding; skip sources with `calibrate_by_default=False` like `emoji_symbols`):
+Before compiling any changed dictionary, hydrate baseline `scores_*.tsv.gz` and `calibration_model.json` from the live GitHub Releases (`lexicon-jp-latest` / `lexicon-jawiki-latest`), refresh upstream sources, and inspect the surface diff:
 
 ```bash
 SCORES_DIR="tools/data_sources/jp_scores"
 INPUT_DIR="tools/data_sources/jp_dicts"
 mkdir -p "${SCORES_DIR}" "${INPUT_DIR}"
 
-for src in mozc_general sudachidict place_names personal_names jawiki; do
-  python3 tools/calibrate_mozc_dict_with_llm.py score \
-    --source-id "${src}" \
-    --input-dir "${INPUT_DIR}" \
-    --backend "${BACKEND}" \
-    --model-id Qwen/Qwen3.5-2B \
-    --anchor-cache "${SCORES_DIR}/scores_mozc_general.tsv" \
-    --scores-out "${SCORES_DIR}/scores_${src}.tsv"
-done
+python3 tools/calibrate_mozc_dict_with_llm.py hydrate-cache \
+  --dicts "${ALL_BUILD_DICTS}" \
+  --scores-dir "${SCORES_DIR}" \
+  --calibration-model-out "${SCORES_DIR}/calibration_model.json"
+
+python3 tools/calibrate_mozc_dict_with_llm.py diff \
+  --dicts "${ALL_BUILD_DICTS}" \
+  --input-dir "${INPUT_DIR}" \
+  --scores-dir "${SCORES_DIR}" \
+  --refresh-inputs \
+  --json
 ```
 
-Notice `score` loads existing `scores_<src>.tsv` caches automatically and runs inference **only on newly added or modified surfaces**.
+When `needsScoring` is `true`:
+1. **Default — Host C++ Bigram Diff Scorer (`--backend llama_bigram`)**:
+   - Works out-of-the-box on CPU (no GPU needed) and matches the live `Qwen/Qwen3.5-2B (Q4_K_M bigram-factorized)` baseline caches:
+   ```bash
+   ./tools/build_qwen_bigram_scorer.sh
+   BACKEND="llama_bigram"
+   ```
+   - Ensure `tools/models/Qwen3.5-2B-Q4_K_M.gguf` (`sha256: aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223`) is present.
+2. **Fail-Closed Policy**:
+   - Always pass `--fail-on-missing-scores` to `pipeline` so uncached/unscored diff surfaces fail loudly rather than publishing default uncalibrated weights (`8000`).
 
 ---
 
-## 4. Calibrate, Compile & Package Channel-Isolated Releases
+## 4. Calibrate, Compile & Package Channel-Isolated Releases (Including Pruned `scores_*.tsv.gz`)
 
 Run the isolated pipeline on `ALL_BUILD_DICTS` (combining `jpBuildDicts` + `jawikiBuildDicts` from `/tmp/jp_dict_changes.json`):
 
@@ -103,8 +101,11 @@ python3 tools/calibrate_mozc_dict_with_llm.py pipeline \
   --input-dir "${INPUT_DIR}" \
   --scores-dir "${SCORES_DIR}" \
   --out-dir "${OUT_BUILD}" \
-  --backend cached
+  --backend "${BACKEND:-cached}" \
+  --fail-on-missing-scores
 ```
+
+This scores **only newly added/changed surfaces**, prunes deleted surfaces when writing compacted `scores_<id>.tsv.gz` into `<out>/jp/` or `<out>/jawiki/`, and reuses `calibration_model.json` cleanly unless `mozc_general` changed.
 
 Then package and publish **only channels where `*NeedsRelease` is true** (`--prerelease --latest=false` mandatory):
 
@@ -138,19 +139,21 @@ done
 
 ### Safe Atomic Upload Order (`*-lexicon-metadata.json` Last)
 For each packaged directory `DEST` with `TAG`, `TITLE`, and `META_FILE`:
-1. Upload binaries, `LICENSE_dict_*.txt`, and `SHA256SUMS.txt` first (`--prerelease --latest=false`).
+1. Upload binaries, `scores_*.tsv.gz`, `calibration_model.json` (`jp` only), `LICENSE_dict_*.txt`, and `SHA256SUMS.txt` first (`--prerelease --latest=false`).
 2. Upload `${META_FILE}` **last** (`--clobber`) so Android Option 1 never observes new metadata before binaries are ready.
 3. Verify `gh release list --limit 10` still leaves `v*` as `Latest` and never alters `main-head` or English `lexicon-latest`.
 
-Alternatively, if `scores_*.tsv` are hosted in a temporary `.tar.gz` HTTPS URL, invoke GitHub Actions directly:
+Alternatively, delegate differential scoring, compilation, packaging, and publication directly to GitHub Actions (which hydrates baseline caches from live Releases and runs `llama_bigram` on diff words only):
 ```bash
 gh workflow run publish-jp-lexicon-release.yml \
   --ref main \
   -f dry_run=false \
   -f snapshot_month="${SNAPSHOT_MONTH}" \
   -f dicts="${ALL_BUILD_DICTS}" \
-  -f scores_archive_url="${SCORES_ARCHIVE_URL}" \
-  -f publish_jawiki="${JAWIKI_NEEDS_RELEASE}"
+  -f publish_jawiki="${JAWIKI_NEEDS_RELEASE}" \
+  -f hydrate_from_release=true \
+  -f score_diff_in_ci=true \
+  -f fail_on_missing_scores=true
 ```
 
 ---
