@@ -22,6 +22,7 @@ import kotlin.math.ln
 object EnglishOtaLexiconCompiler {
 
     const val MAX_OTA_ENTRIES = 15_000
+    const val MAX_PREBUILT_LEXICON_ENTRIES = 100_000
     private const val MIN_EVIDENCE_TOTAL = 3.0f
 
     private val WORD_REGEX = Regex("^[A-Za-z][A-Za-z0-9'\\-]{1,28}$")
@@ -224,7 +225,11 @@ object EnglishOtaLexiconCompiler {
     /**
      * Validates and atomically installs a pre-built 3-column TSV overlay (`key\tlogFreq\tvariants`).
      */
-    fun installPrebuiltTsvStream(tsvStream: InputStream, outputFile: File, maxEntries: Int = MAX_OTA_ENTRIES): Int {
+    fun installPrebuiltTsvStream(
+        tsvStream: InputStream,
+        outputFile: File,
+        maxEntries: Int = MAX_PREBUILT_LEXICON_ENTRIES
+    ): Int {
         val validLines = ArrayList<String>(1024)
         BufferedReader(InputStreamReader(tsvStream, Charsets.UTF_8)).useLines { lines ->
             for (raw in lines) {

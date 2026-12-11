@@ -37,6 +37,7 @@ import com.example.myasr.context.ime.infrastructure.OnboardingStateStore
 import com.example.myasr.context.ime.presentation.KeyboardHeightManager
 import com.example.myasr.context.kanakanji.application.UserHistorySyncManager
 import com.example.myasr.context.provisioning.domain.DictUpdateState
+import com.example.myasr.context.provisioning.domain.DictionaryUpdateTracker
 import com.example.myasr.context.provisioning.infrastructure.ProvisioningForegroundService
 import com.example.myasr.context.provisioning.infrastructure.ProvisioningTaskKind
 import com.example.myasr.context.provisioning.infrastructure.ProvisioningUiState
@@ -390,10 +391,10 @@ class OnboardingActivity : AppCompatActivity() {
             enqueuedAny = true
         }
 
-        val outdatedCount = app.dictionaryUpdateTracker.getAllStatusInfo()
-            .count { it.state == DictUpdateState.UPDATE_AVAILABLE }
-        val totalWords = app.multiDictionaryManager.getTotalWordCount()
-        if ((totalWords <= 0 || outdatedCount > 0) &&
+        val pendingPrebuiltDicts = DictionaryUpdateTracker.selectBulkDownloadSourceIds(
+            app.dictionaryUpdateTracker.getAllStatusInfo()
+        )
+        if (pendingPrebuiltDicts.isNotEmpty() &&
             !provState.isTaskActiveOrQueued(ProvisioningTaskKind.ALL_OR_OUTDATED_DICTIONARIES)
         ) {
             ProvisioningForegroundService.enqueue(this, ProvisioningTaskKind.ALL_OR_OUTDATED_DICTIONARIES)

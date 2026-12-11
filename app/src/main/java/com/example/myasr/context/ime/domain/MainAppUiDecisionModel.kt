@@ -533,7 +533,9 @@ object MainAppUiDecisionModel {
         val statusText: String,
         val totalWords: Int,
         val totalWordsFormatted: String,
-        val outdatedCount: Int
+        val outdatedCount: Int,
+        val missingPrebuiltCount: Int = 0,
+        val availablePrebuiltCount: Int = 7
     )
 
     data class BulkDictionaryUiDecision(
@@ -552,7 +554,7 @@ object MainAppUiDecisionModel {
             name = "BulkDictionaryDownloadUiDecisionTable",
             hitPolicy = HitPolicy.FIRST
         ) {
-            rule(id = "BULK_DICT_ACTIVE", description = "Show clear in-progress label, disabled button, and progress bar while downloading/compiling dictionaries") {
+            rule(id = "BULK_DICT_ACTIVE", description = "Show clear in-progress label, disabled button, and progress bar while downloading prebuilt dictionaries") {
                 `when` { it.isDictTaskActive }
                 then { input ->
                     val clamped = input.progressPercent.coerceIn(0, 100)
@@ -564,7 +566,7 @@ object MainAppUiDecisionModel {
                         showProgress = true,
                         isProgressIndeterminate = clamped <= 0,
                         progressPercent = clamped,
-                        statusMessage = input.statusText.ifBlank { "バックグラウンドで処理中..." }
+                        statusMessage = input.statusText.ifBlank { "ビルド済み辞書を取得中..." }
                     )
                 }
             }
@@ -583,13 +585,33 @@ object MainAppUiDecisionModel {
                     )
                 )
             }
-            rule(id = "BULK_DICT_OUTDATED", description = "Show update badge and CTA when installed dictionaries have upstream updates") {
-                `when` { it.totalWords > 0 && it.outdatedCount > 0 }
+            rule(id = "BULK_DICT_NO_PREBUILT", description = "Disable bulk action when no prebuilt dictionary releases are published yet") {
+                `when` { it.availablePrebuiltCount <= 0 }
                 then { input ->
+                    BulkDictionaryUiDecision(
+                        badgeText = if (input.totalWords > 0) "辞書: ${input.totalWordsFormatted} 語" else "配信準備中",
+                        tone = StatusTone.NEUTRAL,
+                        buttonLabel = "ビルド済み辞書は配信準備中です",
+                        buttonEnabled = false,
+                        showProgress = false,
+                        isProgressIndeterminate = false,
+                        progressPercent = 0,
+                        statusMessage = ""
+                    )
+                }
+            }
+            rule(id = "BULK_DICT_OUTDATED", description = "Show warning badge and bulk update CTA when published prebuilt updates exist") {
+                `when` { it.outdatedCount > 0 }
+                then { input ->
+                    val label = if (input.missingPrebuiltCount > 0) {
+                        "ビルド済み辞書を一括更新・導入 (${input.outdatedCount + input.missingPrebuiltCount}件)"
+                    } else {
+                        "更新があるビルド済み辞書を一括更新 (${input.outdatedCount}件)"
+                    }
                     BulkDictionaryUiDecision(
                         badgeText = "更新あり: ${input.outdatedCount}件",
                         tone = StatusTone.WARNING,
-                        buttonLabel = "更新がある辞書を一括アップデート (${input.outdatedCount}件)",
+                        buttonLabel = label,
                         buttonEnabled = true,
                         showProgress = false,
                         isProgressIndeterminate = false,
@@ -598,14 +620,29 @@ object MainAppUiDecisionModel {
                     )
                 }
             }
-            rule(id = "BULK_DICT_INSTALLED", description = "Show installed word count badge when dictionaries are present and up to date") {
-                `when` { it.totalWords > 0 }
+            rule(id = "BULK_DICT_PARTIAL_MISSING", description = "Allow installing remaining unpublished/missing prebuilt dictionaries when partially installed") {
+                `when` { it.totalWords > 0 && it.missingPrebuiltCount > 0 }
                 then { input ->
                     BulkDictionaryUiDecision(
                         badgeText = "辞書: ${input.totalWordsFormatted} 語",
                         tone = StatusTone.SUCCESS,
-                        buttonLabel = "全拡張辞書を最新版に更新 (${input.totalWordsFormatted} 語)",
+                        buttonLabel = "未導入のビルド済み辞書を一括取得 (${input.missingPrebuiltCount}件)",
                         buttonEnabled = true,
+                        showProgress = false,
+                        isProgressIndeterminate = false,
+                        progressPercent = 0,
+                        statusMessage = ""
+                    )
+                }
+            }
+            rule(id = "BULK_DICT_UP_TO_DATE", description = "Option 1: disable bulk button once all available prebuilt dictionaries are installed and up to date") {
+                `when` { it.totalWords > 0 }
+                then { input ->
+                    BulkDictionaryUiDecision(
+                        badgeText = "すべて最新 (${input.totalWordsFormatted} 語)",
+                        tone = StatusTone.SUCCESS,
+                        buttonLabel = "ビルド済み辞書はすべて最新です",
+                        buttonEnabled = false,
                         showProgress = false,
                         isProgressIndeterminate = false,
                         progressPercent = 0,
@@ -615,11 +652,11 @@ object MainAppUiDecisionModel {
             }
             defaultValue(
                 id = "BULK_DICT_NOT_INSTALLED",
-                description = "Show initial download CTA when no dictionaries are installed yet",
+                description = "Show initial prebuilt download CTA when no dictionaries are installed yet",
                 value = BulkDictionaryUiDecision(
                     badgeText = "辞書: 未取得",
                     tone = StatusTone.NEUTRAL,
-                    buttonLabel = "推奨拡張辞書を一括ダウンロード (約400万語)",
+                    buttonLabel = "ビルド済み辞書を一括ダウンロード (約400万語)",
                     buttonEnabled = true,
                     showProgress = false,
                     isProgressIndeterminate = false,
@@ -650,7 +687,8 @@ object MainAppUiDecisionModel {
         val progressPercent: Int,
         val statusText: String,
         val installStatus: DictionaryInstallStatus,
-        val wordCountLabel: String
+        val wordCountLabel: String,
+        val isPrebuiltAvailable: Boolean = true
     )
 
     data class DictionaryItemUiDecision(
@@ -669,7 +707,7 @@ object MainAppUiDecisionModel {
             name = "DictionaryItemUiDecisionTable",
             hitPolicy = HitPolicy.FIRST
         ) {
-            rule(id = "DICT_ITEM_ACTIVE", description = "Show in-progress badge, disabled button, and inline progress bar for active dictionary row") {
+            rule(id = "DICT_ITEM_ACTIVE", description = "Show in-progress badge, disabled button, and inline progress bar for active prebuilt dictionary row") {
                 `when` { it.isActiveDownload }
                 then { input ->
                     val clamped = input.progressPercent.coerceIn(0, 100)
@@ -681,7 +719,7 @@ object MainAppUiDecisionModel {
                         showProgress = true,
                         isProgressIndeterminate = clamped <= 0,
                         progressPercent = clamped,
-                        statusMessage = input.statusText.ifBlank { "ダウンロード・構築中..." }
+                        statusMessage = input.statusText.ifBlank { "ビルド済み辞書を取得中..." }
                     )
                 }
             }
@@ -700,7 +738,23 @@ object MainAppUiDecisionModel {
                     )
                 )
             }
-            rule(id = "DICT_ITEM_UPDATE_AVAILABLE", description = "Show update badge and CTA when newer remote dictionary exists") {
+            rule(id = "DICT_ITEM_PREBUILT_UNAVAILABLE", description = "Fail-closed: disable action button when no prebuilt asset is published for this dictionary") {
+                `when` { !it.isPrebuiltAvailable }
+                then { input ->
+                    val isInstalled = input.installStatus != DictionaryInstallStatus.NOT_INSTALLED
+                    DictionaryItemUiDecision(
+                        badgeText = if (isInstalled) "導入済 (${input.wordCountLabel})" else "配信準備中",
+                        tone = if (isInstalled) StatusTone.SUCCESS else StatusTone.NEUTRAL,
+                        buttonLabel = "準備中",
+                        buttonEnabled = false,
+                        showProgress = false,
+                        isProgressIndeterminate = false,
+                        progressPercent = 0,
+                        statusMessage = ""
+                    )
+                }
+            }
+            rule(id = "DICT_ITEM_UPDATE_AVAILABLE", description = "Show update badge and CTA when newer prebuilt release exists") {
                 `when` { it.installStatus == DictionaryInstallStatus.UPDATE_AVAILABLE }
                 then { input ->
                     DictionaryItemUiDecision(
@@ -715,7 +769,7 @@ object MainAppUiDecisionModel {
                     )
                 }
             }
-            rule(id = "DICT_ITEM_UP_TO_DATE", description = "Show up-to-date badge and re-download CTA when local matches remote") {
+            rule(id = "DICT_ITEM_UP_TO_DATE", description = "Option 1: keep row re-download enabled for corruption recovery while showing up-to-date badge") {
                 `when` { it.installStatus == DictionaryInstallStatus.UP_TO_DATE }
                 then { input ->
                     DictionaryItemUiDecision(
@@ -747,7 +801,7 @@ object MainAppUiDecisionModel {
             }
             defaultValue(
                 id = "DICT_ITEM_NOT_INSTALLED",
-                description = "Show not-installed badge and download CTA",
+                description = "Show not-installed badge and prebuilt download CTA",
                 value = DictionaryItemUiDecision(
                     badgeText = "未取得",
                     tone = StatusTone.NEUTRAL,

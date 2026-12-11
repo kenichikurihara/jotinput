@@ -30,56 +30,62 @@ class MultiDictionaryTest {
         assertEquals(7, types.size)
 
         val mozcGeneral = DictionaryType.MOZC_GENERAL
-        assertEquals(10, mozcGeneral.downloadUrls.size)
-        assertTrue(mozcGeneral.downloadUrls[0].endsWith("dictionary00.txt"))
-        assertTrue(mozcGeneral.downloadUrls[9].endsWith("dictionary09.txt"))
         assertEquals(
             "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jp-latest/dict_mozc_general.bin.gz",
             mozcGeneral.prebuiltBinaryUrl
         )
+        assertEquals("mozc_general", mozcGeneral.metadataAssetKey)
 
         val sudachidict = DictionaryType.SUDACHIDICT
-        assertTrue(sudachidict.isBz2)
-        assertEquals(1, sudachidict.downloadUrls.size)
-        assertTrue(sudachidict.downloadUrls[0].contains("mozcdic-ut-sudachidict"))
         assertEquals(
             "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jp-latest/dict_sudachidict.bin.gz",
             sudachidict.prebuiltBinaryUrl
         )
+        assertEquals("sudachidict", sudachidict.metadataAssetKey)
 
         val jawiki = DictionaryType.JAWIKI
-        assertTrue(jawiki.isBz2)
         assertEquals(
             "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jawiki-latest/dict_jawiki.bin.gz",
             jawiki.prebuiltBinaryUrl
         )
+        assertEquals("jawiki", jawiki.metadataAssetKey)
 
         val places = DictionaryType.PLACE_NAMES
-        assertTrue(places.isBz2)
         assertEquals(
             "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jp-latest/dict_place_names.bin.gz",
             places.prebuiltBinaryUrl
         )
+        assertEquals("place_names", places.metadataAssetKey)
 
         val names = DictionaryType.PERSONAL_NAMES
-        assertTrue(names.isBz2)
         assertEquals(
             "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jp-latest/dict_personal_names.bin.gz",
             names.prebuiltBinaryUrl
         )
+        assertEquals("personal_names", names.metadataAssetKey)
 
         val emoji = DictionaryType.EMOJI_SYMBOLS
-        assertTrue(emoji.isCustomParser)
-        assertEquals(4, emoji.downloadUrls.size)
         assertEquals(
             "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jp-latest/dict_emoji_symbols.bin.gz",
             emoji.prebuiltBinaryUrl
         )
+        assertEquals("emoji_symbols", emoji.metadataAssetKey)
 
         val englishLexicon = DictionaryType.ENGLISH_LEXICON
-        assertTrue(englishLexicon.isCustomParser)
-        assertEquals(2, englishLexicon.downloadUrls.size)
-        assertNull(englishLexicon.prebuiltBinaryUrl)
+        assertEquals(
+            "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-latest/english_case_lexicon.tsv.gz",
+            englishLexicon.prebuiltBinaryUrl
+        )
+        assertEquals("caseLexiconGz", englishLexicon.metadataAssetKey)
+
+        // All 7 dictionaries must use HTTPS GitHub Releases prebuilt assets strictly (fail-closed, no raw upstream)
+        for (dict in types) {
+            assertTrue(
+                "Prebuilt URL for ${dict.id} must be HTTPS GitHub Releases: ${dict.prebuiltBinaryUrl}",
+                dict.prebuiltBinaryUrl.startsWith("https://github.com/kenichikurihara/jotinput/releases/download/")
+            )
+            assertTrue(dict.prebuiltBinaryUrl.endsWith(".gz"))
+        }
     }
 
     @Test

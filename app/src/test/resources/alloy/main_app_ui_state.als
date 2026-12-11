@@ -41,6 +41,9 @@ sig State {
     jaAsrReady: one Bool,
     baseDictReady: one Bool,
     outdatedDicts: one Bool,
+    missingPrebuiltDicts: one Bool,
+    prebuiltAvailable: one Bool,
+    dictItemPrebuiltAvailable: one Bool,
     provisioningActive: one Bool,
     dictDownloading: one Bool,
     dictItemTargeted: one Bool,
@@ -80,9 +83,19 @@ pred deriveUi[s: State] {
     // Global Provisioning Banner
     s.showGlobalBanner = s.provisioningActive
 
-    // DMN BulkDictionaryDownloadUiDecisionTable & DictionaryItemUiDecisionTable
-    (s.dictDownloading = True) implies (s.dictBulkShowsInProgress = True and s.dictBulkButtonEnabled = False) else (s.dictBulkShowsInProgress = False and s.dictBulkButtonEnabled = True)
-    (s.dictDownloading = True and s.dictItemTargeted = True) implies (s.dictItemShowsInProgress = True and s.dictItemButtonEnabled = False) else (s.dictItemShowsInProgress = False and s.dictItemButtonEnabled = True)
+    // DMN BulkDictionaryDownloadUiDecisionTable & DictionaryItemUiDecisionTable (Prebuilt-Only + Option 1)
+    (s.dictDownloading = True) implies (s.dictBulkShowsInProgress = True) else (s.dictBulkShowsInProgress = False)
+    (
+        s.dictDownloading = False and
+        s.prebuiltAvailable = True and
+        (s.baseDictReady = False or s.outdatedDicts = True or s.missingPrebuiltDicts = True)
+    ) implies (s.dictBulkButtonEnabled = True) else (s.dictBulkButtonEnabled = False)
+
+    (s.dictDownloading = True and s.dictItemTargeted = True) implies (s.dictItemShowsInProgress = True) else (s.dictItemShowsInProgress = False)
+    (
+        not (s.dictDownloading = True and s.dictItemTargeted = True) and
+        s.dictItemPrebuiltAvailable = True
+    ) implies (s.dictItemButtonEnabled = True) else (s.dictItemButtonEnabled = False)
 
     // SLM Engine Selector visibility
     s.showSlmSelector = s.slmEnabled
@@ -104,6 +117,9 @@ pred init[s: State] {
     s.jaAsrReady = False
     s.baseDictReady = False
     s.outdatedDicts = False
+    s.missingPrebuiltDicts = True
+    s.prebuiltAvailable = True
+    s.dictItemPrebuiltAvailable = True
     s.provisioningActive = False
     s.dictDownloading = False
     s.dictItemTargeted = False
@@ -123,6 +139,9 @@ pred switchTab[s, sNext: State, t: Tab] {
     sNext.jaAsrReady = s.jaAsrReady
     sNext.baseDictReady = s.baseDictReady
     sNext.outdatedDicts = s.outdatedDicts
+    sNext.missingPrebuiltDicts = s.missingPrebuiltDicts
+    sNext.prebuiltAvailable = s.prebuiltAvailable
+    sNext.dictItemPrebuiltAvailable = s.dictItemPrebuiltAvailable
     sNext.provisioningActive = s.provisioningActive
     sNext.dictDownloading = s.dictDownloading
     sNext.dictItemTargeted = s.dictItemTargeted
@@ -142,6 +161,9 @@ pred enableAndSelectIme[s, sNext: State] {
     sNext.jaAsrReady = s.jaAsrReady
     sNext.baseDictReady = s.baseDictReady
     sNext.outdatedDicts = s.outdatedDicts
+    sNext.missingPrebuiltDicts = s.missingPrebuiltDicts
+    sNext.prebuiltAvailable = s.prebuiltAvailable
+    sNext.dictItemPrebuiltAvailable = s.dictItemPrebuiltAvailable
     sNext.provisioningActive = s.provisioningActive
     sNext.dictDownloading = s.dictDownloading
     sNext.dictItemTargeted = s.dictItemTargeted
@@ -162,6 +184,9 @@ pred enableIme[s, sNext: State] {
     sNext.jaAsrReady = s.jaAsrReady
     sNext.baseDictReady = s.baseDictReady
     sNext.outdatedDicts = s.outdatedDicts
+    sNext.missingPrebuiltDicts = s.missingPrebuiltDicts
+    sNext.prebuiltAvailable = s.prebuiltAvailable
+    sNext.dictItemPrebuiltAvailable = s.dictItemPrebuiltAvailable
     sNext.provisioningActive = s.provisioningActive
     sNext.dictDownloading = s.dictDownloading
     sNext.dictItemTargeted = s.dictItemTargeted
@@ -183,6 +208,9 @@ pred selectIme[s, sNext: State] {
     sNext.jaAsrReady = s.jaAsrReady
     sNext.baseDictReady = s.baseDictReady
     sNext.outdatedDicts = s.outdatedDicts
+    sNext.missingPrebuiltDicts = s.missingPrebuiltDicts
+    sNext.prebuiltAvailable = s.prebuiltAvailable
+    sNext.dictItemPrebuiltAvailable = s.dictItemPrebuiltAvailable
     sNext.provisioningActive = s.provisioningActive
     sNext.dictDownloading = s.dictDownloading
     sNext.dictItemTargeted = s.dictItemTargeted
@@ -203,6 +231,9 @@ pred deselectIme[s, sNext: State] {
     sNext.jaAsrReady = s.jaAsrReady
     sNext.baseDictReady = s.baseDictReady
     sNext.outdatedDicts = s.outdatedDicts
+    sNext.missingPrebuiltDicts = s.missingPrebuiltDicts
+    sNext.prebuiltAvailable = s.prebuiltAvailable
+    sNext.dictItemPrebuiltAvailable = s.dictItemPrebuiltAvailable
     sNext.provisioningActive = s.provisioningActive
     sNext.dictDownloading = s.dictDownloading
     sNext.dictItemTargeted = s.dictItemTargeted
@@ -222,6 +253,9 @@ pred startProvisioning[s, sNext: State] {
     sNext.jaAsrReady = s.jaAsrReady
     sNext.baseDictReady = s.baseDictReady
     sNext.outdatedDicts = s.outdatedDicts
+    sNext.missingPrebuiltDicts = s.missingPrebuiltDicts
+    sNext.prebuiltAvailable = s.prebuiltAvailable
+    sNext.dictItemPrebuiltAvailable = s.dictItemPrebuiltAvailable
     sNext.provisioningActive = True
     sNext.dictDownloading = s.dictDownloading
     sNext.dictItemTargeted = s.dictItemTargeted
@@ -235,12 +269,17 @@ pred startProvisioning[s, sNext: State] {
 }
 
 pred startDictDownload[s, sNext: State] {
+    s.prebuiltAvailable = True
+    s.dictItemPrebuiltAvailable = True
     sNext.activeTab = s.activeTab
     sNext.imeEnabled = s.imeEnabled
     sNext.imeSelected = s.imeSelected
     sNext.jaAsrReady = s.jaAsrReady
     sNext.baseDictReady = s.baseDictReady
     sNext.outdatedDicts = s.outdatedDicts
+    sNext.missingPrebuiltDicts = s.missingPrebuiltDicts
+    sNext.prebuiltAvailable = s.prebuiltAvailable
+    sNext.dictItemPrebuiltAvailable = s.dictItemPrebuiltAvailable
     sNext.provisioningActive = True
     sNext.dictDownloading = True
     sNext.dictItemTargeted = True
@@ -261,6 +300,9 @@ pred completeProvisioning[s, sNext: State] {
     sNext.jaAsrReady = True
     sNext.baseDictReady = True
     sNext.outdatedDicts = False
+    sNext.missingPrebuiltDicts = False
+    sNext.prebuiltAvailable = s.prebuiltAvailable
+    sNext.dictItemPrebuiltAvailable = s.dictItemPrebuiltAvailable
     sNext.provisioningActive = False
     sNext.dictDownloading = False
     sNext.dictItemTargeted = False
@@ -273,6 +315,52 @@ pred completeProvisioning[s, sNext: State] {
     deriveUi[sNext]
 }
 
+pred setPrebuiltUnavailable[s, sNext: State] {
+    s.dictDownloading = False
+    sNext.activeTab = s.activeTab
+    sNext.imeEnabled = s.imeEnabled
+    sNext.imeSelected = s.imeSelected
+    sNext.jaAsrReady = s.jaAsrReady
+    sNext.baseDictReady = s.baseDictReady
+    sNext.outdatedDicts = s.outdatedDicts
+    sNext.missingPrebuiltDicts = s.missingPrebuiltDicts
+    sNext.prebuiltAvailable = False
+    sNext.dictItemPrebuiltAvailable = False
+    sNext.provisioningActive = s.provisioningActive
+    sNext.dictDownloading = False
+    sNext.dictItemTargeted = False
+    sNext.slmEnabled = s.slmEnabled
+    sNext.selectedEngine = s.selectedEngine
+    sNext.imeInputActive = s.imeInputActive
+    sNext.selectedModelInstalled = s.selectedModelInstalled
+    sNext.slmDownloading = s.slmDownloading
+    sNext.isUserSelection = False
+    deriveUi[sNext]
+}
+
+pred setItemPrebuiltUnavailable[s, sNext: State] {
+    s.dictDownloading = False
+    sNext.activeTab = s.activeTab
+    sNext.imeEnabled = s.imeEnabled
+    sNext.imeSelected = s.imeSelected
+    sNext.jaAsrReady = s.jaAsrReady
+    sNext.baseDictReady = s.baseDictReady
+    sNext.outdatedDicts = s.outdatedDicts
+    sNext.missingPrebuiltDicts = s.missingPrebuiltDicts
+    sNext.prebuiltAvailable = s.prebuiltAvailable
+    sNext.dictItemPrebuiltAvailable = False
+    sNext.provisioningActive = s.provisioningActive
+    sNext.dictDownloading = False
+    sNext.dictItemTargeted = False
+    sNext.slmEnabled = s.slmEnabled
+    sNext.selectedEngine = s.selectedEngine
+    sNext.imeInputActive = s.imeInputActive
+    sNext.selectedModelInstalled = s.selectedModelInstalled
+    sNext.slmDownloading = s.slmDownloading
+    sNext.isUserSelection = False
+    deriveUi[sNext]
+}
+
 pred toggleSlm[s, sNext: State] {
     sNext.activeTab = s.activeTab
     sNext.imeEnabled = s.imeEnabled
@@ -280,6 +368,9 @@ pred toggleSlm[s, sNext: State] {
     sNext.jaAsrReady = s.jaAsrReady
     sNext.baseDictReady = s.baseDictReady
     sNext.outdatedDicts = s.outdatedDicts
+    sNext.missingPrebuiltDicts = s.missingPrebuiltDicts
+    sNext.prebuiltAvailable = s.prebuiltAvailable
+    sNext.dictItemPrebuiltAvailable = s.dictItemPrebuiltAvailable
     sNext.provisioningActive = s.provisioningActive
     sNext.dictDownloading = s.dictDownloading
     sNext.dictItemTargeted = s.dictItemTargeted
@@ -306,6 +397,9 @@ pred select2B[s, sNext: State] {
     sNext.jaAsrReady = s.jaAsrReady
     sNext.baseDictReady = s.baseDictReady
     sNext.outdatedDicts = s.outdatedDicts
+    sNext.missingPrebuiltDicts = s.missingPrebuiltDicts
+    sNext.prebuiltAvailable = s.prebuiltAvailable
+    sNext.dictItemPrebuiltAvailable = s.dictItemPrebuiltAvailable
     sNext.provisioningActive = s.provisioningActive
     sNext.dictDownloading = s.dictDownloading
     sNext.dictItemTargeted = s.dictItemTargeted
@@ -325,6 +419,9 @@ pred startImeInput[s, sNext: State] {
     sNext.jaAsrReady = s.jaAsrReady
     sNext.baseDictReady = s.baseDictReady
     sNext.outdatedDicts = s.outdatedDicts
+    sNext.missingPrebuiltDicts = s.missingPrebuiltDicts
+    sNext.prebuiltAvailable = s.prebuiltAvailable
+    sNext.dictItemPrebuiltAvailable = s.dictItemPrebuiltAvailable
     sNext.provisioningActive = s.provisioningActive
     sNext.dictDownloading = s.dictDownloading
     sNext.dictItemTargeted = s.dictItemTargeted
@@ -344,6 +441,9 @@ pred closeImeInput[s, sNext: State] {
     sNext.jaAsrReady = s.jaAsrReady
     sNext.baseDictReady = s.baseDictReady
     sNext.outdatedDicts = s.outdatedDicts
+    sNext.missingPrebuiltDicts = s.missingPrebuiltDicts
+    sNext.prebuiltAvailable = s.prebuiltAvailable
+    sNext.dictItemPrebuiltAvailable = s.dictItemPrebuiltAvailable
     sNext.provisioningActive = s.provisioningActive
     sNext.dictDownloading = s.dictDownloading
     sNext.dictItemTargeted = s.dictItemTargeted
@@ -367,6 +467,8 @@ fact Traces {
         startProvisioning[s, sNext] or
         startDictDownload[s, sNext] or
         completeProvisioning[s, sNext] or
+        setPrebuiltUnavailable[s, sNext] or
+        setItemPrebuiltUnavailable[s, sNext] or
         toggleSlm[s, sNext] or
         select2B[s, sNext] or
         startImeInput[s, sNext] or
@@ -487,6 +589,32 @@ assert HeroReflectsActiveDictDownload {
     ) implies s.heroAction = HeroDownloadingDicts
 }
 
+assert BulkButtonDisabledWhenAllPrebuiltUpToDate {
+    all s: State | (
+        s.baseDictReady = True and
+        s.outdatedDicts = False and
+        s.missingPrebuiltDicts = False
+    ) implies s.dictBulkButtonEnabled = False
+}
+
+assert BulkButtonDisabledWhenNoPrebuiltAvailable {
+    all s: State | s.prebuiltAvailable = False implies s.dictBulkButtonEnabled = False
+}
+
+assert DictItemButtonDisabledWhenPrebuiltUnavailable {
+    all s: State | s.dictItemPrebuiltAvailable = False implies s.dictItemButtonEnabled = False
+}
+
+assert ItemRepairButtonRemainsEnabledWhenUpToDateAndPrebuiltAvailable {
+    all s: State | (
+        s.dictDownloading = False and
+        s.dictItemPrebuiltAvailable = True and
+        s.baseDictReady = True and
+        s.outdatedDicts = False and
+        s.missingPrebuiltDicts = False
+    ) implies s.dictItemButtonEnabled = True
+}
+
 check ReadyImpliesAllPrerequisitesMet for 6 State, 0 HeroPlaceholderSettingInput
 check HeroEnableImeHighestPriority for 6 State, 0 HeroPlaceholderSettingInput
 check TabSwitchPreservesState for 6 State, 0 HeroPlaceholderSettingInput
@@ -502,6 +630,10 @@ check NoSwitchImeCtaWhenAlreadySelectedOrDisabled for 6 State, 0 HeroPlaceholder
 check DictDownloadAlwaysShowsBulkAndItemProgress for 6 State, 0 HeroPlaceholderSettingInput
 check TargetedDictItemShowsProgressAndDisablesButton for 6 State, 0 HeroPlaceholderSettingInput
 check HeroReflectsActiveDictDownload for 6 State, 0 HeroPlaceholderSettingInput
+check BulkButtonDisabledWhenAllPrebuiltUpToDate for 6 State, 0 HeroPlaceholderSettingInput
+check BulkButtonDisabledWhenNoPrebuiltAvailable for 6 State, 0 HeroPlaceholderSettingInput
+check DictItemButtonDisabledWhenPrebuiltUnavailable for 6 State, 0 HeroPlaceholderSettingInput
+check ItemRepairButtonRemainsEnabledWhenUpToDateAndPrebuiltAvailable for 6 State, 0 HeroPlaceholderSettingInput
 
 // ============================================================================
 // Reachability (Non-Vacuity)
@@ -555,8 +687,31 @@ pred canStartAndCompleteDictDownload {
         completeProvisioning[s2, s3] and
         s3.dictDownloading = False and
         s3.baseDictReady = True and
+        s3.dictItemPrebuiltAvailable = True and
         s3.dictBulkShowsInProgress = False and
-        s3.dictBulkButtonEnabled = True
+        s3.dictBulkButtonEnabled = False and
+        s3.dictItemButtonEnabled = True
+}
+
+pred canBlockUnavailablePrebuiltItem {
+    some s1, s2: State |
+        s2 = s1.next and
+        setItemPrebuiltUnavailable[s1, s2] and
+        s2.dictItemPrebuiltAvailable = False and
+        s2.dictItemButtonEnabled = False
+}
+
+pred canKeepItemRepairWhenAllUpToDate {
+    some s1, s2, s3: State |
+        s2 = s1.next and
+        s3 = s2.next and
+        startDictDownload[s1, s2] and
+        completeProvisioning[s2, s3] and
+        s3.baseDictReady = True and
+        s3.outdatedDicts = False and
+        s3.missingPrebuiltDicts = False and
+        s3.dictBulkButtonEnabled = False and
+        s3.dictItemButtonEnabled = True
 }
 
 run canReachReadyAfterSetup for 5 State, 0 HeroPlaceholderSettingInput
@@ -564,6 +719,8 @@ run canSwitchTabsWhileProvisioning for 5 State, 0 HeroPlaceholderSettingInput
 run canEnterAndExitImeInput for 5 State, 0 HeroPlaceholderSettingInput
 run canReachSelectImeAndRecover for 5 State, 0 HeroPlaceholderSettingInput
 run canStartAndCompleteDictDownload for 5 State, 0 HeroPlaceholderSettingInput
+run canBlockUnavailablePrebuiltItem for 5 State, 0 HeroPlaceholderSettingInput
+run canKeepItemRepairWhenAllUpToDate for 5 State, 0 HeroPlaceholderSettingInput
 
 // ============================================================================
 // HeroPlaceholderSettingUiDecisionTable (Settings Tab Progressive Disclosure)

@@ -14,40 +14,20 @@ import java.util.TimeZone
 class DictionaryUpdateTrackerTest {
 
     @Test
-    fun testParseAtomFeedUpdatedMillis() {
-        val sampleAtom = """
-            <?xml version="1.0" encoding="UTF-8"?>
-            <feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en-US">
-              <id>tag:github.com,2008:/utuhiro78/mozcdic-ut-jawiki/commits/main</id>
-              <title>Recent Commits to mozcdic-ut-jawiki:main</title>
-              <updated>2026-11-03T19:29:10Z</updated>
-              <entry>
-                <updated>2026-11-03T19:29:10Z</updated>
-              </entry>
-            </feed>
-        """.trimIndent()
-
-        val millis = DictionaryUpdateTracker.parseAtomFeedUpdatedMillis(sampleAtom)
-        assertTrue("Expected positive epoch millis, got $millis", millis > 0L)
-        val formattedUtc = DictionaryUpdateTracker.formatDateMillis(millis, timeZone = TimeZone.getTimeZone("UTC"))
-        assertEquals("2026/11/03", formattedUtc)
-    }
-
-    @Test
-    fun testParseGistUpdatedMillis() {
-        val sampleGistJson = """
-            {
-              "url": "https://api.github.com/gists/39665c6e7ba6e63d6fe86c4c4b1bbd42",
-              "id": "39665c6e7ba6e63d6fe86c4c4b1bbd42",
-              "created_at": "2026-10-20T10:00:00Z",
-              "updated_at": "2026-10-26T22:18:50Z"
-            }
-        """.trimIndent()
-
-        val millis = DictionaryUpdateTracker.parseGistUpdatedMillis(sampleGistJson)
-        assertTrue("Expected positive epoch millis, got $millis", millis > 0L)
-        val formattedUtc = DictionaryUpdateTracker.formatDateMillis(millis, timeZone = TimeZone.getTimeZone("UTC"))
-        assertEquals("2026/10/26", formattedUtc)
+    fun testAllSevenSourcesUsePrebuiltMetadataEndpoints() {
+        val sources = DictionaryUpdateTracker.getAllSourceIds()
+        assertEquals(7, sources.size)
+        assertTrue(DictionaryUpdateTracker.BASE_DICT_ID !in sources)
+        for (sourceId in sources) {
+            val endpoint = DictionaryUpdateTracker.getPrebuiltMetadataEndpoint(sourceId)
+            assertNotNull("Prebuilt metadata endpoint for $sourceId must not be null", endpoint)
+            assertTrue(
+                "Prebuilt endpoint for $sourceId must be GitHub Releases HTTPS: $endpoint",
+                endpoint!!.startsWith("https://github.com/kenichikurihara/jotinput/releases/download/")
+            )
+            assertTrue(endpoint.endsWith(".json"))
+        }
+        assertNull(DictionaryUpdateTracker.getPrebuiltMetadataEndpoint(DictionaryUpdateTracker.BASE_DICT_ID))
     }
 
     @Test
@@ -100,7 +80,7 @@ class DictionaryUpdateTrackerTest {
             state = DictUpdateState.UPDATE_AVAILABLE
         )
         assertEquals(
-            "端末更新: 2026/10/15  ｜  ネット最新: 2026/11/03 (要更新)",
+            "端末更新: 2026/10/15  ｜  配信最新: 2026/11/03 (要更新)",
             outdatedInfo.formatComparisonLine()
         )
 
@@ -114,49 +94,38 @@ class DictionaryUpdateTrackerTest {
             state = DictUpdateState.NOT_INSTALLED
         )
         assertEquals(
-            "端末更新: 未導入  ｜  ネット最新: 2026/11/03",
+            "端末更新: 未導入  ｜  配信最新: 2026/11/03",
             notInstalledInfo.formatComparisonLine()
         )
-    }
 
-    @Test
-    fun testAllEightSourcesHaveRemoteEndpoints() {
-        val sources = DictionaryUpdateTracker.getAllSourceIds()
-        assertEquals(8, sources.size)
-        for (sourceId in sources) {
-            val endpoint = DictionaryUpdateTracker.getRemoteCheckEndpoint(sourceId)
-            assertNotNull("Endpoint for $sourceId must not be null", endpoint)
-            assertTrue("Endpoint for $sourceId must be HTTPS", endpoint!!.startsWith("https://"))
-        }
-    }
-
-    @Test
-    fun testParseHttpDateToMonthlyFloorMillisPreventsDailySpam() {
-        val nov12 = DictionaryUpdateTracker.parseHttpDateToMonthlyFloorMillis("Thu, 12 Nov 2026 08:45:10 GMT")
-        val nov23 = DictionaryUpdateTracker.parseHttpDateToMonthlyFloorMillis("Mon, 23 Nov 2026 02:02:36 GMT")
-        val dec02 = DictionaryUpdateTracker.parseHttpDateToMonthlyFloorMillis("Wed, 02 Dec 2026 01:00:00 GMT")
-
-        assertTrue("Expected positive UTC millis for November date", nov12 > 0L)
-        // Same UTC month floors to exact same 1st-of-month timestamp -> no daily notification spam
-        assertEquals(nov12, nov23)
-        assertEquals("2026/11/01", DictionaryUpdateTracker.formatDateMillis(nov12, timeZone = TimeZone.getTimeZone("UTC")))
-
-        // Month rollover advances remote timestamp -> triggers clean monthly update notification
-        assertTrue("Expected December floor > November floor", dec02 > nov23)
-        assertEquals("2026/12/01", DictionaryUpdateTracker.formatDateMillis(dec02, timeZone = TimeZone.getTimeZone("UTC")))
+        val unpublishedInstalledInfo = DictionaryStatusInfo(
+            sourceId = "english_lexicon",
+            displayName = "英語拡張",
+            isInstalled = true,
+            wordCount = 33000,
+            localUpdatedAtMillis = tOct15,
+            remoteUpdatedAtMillis = 0L,
+            state = DictUpdateState.INSTALLED_REMOTE_UNKNOWN,
+            isPrebuiltPublished = false
+        )
+        assertEquals(
+            "端末更新: 2026/10/15  ｜  配信状態: 準備中",
+            unpublishedInstalledInfo.formatComparisonLine()
+        )
     }
 
     @Test
     fun testPrebuiltMetadataEndpointsPreserveCcBySaSeparation() {
         val jpMeta = "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jp-latest/jp-lexicon-metadata.json"
         val wikiMeta = "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-jawiki-latest/jawiki-lexicon-metadata.json"
+        val enMeta = "https://github.com/kenichikurihara/jotinput/releases/download/lexicon-latest/lexicon-metadata.json"
 
         for (id in listOf("mozc_general", "sudachidict", "place_names", "personal_names", "emoji_symbols")) {
             assertEquals(jpMeta, DictionaryUpdateTracker.getPrebuiltMetadataEndpoint(id))
         }
         assertEquals(wikiMeta, DictionaryUpdateTracker.getPrebuiltMetadataEndpoint("jawiki"))
+        assertEquals(enMeta, DictionaryUpdateTracker.getPrebuiltMetadataEndpoint("english_lexicon"))
         assertNull(DictionaryUpdateTracker.getPrebuiltMetadataEndpoint(DictionaryUpdateTracker.BASE_DICT_ID))
-        assertNull(DictionaryUpdateTracker.getPrebuiltMetadataEndpoint("english_lexicon"))
     }
 
     @Test
@@ -223,41 +192,60 @@ class DictionaryUpdateTrackerTest {
     }
 
     @Test
-    fun testOption1ResolveEffectiveRemoteMillisPrefersPrebuiltWhenPublished() {
+    fun testResolveEffectiveRemoteMillisIsStrictPrebuiltOnly() {
         val prebuiltTs = 1765315200000L
-        val newerUpstreamTs = 1765401600000L
-        val olderUpstreamTs = 1765228800000L
 
-        // Option 1: once prebuilt is published (> 0), ignore newer uncalibrated upstream commits
         assertEquals(
             prebuiltTs,
-            DictionaryUpdateTracker.resolveEffectiveRemoteMillis(
-                upstreamMillis = newerUpstreamTs,
-                prebuiltMillis = prebuiltTs
-            )
-        )
-        assertEquals(
-            prebuiltTs,
-            DictionaryUpdateTracker.resolveEffectiveRemoteMillis(
-                upstreamMillis = olderUpstreamTs,
-                prebuiltMillis = prebuiltTs
-            )
-        )
-
-        // When prebuilt is unavailable / 404 / omitted from channel assets, fall back to upstream
-        assertEquals(
-            newerUpstreamTs,
-            DictionaryUpdateTracker.resolveEffectiveRemoteMillis(
-                upstreamMillis = newerUpstreamTs,
-                prebuiltMillis = 0L
-            )
+            DictionaryUpdateTracker.resolveEffectiveRemoteMillis(prebuiltMillis = prebuiltTs)
         )
         assertEquals(
             0L,
-            DictionaryUpdateTracker.resolveEffectiveRemoteMillis(
-                upstreamMillis = 0L,
-                prebuiltMillis = 0L
-            )
+            DictionaryUpdateTracker.resolveEffectiveRemoteMillis(prebuiltMillis = 0L)
         )
+        assertEquals(
+            0L,
+            DictionaryUpdateTracker.resolveEffectiveRemoteMillis(prebuiltMillis = -1L)
+        )
+    }
+
+    @Test
+    fun testParseEnglishLexiconMetadataCaseLexiconGzSchema() {
+        val ts = 1796948447781L
+        val enJson = """
+            {
+              "schemaVersion": 1,
+              "tag": "lexicon-latest",
+              "publishedAtMs": $ts,
+              "assets": {
+                "caseLexicon": { "name": "english_case_lexicon.tsv", "entryCount": 33112 },
+                "caseLexiconGz": { "name": "english_case_lexicon.tsv.gz", "entryCount": 33112 }
+              }
+            }
+        """.trimIndent()
+        val parsed = DictionaryUpdateTracker.parsePrebuiltChannelMetadata(enJson)
+        assertEquals(ts, parsed.publishedAtMs)
+        assertEquals(ts, parsed.publishedMillisForSource("english_lexicon"))
+        assertEquals(0L, parsed.publishedMillisForSource("sudachidict"))
+
+        val missingCaseLexicon = DictionaryUpdateTracker.parsePrebuiltChannelMetadata(
+            """{"publishedAtMs": $ts, "assets": {"lowerVocabGz": {"name": "foo.txt.gz"}}}"""
+        )
+        assertEquals(0L, missingCaseLexicon.publishedMillisForSource("english_lexicon"))
+    }
+
+    @Test
+    fun testSelectBulkDownloadSourceIdsFiltersUnpublishedAndUpToDate() {
+        val statuses = listOf(
+            DictionaryStatusInfo("mozc_general", "Mozc", isInstalled = false, wordCount = 0, localUpdatedAtMillis = 0L, remoteUpdatedAtMillis = 100L, state = DictUpdateState.NOT_INSTALLED, isPrebuiltPublished = true),
+            DictionaryStatusInfo("sudachidict", "Sudachi", isInstalled = true, wordCount = 100, localUpdatedAtMillis = 50L, remoteUpdatedAtMillis = 100L, state = DictUpdateState.UPDATE_AVAILABLE, isPrebuiltPublished = true),
+            DictionaryStatusInfo("jawiki", "Wiki", isInstalled = true, wordCount = 100, localUpdatedAtMillis = 100L, remoteUpdatedAtMillis = 100L, state = DictUpdateState.UP_TO_DATE, isPrebuiltPublished = true),
+            DictionaryStatusInfo("place_names", "Places", isInstalled = true, wordCount = 100, localUpdatedAtMillis = 100L, remoteUpdatedAtMillis = 0L, state = DictUpdateState.INSTALLED_REMOTE_UNKNOWN, isPrebuiltPublished = true),
+            DictionaryStatusInfo("personal_names", "Names", isInstalled = false, wordCount = 0, localUpdatedAtMillis = 0L, remoteUpdatedAtMillis = 0L, state = DictUpdateState.NOT_INSTALLED, isPrebuiltPublished = false),
+            DictionaryStatusInfo("english_lexicon", "English", isInstalled = true, wordCount = 100, localUpdatedAtMillis = 50L, remoteUpdatedAtMillis = 100L, state = DictUpdateState.UPDATE_AVAILABLE, isPrebuiltPublished = false)
+        )
+
+        val selected = DictionaryUpdateTracker.selectBulkDownloadSourceIds(statuses)
+        assertEquals(listOf("mozc_general", "sudachidict"), selected)
     }
 }

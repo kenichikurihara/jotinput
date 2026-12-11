@@ -231,10 +231,17 @@ android {
         }
     }
 
+    val robolectricRepoUrl = providers.systemProperty("robolectric.dependency.repo.url")
+        .orElse("https://maven-central.storage-download.googleapis.com/maven2")
+
     // Assets and native libs are compressed & unused transitive libraries stripped for compact APK (~36.9 MB debug / ~29.5 MB release)
     testOptions {
         unitTests.isReturnDefaultValues = true
         unitTests.isIncludeAndroidResources = true
+        unitTests.all { test ->
+            // Use Google's Maven Central GCS mirror by default to avoid Maven Central HTTP 429 rate-limits on CI runners
+            test.systemProperty("robolectric.dependency.repo.url", robolectricRepoUrl.get())
+        }
     }
 }
 

@@ -404,6 +404,12 @@ class GitHubAppUpdateClientTest {
             File(repoRoot, "app/src/debug/AndroidManifest.xml").exists()
         )
 
+        assertTrue(
+            "app/build.gradle.kts must point Robolectric to Google Maven Central GCS mirror to prevent Maven Central 429 rate-limits",
+            gradleKts.contains("robolectric.dependency.repo.url") &&
+                gradleKts.contains("https://maven-central.storage-download.googleapis.com/maven2")
+        )
+
         val setupAction = File(repoRoot, ".github/actions/setup-android-build/action.yml")
         assertTrue("Composite setup action must exist", setupAction.isFile)
         val setupActionYml = setupAction.readText()
@@ -411,12 +417,21 @@ class GitHubAppUpdateClientTest {
             "Composite action must cache static ccache binary and ccache-v3",
             setupActionYml.contains("ccache-bin-v4.14.3") && setupActionYml.contains("ccache-v3-")
         )
+        assertTrue(
+            "Composite action must support caching Robolectric ~/.m2 SDK jars",
+            setupActionYml.contains("with-robolectric-cache:") &&
+                setupActionYml.contains("~/.m2/repository/org/robolectric")
+        )
 
         val ciYml = File(repoRoot, ".github/workflows/android-ci.yml").readText()
         val pullRequestBlock = ciYml.substringAfter("pull_request:").substringBefore("workflow_dispatch:")
         assertFalse(
             "pull_request trigger must NEVER use paths-ignore so every PR runs CI before merge",
             pullRequestBlock.contains("paths-ignore")
+        )
+        assertTrue(
+            "android-ci.yml test-and-debug must enable Robolectric SDK cache",
+            ciYml.contains("with-robolectric-cache: 'true'")
         )
         assertTrue(
             "android-ci.yml must run parallel test-and-debug and verify-release jobs gated by build-and-test with if: always()",
