@@ -1,0 +1,543 @@
+name: Evaluate Mozc Native LLM Costs
+
+on:
+  workflow_dispatch:
+    inputs:
+      mozc_commit:
+        description: 'google/mozc git commit SHA to build and evaluate against'
+        required: true
+        default: '2b9916deb8204f121a91e6ddad7bf88f0567d706'
+        type: string
+      jp_release_tag:
+        description: 'Permissive jp GitHub release tag to hydrate scores & calibration model'
+        required: true
+        default: 'lexicon-jp-latest'
+        type: string
+      jawiki_release_tag:
+        description: 'Isolated jawiki GitHub release tag to hydrate scores'
+        required: true
+        default: 'lexicon-jawiki-latest'
+        type: string
+      floor_grid:
+        description: 'Comma-separated single-scalar cost_floor candidates for S3-dev sweep'
+        required: true
+        default: '3000,4500,6000,7000,7500'
+        type: string
+      run_mobile:
+        description: 'Also run secondary Mobile (StartPrediction / FillMobileRequest) eval'
+        required: false
+        default: true
+        type: boolean
+      include_myoji:
+        description: 'Include Mozc myoji.tsv (~2.4MB) in S1 Quality Regression suite'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eval-mozc-native-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  evaluate-mozc-native:
+    name: Build google/mozc Arms & Run Native Evaluation (P1)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 240
+
+    steps:
+      - name: Checkout JotInput repository
+        uses: actions/checkout@v4
+
+      - name: Run Python Unit Tests (Calibration, Exporter & Mozc Eval Harness)
+        run: |
+          python3 -m py_compile \
+            tools/export_mozc_llmcost.py \
+            tools/mozc_eval/__init__.py \
+            tools/mozc_eval/splits.py \
+            tools/mozc_eval/build_mergeut_dict.py \
+            tools/mozc_eval/patch_mozc_tree.py \
+            tools/mozc_eval/evaluate_mozc.py \
+            tools/mozc_eval/test_mozc_eval.py
+          python3 -W error::ResourceWarning -m unittest \
+            tools/test_llm_lexicon_calibration.py \
+            tools/test_export_mozc_llmcost.py \
+            tools/mozc_eval/test_mozc_eval.py \
+            -v
+
+      - name: Install Mozc Linux Build Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libibus-1.0-dev qt6-base-dev
+          echo "ANDROID_NDK_HOME=" >> "$GITHUB_ENV"
+
+      - name: Restore Bazel Disk Cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/bazel-disk-cache
+          key: mozc-bazel-${{ runner.os }}-${{ inputs.mozc_commit }}-${{ github.run_id }}
+          restore-keys: |
+            mozc-bazel-${{ runner.os }}-${{ inputs.mozc_commit }}-
+            mozc-bazel-${{ runner.os }}-
+
+      - name: Checkout & Patch google/mozc at Pinned Commit
+        run: |
+          MOZC_DIR="${RUNNER_TEMP}/mozc"
+          rm -rf "${MOZC_DIR}"
+          mkdir -p "${MOZC_DIR}"
+          git -C "${MOZC_DIR}" init
+          git -C "${MOZC_DIR}" fetch --depth 1 https://github.com/google/mozc.git "${{ inputs.mozc_commit }}"
+          git -C "${MOZC_DIR}" checkout FETCH_HEAD
+          python3 tools/mozc_eval/patch_mozc_tree.py --mozc-root "${MOZC_DIR}"
+
+      - name: Fetch AJIMEE-Bench Holdout & Prepare Evaluation Inputs
+        run: |
+          EVAL_IN="${RUNNER_TEMP}/eval_inputs"
+          mkdir -p "${EVAL_IN}"
+          curl -fsSL \
+            https://raw.githubusercontent.com/azooKey/AJIMEE-Bench/main/JWTD_v2/v1/evaluation_items.json \
+            -o "${RUNNER_TEMP}/ajimee_items.json"
+          python3 tools/mozc_eval/evaluate_mozc.py prepare-inputs \
+            --out-dir "${EVAL_IN}" \
+            --ajimee-json "${RUNNER_TEMP}/ajimee_items.json"
+
+      - name: Build Mozc Evaluation Binaries Once (Unmodified QR, converter_main & Batch Harness)
+        working-directory: ${{ runner.temp }}/mozc/src
+        run: |
+          mkdir -p "${RUNNER_TEMP}/bazel-disk-cache"
+          bazelisk build \
+            //converter:quality_regression_main \
+            //converter:converter_main \
+            //converter:mozc_eval_batch_main \
+            --config release_build \
+            --disk_cache="${RUNNER_TEMP}/bazel-disk-cache"
+
+      - name: Hydrate Score Caches, Export Baseline LLMCost & Build Merge-UT Baselines (M1 & M3)
+        run: |
+          MOZC_DIR="${RUNNER_TEMP}/mozc"
+          ID_DEF="${MOZC_DIR}/src/data/dictionary_oss/id.def"
+          SCORES_DIR="${RUNNER_TEMP}/jp_scores"
+          UPSTREAM_DIR="${RUNNER_TEMP}/upstream"
+          EXPORT_BASE="${RUNNER_TEMP}/exports"
+          ARM_DICTS="${RUNNER_TEMP}/arm_dicts"
+          RESULTS_OUT="${RUNNER_TEMP}/results"
+          mkdir -p "${SCORES_DIR}" "${UPSTREAM_DIR}" "${EXPORT_BASE}" "${ARM_DICTS}" "${RESULTS_OUT}"
+
+          # Hydrate jp scores + calibration_model.json + upstream UT inputs
+          python3 tools/export_mozc_llmcost.py export \
+            --channel jp \
+            --dicts sudachidict,place_names,personal_names \
+            --release-tag "${{ inputs.jp_release_tag }}" \
+            --scores-dir "${SCORES_DIR}" \
+            --upstream-dir "${UPSTREAM_DIR}" \
+            --mozc-id-def "${ID_DEF}" \
+            --mozc-commit "${{ inputs.mozc_commit }}" \
+            --out-dir "${EXPORT_BASE}/jp_default"
+
+          # Hydrate jawiki scores + upstream UT inputs (calibration_model read-only from jp_default)
+          python3 tools/export_mozc_llmcost.py export \
+            --channel jawiki \
+            --release-tag "${{ inputs.jawiki_release_tag }}" \
+            --scores-dir "${SCORES_DIR}" \
+            --calibration-model "${EXPORT_BASE}/jp_default/calibration_model.json" \
+            --upstream-dir "${UPSTREAM_DIR}" \
+            --mozc-id-def "${ID_DEF}" \
+            --mozc-commit "${{ inputs.mozc_commit }}" \
+            --out-dir "${EXPORT_BASE}/jawiki_default"
+
+          # Fetch Wikimedia jawiki index once & build M1 (permissive 3) and M3 (4 dicts)
+          python3 tools/mozc_eval/build_mergeut_dict.py \
+            --ut-files \
+              "${UPSTREAM_DIR}/sudachidict/"*.txt* \
+              "${UPSTREAM_DIR}/place_names/"*.txt* \
+              "${UPSTREAM_DIR}/personal_names/"*.txt* \
+            --mozc-dir "${MOZC_DIR}" \
+            --cache-dir "${RUNNER_TEMP}/jawiki_idx_cache" \
+            --out "${ARM_DICTS}/mozc_M1.txt" \
+            --meta-out "${RESULTS_OUT}/build_meta_M1.json"
+
+          python3 tools/mozc_eval/build_mergeut_dict.py \
+            --ut-files \
+              "${UPSTREAM_DIR}/sudachidict/"*.txt* \
+              "${UPSTREAM_DIR}/place_names/"*.txt* \
+              "${UPSTREAM_DIR}/personal_names/"*.txt* \
+              "${UPSTREAM_DIR}/jawiki/"*.txt* \
+            --mozc-dir "${MOZC_DIR}" \
+            --cache-dir "${RUNNER_TEMP}/jawiki_idx_cache" \
+            --out "${ARM_DICTS}/mozc_M3.txt" \
+            --meta-out "${RESULTS_OUT}/build_meta_M3.json"
+
+      - name: Build M0/M1 mozc.data, Cross-Check converter_main & Sweep cost_floor on S3-dev
+        run: |
+          MOZC_DIR="${RUNNER_TEMP}/mozc"
+          MOZC_SRC="${MOZC_DIR}/src"
+          ID_DEF="${MOZC_SRC}/data/dictionary_oss/id.def"
+          EXT_TXT="${MOZC_SRC}/data/dictionary_oss/dictionary_ext.txt"
+          DISK_CACHE="${RUNNER_TEMP}/bazel-disk-cache"
+          SCORES_DIR="${RUNNER_TEMP}/jp_scores"
+          UPSTREAM_DIR="${RUNNER_TEMP}/upstream"
+          EXPORT_BASE="${RUNNER_TEMP}/exports"
+          ARM_DICTS="${RUNNER_TEMP}/arm_dicts"
+          ARTIFACTS_DIR="${RUNNER_TEMP}/mozc_data"
+          EVAL_IN="${RUNNER_TEMP}/eval_inputs"
+          DEV_OUT="${RUNNER_TEMP}/dev_runs"
+          RESULTS_OUT="${RUNNER_TEMP}/results"
+          mkdir -p "${ARTIFACTS_DIR}" "${DEV_OUT}"
+
+          BATCH_BIN="${MOZC_SRC}/bazel-bin/converter/mozc_eval_batch_main"
+          CM_BIN="${MOZC_SRC}/bazel-bin/converter/converter_main"
+
+          build_mozc_data() {
+            local ext_src="$1"
+            local dst_data="$2"
+            if [ -n "${ext_src}" ]; then
+              cp -f "${ext_src}" "${EXT_TXT}"
+            else
+              : > "${EXT_TXT}"
+            fi
+            (
+              cd "${MOZC_SRC}"
+              bazelisk build //data_manager/oss:mozc.data \
+                --config release_build \
+                --disk_cache="${DISK_CACHE}"
+            )
+            cp -f --remove-destination "${MOZC_SRC}/bazel-bin/data_manager/oss/mozc.data" "${dst_data}"
+            chmod u+w "${dst_data}"
+          }
+
+          # M0 baseline
+          build_mozc_data "" "${ARTIFACTS_DIR}/mozc_M0.data"
+          "${BATCH_BIN}" \
+            --data_file="${ARTIFACTS_DIR}/mozc_M0.data" \
+            --data_type=oss \
+            --engine_type=desktop \
+            --input_tsv="${EVAL_IN}/s3_crosscheck_100.tsv" \
+            --output_jsonl="${DEV_OUT}/crosscheck_M0.jsonl"
+          python3 tools/mozc_eval/evaluate_mozc.py crosscheck \
+            --converter-main-bin "${CM_BIN}" \
+            --data-file "${ARTIFACTS_DIR}/mozc_M0.data" \
+            --input-tsv "${EVAL_IN}/s3_crosscheck_100.tsv" \
+            --batch-jsonl "${DEV_OUT}/crosscheck_M0.jsonl" \
+            --engine-type desktop
+
+          "${BATCH_BIN}" \
+            --data_file="${ARTIFACTS_DIR}/mozc_M0.data" \
+            --data_type=oss \
+            --engine_type=desktop \
+            --input_tsv="${EVAL_IN}/s3_dev.tsv" \
+            --output_jsonl="${DEV_OUT}/s3_dev_M0.jsonl"
+
+          # M1 merge-ut permissive 3
+          build_mozc_data "${ARM_DICTS}/mozc_M1.txt" "${ARTIFACTS_DIR}/mozc_M1.data"
+          "${BATCH_BIN}" \
+            --data_file="${ARTIFACTS_DIR}/mozc_M1.data" \
+            --data_type=oss \
+            --engine_type=desktop \
+            --input_tsv="${EVAL_IN}/s3_dev.tsv" \
+            --output_jsonl="${DEV_OUT}/s3_dev_M1.jsonl"
+
+          # Single-scalar cost_floor sweep strictly on S3-dev
+          SWEEP_ARGS=()
+          IFS=',' read -r -a FLOORS <<< "${{ inputs.floor_grid }}"
+          for FL in "${FLOORS[@]}"; do
+            FL="$(echo "${FL}" | tr -d '[:space:]')"
+            [ -n "${FL}" ] || continue
+            python3 tools/export_mozc_llmcost.py export \
+              --channel jp \
+              --dicts sudachidict,place_names,personal_names \
+              --scores-dir "${SCORES_DIR}" \
+              --calibration-model "${EXPORT_BASE}/jp_default/calibration_model.json" \
+              --upstream-dir "${UPSTREAM_DIR}" \
+              --offline \
+              --mozc-id-def "${ID_DEF}" \
+              --mozc-commit "${{ inputs.mozc_commit }}" \
+              --formats f2 \
+              --cost-floor "${FL}" \
+              --out-dir "${EXPORT_BASE}/jp_f${FL}"
+            python3 tools/export_mozc_llmcost.py apply-overlay \
+              --mergeut-file "${ARM_DICTS}/mozc_M1.txt" \
+              --overlay "${EXPORT_BASE}/jp_f${FL}/"mozc-llmcost-overlay-*.tsv.gz \
+              --key surface_mergeut \
+              --on-miss keep \
+              --max-miss-ratio 0.001 \
+              --report "${RESULTS_OUT}/coverage_M2_f${FL}.json" \
+              --out "${ARM_DICTS}/mozc_M2_f${FL}.txt"
+            build_mozc_data "${ARM_DICTS}/mozc_M2_f${FL}.txt" "${ARTIFACTS_DIR}/mozc_M2_f${FL}.data"
+            "${BATCH_BIN}" \
+              --data_file="${ARTIFACTS_DIR}/mozc_M2_f${FL}.data" \
+              --data_type=oss \
+              --engine_type=desktop \
+              --input_tsv="${EVAL_IN}/s3_dev.tsv" \
+              --output_jsonl="${DEV_OUT}/s3_dev_M2_f${FL}.jsonl"
+            SWEEP_ARGS+=("${FL}=${DEV_OUT}/s3_dev_M2_f${FL}.jsonl")
+          done
+
+          python3 tools/mozc_eval/evaluate_mozc.py select-floor \
+            --m0-jsonl "${DEV_OUT}/s3_dev_M0.jsonl" \
+            --m1-jsonl "${DEV_OUT}/s3_dev_M1.jsonl" \
+            --m2-floor-jsonls "${SWEEP_ARGS[@]}" \
+            --references-json "${EVAL_IN}/references.json" \
+            --out-json "${RESULTS_OUT}/selected_floor.json"
+
+          FLOOR_STAR="$(python3 -c "import json; print(json.load(open('${RESULTS_OUT}/selected_floor.json'))['selectedFloor'])")"
+          echo "FLOOR_STAR=${FLOOR_STAR}" >> "$GITHUB_ENV"
+          cp -f --remove-destination "${ARTIFACTS_DIR}/mozc_M2_f${FLOOR_STAR}.data" "${ARTIFACTS_DIR}/mozc_M2.data"
+
+      - name: Build Final Arms (M3, M4, M2-direct) at Locked cost_floor
+        run: |
+          MOZC_DIR="${RUNNER_TEMP}/mozc"
+          MOZC_SRC="${MOZC_DIR}/src"
+          ID_DEF="${MOZC_SRC}/data/dictionary_oss/id.def"
+          EXT_TXT="${MOZC_SRC}/data/dictionary_oss/dictionary_ext.txt"
+          DISK_CACHE="${RUNNER_TEMP}/bazel-disk-cache"
+          SCORES_DIR="${RUNNER_TEMP}/jp_scores"
+          UPSTREAM_DIR="${RUNNER_TEMP}/upstream"
+          EXPORT_BASE="${RUNNER_TEMP}/exports"
+          ARM_DICTS="${RUNNER_TEMP}/arm_dicts"
+          ARTIFACTS_DIR="${RUNNER_TEMP}/mozc_data"
+          RESULTS_OUT="${RUNNER_TEMP}/results"
+
+          build_mozc_data() {
+            local ext_src="$1"
+            local dst_data="$2"
+            cp -f "${ext_src}" "${EXT_TXT}"
+            (
+              cd "${MOZC_SRC}"
+              bazelisk build //data_manager/oss:mozc.data \
+                --config release_build \
+                --disk_cache="${DISK_CACHE}"
+            )
+            cp -f --remove-destination "${MOZC_SRC}/bazel-bin/data_manager/oss/mozc.data" "${dst_data}"
+            chmod u+w "${dst_data}"
+          }
+
+          # M3 merge-ut default 4 dicts
+          build_mozc_data "${ARM_DICTS}/mozc_M3.txt" "${ARTIFACTS_DIR}/mozc_M3.data"
+
+          # M4: apply jp (f=FLOOR_STAR) + jawiki (f=FLOOR_STAR) overlays onto M3
+          python3 tools/export_mozc_llmcost.py export \
+            --channel jawiki \
+            --scores-dir "${SCORES_DIR}" \
+            --calibration-model "${EXPORT_BASE}/jp_default/calibration_model.json" \
+            --upstream-dir "${UPSTREAM_DIR}" \
+            --offline \
+            --mozc-id-def "${ID_DEF}" \
+            --mozc-commit "${{ inputs.mozc_commit }}" \
+            --formats f2 \
+            --cost-floor "${FLOOR_STAR}" \
+            --out-dir "${EXPORT_BASE}/jawiki_f${FLOOR_STAR}"
+          python3 tools/export_mozc_llmcost.py apply-overlay \
+            --mergeut-file "${ARM_DICTS}/mozc_M3.txt" \
+            --overlay \
+              "${EXPORT_BASE}/jp_f${FLOOR_STAR}/"mozc-llmcost-overlay-*.tsv.gz \
+              "${EXPORT_BASE}/jawiki_f${FLOOR_STAR}/mozc-llmcost-overlay-jawiki.tsv.gz" \
+            --key surface_mergeut \
+            --on-miss keep \
+            --max-miss-ratio 0.001 \
+            --report "${RESULTS_OUT}/coverage_M4_f${FLOOR_STAR}.json" \
+            --out "${ARM_DICTS}/mozc_M4.txt"
+          build_mozc_data "${ARM_DICTS}/mozc_M4.txt" "${ARTIFACTS_DIR}/mozc_M4.data"
+
+          # M2-direct: F1 direct append sanity check
+          python3 tools/export_mozc_llmcost.py export \
+            --channel jp \
+            --dicts sudachidict,place_names,personal_names \
+            --scores-dir "${SCORES_DIR}" \
+            --calibration-model "${EXPORT_BASE}/jp_default/calibration_model.json" \
+            --upstream-dir "${UPSTREAM_DIR}" \
+            --offline \
+            --mozc-id-def "${ID_DEF}" \
+            --mozc-commit "${{ inputs.mozc_commit }}" \
+            --formats f1 \
+            --cost-floor "${FLOOR_STAR}" \
+            --out-dir "${EXPORT_BASE}/jp_f1_star"
+          bzcat "${EXPORT_BASE}/jp_f1_star/"mozcdic-llmcost-*.txt.bz2 > "${ARM_DICTS}/mozc_M2_direct.txt"
+          build_mozc_data "${ARM_DICTS}/mozc_M2_direct.txt" "${ARTIFACTS_DIR}/mozc_M2_direct.data"
+
+      - name: Evaluate All Frozen Holdout Suites (S1-S4) Across All 6 Arms
+        run: |
+          MOZC_DIR="${RUNNER_TEMP}/mozc"
+          MOZC_SRC="${MOZC_DIR}/src"
+          ARTIFACTS_DIR="${RUNNER_TEMP}/mozc_data"
+          EVAL_IN="${RUNNER_TEMP}/eval_inputs"
+          RESULTS_OUT="${RUNNER_TEMP}/results"
+          mkdir -p "${RESULTS_OUT}/qr" "${RESULTS_OUT}/desktop" "${RESULTS_OUT}/mobile"
+
+          QR_BIN="${MOZC_SRC}/bazel-bin/converter/quality_regression_main"
+          BATCH_BIN="${MOZC_SRC}/bazel-bin/converter/mozc_eval_batch_main"
+          QR_TEST_DIR="${MOZC_SRC}/data/test/quality_regression_test"
+
+          declare -A DATA_FILES=(
+            ["M0"]="${ARTIFACTS_DIR}/mozc_M0.data"
+            ["M1"]="${ARTIFACTS_DIR}/mozc_M1.data"
+            ["M2"]="${ARTIFACTS_DIR}/mozc_M2.data"
+            ["M3"]="${ARTIFACTS_DIR}/mozc_M3.data"
+            ["M4"]="${ARTIFACTS_DIR}/mozc_M4.data"
+            ["M2-direct"]="${ARTIFACTS_DIR}/mozc_M2_direct.data"
+          )
+
+          for ARM in M0 M1 M2 M3 M4 M2-direct; do
+            DFILE="${DATA_FILES[$ARM]}"
+            mkdir -p "${RESULTS_OUT}/desktop/${ARM}" "${RESULTS_OUT}/mobile/${ARM}"
+
+            # S1 Quality Regression (Desktop primary)
+            "${QR_BIN}" --data_file="${DFILE}" --data_type=oss --engine_type=desktop \
+              --test_files="${QR_TEST_DIR}/oss.tsv" \
+              --output="${RESULTS_OUT}/qr/${ARM}_oss_desktop.tsv"
+            "${QR_BIN}" --data_file="${DFILE}" --data_type=oss --engine_type=desktop \
+              --test_files="${QR_TEST_DIR}/regression.tsv" \
+              --output="${RESULTS_OUT}/qr/${ARM}_regression_desktop.tsv"
+            if [ "${{ inputs.include_myoji }}" = "true" ]; then
+              "${QR_BIN}" --data_file="${DFILE}" --data_type=oss --engine_type=desktop \
+                --test_files="${QR_TEST_DIR}/myoji.tsv" \
+                --output="${RESULTS_OUT}/qr/${ARM}_myoji_desktop.tsv"
+            fi
+
+            # S2, S3-test, S4 (Desktop primary)
+            for SUITE in s2_ajimee s3_test s4_diversity s4_flick; do
+              "${BATCH_BIN}" \
+                --data_file="${DFILE}" \
+                --data_type=oss \
+                --engine_type=desktop \
+                --input_tsv="${EVAL_IN}/${SUITE}.tsv" \
+                --output_jsonl="${RESULTS_OUT}/desktop/${ARM}/${SUITE}.jsonl"
+            done
+
+            # Secondary Mobile evaluation
+            if [ "${{ inputs.run_mobile }}" = "true" ]; then
+              "${QR_BIN}" --data_file="${DFILE}" --data_type=oss --engine_type=mobile \
+                --test_files="${QR_TEST_DIR}/oss.tsv" \
+                --output="${RESULTS_OUT}/qr/${ARM}_oss_mobile.tsv"
+              for SUITE in s2_ajimee s3_test; do
+                "${BATCH_BIN}" \
+                  --data_file="${DFILE}" \
+                  --data_type=oss \
+                  --engine_type=mobile \
+                  --input_tsv="${EVAL_IN}/${SUITE}.tsv" \
+                  --output_jsonl="${RESULTS_OUT}/mobile/${ARM}/${SUITE}.jsonl"
+              done
+            fi
+          done
+
+      - name: Analyze Results, Run Statistical Tests & Evaluate Go/No-Go Gates
+        run: |
+          RESULTS_OUT="${RUNNER_TEMP}/results"
+          EVAL_IN="${RUNNER_TEMP}/eval_inputs"
+          ARTIFACTS_DIR="${RUNNER_TEMP}/mozc_data"
+          MOZC_COMMIT="${{ inputs.mozc_commit }}"
+          python3 - <<'EOF'
+          import hashlib, json, os, sys
+          results_out = os.environ["RUNNER_TEMP"] + "/results"
+          eval_in = os.environ["RUNNER_TEMP"] + "/eval_inputs"
+          artifacts_dir = os.environ["RUNNER_TEMP"] + "/mozc_data"
+          arms = ["M0", "M1", "M2", "M3", "M4", "M2-direct"]
+          data_artifacts = {}
+          file_map = {
+              "M0": "mozc_M0.data",
+              "M1": "mozc_M1.data",
+              "M2": "mozc_M2.data",
+              "M3": "mozc_M3.data",
+              "M4": "mozc_M4.data",
+              "M2-direct": "mozc_M2_direct.data",
+          }
+          for a, fn in file_map.items():
+              p = os.path.join(artifacts_dir, fn)
+              h = hashlib.sha256()
+              with open(p, "rb") as f:
+                  for ch in iter(lambda: f.read(65536), b""):
+                      h.update(ch)
+              data_artifacts[a] = {"sizeBytes": os.path.getsize(p), "sha256": h.hexdigest()}
+
+          s1 = {}
+          desktop = {}
+          mobile = {}
+          for a in arms:
+              s1[a] = {
+                  "oss": f"{results_out}/qr/{a}_oss_desktop.tsv",
+                  "regression": f"{results_out}/qr/{a}_regression_desktop.tsv",
+              }
+              myoji_p = f"{results_out}/qr/{a}_myoji_desktop.tsv"
+              if os.path.isfile(myoji_p):
+                  s1[a]["myoji"] = myoji_p
+              desktop[a] = {
+                  k: f"{results_out}/desktop/{a}/{k}.jsonl"
+                  for k in ("s2_ajimee", "s3_test", "s4_diversity", "s4_flick")
+              }
+              mob_s3 = f"{results_out}/mobile/{a}/s3_test.jsonl"
+              if os.path.isfile(mob_s3):
+                  mobile[a] = {
+                      k: f"{results_out}/mobile/{a}/{k}.jsonl"
+                      for k in ("s2_ajimee", "s3_test")
+                  }
+
+          cfg = {
+              "referencesJson": f"{eval_in}/references.json",
+              "arms": arms,
+              "selectedFloor": int(os.environ["FLOOR_STAR"]),
+              "mozcCommit": "${{ inputs.mozc_commit }}",
+              "dataArtifacts": data_artifacts,
+              "s1": s1,
+              "desktop": desktop,
+              "mobile": mobile,
+          }
+          with open(f"{results_out}/analyze_config.json", "w", encoding="utf-8") as f:
+              json.dump(cfg, f, indent=2)
+          EOF
+          python3 tools/mozc_eval/evaluate_mozc.py analyze \
+            --config-json "${RESULTS_OUT}/analyze_config.json" \
+            --out-dir "${RESULTS_OUT}" \
+            --bootstrap-resamples 10000
+          cat "${RESULTS_OUT}/selected_floor.json"
+          python3 - <<'EOF'
+          import json, os
+          with open(os.environ["RUNNER_TEMP"] + "/results/summary.json", "r", encoding="utf-8") as f:
+              s = json.load(f)
+          print("VERDICT:", s["overallVerdict"])
+          print("GATES:", json.dumps(s["gates"], indent=2))
+          print("S3-test:", json.dumps(s["s3Test"]["comparisons"], indent=2))
+          print("S2 AJIMEE:", json.dumps(s["s2"]["comparisons"], indent=2))
+          EOF
+
+      - name: Write GitHub Step Summary
+        if: always()
+        run: |
+          RESULTS_OUT="${RUNNER_TEMP}/results"
+          if [ -f "${RESULTS_OUT}/summary.json" ]; then
+            python3 - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          rdir = os.environ["RUNNER_TEMP"] + "/results"
+          with open(f"{rdir}/summary.json", "r", encoding="utf-8") as fs:
+              s = json.load(fs)
+          with open(f"{rdir}/selected_floor.json", "r", encoding="utf-8") as ff:
+              sf = json.load(ff)
+          print(f"## Mozc Native Evaluation Verdict: **{s['overallVerdict']}** (`cost_floor={s['selectedFloor']}`)\n")
+          print("### Gates (G1-G5)")
+          for gid, g in s["gates"].items():
+              print(f"- **{gid}**: `{'PASS' if g['pass'] else 'FAIL'}`")
+          print("\n### S3-dev Floor Sweep (`M0`=" + str(sf["m0"]["top1"]) + "%, `M1`=" + str(sf["m1"]["top1"]) + "%)")
+          for row in sf["sweep"]:
+              print(f"- `floor={row['costFloor']}`: Top-1={row['top1']}%, IV-reg={row['ivRegressionsVsM0']}, ok={row['satisfiesAll']}")
+          print("\n### S3-test (n=" + str(s["s3Test"]["n"]) + ") & S2 AJIMEE (n=" + str(s["s2"]["n"]) + ")")
+          for suite in ("s3Test", "s2"):
+              print(f"#### {suite}")
+              for comp_name, comp in (s[suite].get("comparisons") or {}).items():
+                  print(f"- **{comp_name}**: ΔTop-1={comp['deltaTop1Pt']:+.4f} pt (95% CI [{comp['ci95Top1Pt'][0]:+.4f}, {comp['ci95Top1Pt'][1]:+.4f}]), W/L={comp['wins']}/{comp['losses']} (p={comp['mcnemarP']}), ΔMinCER={comp['deltaMinCer']:+.6f}")
+          EOF
+          fi
+
+      - name: Upload Mozc Native Evaluation Results Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mozc-native-eval-results
+          path: |
+            ${{ runner.temp }}/results/summary.json
+            ${{ runner.temp }}/results/regressions.json
+            ${{ runner.temp }}/results/selected_floor.json
+            ${{ runner.temp }}/results/coverage_*.json
+            ${{ runner.temp }}/results/build_meta_*.json
+            ${{ runner.temp }}/results/analyze_config.json
+            ${{ runner.temp }}/results/qr/*.tsv
+          retention-days: 30
