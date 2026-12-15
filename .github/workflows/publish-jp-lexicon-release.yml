@@ -65,8 +65,15 @@ jobs:
             tools/calibrate_mozc_dict_with_llm.py \
             tools/package_jp_lexicon_release.py \
             tools/check_jp_dict_upstream_changes.py \
-            tools/test_llm_lexicon_calibration.py
-          python3 tools/test_llm_lexicon_calibration.py
+            tools/mozc_compat/__init__.py \
+            tools/mozc_compat/mergeut_normalize.py \
+            tools/export_mozc_llmcost.py \
+            tools/test_llm_lexicon_calibration.py \
+            tools/test_export_mozc_llmcost.py
+          python3 -W error::ResourceWarning -m unittest \
+            tools/test_llm_lexicon_calibration.py \
+            tools/test_export_mozc_llmcost.py \
+            -v
 
       - name: Prepare Baseline & Optional Override Qwen3.5-2B Score Caches
         env:
