@@ -2,7 +2,7 @@
 
 - Status: **Proposal(未実装)**
 - Owner: JotInput maintainers
-- 関連: [`system_design_llm_dictionary_weight_calibration.md`](system_design_llm_dictionary_weight_calibration.md), [`mozc_ut_dictionary_best_practices.md`](mozc_ut_dictionary_best_practices.md), [`tools/calibrate_mozc_dict_with_llm.py`](../tools/calibrate_mozc_dict_with_llm.py), [`tools/package_jp_lexicon_release.py`](../tools/package_jp_lexicon_release.py)
+- 関連: [`design_mozc_llmcost_exporter.md`](design_mozc_llmcost_exporter.md) (P0 設計), [`plan_mozc_native_evaluation.md`](plan_mozc_native_evaluation.md) (P1 評価計画), [`system_design_llm_dictionary_weight_calibration.md`](system_design_llm_dictionary_weight_calibration.md), [`mozc_ut_dictionary_best_practices.md`](mozc_ut_dictionary_best_practices.md), [`tools/calibrate_mozc_dict_with_llm.py`](../tools/calibrate_mozc_dict_with_llm.py), [`tools/package_jp_lexicon_release.py`](../tools/package_jp_lexicon_release.py)
 
 ---
 
@@ -169,6 +169,6 @@ reading<TAB>surface<TAB>pos_name<TAB>llm_cost<TAB>upstream_cost<TAB>nll<TAB>n_to
 ## 8. 未決事項(要判断)
 
 1. 公開先: 自リポジトリのタグだけにするか(P2)、専用リポジトリまで作るか(P3)。
-2. F2 の品詞キー: 品詞名文字列か、`(id.def のリビジョン, ID)` の組か。現時点の推奨は品詞名。
+2. F2 の品詞キー: 品詞名文字列か、`(id.def のリビジョン, ID)` の組か。現時点の推奨は品詞名。(補足: `merge-ut-dictionaries` の `src/merge/merge_dictionaries.py` が全 UT エントリを `名詞,一般` に上書きするため、[`design_mozc_llmcost_exporter.md`](design_mozc_llmcost_exporter.md) §2 では品詞キーを外して `(reading, surface)` + `surface_mergeut` で結合する設計に整理済み)
 3. F1 / F2 でクランプ前の値を公開するか。
 4. 上流への提案(P4)をどの時点で行うか。推奨は P1 の評価で非劣性を確認した後。
