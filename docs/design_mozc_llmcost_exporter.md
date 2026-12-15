@@ -1,10 +1,13 @@
 # Design Doc: Mozc 互換 LLM コストエクスポータ(`tools/export_mozc_llmcost.py`)
 
-- Status: **Design(未実装)**
+- Status: **Implemented (P0)**
 - 親計画: [`plan_mozc_community_weight_publication.md`](plan_mozc_community_weight_publication.md) の P0
 - 評価計画: [`plan_mozc_native_evaluation.md`](plan_mozc_native_evaluation.md)(P1。本エクスポータの出力を評価する)
 - 関連実装:
-  - [`tools/calibrate_mozc_dict_with_llm.py`](../tools/calibrate_mozc_dict_with_llm.py)(`parse_dictionary_file`、`MozcCostCalibrator`、`load_score_cache_with_meta`、`LicenseIsolationError` 群)
+  - [`tools/export_mozc_llmcost.py`](../tools/export_mozc_llmcost.py)(F1/F2/F3 生成・V1–V8 検証・`apply-overlay`)
+  - [`tools/mozc_compat/mergeut_normalize.py`](../tools/mozc_compat/mergeut_normalize.py)(`utuhiro78/merge-ut-dictionaries` 正規化移植)
+  - [`tools/test_export_mozc_llmcost.py`](../tools/test_export_mozc_llmcost.py)(ユニットテスト T1–T10)
+  - [`tools/calibrate_mozc_dict_with_llm.py`](../tools/calibrate_mozc_dict_with_llm.py)(`parse_dictionary_file`、`MozcCostCalibrator`、`predict_cost_raw`、`classify_cost_source`、`load_score_cache_with_meta`、`LicenseIsolationError` 群)
   - [`tools/package_jp_lexicon_release.py`](../tools/package_jp_lexicon_release.py)
 
 ---
@@ -241,10 +244,17 @@ python3 tools/export_mozc_llmcost.py apply-overlay \
 
 ---
 
-## 10. 性能見積り
+## 10. 性能見積り・実測値・検証結果
 
-- 対象は約 3.78M エントリです。Python 標準ライブラリのストリーミング処理(キャッシュ辞書をメモリに保持)で、CI ランナー上で 10 分以内、メモリ 3 GB 以内を目標とします。
-- 実測値は実装 PR に記載します。
+- **目標予算**: 10 分以内、ピークメモリ 3 GB 以内(Python 3.12 標準ライブラリの辞書単位ストリーミング解放)。
+- **実測結果 (2 vCPU Linux VM / Python 3.12.16)**:
+  - **`jp` チャネル** (`sudachidict`, `place_names`, `personal_names` / 合計 `1,575,193` 重複排除後エントリ):
+    - 実測時間: **79.68s** (`lexicon-jp-latest` からスコア・較正モデルをハイドレートして生成+検証の前段まで)、ローカルキャッシュ利用時 **91.71s** / 最大子プロセス RSS **1,236.8 MiB**
+    - 内訳: `sudachidict` `1,272,408` 件 (`F1` `12.83 MB`, `F2` `33.79 MB`) / `place_names` `214,496` 件 (`mergeutKept=213,655`, `mergeutFilteredOut=841`, `F1` `2.10 MB`, `F2` `5.60 MB`) / `personal_names` `88,289` 件 (`F1` `0.85 MB`, `F2` `2.12 MB`)。`fallback=0` 件
+    - `validate --check-release lexicon-jp-latest`: **V1〜V8 全合格** (`v5BinaryParityChecked=true` により `dict_*.bin.gz` と全件コスト完全一致)
+  - **`jawiki` チャネル** (`jawiki` / `1,262,012` 重複排除後エントリ、`lexicon-jp-latest` から `calibration_model.json` を読み取り専用参照):
+    - 実測時間: **68.22s** (`lexicon-jawiki-latest` ハイドレート含む)、`fallback=0` 件 (`F1` `14.28 MB`, `F2` `35.41 MB`、`calibration_model.json` 非出力を確認)
+    - `validate --check-release lexicon-jawiki-latest`: **V1〜V8 全合格** (`v5BinaryParityChecked=true` で `dict_jawiki.bin.gz` と全件コスト完全一致)
 
 ---
 

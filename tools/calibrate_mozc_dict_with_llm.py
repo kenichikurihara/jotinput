@@ -248,7 +248,12 @@ def build_dictionary_license_text(
     model_id: str = DEFAULT_MODEL_ID,
     model_license: str = DEFAULT_MODEL_LICENSE,
     calibrated: bool = False,
+    output_format: str = "myasrdic_v1",
 ) -> str:
+    if output_format not in ("myasrdic_v1", "mozc_llmcost"):
+        raise ValueError(
+            f"Unsupported output_format {output_format!r}. Expected 'myasrdic_v1' or 'mozc_llmcost'."
+        )
     spec = get_dictionary_spec(source_id)
     cal_line = (
         f"Cost Calibration: Unigram costs recalibrated using {model_id} ({model_license}) "
@@ -256,6 +261,81 @@ def build_dictionary_license_text(
         if calibrated
         else "Cost Weights: Preserved from upstream dictionary / standard rule defaults.\n"
     )
+    if output_format == "mozc_llmcost":
+        file_line = (
+            f"Exported Files: mozcdic-llmcost-{source_id}.txt.bz2, "
+            f"mozc-llmcost-overlay-{source_id}.tsv.gz"
+        )
+        mod_desc = (
+            "Replaced cost column with LLM-calibrated integer unigram costs (i16) "
+            "in Mozc 5-column TSV / overlay format; normalized readings (Katakana -> Hiragana) "
+            "and sorted deterministically in UTF-8 byte order."
+        )
+        if source_id == "jawiki":
+            return (
+                "JotInput Standalone Dictionary License & Attribution Notice (jawiki)\n"
+                "=====================================================================\n\n"
+                f"{file_line}\n"
+                "License: Creative Commons Attribution-ShareAlike 3.0 Unported / 4.0 International (CC BY-SA 3.0 / 4.0)\n"
+                f"{cal_line}\n"
+                "Attribution & ShareAlike Notice:\n"
+                "- Derived from Japanese Wikipedia (https://ja.wikipedia.org/) contributors via\n"
+                "  utuhiro78/mozcdic-ut-jawiki (https://github.com/utuhiro78/mozcdic-ut-jawiki).\n"
+                "- Because Japanese Wikipedia content is licensed under CC BY-SA 3.0/4.0, this export\n"
+                "  is distributed strictly in isolation on the dedicated `mozc-llmcost-jawiki-*` channel\n"
+                "  and MUST NOT be merged into permissive dictionary exports.\n"
+                "- Modifications in this export relative to upstream `mozcdic-ut-jawiki.txt.bz2`:\n"
+                f"  1. {mod_desc}\n"
+            )
+        if source_id == "sudachidict":
+            return (
+                "JotInput Dictionary License & Attribution Notice (sudachidict)\n"
+                "==============================================================\n\n"
+                f"{file_line}\n"
+                f"License: {spec.license_spdx}\n"
+                f"{cal_line}\n"
+                "Upstream Attributions:\n"
+                "- Converted from WorksApplications SudachiDict (Apache License 2.0)\n"
+                "  via utuhiro78/mozcdic-ut-sudachidict (https://github.com/utuhiro78/mozcdic-ut-sudachidict).\n"
+                "- Portions of SudachiDict include UniDic (Copyright 2011-2013 The UniDic Consortium, BSD-3-Clause)\n"
+                "  and mecab-unidic-neologd (Copyright 2015-2019 Toshinori Sato, Apache License 2.0).\n"
+                f"- Modifications: {mod_desc}\n"
+            )
+        if source_id == "place_names":
+            return (
+                "JotInput Dictionary License & Attribution Notice (place_names)\n"
+                "==============================================================\n\n"
+                f"{file_line}\n"
+                f"License: {spec.license_spdx}\n"
+                f"{cal_line}\n"
+                "Upstream Attributions:\n"
+                "- Postal/place entries derived from Japan Post ZIP code data (Public Domain)\n"
+                "  via utuhiro78/mozcdic-ut-place-names (https://github.com/utuhiro78/mozcdic-ut-place-names).\n"
+                f"- Modifications: {mod_desc}\n"
+            )
+        if source_id == "personal_names":
+            return (
+                "JotInput Dictionary License & Attribution Notice (personal_names)\n"
+                "=================================================================\n\n"
+                f"{file_line}\n"
+                f"License: {spec.license_spdx}\n"
+                f"{cal_line}\n"
+                "Upstream Attributions:\n"
+                "- utuhiro78/mozcdic-ut-personal-names (Apache License 2.0)\n"
+                "  https://github.com/utuhiro78/mozcdic-ut-personal-names\n"
+                f"- Modifications: {mod_desc}\n"
+            )
+        return (
+            f"JotInput Dictionary License & Attribution Notice ({source_id})\n"
+            "================================================================\n\n"
+            f"{file_line}\n"
+            f"License: {spec.license_spdx}\n"
+            f"{cal_line}\n"
+            "Upstream Attributions:\n"
+            "- See upstream dictionary specification and manifest.\n"
+            f"- Modifications: {mod_desc}\n"
+        )
+
     if source_id == "jawiki":
         return (
             "JotInput Standalone Dictionary License & Attribution Notice (jawiki)\n"
@@ -1763,6 +1843,26 @@ class MozcCostCalibrator:
             metrics=metrics,
         )
 
+    def predict_cost_raw(
+        self,
+        reading: str,
+        surface: str,
+        lid: int,
+        nll: Optional[float],
+        orig_cost: Optional[int] = None,
+        blend_alpha: float = 0.0,
+    ) -> float:
+        b = self.buckets.get(pos_bucket_for_lid(lid)) or self.buckets["global"]
+        if nll is None or not math.isfinite(nll):
+            if orig_cost is not None:
+                return float(orig_cost)
+            return b.median_cost + 1500.0
+        cal = b.predict(reading, surface, float(nll))
+        if orig_cost is not None and blend_alpha > 0.0:
+            alpha = max(0.0, min(1.0, float(blend_alpha)))
+            return (1.0 - alpha) * cal + alpha * float(orig_cost)
+        return cal
+
     def predict_cost(
         self,
         reading: str,
@@ -1775,21 +1875,14 @@ class MozcCostCalibrator:
     ) -> int:
         floor = int(cost_floor_override if cost_floor_override is not None else self.cost_floor)
         ceiling = int(self.max_cost_ceiling)
-        b = self.buckets.get(pos_bucket_for_lid(lid)) or self.buckets["global"]
-
-        if nll is None or not math.isfinite(nll):
-            if orig_cost is not None:
-                raw = float(orig_cost)
-            else:
-                raw = b.median_cost + 1500.0
-        else:
-            cal = b.predict(reading, surface, float(nll))
-            if orig_cost is not None and blend_alpha > 0.0:
-                alpha = max(0.0, min(1.0, float(blend_alpha)))
-                raw = (1.0 - alpha) * cal + alpha * float(orig_cost)
-            else:
-                raw = cal
-
+        raw = self.predict_cost_raw(
+            reading=reading,
+            surface=surface,
+            lid=lid,
+            nll=nll,
+            orig_cost=orig_cost,
+            blend_alpha=blend_alpha,
+        )
         clamped = max(float(floor), min(float(ceiling), raw))
         clamped = max(-32768.0, min(32767.0, clamped))
         return int(round(clamped))
@@ -1822,6 +1915,15 @@ class MozcCostCalibrator:
             context_prefix=str(data.get("contextPrefix", DEFAULT_CONTEXT_PREFIX)),
             metrics=dict(data.get("metrics") or {}),
         )
+
+
+def classify_cost_source(nll: Optional[float], orig_cost: Optional[int]) -> str:
+    """Classifies how an exported entry's raw cost is derived."""
+    if nll is not None and math.isfinite(nll):
+        return "llm"
+    if orig_cost is not None:
+        return "upstream_fallback"
+    return "default"
 
 
 def apply_calibration(
