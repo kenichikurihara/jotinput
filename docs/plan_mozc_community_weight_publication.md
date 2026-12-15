@@ -2,7 +2,7 @@
 
 - Status: **Proposal(未実装)**
 - Owner: JotInput maintainers
-- 関連: [`design_mozc_llmcost_exporter.md`](design_mozc_llmcost_exporter.md) (P0 設計), [`plan_mozc_native_evaluation.md`](plan_mozc_native_evaluation.md) (P1 評価計画), [`system_design_llm_dictionary_weight_calibration.md`](system_design_llm_dictionary_weight_calibration.md), [`mozc_ut_dictionary_best_practices.md`](mozc_ut_dictionary_best_practices.md), [`tools/calibrate_mozc_dict_with_llm.py`](../tools/calibrate_mozc_dict_with_llm.py), [`tools/package_jp_lexicon_release.py`](../tools/package_jp_lexicon_release.py)
+- 関連: [`report_mozc_native_evaluation.md`](report_mozc_native_evaluation.md) (P1 評価レポート), [`design_mozc_llmcost_exporter.md`](design_mozc_llmcost_exporter.md) (P0 設計), [`plan_mozc_native_evaluation.md`](plan_mozc_native_evaluation.md) (P1 評価計画), [`system_design_llm_dictionary_weight_calibration.md`](system_design_llm_dictionary_weight_calibration.md), [`mozc_ut_dictionary_best_practices.md`](mozc_ut_dictionary_best_practices.md), [`tools/calibrate_mozc_dict_with_llm.py`](../tools/calibrate_mozc_dict_with_llm.py), [`tools/package_jp_lexicon_release.py`](../tools/package_jp_lexicon_release.py)
 
 ---
 
@@ -156,7 +156,7 @@ reading<TAB>surface<TAB>pos_name<TAB>llm_cost<TAB>upstream_cost<TAB>nll<TAB>n_to
 | フェーズ | 内容 | 完了条件 |
 | :--- | :--- | :--- |
 | **P0: エクスポータ実装** | `tools/export_mozc_llmcost.py` を作り、F1 / F2 / F3 を生成する。`tools/test_llm_lexicon_calibration.py` にテストを追加する。 | ユニットテストと §6-1 のフォーマット検証が通る |
-| **P1: Mozc ネイティブ評価** | §6-2 を実施し、レポートを `docs/` に置く | 非劣性を確認(未達なら公開を中止し、較正を見直す) |
+| **P1: Mozc ネイティブ評価** | §6-2 を実施し、レポートを [`report_mozc_native_evaluation.md`](report_mozc_native_evaluation.md) へ記録(Run `49560016126` 完了) | **NO-GO (`G1` 不合格 / `G2`–`G5` 合格)**。P2 公開を保留し、OOV スケール調整・文字種特徴追加後の再評価待ち。 |
 | **P2: 公開(自リポジトリ)** | 新しいタグ名前空間 `mozc-llmcost-<YYYY.MM>` / `mozc-llmcost-latest`(`--prerelease --latest=false`)で配布する。jawiki は `mozc-llmcost-jawiki-*` に分離する。週次ワークフローに組み込む。 | `/releases/latest` = アプリの `v*` のままであること。Android の `DictionaryUpdateTracker` は無関係であること。 |
 | **P3: 専用リポジトリ(任意)** | 発見しやすさのために `mozc-llmcost`(仮)リポジトリへ README、SCHEMA、評価レポート、AUR 用 PKGBUILD の例をミラーする | ユーザー判断 |
 | **P4: 上流への提案** | utuhiro78/merge-ut-dictionaries に Issue / Discussion を立て、F2 を「任意のコスト源」として取り込むか打診する。google/mozc 本体はデータの寄稿を受け付けるか不明なため、方針を確認してから判断する。 | メンテナの反応次第。押し付けはしない。 |

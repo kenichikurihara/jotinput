@@ -1,6 +1,7 @@
 # 詳細計画: Mozc 本体 (`google/mozc`) による LLM 較正コスト評価 (P1)
 
-- Status: **Plan(未実装)**
+- Status: **Completed (P1 — NO-GO)**
+- 評価レポート: [`report_mozc_native_evaluation.md`](report_mozc_native_evaluation.md) (Run `49560016126`, 総合判定 `NO-GO`)
 - 親計画: [`plan_mozc_community_weight_publication.md`](plan_mozc_community_weight_publication.md) (P1)
 - 入力仕様: [`design_mozc_llmcost_exporter.md`](design_mozc_llmcost_exporter.md) (P0)
 - 対象 Mozc リビジョン: `google/mozc` `master` SHA `2b9916deb8204f121a91e6ddad7bf88f0567d706` (調査時点。実際の評価実行時にコミット SHA を固定し、結果レポートへ記録する)
