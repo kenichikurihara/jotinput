@@ -163,7 +163,7 @@ def predict_cost(self, ..., cost_floor_override=None) -> int:
 ### 5.3 floor / ceiling と OOV オフセット (`--cost-offset`)
 
 - 既定値は `calibration_model.json` の `costFloor` / `maxCostCeiling` (`cost_offset=0`) で、JotInput の出荷物と同じ値です(`cost_offset == 0` かつ bounds 未指定時は V5 バイナリ一致検証と 100% 等価)。
-- `--cost-floor N` と `--cost-offset D` (クランプ前に全エントリへ一律加算するグローバル OOV 事前分布オフセット) を指定できます。Mozc 向けの値は P1 の評価の dev 分割で決め、決定値(`costFloor`, `costOffset`)と根拠を `manifest.json`・`.meta.json` に記録します。F2 の `llm_cost_raw` 列にはオフセット適用前の較正値のみを出力し、単調性・相対順位は常に保存されます。
+- `--cost-floor N` と `--cost-offset D` (クランプ前に全エントリへ一律加算するグローバル OOV 事前分布オフセット) を指定できます。Mozc 向けの値は P1 の評価の dev 分割(`S3-dev` + `anchor_dev`)で決め、決定値(`costFloor`, `costOffset`)と根拠を `manifest.json`・`.meta.json` に記録します。F2 の `llm_cost_raw` 列にはオフセット適用前の較正値のみを出力し、単調性・相対順位は常に保存されます。P1-v3 評価 ([`report_mozc_native_evaluation.md`](report_mozc_native_evaluation.md), Run `49752604369`) により、Mozc コミュニティ公開向けの検証済み設定は **`--cost-floor 7700 --cost-offset 1300`** (`G1`–`G5` 全ゲート `GO`) として確定済みです(CLI 既定値は後方互換のため `cost_offset=0` を維持)。
 - 語ごとの調整は**一切しません**(Anti-Anecdotal Policy)。
 
 ---
