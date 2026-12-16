@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Unit tests for `tools/export_mozc_llmcost.py` and `tools/mozc_compat/mergeut_normalize.py` (T1-T10).
+Unit tests for `tools/export_mozc_llmcost.py` and `tools/mozc_compat/mergeut_normalize.py` (T1-T11).
 """
 
 import bz2
@@ -730,6 +730,106 @@ class TestExportMozcLlmcost(unittest.TestCase):
                     "kenichikurihara/jotinput",
                     downloader=lambda _u: json.dumps({"assets": {"jawiki": {}}}).encode("utf-8"),
                 )
+
+    def test_t11_cost_offset_monotonic_shift_and_metadata(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            id_def_path = os.path.join(tmp, "id.def")
+            _write_synthetic_id_def(id_def_path)
+            calibrator = _fit_synthetic_calibrator()
+            cal_path = os.path.join(tmp, "calibration_model.json")
+            _write_calibrator_json(calibrator, cal_path)
+
+            upstream_dir = os.path.join(tmp, "upstream")
+            suda_dir = os.path.join(upstream_dir, "sudachidict")
+            os.makedirs(suda_dir, exist_ok=True)
+            with bz2.open(
+                os.path.join(suda_dir, "mozcdic-ut-sudachidict.txt.bz2"),
+                "wt",
+                encoding="utf-8",
+                newline="\n",
+            ) as f:
+                f.write("たんごぜろ\t0000\t0000\t8000\t単語零\n")
+                f.write("たんごいち\t0000\t0000\t8200\t単語壱\n")
+                f.write("たんごに\t0000\t0000\t8500\t単語弐\n")
+
+            scores_dir = os.path.join(tmp, "scores")
+            os.makedirs(scores_dir, exist_ok=True)
+            _write_score_cache(
+                os.path.join(scores_dir, "scores_sudachidict.tsv"),
+                {"単語零": (12.5, 2), "単語壱": (20.0, 2), "単語弐": (30.0, 3)},
+            )
+
+            out_base = os.path.join(tmp, "out_base")
+            out_shift = os.path.join(tmp, "out_shift")
+            m_base = exp.export_channel(
+                channel="jp",
+                dicts=["sudachidict"],
+                out_dir=out_base,
+                scores_dir=scores_dir,
+                calibration_model_path=cal_path,
+                upstream_dir=upstream_dir,
+                offline=True,
+                mozc_id_def_path=id_def_path,
+            )
+            m_shift = exp.export_channel(
+                channel="jp",
+                dicts=["sudachidict"],
+                out_dir=out_shift,
+                scores_dir=scores_dir,
+                calibration_model_path=cal_path,
+                upstream_dir=upstream_dir,
+                offline=True,
+                mozc_id_def_path=id_def_path,
+                cost_floor=7700,
+                cost_offset=1200,
+            )
+
+            self.assertEqual(m_base["costOffset"], 0)
+            self.assertFalse(m_base["costBoundsOverridden"])
+            self.assertEqual(m_shift["costOffset"], 1200)
+            self.assertEqual(m_shift["costFloor"], 7700)
+            self.assertTrue(m_shift["costBoundsOverridden"])
+
+            with open(
+                os.path.join(out_shift, "mozcdic-llmcost-sudachidict.meta.json"),
+                "r",
+                encoding="utf-8",
+            ) as fm:
+                meta = json.load(fm)
+            self.assertEqual(meta["costOffset"], 1200)
+            self.assertEqual(meta["costFloor"], 7700)
+
+            def _read_f2(path):
+                rows = {}
+                with exp._open_dict_text_reader(path) as f:
+                    f.readline()  # header
+                    for line in f:
+                        parts = line.rstrip("\n").split("\t")
+                        rows[(parts[0], parts[1])] = (int(parts[3]), float(parts[4]))
+                return rows
+
+            base_f2 = _read_f2(os.path.join(out_base, "mozc-llmcost-overlay-sudachidict.tsv.gz"))
+            shift_f2 = _read_f2(os.path.join(out_shift, "mozc-llmcost-overlay-sudachidict.tsv.gz"))
+            self.assertEqual(set(base_f2.keys()), set(shift_f2.keys()))
+            for k in base_f2:
+                _, raw_b = base_f2[k]
+                cost_s, raw_s = shift_f2[k]
+                self.assertAlmostEqual(raw_b, raw_s, places=2)
+                self.assertGreaterEqual(cost_s, 7700)
+                exp_cost = int(round(max(7700.0, min(14000.0, raw_s + 1200.0))))
+                self.assertAlmostEqual(cost_s, exp_cost, delta=1)
+
+            # validate must succeed cleanly even when costBoundsOverridden=True and --check-release is used
+            fake_meta = {"assets": {"sudachidict": {"downloadUrl": "https://example.com/dummy.gz", "sha256": "0" * 64}}}
+            val_res = exp.validate_export_dir(
+                out_shift,
+                id_def_path=id_def_path,
+                upstream_dir=upstream_dir,
+                check_release_tag="lexicon-jp-2026.12",
+                metadata_downloader=lambda _u: json.dumps(fake_meta).encode("utf-8"),
+            )
+            self.assertTrue(val_res["valid"])
+            self.assertFalse(val_res["perDict"]["sudachidict"]["v5BinaryParityChecked"])
 
 
 if __name__ == "__main__":

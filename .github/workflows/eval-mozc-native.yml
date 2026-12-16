@@ -18,10 +18,15 @@ on:
         required: true
         default: 'lexicon-jawiki-latest'
         type: string
-      floor_grid:
-        description: 'Comma-separated single-scalar cost_floor candidates for S3-dev sweep'
+      cost_floor:
+        description: 'Hard lower-bound cost_floor for OOV entries (Mozc noun_general median / merge-ut min)'
         required: true
-        default: '3000,4500,6000,7000,7500'
+        default: '7700'
+        type: string
+      offset_grid:
+        description: 'Comma-separated single-scalar global OOV cost_offset candidates for dev sweep'
+        required: true
+        default: '600,900,1100,1300,1500,1800'
         type: string
       run_mobile:
         description: 'Also run secondary Mobile (StartPrediction / FillMobileRequest) eval'
@@ -102,6 +107,9 @@ jobs:
           python3 tools/mozc_eval/evaluate_mozc.py prepare-inputs \
             --out-dir "${EVAL_IN}" \
             --ajimee-json "${RUNNER_TEMP}/ajimee_items.json"
+          python3 tools/mozc_eval/evaluate_mozc.py prepare-anchor-dev \
+            --mozc-dict-dir "${RUNNER_TEMP}/mozc/src/data/dictionary_oss" \
+            --out-dir "${EVAL_IN}"
 
       - name: Build Mozc Evaluation Binaries Once (Unmodified QR, converter_main & Batch Harness)
         working-directory: ${{ runner.temp }}/mozc/src
@@ -169,7 +177,7 @@ jobs:
             --out "${ARM_DICTS}/mozc_M3.txt" \
             --meta-out "${RESULTS_OUT}/build_meta_M3.json"
 
-      - name: Build M0/M1 mozc.data, Cross-Check converter_main & Sweep cost_floor on S3-dev
+      - name: Build M0/M1 mozc.data, Cross-Check converter_main & Sweep cost_offset on Dev
         run: |
           MOZC_DIR="${RUNNER_TEMP}/mozc"
           MOZC_SRC="${MOZC_DIR}/src"
@@ -207,6 +215,34 @@ jobs:
             chmod u+w "${dst_data}"
           }
 
+          run_dev_probes() {
+            local dfile="$1"
+            local tag="$2"
+            "${BATCH_BIN}" \
+              --data_file="${dfile}" \
+              --data_type=oss \
+              --engine_type=desktop \
+              --request_type=conversion \
+              --input_tsv="${EVAL_IN}/s3_dev.tsv" \
+              --output_jsonl="${DEV_OUT}/s3_dev_${tag}.jsonl"
+            "${BATCH_BIN}" \
+              --data_file="${dfile}" \
+              --data_type=oss \
+              --engine_type=desktop \
+              --request_type=conversion \
+              --max_candidates=30 \
+              --input_tsv="${EVAL_IN}/anchor_dev_conv.tsv" \
+              --output_jsonl="${DEV_OUT}/anchor_conv_${tag}.jsonl"
+            "${BATCH_BIN}" \
+              --data_file="${dfile}" \
+              --data_type=oss \
+              --engine_type=desktop \
+              --request_type=prediction \
+              --max_candidates=30 \
+              --input_tsv="${EVAL_IN}/anchor_dev_pred.tsv" \
+              --output_jsonl="${DEV_OUT}/anchor_pred_${tag}.jsonl"
+          }
+
           # M0 baseline
           build_mozc_data "" "${ARTIFACTS_DIR}/mozc_M0.data"
           "${BATCH_BIN}" \
@@ -222,28 +258,19 @@ jobs:
             --batch-jsonl "${DEV_OUT}/crosscheck_M0.jsonl" \
             --engine-type desktop
 
-          "${BATCH_BIN}" \
-            --data_file="${ARTIFACTS_DIR}/mozc_M0.data" \
-            --data_type=oss \
-            --engine_type=desktop \
-            --input_tsv="${EVAL_IN}/s3_dev.tsv" \
-            --output_jsonl="${DEV_OUT}/s3_dev_M0.jsonl"
+          run_dev_probes "${ARTIFACTS_DIR}/mozc_M0.data" "M0"
 
           # M1 merge-ut permissive 3
           build_mozc_data "${ARM_DICTS}/mozc_M1.txt" "${ARTIFACTS_DIR}/mozc_M1.data"
-          "${BATCH_BIN}" \
-            --data_file="${ARTIFACTS_DIR}/mozc_M1.data" \
-            --data_type=oss \
-            --engine_type=desktop \
-            --input_tsv="${EVAL_IN}/s3_dev.tsv" \
-            --output_jsonl="${DEV_OUT}/s3_dev_M1.jsonl"
+          run_dev_probes "${ARTIFACTS_DIR}/mozc_M1.data" "M1"
 
-          # Single-scalar cost_floor sweep strictly on S3-dev
+          # Single-scalar global OOV cost_offset sweep strictly on dev
+          COST_FLOOR="$(echo "${{ inputs.cost_floor }}" | tr -d '[:space:]')"
           SWEEP_ARGS=()
-          IFS=',' read -r -a FLOORS <<< "${{ inputs.floor_grid }}"
-          for FL in "${FLOORS[@]}"; do
-            FL="$(echo "${FL}" | tr -d '[:space:]')"
-            [ -n "${FL}" ] || continue
+          IFS=',' read -r -a OFFSETS <<< "${{ inputs.offset_grid }}"
+          for OFF in "${OFFSETS[@]}"; do
+            OFF="$(echo "${OFF}" | tr -d '[:space:]')"
+            [ -n "${OFF}" ] || continue
             python3 tools/export_mozc_llmcost.py export \
               --channel jp \
               --dicts sudachidict,place_names,personal_names \
@@ -254,38 +281,41 @@ jobs:
               --mozc-id-def "${ID_DEF}" \
               --mozc-commit "${{ inputs.mozc_commit }}" \
               --formats f2 \
-              --cost-floor "${FL}" \
-              --out-dir "${EXPORT_BASE}/jp_f${FL}"
+              --cost-floor "${COST_FLOOR}" \
+              --cost-offset "${OFF}" \
+              --out-dir "${EXPORT_BASE}/jp_f${COST_FLOOR}_o${OFF}"
             python3 tools/export_mozc_llmcost.py apply-overlay \
               --mergeut-file "${ARM_DICTS}/mozc_M1.txt" \
-              --overlay "${EXPORT_BASE}/jp_f${FL}/"mozc-llmcost-overlay-*.tsv.gz \
+              --overlay "${EXPORT_BASE}/jp_f${COST_FLOOR}_o${OFF}/"mozc-llmcost-overlay-*.tsv.gz \
               --key surface_mergeut \
               --on-miss keep \
               --max-miss-ratio 0.001 \
-              --report "${RESULTS_OUT}/coverage_M2_f${FL}.json" \
-              --out "${ARM_DICTS}/mozc_M2_f${FL}.txt"
-            build_mozc_data "${ARM_DICTS}/mozc_M2_f${FL}.txt" "${ARTIFACTS_DIR}/mozc_M2_f${FL}.data"
-            "${BATCH_BIN}" \
-              --data_file="${ARTIFACTS_DIR}/mozc_M2_f${FL}.data" \
-              --data_type=oss \
-              --engine_type=desktop \
-              --input_tsv="${EVAL_IN}/s3_dev.tsv" \
-              --output_jsonl="${DEV_OUT}/s3_dev_M2_f${FL}.jsonl"
-            SWEEP_ARGS+=("${FL}=${DEV_OUT}/s3_dev_M2_f${FL}.jsonl")
+              --report "${RESULTS_OUT}/coverage_M2_f${COST_FLOOR}_o${OFF}.json" \
+              --out "${ARM_DICTS}/mozc_M2_f${COST_FLOOR}_o${OFF}.txt"
+            build_mozc_data "${ARM_DICTS}/mozc_M2_f${COST_FLOOR}_o${OFF}.txt" "${ARTIFACTS_DIR}/mozc_M2_f${COST_FLOOR}_o${OFF}.data"
+            run_dev_probes "${ARTIFACTS_DIR}/mozc_M2_f${COST_FLOOR}_o${OFF}.data" "M2_o${OFF}"
+            SWEEP_ARGS+=("${COST_FLOOR}:${OFF}=${DEV_OUT}/s3_dev_M2_o${OFF}.jsonl|${DEV_OUT}/anchor_conv_M2_o${OFF}.jsonl|${DEV_OUT}/anchor_pred_M2_o${OFF}.jsonl")
           done
 
-          python3 tools/mozc_eval/evaluate_mozc.py select-floor \
+          python3 tools/mozc_eval/evaluate_mozc.py select-params \
             --m0-jsonl "${DEV_OUT}/s3_dev_M0.jsonl" \
             --m1-jsonl "${DEV_OUT}/s3_dev_M1.jsonl" \
-            --m2-floor-jsonls "${SWEEP_ARGS[@]}" \
+            --m2-candidates "${SWEEP_ARGS[@]}" \
             --references-json "${EVAL_IN}/references.json" \
-            --out-json "${RESULTS_OUT}/selected_floor.json"
+            --m0-anchor-conv-jsonl "${DEV_OUT}/anchor_conv_M0.jsonl" \
+            --m1-anchor-conv-jsonl "${DEV_OUT}/anchor_conv_M1.jsonl" \
+            --m0-anchor-pred-jsonl "${DEV_OUT}/anchor_pred_M0.jsonl" \
+            --m1-anchor-pred-jsonl "${DEV_OUT}/anchor_pred_M1.jsonl" \
+            --anchor-refs-json "${EVAL_IN}/anchor_dev_refs.json" \
+            --out-json "${RESULTS_OUT}/selected_params.json"
 
-          FLOOR_STAR="$(python3 -c "import json; print(json.load(open('${RESULTS_OUT}/selected_floor.json'))['selectedFloor'])")"
+          FLOOR_STAR="$(python3 -c "import json; print(json.load(open('${RESULTS_OUT}/selected_params.json'))['selectedFloor'])")"
+          OFFSET_STAR="$(python3 -c "import json; print(json.load(open('${RESULTS_OUT}/selected_params.json'))['selectedOffset'])")"
           echo "FLOOR_STAR=${FLOOR_STAR}" >> "$GITHUB_ENV"
-          cp -f --remove-destination "${ARTIFACTS_DIR}/mozc_M2_f${FLOOR_STAR}.data" "${ARTIFACTS_DIR}/mozc_M2.data"
+          echo "OFFSET_STAR=${OFFSET_STAR}" >> "$GITHUB_ENV"
+          cp -f --remove-destination "${ARTIFACTS_DIR}/mozc_M2_f${FLOOR_STAR}_o${OFFSET_STAR}.data" "${ARTIFACTS_DIR}/mozc_M2.data"
 
-      - name: Build Final Arms (M3, M4, M2-direct) at Locked cost_floor
+      - name: Build Final Arms (M3, M4, M2-direct) at Locked Parameters
         run: |
           MOZC_DIR="${RUNNER_TEMP}/mozc"
           MOZC_SRC="${MOZC_DIR}/src"
@@ -316,7 +346,7 @@ jobs:
           # M3 merge-ut default 4 dicts
           build_mozc_data "${ARM_DICTS}/mozc_M3.txt" "${ARTIFACTS_DIR}/mozc_M3.data"
 
-          # M4: apply jp (f=FLOOR_STAR) + jawiki (f=FLOOR_STAR) overlays onto M3
+          # M4: apply jp (f=FLOOR_STAR, o=OFFSET_STAR) + jawiki (f=FLOOR_STAR, o=OFFSET_STAR) overlays onto M3
           python3 tools/export_mozc_llmcost.py export \
             --channel jawiki \
             --scores-dir "${SCORES_DIR}" \
@@ -327,16 +357,17 @@ jobs:
             --mozc-commit "${{ inputs.mozc_commit }}" \
             --formats f2 \
             --cost-floor "${FLOOR_STAR}" \
-            --out-dir "${EXPORT_BASE}/jawiki_f${FLOOR_STAR}"
+            --cost-offset "${OFFSET_STAR}" \
+            --out-dir "${EXPORT_BASE}/jawiki_f${FLOOR_STAR}_o${OFFSET_STAR}"
           python3 tools/export_mozc_llmcost.py apply-overlay \
             --mergeut-file "${ARM_DICTS}/mozc_M3.txt" \
             --overlay \
-              "${EXPORT_BASE}/jp_f${FLOOR_STAR}/"mozc-llmcost-overlay-*.tsv.gz \
-              "${EXPORT_BASE}/jawiki_f${FLOOR_STAR}/mozc-llmcost-overlay-jawiki.tsv.gz" \
+              "${EXPORT_BASE}/jp_f${FLOOR_STAR}_o${OFFSET_STAR}/"mozc-llmcost-overlay-*.tsv.gz \
+              "${EXPORT_BASE}/jawiki_f${FLOOR_STAR}_o${OFFSET_STAR}/mozc-llmcost-overlay-jawiki.tsv.gz" \
             --key surface_mergeut \
             --on-miss keep \
             --max-miss-ratio 0.001 \
-            --report "${RESULTS_OUT}/coverage_M4_f${FLOOR_STAR}.json" \
+            --report "${RESULTS_OUT}/coverage_M4_f${FLOOR_STAR}_o${OFFSET_STAR}.json" \
             --out "${ARM_DICTS}/mozc_M4.txt"
           build_mozc_data "${ARM_DICTS}/mozc_M4.txt" "${ARTIFACTS_DIR}/mozc_M4.data"
 
@@ -352,6 +383,7 @@ jobs:
             --mozc-commit "${{ inputs.mozc_commit }}" \
             --formats f1 \
             --cost-floor "${FLOOR_STAR}" \
+            --cost-offset "${OFFSET_STAR}" \
             --out-dir "${EXPORT_BASE}/jp_f1_star"
           bzcat "${EXPORT_BASE}/jp_f1_star/"mozcdic-llmcost-*.txt.bz2 > "${ARM_DICTS}/mozc_M2_direct.txt"
           build_mozc_data "${ARM_DICTS}/mozc_M2_direct.txt" "${ARTIFACTS_DIR}/mozc_M2_direct.data"
@@ -476,6 +508,7 @@ jobs:
               "referencesJson": f"{eval_in}/references.json",
               "arms": arms,
               "selectedFloor": int(os.environ["FLOOR_STAR"]),
+              "selectedOffset": int(os.environ["OFFSET_STAR"]),
               "mozcCommit": "${{ inputs.mozc_commit }}",
               "dataArtifacts": data_artifacts,
               "s1": s1,
@@ -489,7 +522,7 @@ jobs:
             --config-json "${RESULTS_OUT}/analyze_config.json" \
             --out-dir "${RESULTS_OUT}" \
             --bootstrap-resamples 10000
-          cat "${RESULTS_OUT}/selected_floor.json"
+          cat "${RESULTS_OUT}/selected_params.json"
           python3 - <<'EOF'
           import json, os
           with open(os.environ["RUNNER_TEMP"] + "/results/summary.json", "r", encoding="utf-8") as f:
@@ -510,15 +543,15 @@ jobs:
           rdir = os.environ["RUNNER_TEMP"] + "/results"
           with open(f"{rdir}/summary.json", "r", encoding="utf-8") as fs:
               s = json.load(fs)
-          with open(f"{rdir}/selected_floor.json", "r", encoding="utf-8") as ff:
+          with open(f"{rdir}/selected_params.json", "r", encoding="utf-8") as ff:
               sf = json.load(ff)
-          print(f"## Mozc Native Evaluation Verdict: **{s['overallVerdict']}** (`cost_floor={s['selectedFloor']}`)\n")
+          print(f"## Mozc Native Evaluation Verdict: **{s['overallVerdict']}** (`cost_floor={s['selectedFloor']}`, `cost_offset={s.get('selectedOffset', 0)}`, tier=`{sf.get('selectionTier')}`)\n")
           print("### Gates (G1-G5)")
           for gid, g in s["gates"].items():
               print(f"- **{gid}**: `{'PASS' if g['pass'] else 'FAIL'}`")
-          print("\n### S3-dev Floor Sweep (`M0`=" + str(sf["m0"]["top1"]) + "%, `M1`=" + str(sf["m1"]["top1"]) + "%)")
+          print("\n### Dev Parameter Sweep (`M0`=" + str(sf["m0"]["top1"]) + "%, `M1`=" + str(sf["m1"]["top1"]) + f"%, `M1_conv_drop`={sf['m1'].get('anchorConvDropRate', 0.0)}, `M1_pred_drop`={sf['m1'].get('anchorPredDropRate', 0.0)})")
           for row in sf["sweep"]:
-              print(f"- `floor={row['costFloor']}`: Top-1={row['top1']}%, IV-reg={row['ivRegressionsVsM0']}, ok={row['satisfiesAll']}")
+              print(f"- `floor={row['costFloor']}, offset={row.get('costOffset', 0)}`: Top-1={row['top1']}%, IV-reg={row['ivRegressionsVsM0']}, convDrop={row.get('anchorConvDropRate', 0.0)}, predDrop={row.get('anchorPredDropRate', 0.0)}, ok={row['satisfiesAll']}")
           print("\n### S3-test (n=" + str(s["s3Test"]["n"]) + ") & S2 AJIMEE (n=" + str(s["s2"]["n"]) + ")")
           for suite in ("s3Test", "s2"):
               print(f"#### {suite}")
@@ -535,7 +568,7 @@ jobs:
           path: |
             ${{ runner.temp }}/results/summary.json
             ${{ runner.temp }}/results/regressions.json
-            ${{ runner.temp }}/results/selected_floor.json
+            ${{ runner.temp }}/results/selected_params.json
             ${{ runner.temp }}/results/coverage_*.json
             ${{ runner.temp }}/results/build_meta_*.json
             ${{ runner.temp }}/results/analyze_config.json

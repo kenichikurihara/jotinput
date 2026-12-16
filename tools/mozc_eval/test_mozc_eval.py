@@ -196,6 +196,145 @@ class TestMozcEvalHarness(unittest.TestCase):
             self.assertTrue(sel["constraintsSatisfied"])
             self.assertEqual(sel["selectedFloor"], 6000)
 
+            # Tied candidates on all primary metrics must prefer conservative higher costFloor
+            f7500_p = _write_res("m2_7500.jsonl", ["A", "x", "C", "D"])
+            sel_tie = em.select_cost_floor(
+                m0_p, m1_p, {6000: f6000_p, 7500: f7500_p}, refs_path, out_json
+            )
+            self.assertEqual(sel_tie["selectedFloor"], 7500)
+
+    def test_prepare_anchor_dev_deterministic_and_pos_filtered(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dict_dir = os.path.join(tmp, "dictionary_oss")
+            os.makedirs(dict_dir, exist_ok=True)
+            dict_path = os.path.join(dict_dir, "dictionary00.txt")
+            rows = [
+                # noun_general (1851), len=3, 3 surfaces -> eligible for conv
+                ("さくら", "1851", "1851", "5000", "桜"),
+                ("さくら", "1851", "1851", "6000", "佐倉"),
+                ("さくら", "1851", "1851", "7000", "櫻"),
+                # noun_general (1851), len=2, 2 surfaces -> filtered out (<3)
+                ("あめ", "1851", "1851", "5000", "雨"),
+                ("あめ", "1851", "1851", "6000", "飴"),
+                # noun_general (1851), len=1 -> filtered out (<2)
+                ("あ", "1851", "1851", "5000", "亜"),
+                ("あ", "1851", "1851", "6000", "唖"),
+                ("あ", "1851", "1851", "7000", "阿"),
+                # noun_general (1851), len=7 -> filtered out (>6)
+                ("あいうえおかき", "1851", "1851", "5000", "S1"),
+                ("あいうえおかき", "1851", "1851", "6000", "S2"),
+                ("あいうえおかき", "1851", "1851", "7000", "S3"),
+                # proper_noun (1923), len=4, 3 surfaces -> eligible for pred
+                ("あいはら", "1923", "1923", "5000", "相原"),
+                ("あいはら", "1923", "1923", "6000", "合原"),
+                ("あいはら", "1923", "1923", "6500", "愛原"),
+                # non-noun/other POS (2000) -> excluded from both pools
+                ("はしる", "2000", "2000", "4000", "走る"),
+                ("はしる", "2000", "2000", "5000", "奔る"),
+                ("はしる", "2000", "2000", "6000", "馳る"),
+            ]
+            with open(dict_path, "w", encoding="utf-8") as f:
+                for row in rows:
+                    f.write("\t".join(row) + "\n")
+
+            out_a = os.path.join(tmp, "out_a")
+            out_b = os.path.join(tmp, "out_b")
+            res_a = em.prepare_anchor_dev(dict_dir, out_a, n_conv=10, n_pred=10)
+            res_b = em.prepare_anchor_dev(dict_dir, out_b, n_conv=10, n_pred=10)
+            self.assertEqual(res_a["convCount"], 1)
+            self.assertEqual(res_a["predCount"], 1)
+            self.assertEqual(res_a["eligibleConvReadings"], 1)
+            self.assertEqual(res_a["eligiblePredReadings"], 1)
+
+            with open(res_a["anchorRefsJson"], "r", encoding="utf-8") as fa, open(
+                res_b["anchorRefsJson"], "r", encoding="utf-8"
+            ) as fb:
+                refs_a = json.load(fa)
+                refs_b = json.load(fb)
+            self.assertEqual(refs_a, refs_b)
+            self.assertEqual(refs_a["conv"]["ac_0001"]["reading"], "さくら")
+            self.assertEqual(refs_a["conv"]["ac_0001"]["surfaces"], ["佐倉", "桜", "櫻"])
+            self.assertEqual(refs_a["pred"]["ap_0001"]["reading"], "あいはら")
+            self.assertEqual(refs_a["pred"]["ap_0001"]["surfaces"], ["合原", "愛原", "相原"])
+
+    def test_select_cost_params_enforces_anchor_crowding_and_conservative_tiebreak(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            refs_path = os.path.join(tmp, "refs.json")
+            with open(refs_path, "w", encoding="utf-8") as f:
+                json.dump(
+                    {
+                        "s3_dev": {
+                            "d1": {"id": "d1", "domain": "a", "has_context": False, "refs": ["A"]},
+                            "d2": {"id": "d2", "domain": "a", "has_context": False, "refs": ["B"]},
+                        }
+                    },
+                    f,
+                )
+            anchor_refs_path = os.path.join(tmp, "anchor_refs.json")
+            with open(anchor_refs_path, "w", encoding="utf-8") as f:
+                json.dump(
+                    {
+                        "conv": {"ac_1": {"reading": "r1", "surfaces": ["C1", "C2"]}},
+                        "pred": {"ap_1": {"reading": "r2", "surfaces": ["P1", "P2", "P3", "P4"]}},
+                    },
+                    f,
+                )
+
+            def _mk_simple(name, mapping, topk_cands=None):
+                p = os.path.join(tmp, name)
+                with open(p, "w", encoding="utf-8") as f:
+                    for item_id, val in mapping.items():
+                        cands = topk_cands[item_id] if topk_cands else [{"value": val, "eff": 1}]
+                        segs = [{"key": item_id, "candidates": cands}]
+                        f.write(json.dumps({"id": item_id, "top1": val, "elapsed_us": 100, "segments": segs}) + "\n")
+                return p
+
+            m0_s3 = _mk_simple("m0_s3.jsonl", {"d1": "A", "d2": "x"})
+            m1_s3 = _mk_simple("m1_s3.jsonl", {"d1": "A", "d2": "B"})
+
+            # Anchor baseline conv (C1, C2 present) & pred (P1..P4 present in M0 & M1)
+            m0_conv = _mk_simple("m0_conv.jsonl", {"ac_1": "C1"}, {"ac_1": [{"value": "C1", "eff": 1}, {"value": "C2", "eff": 1}]})
+            m1_conv = _mk_simple("m1_conv.jsonl", {"ac_1": "C1"}, {"ac_1": [{"value": "C1", "eff": 1}, {"value": "C2", "eff": 1}]})
+            all4_preds = [{"value": f"P{i}", "eff": 1} for i in range(1, 5)]
+            dropped_pred = [{"value": f"P{i}", "eff": 1} for i in range(1, 4)]  # drops P4 -> dropRate = 0.25
+            m0_pred = _mk_simple("m0_pred.jsonl", {"ap_1": "P1"}, {"ap_1": all4_preds})
+            m1_pred = _mk_simple("m1_pred.jsonl", {"ap_1": "P1"}, {"ap_1": all4_preds})
+
+            # Candidate 7700:600 ties on S3-dev (100%, 0 IV reg) but drops P4 on anchor_pred -> MUST be rejected!
+            s3_600 = _mk_simple("s3_600.jsonl", {"d1": "A", "d2": "B"})
+            conv_600 = m1_conv
+            pred_600 = _mk_simple("pred_600.jsonl", {"ap_1": "P1"}, {"ap_1": dropped_pred})
+
+            # Candidates 7700:1200 and 7700:1500 both satisfy all 4 constraints and tie -> conservative higher offset 1500 wins!
+            s3_1200 = _mk_simple("s3_1200.jsonl", {"d1": "A", "d2": "B"})
+            s3_1500 = _mk_simple("s3_1500.jsonl", {"d1": "A", "d2": "B"})
+
+            out_json = os.path.join(tmp, "selected_params.json")
+            res = em.select_cost_params(
+                m0_jsonl=m0_s3,
+                m1_jsonl=m1_s3,
+                m2_candidates=[
+                    {"floor": 7700, "offset": 600, "s3Jsonl": s3_600, "anchorConvJsonl": conv_600, "anchorPredJsonl": pred_600},
+                    {"floor": 7700, "offset": 1200, "s3Jsonl": s3_1200, "anchorConvJsonl": m1_conv, "anchorPredJsonl": m1_pred},
+                    {"floor": 7700, "offset": 1500, "s3Jsonl": s3_1500, "anchorConvJsonl": m1_conv, "anchorPredJsonl": m1_pred},
+                ],
+                references_json=refs_path,
+                out_json=out_json,
+                m0_anchor_conv_jsonl=m0_conv,
+                m1_anchor_conv_jsonl=m1_conv,
+                m0_anchor_pred_jsonl=m0_pred,
+                m1_anchor_pred_jsonl=m1_pred,
+                anchor_refs_json=anchor_refs_path,
+            )
+            self.assertTrue(res["constraintsSatisfied"])
+            self.assertEqual(res["selectionTier"], "all_constraints")
+            self.assertEqual(res["selectedFloor"], 7700)
+            self.assertEqual(res["selectedOffset"], 1500)
+            self.assertFalse(res["sweep"][0]["satisfiesAnchorPredConstraint"])
+            self.assertFalse(res["sweep"][0]["satisfiesAll"])
+            self.assertTrue(res["sweep"][1]["satisfiesAll"])
+            self.assertTrue(res["sweep"][2]["satisfiesAll"])
+
     def test_converter_main_output_parser_and_crosscheck(self):
         fake_stdout = "\n".join(
             [
