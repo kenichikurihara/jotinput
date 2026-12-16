@@ -257,7 +257,7 @@ class TestMozcEvalHarness(unittest.TestCase):
             self.assertEqual(refs_a["pred"]["ap_0001"]["reading"], "あいはら")
             self.assertEqual(refs_a["pred"]["ap_0001"]["surfaces"], ["合原", "愛原", "相原"])
 
-    def test_select_cost_params_enforces_anchor_crowding_and_conservative_tiebreak(self):
+    def test_select_cost_params_enforces_anchor_crowding_and_pareto_min_offset(self):
         with tempfile.TemporaryDirectory() as tmp:
             refs_path = os.path.join(tmp, "refs.json")
             with open(refs_path, "w", encoding="utf-8") as f:
@@ -292,31 +292,34 @@ class TestMozcEvalHarness(unittest.TestCase):
             m0_s3 = _mk_simple("m0_s3.jsonl", {"d1": "A", "d2": "x"})
             m1_s3 = _mk_simple("m1_s3.jsonl", {"d1": "A", "d2": "B"})
 
-            # Anchor baseline conv (C1, C2 present) & pred (P1..P4 present in M0 & M1)
+            # Anchor baseline conv (C1, C2 present) & pred (M0 has P1..P4; M1 drops P4 -> dropRate = 0.25)
             m0_conv = _mk_simple("m0_conv.jsonl", {"ac_1": "C1"}, {"ac_1": [{"value": "C1", "eff": 1}, {"value": "C2", "eff": 1}]})
             m1_conv = _mk_simple("m1_conv.jsonl", {"ac_1": "C1"}, {"ac_1": [{"value": "C1", "eff": 1}, {"value": "C2", "eff": 1}]})
             all4_preds = [{"value": f"P{i}", "eff": 1} for i in range(1, 5)]
-            dropped_pred = [{"value": f"P{i}", "eff": 1} for i in range(1, 4)]  # drops P4 -> dropRate = 0.25
+            dropped1_pred = [{"value": f"P{i}", "eff": 1} for i in range(1, 4)]  # dropRate = 0.25
+            dropped2_pred = [{"value": f"P{i}", "eff": 1} for i in range(1, 3)]  # dropRate = 0.50
             m0_pred = _mk_simple("m0_pred.jsonl", {"ap_1": "P1"}, {"ap_1": all4_preds})
-            m1_pred = _mk_simple("m1_pred.jsonl", {"ap_1": "P1"}, {"ap_1": all4_preds})
+            m1_pred = _mk_simple("m1_pred.jsonl", {"ap_1": "P1"}, {"ap_1": dropped1_pred})
 
-            # Candidate 7700:600 ties on S3-dev (100%, 0 IV reg) but drops P4 on anchor_pred -> MUST be rejected!
+            # Candidate 7700:600 ties on S3-dev (100%, 0 IV reg) but drops P3 & P4 (0.50 > M1 0.25) -> MUST be rejected!
             s3_600 = _mk_simple("s3_600.jsonl", {"d1": "A", "d2": "B"})
-            conv_600 = m1_conv
-            pred_600 = _mk_simple("pred_600.jsonl", {"ap_1": "P1"}, {"ap_1": dropped_pred})
+            pred_600 = _mk_simple("pred_600.jsonl", {"ap_1": "P1"}, {"ap_1": dropped2_pred})
 
-            # Candidates 7700:1200 and 7700:1500 both satisfy all 4 constraints and tie -> conservative higher offset 1500 wins!
+            # Candidates 7700:1200 (dropRate = 0.25 <= M1) and 7700:1500 (dropRate = 0.0 <= M1) both satisfy all 4
+            # constraints and tie on S3-dev -> Pareto minimum feasible offset 1200 wins (avoiding overshoot to 1500)!
             s3_1200 = _mk_simple("s3_1200.jsonl", {"d1": "A", "d2": "B"})
+            pred_1200 = _mk_simple("pred_1200.jsonl", {"ap_1": "P1"}, {"ap_1": dropped1_pred})
             s3_1500 = _mk_simple("s3_1500.jsonl", {"d1": "A", "d2": "B"})
+            pred_1500 = m0_pred
 
             out_json = os.path.join(tmp, "selected_params.json")
             res = em.select_cost_params(
                 m0_jsonl=m0_s3,
                 m1_jsonl=m1_s3,
                 m2_candidates=[
-                    {"floor": 7700, "offset": 600, "s3Jsonl": s3_600, "anchorConvJsonl": conv_600, "anchorPredJsonl": pred_600},
-                    {"floor": 7700, "offset": 1200, "s3Jsonl": s3_1200, "anchorConvJsonl": m1_conv, "anchorPredJsonl": m1_pred},
-                    {"floor": 7700, "offset": 1500, "s3Jsonl": s3_1500, "anchorConvJsonl": m1_conv, "anchorPredJsonl": m1_pred},
+                    {"floor": 7700, "offset": 600, "s3Jsonl": s3_600, "anchorConvJsonl": m1_conv, "anchorPredJsonl": pred_600},
+                    {"floor": 7700, "offset": 1200, "s3Jsonl": s3_1200, "anchorConvJsonl": m1_conv, "anchorPredJsonl": pred_1200},
+                    {"floor": 7700, "offset": 1500, "s3Jsonl": s3_1500, "anchorConvJsonl": m1_conv, "anchorPredJsonl": pred_1500},
                 ],
                 references_json=refs_path,
                 out_json=out_json,
@@ -329,11 +332,78 @@ class TestMozcEvalHarness(unittest.TestCase):
             self.assertTrue(res["constraintsSatisfied"])
             self.assertEqual(res["selectionTier"], "all_constraints")
             self.assertEqual(res["selectedFloor"], 7700)
-            self.assertEqual(res["selectedOffset"], 1500)
+            self.assertEqual(res["selectedOffset"], 1200)
             self.assertFalse(res["sweep"][0]["satisfiesAnchorPredConstraint"])
             self.assertFalse(res["sweep"][0]["satisfiesAll"])
             self.assertTrue(res["sweep"][1]["satisfiesAll"])
             self.assertTrue(res["sweep"][2]["satisfiesAll"])
+
+    def test_select_cost_params_fallback_min_crowding(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            refs_path = os.path.join(tmp, "refs.json")
+            with open(refs_path, "w", encoding="utf-8") as f:
+                json.dump(
+                    {
+                        "s3_dev": {
+                            "d1": {"id": "d1", "domain": "a", "has_context": False, "refs": ["A"]},
+                            "d2": {"id": "d2", "domain": "a", "has_context": False, "refs": ["B"]},
+                        }
+                    },
+                    f,
+                )
+            anchor_refs_path = os.path.join(tmp, "anchor_refs.json")
+            with open(anchor_refs_path, "w", encoding="utf-8") as f:
+                json.dump(
+                    {
+                        "conv": {"ac_1": {"reading": "r1", "surfaces": ["C1", "C2"]}},
+                        "pred": {"ap_1": {"reading": "r2", "surfaces": ["P1", "P2", "P3", "P4"]}},
+                    },
+                    f,
+                )
+
+            def _mk_simple(name, mapping, topk_cands=None):
+                p = os.path.join(tmp, name)
+                with open(p, "w", encoding="utf-8") as f:
+                    for item_id, val in mapping.items():
+                        cands = topk_cands[item_id] if topk_cands else [{"value": val, "eff": 1}]
+                        segs = [{"key": item_id, "candidates": cands}]
+                        f.write(json.dumps({"id": item_id, "top1": val, "elapsed_us": 100, "segments": segs}) + "\n")
+                return p
+
+            m0_s3 = _mk_simple("m0_s3.jsonl", {"d1": "A", "d2": "x"})
+            m1_s3 = _mk_simple("m1_s3.jsonl", {"d1": "A", "d2": "B"})
+            m0_conv = _mk_simple("m0_conv.jsonl", {"ac_1": "C1"}, {"ac_1": [{"value": "C1", "eff": 1}, {"value": "C2", "eff": 1}]})
+            m1_conv = m0_conv
+            all4_preds = [{"value": f"P{i}", "eff": 1} for i in range(1, 5)]
+            dropped1_pred = [{"value": f"P{i}", "eff": 1} for i in range(1, 4)]  # dropRate = 0.25
+            dropped2_pred = [{"value": f"P{i}", "eff": 1} for i in range(1, 3)]  # dropRate = 0.50
+            m0_pred = _mk_simple("m0_pred.jsonl", {"ap_1": "P1"}, {"ap_1": all4_preds})
+            m1_pred = m0_pred  # M1 drops nothing -> dropRate = 0.0
+
+            s3_600 = m1_s3
+            pred_600 = _mk_simple("pred_600.jsonl", {"ap_1": "P1"}, {"ap_1": dropped2_pred})
+            s3_1200 = m1_s3
+            pred_1200 = _mk_simple("pred_1200.jsonl", {"ap_1": "P1"}, {"ap_1": dropped1_pred})
+
+            out_json = os.path.join(tmp, "selected_params_fallback.json")
+            res = em.select_cost_params(
+                m0_jsonl=m0_s3,
+                m1_jsonl=m1_s3,
+                m2_candidates=[
+                    {"floor": 7700, "offset": 600, "s3Jsonl": s3_600, "anchorConvJsonl": m1_conv, "anchorPredJsonl": pred_600},
+                    {"floor": 7700, "offset": 1200, "s3Jsonl": s3_1200, "anchorConvJsonl": m1_conv, "anchorPredJsonl": pred_1200},
+                ],
+                references_json=refs_path,
+                out_json=out_json,
+                m0_anchor_conv_jsonl=m0_conv,
+                m1_anchor_conv_jsonl=m1_conv,
+                m0_anchor_pred_jsonl=m0_pred,
+                m1_anchor_pred_jsonl=m1_pred,
+                anchor_refs_json=anchor_refs_path,
+            )
+            self.assertFalse(res["constraintsSatisfied"])
+            self.assertEqual(res["selectionTier"], "fallback_min_crowding")
+            self.assertEqual(res["selectedOffset"], 1200)
 
     def test_converter_main_output_parser_and_crosscheck(self):
         fake_stdout = "\n".join(
