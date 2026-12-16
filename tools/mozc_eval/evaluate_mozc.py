@@ -1033,11 +1033,10 @@ def select_cost_params(
             key=lambda r: (
                 r["top1"],
                 r["mrr"],
+                -r["minCer"],
                 -r["ivRegressionRateVsM0"],
-                -r["anchorPredDropRate"],
-                -r["anchorConvDropRate"],
-                r["costOffset"],
-                r["costFloor"],
+                -r["costOffset"],
+                -r["costFloor"],
             ),
         )
     elif safety_ok:
@@ -1047,10 +1046,10 @@ def select_cost_params(
             key=lambda r: (
                 r["top1"],
                 r["mrr"],
-                -r["anchorPredDropRate"],
-                -r["anchorConvDropRate"],
-                r["costOffset"],
-                r["costFloor"],
+                -r["minCer"],
+                -r["ivRegressionRateVsM0"],
+                -r["costOffset"],
+                -r["costFloor"],
             ),
         )
     elif anchor_ok:
@@ -1060,11 +1059,10 @@ def select_cost_params(
             key=lambda r: (
                 r["top1"],
                 r["mrr"],
+                -r["minCer"],
                 -r["ivRegressionRateVsM0"],
-                -r["anchorPredDropRate"],
-                -r["anchorConvDropRate"],
-                r["costOffset"],
-                r["costFloor"],
+                -r["costOffset"],
+                -r["costFloor"],
             ),
         )
     else:
@@ -1075,6 +1073,7 @@ def select_cost_params(
                 -(r["anchorPredDropRate"] + r["anchorConvDropRate"]),
                 r["top1"],
                 r["mrr"],
+                -r["minCer"],
                 -r["ivRegressionRateVsM0"],
                 r["costOffset"],
                 r["costFloor"],
