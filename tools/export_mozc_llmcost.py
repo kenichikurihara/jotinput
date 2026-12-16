@@ -431,8 +431,8 @@ def _build_schema_markdown() -> str:
             "  1. `reading` — Normalized Hiragana reading.",
             "  2. `surface` — Original upstream surface.",
             f"  3. `surface_mergeut` — `utuhiro78/merge-ut-dictionaries` (`{UPSTREAM_MERGEUT_COMMIT[:12]}`) length-checked + NFKC + tilde-normalized surface (empty string when dropped by length filter `<2` or `>25`).",
-            "  4. `llm_cost` — Clamped `i16` calibrated cost (identical to F1 `cost`).",
-            "  5. `llm_cost_raw` — Unclamped calibrated float cost (2 decimal places).",
+            "  4. `llm_cost` — Shifted & clamped `i16` calibrated cost (identical to F1 `cost`).",
+            "  5. `llm_cost_raw` — Unshifted, unclamped calibrated float cost (2 decimal places).",
             "  6. `nll` — Bigram-factorized NLL under `Qwen/Qwen3.5-2B` with context prefix `\"これは\"` (empty when missing).",
             "  7. `n_tokens` — Subword token count of `surface` (empty when NLL missing).",
             "  8. `upstream_cost` — Original cost column from upstream source TSV (empty if unweighted).",
@@ -448,7 +448,7 @@ def _build_schema_markdown() -> str:
             "  feats = [1.0, nll, nll / max(1, len(surface)), float(max(1, len(surface))), float(max(1, len(reading)))]",
             "  z = sum(w * f for w, f in zip(bucket['weights'], feats))",
             "  raw_cost = piecewise_linear_interp(z, bucket['x_knots'], bucket['y_knots'])",
-            "  clamped_i16 = round(max(floor, min(ceiling, raw_cost)))",
+            "  clamped_i16 = round(max(floor, min(ceiling, raw_cost + cost_offset)))",
             "  ```",
             "",
         ]
@@ -533,6 +533,7 @@ def export_channel(
     id_policy: str = "noun-general",
     cost_floor: Optional[int] = None,
     cost_ceiling: Optional[int] = None,
+    cost_offset: int = 0,
     max_fallback_ratio: float = 0.001,
     allow_mixed_scoring: bool = False,
     metadata_downloader: Optional[Callable[[str], bytes]] = None,
@@ -627,6 +628,7 @@ def export_channel(
         effective_ceiling = int(
             cost_ceiling if cost_ceiling is not None else calibrator.max_cost_ceiling
         )
+        effective_offset = int(cost_offset)
         if effective_floor > effective_ceiling:
             raise ValueError(
                 f"cost_floor ({effective_floor}) exceeds cost_ceiling ({effective_ceiling})."
@@ -634,6 +636,7 @@ def export_channel(
         cost_bounds_overridden = (
             effective_floor != calibrator.cost_floor
             or effective_ceiling != calibrator.max_cost_ceiling
+            or effective_offset != 0
         )
         expected_method = infer_scoring_method_from_model_id(calibrator.model_id)
         anchor_cache_sentinel = os.path.join(eff_scores_dir, "scores_mozc_general.tsv")
@@ -741,7 +744,8 @@ def export_channel(
                         nll=nll,
                         orig_cost=rec.orig_cost,
                     )
-                    clamped = max(float(effective_floor), min(float(effective_ceiling), raw_cost))
+                    shifted = raw_cost + float(effective_offset)
+                    clamped = max(float(effective_floor), min(float(effective_ceiling), shifted))
                     clamped = max(-32768.0, min(32767.0, clamped))
                     llm_cost = int(round(clamped))
 
@@ -886,6 +890,7 @@ def export_channel(
                         "contextPrefix": calibrator.context_prefix,
                         "costFloor": effective_floor,
                         "maxCostCeiling": effective_ceiling,
+                        "costOffset": effective_offset,
                         "costBoundsOverridden": cost_bounds_overridden,
                         "counts": counts,
                         "upstream": upstream_manifest[source_id],
@@ -983,6 +988,7 @@ def export_channel(
             "schemaMdSha256": schema_sha,
             "costFloor": effective_floor,
             "maxCostCeiling": effective_ceiling,
+            "costOffset": effective_offset,
             "costBoundsOverridden": cost_bounds_overridden,
             "maxFallbackRatio": max_fallback_ratio,
             "scoreCacheSha256": score_cache_shas,
@@ -1541,6 +1547,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_exp.add_argument("--id-policy", default="noun-general", choices=list(VALID_ID_POLICIES))
     p_exp.add_argument("--cost-floor", type=int, default=None, help="Override calibration floor cost")
     p_exp.add_argument("--cost-ceiling", type=int, default=None, help="Override calibration ceiling cost")
+    p_exp.add_argument(
+        "--cost-offset",
+        type=int,
+        default=0,
+        help="Global additive OOV prior cost offset applied before clamping (default: 0)",
+    )
     p_exp.add_argument("--max-fallback-ratio", type=float, default=0.001)
     p_exp.add_argument("--allow-mixed-scoring", action="store_true")
     p_exp.add_argument("--out-dir", required=True, help="Output bundle directory")
@@ -1587,6 +1599,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             id_policy=args.id_policy,
             cost_floor=args.cost_floor,
             cost_ceiling=args.cost_ceiling,
+            cost_offset=args.cost_offset,
             max_fallback_ratio=args.max_fallback_ratio,
             allow_mixed_scoring=args.allow_mixed_scoring,
         )

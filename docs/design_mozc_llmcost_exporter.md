@@ -128,7 +128,7 @@ reading<TAB>left_id<TAB>right_id<TAB>cost<TAB>surface
   - `upstream`(source ごとの URL、SHA-256、フィードのエントリ ID)
   - `scoreCacheSha256`、`calibrationModelSha256`
   - `modelId`、`scoringMethod`、`contextPrefix`
-  - `costFloor`、`costCeiling`、`idPolicy`
+  - `costFloor`、`maxCostCeiling`、`costOffset`、`idPolicy`
   - `counts`(`entries`、`llm`、`upstream_fallback`、`default`、`dedupRemoved`)
   - `license`
 - `LICENSE_<id>.txt`: 既存の `build_dictionary_license_text` を拡張し、改変内容を「cost 列を LLM 較正値に置換」と明記します。
@@ -160,10 +160,10 @@ def predict_cost(self, ..., cost_floor_override=None) -> int:
 
 - **NLL が欠損した比率が `--max-fallback-ratio`(既定 0.001)を超えたら失敗**にします。`--fail-on-missing-scores` と同じ思想です。
 
-### 5.3 floor と ceiling
+### 5.3 floor / ceiling と OOV オフセット (`--cost-offset`)
 
-- 既定値は `calibration_model.json` の `costFloor` / `maxCostCeiling` で、JotInput の出荷物と同じ値です。
-- `--cost-floor N` で上書きできます。Mozc 向けの値は P1 の評価の dev 分割で決め、決定値と根拠をマニフェストに記録します。
+- 既定値は `calibration_model.json` の `costFloor` / `maxCostCeiling` (`cost_offset=0`) で、JotInput の出荷物と同じ値です(`cost_offset == 0` かつ bounds 未指定時は V5 バイナリ一致検証と 100% 等価)。
+- `--cost-floor N` と `--cost-offset D` (クランプ前に全エントリへ一律加算するグローバル OOV 事前分布オフセット) を指定できます。Mozc 向けの値は P1 の評価の dev 分割で決め、決定値(`costFloor`, `costOffset`)と根拠を `manifest.json`・`.meta.json` に記録します。F2 の `llm_cost_raw` 列にはオフセット適用前の較正値のみを出力し、単調性・相対順位は常に保存されます。
 - 語ごとの調整は**一切しません**(Anti-Anecdotal Policy)。
 
 ---

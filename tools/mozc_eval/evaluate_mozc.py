@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """
-Mozc Native Evaluation Pipeline Harness (`prepare-inputs`, `crosscheck`, `select-floor`, `analyze`).
+Mozc Native Evaluation Pipeline Harness (`prepare-inputs`, `prepare-anchor-dev`, `crosscheck`, `select-floor`, `select-params`, `analyze`).
 
 Supports P1 of the Mozc community weight publication plan (`docs/plan_mozc_native_evaluation.md`):
   - `prepare-inputs`: generates deduplicated TSV inputs (`S2`, `S3-dev`, `S3-test`, `S4`, crosscheck)
+  - `prepare-anchor-dev`: builds leakage-free conversion/prediction Top-K preservation probes from Mozc `mozc_general` anchors
   - `crosscheck`: asserts 100% Top-1 parity between `mozc_eval_batch_main` and unmodified `converter_main`
   - `select-floor`: picks optimal single scalar `cost_floor` strictly on `S3-dev` under §5.2 constraints
+  - `select-params`: picks optimal `(cost_floor, cost_offset)` on `S3-dev` + anchor preservation dev probes
   - `analyze`: computes Top-1, MinCER, Top-3/5, MRR, latency percentiles, exact McNemar p-values,
     stratified bootstrap 95% CIs, S1 QR summary, top-30 regression lists, and G1-G5 Go/No-Go gates.
 """
 
 import argparse
+import glob
 import hashlib
 import json
 import math
@@ -228,6 +231,89 @@ def prepare_inputs(
             "s4_flick": len(s4_flick_rows),
         },
         "referencesJson": refs_path,
+    }
+
+
+def prepare_anchor_dev(
+    mozc_dict_dir: str,
+    out_dir: str,
+    n_conv: int = 500,
+    n_pred: int = 500,
+) -> dict:
+    """
+    Builds leakage-free core-preservation dev probes strictly from Mozc's own OSS
+    training anchor (`dictionary0*.txt`), completely independent of S1-S4 holdouts.
+    """
+    dict_files = sorted(glob.glob(os.path.join(mozc_dict_dir, "dictionary0*.txt")))
+    if not dict_files:
+        raise FileNotFoundError(f"No dictionary0*.txt files found under {mozc_dict_dir!r}")
+
+    conv_pool: Dict[str, set] = {}
+    pred_pool: Dict[str, set] = {}
+    for fp in dict_files:
+        with open(fp, "r", encoding="utf-8") as f:
+            for raw_line in f:
+                line = raw_line.rstrip("\r\n")
+                if not line:
+                    continue
+                parts = line.split("\t")
+                if len(parts) < 5:
+                    continue
+                reading = parts[0]
+                if not (2 <= len(reading) <= 6):
+                    continue
+                try:
+                    lid = int(parts[1])
+                except ValueError:
+                    continue
+                surface = parts[4]
+                if not surface:
+                    continue
+                if lid == 1851:
+                    conv_pool.setdefault(reading, set()).add(surface)
+                elif 1917 <= lid <= 1940:
+                    pred_pool.setdefault(reading, set()).add(surface)
+
+    eligible_conv = [r for r, ss in conv_pool.items() if len(ss) >= 3]
+    eligible_pred = [r for r, ss in pred_pool.items() if len(ss) >= 3]
+
+    eligible_conv.sort(
+        key=lambda r: hashlib.sha256(f"mozc-anchor-dev-conv-v1:{r}".encode("utf-8")).hexdigest()
+    )
+    eligible_pred.sort(
+        key=lambda r: hashlib.sha256(f"mozc-anchor-dev-pred-v1:{r}".encode("utf-8")).hexdigest()
+    )
+
+    chosen_conv = eligible_conv[: max(0, int(n_conv))]
+    chosen_pred = eligible_pred[: max(0, int(n_pred))]
+
+    conv_rows: List[Tuple[str, str, str]] = []
+    pred_rows: List[Tuple[str, str, str]] = []
+    anchor_refs: Dict[str, Dict[str, dict]] = {"conv": {}, "pred": {}}
+
+    for idx, r in enumerate(chosen_conv, 1):
+        item_id = f"ac_{idx:04d}"
+        conv_rows.append((item_id, "", r))
+        anchor_refs["conv"][item_id] = {"reading": r, "surfaces": sorted(conv_pool[r])}
+
+    for idx, r in enumerate(chosen_pred, 1):
+        item_id = f"ap_{idx:04d}"
+        pred_rows.append((item_id, "", r))
+        anchor_refs["pred"][item_id] = {"reading": r, "surfaces": sorted(pred_pool[r])}
+
+    os.makedirs(out_dir, exist_ok=True)
+    _write_tsv_rows(os.path.join(out_dir, "anchor_dev_conv.tsv"), conv_rows)
+    _write_tsv_rows(os.path.join(out_dir, "anchor_dev_pred.tsv"), pred_rows)
+    refs_path = os.path.join(out_dir, "anchor_dev_refs.json")
+    _write_json_atomic(refs_path, anchor_refs)
+
+    return {
+        "outDir": out_dir,
+        "eligibleConvReadings": len(eligible_conv),
+        "eligiblePredReadings": len(eligible_pred),
+        "convCount": len(conv_rows),
+        "predCount": len(pred_rows),
+        "anchorRefsJson": refs_path,
     }
 
 
@@ -768,14 +854,14 @@ def select_cost_floor(
     if feasible:
         chosen = max(
             feasible,
-            key=lambda r: (r["top1"], r["mrr"], -r["ivRegressionRateVsM0"], -r["costFloor"]),
+            key=lambda r: (r["top1"], r["mrr"], -r["ivRegressionRateVsM0"], r["costFloor"]),
         )
     else:
         iv_only = [r for r in sweep_rows if r["satisfiesIvConstraint"]]
         pool = iv_only if iv_only else sweep_rows
         chosen = max(
             pool,
-            key=lambda r: (r["top1"], r["mrr"], -r["ivRegressionRateVsM0"], -r["costFloor"]),
+            key=lambda r: (r["top1"], r["mrr"], -r["ivRegressionRateVsM0"], r["costFloor"]),
         )
 
     out_payload = {
@@ -786,6 +872,231 @@ def select_cost_floor(
             **_strip_internal(m1_metrics),
             "ivRegressionsVsM0": m1_iv_regs,
             "ivRegressionRateVsM0": round(m1_iv_rate, 6),
+        },
+        "sweep": sweep_rows,
+    }
+    _write_json_atomic(out_json, out_payload)
+    return out_payload
+
+
+def _score_anchor_preservation(
+    anchor_bucket: Dict[str, dict],
+    m0_res: Dict[str, dict],
+    arm_res: Dict[str, dict],
+    top_k: int,
+) -> dict:
+    baseline_pairs = 0
+    preserved_pairs = 0
+    dropped_pairs = 0
+    for item_id, meta in sorted(anchor_bucket.items()):
+        if item_id not in m0_res or item_id not in arm_res:
+            raise KeyError(f"Missing anchor result for {item_id!r}")
+        m0_segs = m0_res[item_id].get("segments") or []
+        arm_segs = arm_res[item_id].get("segments") or []
+        for surf in meta.get("surfaces") or []:
+            r0 = get_rank(str(surf), m0_segs, 0)
+            if 0 <= r0 < top_k:
+                baseline_pairs += 1
+                ra = get_rank(str(surf), arm_segs, 0)
+                if 0 <= ra < top_k:
+                    preserved_pairs += 1
+                else:
+                    dropped_pairs += 1
+    return {
+        "baselinePairs": baseline_pairs,
+        "preservedPairs": preserved_pairs,
+        "droppedPairs": dropped_pairs,
+        "dropRate": round(dropped_pairs / baseline_pairs, 6) if baseline_pairs else 0.0,
+    }
+
+
+def select_cost_params(
+    m0_jsonl: str,
+    m1_jsonl: str,
+    m2_candidates: Sequence[dict],
+    references_json: str,
+    out_json: str,
+    m0_anchor_conv_jsonl: Optional[str] = None,
+    m1_anchor_conv_jsonl: Optional[str] = None,
+    m0_anchor_pred_jsonl: Optional[str] = None,
+    m1_anchor_pred_jsonl: Optional[str] = None,
+    anchor_refs_json: Optional[str] = None,
+) -> dict:
+    if not m2_candidates:
+        raise ValueError("m2_candidates must not be empty.")
+    with open(references_json, "r", encoding="utf-8") as fr:
+        refs = json.load(fr)
+    dev_metas = refs["s3_dev"]
+    dev_ids = sorted(dev_metas.keys())
+
+    m0_res = _read_jsonl_results(m0_jsonl)
+    m1_res = _read_jsonl_results(m1_jsonl)
+    m0_metrics = score_suite_arm(dev_metas, m0_res, dev_ids)
+    m1_metrics = score_suite_arm(dev_metas, m1_res, dev_ids)
+
+    m0_hits = {i: m0_metrics["_perItem"][i]["hit1"] for i in dev_ids}
+    m0_hit_total = sum(m0_hits.values())
+
+    def _iv_reg_rate(metrics: dict) -> Tuple[int, float]:
+        if m0_hit_total == 0:
+            return 0, 0.0
+        regs = sum(
+            1
+            for i in dev_ids
+            if m0_hits[i] == 1 and metrics["_perItem"][i]["hit1"] == 0
+        )
+        return regs, regs / m0_hit_total
+
+    m1_iv_regs, m1_iv_rate = _iv_reg_rate(m1_metrics)
+
+    anchor_refs = None
+    m0_conv_res = m1_conv_res = m0_pred_res = m1_pred_res = None
+    m1_conv_stats = {"baselinePairs": 0, "preservedPairs": 0, "droppedPairs": 0, "dropRate": 0.0}
+    m1_pred_stats = {"baselinePairs": 0, "preservedPairs": 0, "droppedPairs": 0, "dropRate": 0.0}
+    if anchor_refs_json:
+        with open(anchor_refs_json, "r", encoding="utf-8") as fa:
+            anchor_refs = json.load(fa)
+        if m0_anchor_conv_jsonl and m1_anchor_conv_jsonl and anchor_refs.get("conv"):
+            m0_conv_res = _read_jsonl_results(m0_anchor_conv_jsonl)
+            m1_conv_res = _read_jsonl_results(m1_anchor_conv_jsonl)
+            m1_conv_stats = _score_anchor_preservation(anchor_refs["conv"], m0_conv_res, m1_conv_res, top_k=9)
+        if m0_anchor_pred_jsonl and m1_anchor_pred_jsonl and anchor_refs.get("pred"):
+            m0_pred_res = _read_jsonl_results(m0_anchor_pred_jsonl)
+            m1_pred_res = _read_jsonl_results(m1_anchor_pred_jsonl)
+            m1_pred_stats = _score_anchor_preservation(anchor_refs["pred"], m0_pred_res, m1_pred_res, top_k=30)
+
+    sweep_rows: List[dict] = []
+    sorted_cands = sorted(m2_candidates, key=lambda c: (int(c["floor"]), int(c["offset"])))
+    for cand in sorted_cands:
+        floor = int(cand["floor"])
+        offset = int(cand["offset"])
+        res_map = _read_jsonl_results(cand["s3Jsonl"])
+        met = score_suite_arm(dev_metas, res_map, dev_ids)
+        iv_regs, iv_rate = _iv_reg_rate(met)
+        ok_iv = iv_rate <= m1_iv_rate
+        ok_top1 = met["top1"] >= m1_metrics["top1"]
+
+        if anchor_refs and m0_conv_res is not None and cand.get("anchorConvJsonl"):
+            conv_res = _read_jsonl_results(cand["anchorConvJsonl"])
+            conv_stats = _score_anchor_preservation(anchor_refs["conv"], m0_conv_res, conv_res, top_k=9)
+            ok_conv = conv_stats["dropRate"] <= m1_conv_stats["dropRate"]
+        else:
+            conv_stats = {"baselinePairs": 0, "preservedPairs": 0, "droppedPairs": 0, "dropRate": 0.0}
+            ok_conv = True
+
+        if anchor_refs and m0_pred_res is not None and cand.get("anchorPredJsonl"):
+            pred_res = _read_jsonl_results(cand["anchorPredJsonl"])
+            pred_stats = _score_anchor_preservation(anchor_refs["pred"], m0_pred_res, pred_res, top_k=30)
+            ok_pred = pred_stats["dropRate"] <= m1_pred_stats["dropRate"]
+        else:
+            pred_stats = {"baselinePairs": 0, "preservedPairs": 0, "droppedPairs": 0, "dropRate": 0.0}
+            ok_pred = True
+
+        row = {
+            "costFloor": floor,
+            "costOffset": offset,
+            **_strip_internal(met),
+            "ivRegressionsVsM0": iv_regs,
+            "ivRegressionRateVsM0": round(iv_rate, 6),
+            "anchorConvBaselinePairs": conv_stats["baselinePairs"],
+            "anchorConvDroppedPairs": conv_stats["droppedPairs"],
+            "anchorConvDropRate": conv_stats["dropRate"],
+            "anchorPredBaselinePairs": pred_stats["baselinePairs"],
+            "anchorPredDroppedPairs": pred_stats["droppedPairs"],
+            "anchorPredDropRate": pred_stats["dropRate"],
+            "satisfiesIvConstraint": ok_iv,
+            "satisfiesTop1Constraint": ok_top1,
+            "satisfiesAnchorConvConstraint": ok_conv,
+            "satisfiesAnchorPredConstraint": ok_pred,
+            "satisfiesAll": ok_iv and ok_top1 and ok_conv and ok_pred,
+        }
+        sweep_rows.append(row)
+
+    all_ok = [r for r in sweep_rows if r["satisfiesAll"]]
+    safety_ok = [
+        r
+        for r in sweep_rows
+        if r["satisfiesIvConstraint"]
+        and r["satisfiesAnchorConvConstraint"]
+        and r["satisfiesAnchorPredConstraint"]
+    ]
+    anchor_ok = [
+        r
+        for r in sweep_rows
+        if r["satisfiesAnchorConvConstraint"] and r["satisfiesAnchorPredConstraint"]
+    ]
+
+    if all_ok:
+        selection_tier = "all_constraints"
+        chosen = max(
+            all_ok,
+            key=lambda r: (
+                r["top1"],
+                r["mrr"],
+                -r["ivRegressionRateVsM0"],
+                -r["anchorPredDropRate"],
+                -r["anchorConvDropRate"],
+                r["costOffset"],
+                r["costFloor"],
+            ),
+        )
+    elif safety_ok:
+        selection_tier = "safety_constraints"
+        chosen = max(
+            safety_ok,
+            key=lambda r: (
+                r["top1"],
+                r["mrr"],
+                -r["anchorPredDropRate"],
+                -r["anchorConvDropRate"],
+                r["costOffset"],
+                r["costFloor"],
+            ),
+        )
+    elif anchor_ok:
+        selection_tier = "anchor_preservation"
+        chosen = max(
+            anchor_ok,
+            key=lambda r: (
+                r["top1"],
+                r["mrr"],
+                -r["ivRegressionRateVsM0"],
+                -r["anchorPredDropRate"],
+                -r["anchorConvDropRate"],
+                r["costOffset"],
+                r["costFloor"],
+            ),
+        )
+    else:
+        selection_tier = "fallback_min_crowding"
+        chosen = max(
+            sweep_rows,
+            key=lambda r: (
+                -(r["anchorPredDropRate"] + r["anchorConvDropRate"]),
+                r["top1"],
+                r["mrr"],
+                -r["ivRegressionRateVsM0"],
+                r["costOffset"],
+                r["costFloor"],
+            ),
+        )
+
+    out_payload = {
+        "selectedFloor": int(chosen["costFloor"]),
+        "selectedOffset": int(chosen["costOffset"]),
+        "constraintsSatisfied": len(all_ok) > 0,
+        "selectionTier": selection_tier,
+        "m0": _strip_internal(m0_metrics),
+        "m1": {
+            **_strip_internal(m1_metrics),
+            "ivRegressionsVsM0": m1_iv_regs,
+            "ivRegressionRateVsM0": round(m1_iv_rate, 6),
+            "anchorConvBaselinePairs": m1_conv_stats["baselinePairs"],
+            "anchorConvDroppedPairs": m1_conv_stats["droppedPairs"],
+            "anchorConvDropRate": m1_conv_stats["dropRate"],
+            "anchorPredBaselinePairs": m1_pred_stats["baselinePairs"],
+            "anchorPredDroppedPairs": m1_pred_stats["droppedPairs"],
+            "anchorPredDropRate": m1_pred_stats["dropRate"],
         },
         "sweep": sweep_rows,
     }
@@ -1221,6 +1532,7 @@ def run_analysis(config: dict, out_dir: str, n_resamples: int = 10000) -> dict:
         "overallVerdict": "GO" if overall_go else "NO_GO",
         "gates": gates,
         "selectedFloor": config.get("selectedFloor"),
+        "selectedOffset": config.get("selectedOffset", 0),
         "mozcCommit": config.get("mozcCommit", ""),
         "dataArtifacts": config.get("dataArtifacts") or {},
         "s1": {"arms": s1_summary, "comparisons": s1_comparisons},
@@ -1256,6 +1568,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_prep.add_argument("--flick", default=DEFAULT_FLICK_PATH)
     p_prep.add_argument("--ajimee-json", default=None)
 
+    p_anc = sub.add_parser("prepare-anchor-dev", help="Generate Mozc anchor core-preservation dev probes")
+    p_anc.add_argument("--mozc-dict-dir", required=True)
+    p_anc.add_argument("--out-dir", required=True)
+    p_anc.add_argument("--n-conv", type=int, default=500)
+    p_anc.add_argument("--n-pred", type=int, default=500)
+
     p_cc = sub.add_parser("crosscheck", help="Cross-check mozc_eval_batch_main vs unmodified converter_main")
     p_cc.add_argument("--converter-main-bin", required=True)
     p_cc.add_argument("--data-file", required=True)
@@ -1269,6 +1587,26 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_sel.add_argument("--m2-floor-jsonls", nargs="+", required=True, help="Entries formatted as FLOOR=PATH")
     p_sel.add_argument("--references-json", required=True)
     p_sel.add_argument("--out-json", required=True)
+
+    p_spar = sub.add_parser(
+        "select-params",
+        help="Select (cost_floor, cost_offset) on S3-dev + anchor preservation probes",
+    )
+    p_spar.add_argument("--m0-jsonl", required=True)
+    p_spar.add_argument("--m1-jsonl", required=True)
+    p_spar.add_argument(
+        "--m2-candidates",
+        nargs="+",
+        required=True,
+        help="Entries formatted as FLOOR:OFFSET=S3_JSONL or FLOOR:OFFSET=S3_JSONL|CONV_JSONL|PRED_JSONL",
+    )
+    p_spar.add_argument("--references-json", required=True)
+    p_spar.add_argument("--m0-anchor-conv-jsonl", default=None)
+    p_spar.add_argument("--m1-anchor-conv-jsonl", default=None)
+    p_spar.add_argument("--m0-anchor-pred-jsonl", default=None)
+    p_spar.add_argument("--m1-anchor-pred-jsonl", default=None)
+    p_spar.add_argument("--anchor-refs-json", default=None)
+    p_spar.add_argument("--out-json", required=True)
 
     p_ana = sub.add_parser("analyze", help="Compute full metrics, stats, gates, and regressions JSON")
     p_ana.add_argument("--config-json", required=True)
@@ -1291,6 +1629,14 @@ def main(argv=None) -> None:
             ajimee_json_path=args.ajimee_json,
         )
         print(json.dumps(res, indent=2))
+    elif args.command == "prepare-anchor-dev":
+        res = prepare_anchor_dev(
+            mozc_dict_dir=args.mozc_dict_dir,
+            out_dir=args.out_dir,
+            n_conv=args.n_conv,
+            n_pred=args.n_pred,
+        )
+        print(json.dumps(res, indent=2))
     elif args.command == "crosscheck":
         res = run_crosscheck(
             converter_main_bin=args.converter_main_bin,
@@ -1311,6 +1657,34 @@ def main(argv=None) -> None:
             m2_floor_jsonls=floor_map,
             references_json=args.references_json,
             out_json=args.out_json,
+        )
+        print(json.dumps(res, indent=2))
+    elif args.command == "select-params":
+        cands: List[dict] = []
+        for spec in args.m2_candidates:
+            param_part, paths_part = spec.split("=", 1)
+            fl_str, off_str = param_part.split(":", 1)
+            parts = paths_part.split("|")
+            cands.append(
+                {
+                    "floor": int(fl_str),
+                    "offset": int(off_str),
+                    "s3Jsonl": parts[0],
+                    "anchorConvJsonl": parts[1] if len(parts) > 1 and parts[1] else None,
+                    "anchorPredJsonl": parts[2] if len(parts) > 2 and parts[2] else None,
+                }
+            )
+        res = select_cost_params(
+            m0_jsonl=args.m0_jsonl,
+            m1_jsonl=args.m1_jsonl,
+            m2_candidates=cands,
+            references_json=args.references_json,
+            out_json=args.out_json,
+            m0_anchor_conv_jsonl=args.m0_anchor_conv_jsonl,
+            m1_anchor_conv_jsonl=args.m1_anchor_conv_jsonl,
+            m0_anchor_pred_jsonl=args.m0_anchor_pred_jsonl,
+            m1_anchor_pred_jsonl=args.m1_anchor_pred_jsonl,
+            anchor_refs_json=args.anchor_refs_json,
         )
         print(json.dumps(res, indent=2))
     elif args.command == "analyze":

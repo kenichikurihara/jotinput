@@ -63,6 +63,8 @@
 ABSL_FLAG(std::string, data_file, "", "Path to mozc.data engine data file");
 ABSL_FLAG(std::string, data_type, "oss", "Engine data type (oss)");
 ABSL_FLAG(std::string, engine_type, "desktop", "Engine type: desktop or mobile");
+ABSL_FLAG(std::string, request_type, "auto",
+          "Request type: auto (conversion for desktop, prediction for mobile), conversion, or prediction");
 ABSL_FLAG(std::string, input_tsv, "", "Input TSV file: id<TAB>context_prev<TAB>reading");
 ABSL_FLAG(std::string, output_jsonl, "", "Output JSONL file path");
 ABSL_FLAG(int32_t, max_candidates, 20, "Maximum deduplicated candidates emitted per conversion segment");
@@ -128,6 +130,7 @@ int main(int argc, char** argv) {
   const std::string data_file = absl::GetFlag(FLAGS_data_file);
   const std::string data_type = absl::GetFlag(FLAGS_data_type);
   const std::string engine_type = absl::GetFlag(FLAGS_engine_type);
+  const std::string request_type_flag = absl::GetFlag(FLAGS_request_type);
   const std::string input_tsv = absl::GetFlag(FLAGS_input_tsv);
   const std::string output_jsonl = absl::GetFlag(FLAGS_output_jsonl);
   const int32_t max_candidates = std::max<int32_t>(1, absl::GetFlag(FLAGS_max_candidates));
@@ -139,6 +142,12 @@ int main(int argc, char** argv) {
   CHECK(!output_jsonl.empty()) << "--output_jsonl is required";
   CHECK(engine_type == "desktop" || engine_type == "mobile")
       << "Invalid --engine_type: " << engine_type;
+  CHECK(request_type_flag == "auto" || request_type_flag == "conversion" ||
+        request_type_flag == "prediction")
+      << "Invalid --request_type: " << request_type_flag;
+  const bool use_prediction =
+      (request_type_flag == "prediction") ||
+      (request_type_flag == "auto" && engine_type == "mobile");
 
   absl::StatusOr<TempDirectory> temp_dir = TempDirectory::Default().CreateTempDirectory();
   CHECK_OK(temp_dir);
@@ -196,9 +205,8 @@ int main(int argc, char** argv) {
     composer.SetPreeditTextForTestOnly(reading);
 
     ConversionRequest::Options options = {
-        .request_type = (engine_type == "mobile")
-                            ? ConversionRequest::PREDICTION
-                            : ConversionRequest::CONVERSION,
+        .request_type =
+            use_prediction ? ConversionRequest::PREDICTION : ConversionRequest::CONVERSION,
         .max_conversion_candidates_size = max_conv_cands,
         .use_actual_converter_for_realtime_conversion = true,
         .create_partial_candidates =
@@ -212,9 +220,8 @@ int main(int argc, char** argv) {
                                            .Build();
 
     const auto t0 = std::chrono::steady_clock::now();
-    const bool ok = (engine_type == "mobile")
-                        ? converter->StartPrediction(conv_req, &segments)
-                        : converter->StartConversion(conv_req, &segments);
+    const bool ok = use_prediction ? converter->StartPrediction(conv_req, &segments)
+                                   : converter->StartConversion(conv_req, &segments);
     const auto t1 = std::chrono::steady_clock::now();
     const int64_t elapsed_us =
         std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count();
