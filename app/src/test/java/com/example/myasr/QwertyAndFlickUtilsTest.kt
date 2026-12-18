@@ -49,11 +49,24 @@ class QwertyAndFlickUtilsTest {
         assertEquals("%", JapaneseKanaUtils.QWERTY_ROW_1_SUB_WITH_NUM[0])
         assertEquals("1", JapaneseKanaUtils.QWERTY_ROW_1_SUB_NO_NUM[0])
 
-        // Gboard alignment: key 'f' (index 3) is '_', key 'h' (index 5) is '-'
+        // Gboard alignment: key 'd' (index 2) is '$', key 'f' (index 3) is '_', key 'h' (index 5) is '-'
+        assertEquals("d", JapaneseKanaUtils.QWERTY_ROW_2[2])
+        assertEquals("$", JapaneseKanaUtils.QWERTY_ROW_2_SUB[2])
         assertEquals("f", JapaneseKanaUtils.QWERTY_ROW_2[3])
         assertEquals("_", JapaneseKanaUtils.QWERTY_ROW_2_SUB[3])
         assertEquals("h", JapaneseKanaUtils.QWERTY_ROW_2[5])
         assertEquals("-", JapaneseKanaUtils.QWERTY_ROW_2_SUB[5])
+    }
+
+    @Test
+    fun testQwertySymbolsPage1AndPage2ArraysMatchGboard() {
+        assertEquals(listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"), JapaneseKanaUtils.QWERTY_SYM_ROW_0.toList())
+        assertEquals(listOf("@", "#", "$", "_", "&", "-", "+", "(", ")", "/"), JapaneseKanaUtils.QWERTY_SYM_ROW_1.toList())
+        assertEquals(listOf("*", "\"", "'", ":", ";", "!", "?"), JapaneseKanaUtils.QWERTY_SYM_ROW_2.toList())
+
+        assertEquals(listOf("~", "`", "|", "•", "√", "π", "÷", "×", "§", "∆"), JapaneseKanaUtils.QWERTY_SYM2_ROW_0.toList())
+        assertEquals(listOf("£", "¢", "€", "¥", "^", "°", "=", "{", "}", "\\"), JapaneseKanaUtils.QWERTY_SYM2_ROW_1.toList())
+        assertEquals(listOf("%", "©", "®", "™", "✓", "[", "]"), JapaneseKanaUtils.QWERTY_SYM2_ROW_2.toList())
     }
 
     @Test

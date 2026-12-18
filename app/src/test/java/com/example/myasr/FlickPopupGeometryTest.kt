@@ -220,4 +220,106 @@ class FlickPopupGeometryTest {
             }
         }
     }
+
+    @Test
+    fun testOptionStripSingleRowLeftAnchoredAndHitTest() {
+        val density = 2.625f
+        val rowHeight = 148f
+        val options = listOf("¢", "£", "€", "¥", "₱", "₹")
+        val keyCenterX = 270f // left half of 1080px screen
+        val keyCenterY = 300f
+
+        val spec = FlickPopupGeometry.computeOptionStrip(
+            options = options,
+            keyCenterX = keyCenterX,
+            keyCenterY = keyCenterY,
+            rowHeight = rowHeight,
+            density = density,
+            containerWidthPx = 1080
+        )
+
+        assertEquals(1, spec.rows)
+        assertEquals(6, spec.cols)
+        assertEquals(6, spec.cells.size)
+        assertTrue(spec.popupX >= 0)
+        assertTrue(spec.popupX + spec.popupWidthPx <= 1080)
+
+        // options[0] sits directly above pressed keyCenterX
+        val firstCell = spec.cells[0]
+        assertEquals("¢", firstCell.label)
+        assertEquals(keyCenterX, spec.popupX + firstCell.centerX, 2f)
+
+        // Sweeping touch horizontally below the popup selects each option cleanly
+        for (cell in spec.cells) {
+            val hit = FlickPopupGeometry.hitTestOptionStrip(
+                spec = spec,
+                touchX = spec.popupX + cell.centerX,
+                touchY = keyCenterY
+            )
+            assertEquals(cell.index, hit)
+        }
+    }
+
+    @Test
+    fun testOptionStripRightHalfMultiRowGridClampingAndHitTest() {
+        val density = 3.0f
+        val rowHeight = 156f
+        val options = listOf("?", "!", ",", "…", "#", ")", "(", "/", ";", "'", "@", ":", "-", "\"", "+", "%", "&")
+        val keyCenterX = 760f // right half of 1080px screen (like '.' key)
+        val keyCenterY = 540f
+
+        val spec = FlickPopupGeometry.computeOptionStrip(
+            options = options,
+            keyCenterX = keyCenterX,
+            keyCenterY = keyCenterY,
+            rowHeight = rowHeight,
+            density = density,
+            containerWidthPx = 1080
+        )
+
+        assertEquals(3, spec.rows)
+        assertEquals(6, spec.cols)
+        assertEquals(17, spec.cells.size)
+        assertTrue(spec.popupX >= 0)
+        assertTrue(spec.popupX + spec.popupWidthPx <= 1080)
+
+        // Bottom-right cell is options[0] ("?")
+        val firstCell = spec.cells[0]
+        assertEquals(2, firstCell.row)
+        assertEquals(5, firstCell.col)
+        assertEquals("?", firstCell.label)
+
+        // Hitting directly at keyCenterX while staying on the key hits options[0]
+        assertEquals(0, FlickPopupGeometry.hitTestOptionStrip(spec, keyCenterX, keyCenterY))
+
+        // Sliding up into top row selects upper row options; empty top-left slot snaps to nearest occupied top-row option
+        val topRowCell = spec.cells.last()
+        assertEquals(0, topRowCell.row)
+        assertEquals(
+            topRowCell.index,
+            FlickPopupGeometry.hitTestOptionStrip(spec, spec.popupX.toFloat(), spec.popupY + topRowCell.centerY)
+        )
+    }
+
+    @Test
+    fun testOptionStripLeftEdgeTopRowNegativePopupYAndEmptySafe() {
+        val emptySpec = FlickPopupGeometry.computeOptionStrip(emptyList(), 100f, 100f, 140f, 2.5f, 1080)
+        assertEquals(0, emptySpec.cells.size)
+        assertEquals(-1, FlickPopupGeometry.hitTestOptionStrip(emptySpec, 100f, 100f))
+
+        // '1' key on top-left (keyCenterX=54, keyCenterY=170) with 10 fraction options -> 2 rows x 5 cols
+        val spec = FlickPopupGeometry.computeOptionStrip(
+            options = listOf("¹", "½", "⅓", "¼", "⅕", "⅙", "⅐", "⅛", "⅑", "⅒"),
+            keyCenterX = 54f,
+            keyCenterY = 170f,
+            rowHeight = 148f,
+            density = 2.625f,
+            containerWidthPx = 1080
+        )
+        assertEquals(2, spec.rows)
+        assertEquals(5, spec.cols)
+        assertEquals(0, spec.popupX)
+        assertTrue("Top row strip should extend above window top (< 0)", spec.popupY < 0)
+        assertEquals(10, spec.cells.size)
+    }
 }

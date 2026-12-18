@@ -86,6 +86,62 @@ class FlickPopupWindow(context: Context) {
         }
     }
 
+    fun updateThemeColors(isNight: Boolean) {
+        contentView.updateThemeColors(isNight)
+    }
+
+    fun showOptionStrip(
+        anchor: View,
+        keyCenterXInView: Float,
+        keyCenterYInView: Float,
+        rowHeight: Float,
+        options: List<String>,
+        selectedIndex: Int
+    ): FlickPopupGeometry.OptionStripSpec? {
+        if (options.isEmpty() || !anchor.isAttachedToWindow || anchor.windowToken == null) {
+            return null
+        }
+
+        return try {
+            val winLoc = IntArray(2)
+            anchor.getLocationInWindow(winLoc)
+
+            val anchorKeyX = winLoc[0] + keyCenterXInView
+            val anchorKeyY = winLoc[1] + keyCenterYInView
+            val density = anchor.resources.displayMetrics.density
+            val containerWidth = anchor.rootView?.width?.takeIf { it > 0 }
+                ?: anchor.resources.displayMetrics.widthPixels
+
+            val spec = FlickPopupGeometry.computeOptionStrip(
+                options = options,
+                keyCenterX = anchorKeyX,
+                keyCenterY = anchorKeyY,
+                rowHeight = rowHeight,
+                density = density,
+                containerWidthPx = containerWidth
+            )
+            if (spec.cells.isEmpty()) return null
+
+            contentView.bindOptionStrip(spec, selectedIndex)
+
+            popupWindow.width = spec.popupWidthPx
+            popupWindow.height = spec.popupHeightPx
+            if (popupWindow.isShowing) {
+                popupWindow.update(spec.popupX, spec.popupY, spec.popupWidthPx, spec.popupHeightPx)
+            } else {
+                popupWindow.showAtLocation(anchor, Gravity.NO_GRAVITY, spec.popupX, spec.popupY)
+            }
+            spec
+        } catch (e: Exception) {
+            Log.w(TAG, "PopupWindow showOptionStrip failed, falling back to in-view popup: ${e.message}")
+            null
+        }
+    }
+
+    fun updateOptionStripSelection(selectedIndex: Int) {
+        contentView.setSelectedOptionIndex(selectedIndex)
+    }
+
     fun updateDirection(direction: JapaneseKanaUtils.FlickDirection) {
         contentView.setDirection(direction)
     }

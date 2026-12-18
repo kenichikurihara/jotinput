@@ -577,15 +577,20 @@ object JapaneseKanaUtils {
     val QWERTY_ROW_1_SUB_NO_NUM = arrayOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")
 
     val QWERTY_ROW_2 = arrayOf("a", "s", "d", "f", "g", "h", "j", "k", "l")
-    val QWERTY_ROW_2_SUB = arrayOf("@", "#", "¥", "_", "&", "-", "+", "(", ")")
+    val QWERTY_ROW_2_SUB = arrayOf("@", "#", "$", "_", "&", "-", "+", "(", ")")
 
     val QWERTY_ROW_3 = arrayOf("z", "x", "c", "v", "b", "n", "m")
     val QWERTY_ROW_3_SUB = arrayOf("*", "\"", "'", ":", ";", "!", "?")
 
-    // Gboard QWERTY Symbols Layer (?123)
+    // Gboard QWERTY Symbols Layer Page 1 (?123)
     val QWERTY_SYM_ROW_0 = arrayOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")
-    val QWERTY_SYM_ROW_1 = arrayOf("@", "#", "¥", "%", "&", "-", "+", "(", ")", "/")
+    val QWERTY_SYM_ROW_1 = arrayOf("@", "#", "$", "_", "&", "-", "+", "(", ")", "/")
     val QWERTY_SYM_ROW_2 = arrayOf("*", "\"", "'", ":", ";", "!", "?")
+
+    // Gboard QWERTY Symbols Layer Page 2 (=\<, SUB_CATEGORY_1)
+    val QWERTY_SYM2_ROW_0 = arrayOf("~", "`", "|", "•", "√", "π", "÷", "×", "§", "∆")
+    val QWERTY_SYM2_ROW_1 = arrayOf("£", "¢", "€", "¥", "^", "°", "=", "{", "}", "\\")
+    val QWERTY_SYM2_ROW_2 = arrayOf("%", "©", "®", "™", "✓", "[", "]")
 
     fun getFlickString(keyIndex: Int, direction: FlickDirection, mode: KeyboardMode): String {
         val map = when (mode) {

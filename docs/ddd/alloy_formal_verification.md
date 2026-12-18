@@ -210,6 +210,15 @@ Android OS の IME サブタイプ定義（`ja_JP` 日本語キーボード + `e
 - **`EmailFieldOnlyBlocksSwipeAdaptiveWhenOtherwiseStandard`**: 通常のメールアドレス欄ではスワイプ適応語彙キャッシュへの保存のみを抑止し、一般の入力支援は維持すること。
 - **到達可能性（非空虚性）**: `canAllowStandardLearning`, `canBlockIncognitoLearning`, `canBlockEmailSwipeOnly`。
 
+### 3.23 [`qwerty_symbol_navigation.als`](app/src/test/resources/alloy/qwerty_symbol_navigation.als)
+英語 QWERTY 記号レイヤーの 2 ページ遷移（`?123` ⇔ `=\<`）および長押し／上フリック代替記号選択の DMN 決定表（[`QwertySymbolLayoutDecisionModel`](app/src/main/java/com/example/myasr/context/ime/domain/QwertySymbolLayoutDecisionModel.kt) `QwertySymbolPageTransitionPolicy`, `QwertyLongPressPopupPolicy`）をモデル化し、以下を検証する：
+- **`SymbolTransitionPolicyIsTotal` / `LongPressPolicyIsTotal`**: 両決定表の全入力に対する全域性。
+- **`NonSymbolModesAlwaysResetToPage1`**: 非記号モードへの遷移および非記号モードから `QWERTY_SYMBOLS` への新規突入時は常に `Page1` に初期化されること。
+- **`SymbolPagesAreInvolutionAndNeverTrap`**: `Page1 ⇔ Page2` が OS モード通知を発火せず対合的に切り替わり、`ABC` / `1234` で常に `Page1` リセット付きで脱出できること。
+- **`UpwardFlickNeverTriggersWithoutVisibleSubLabelOrOnSymbols`**: 記号ページ・数字行・可視サブラベルなしキー（`.` 等）での意図しない上フリック誤爆が起きないこと。
+- **`SwipingBlocksLongPressPopup`**: スワイプ入力中に長押し・上フリック代替記号ポップアップが抑止されること。
+- **到達可能性（非空虚性）**: `canTogglePage1ToPage2AndBack`, `canExitPage2ToQwertyResettingPage1`, `canOpenMultiOptionStripOnSymbols`, `canFlickUpOnQwertyLetterSubLabel`。
+
 ---
 
 ## 4. 自動同期ルール

@@ -67,6 +67,8 @@ Using `adb` on the connected Pixel 10 Pro (`<device-serial>`), we captured and i
 ---
 
 ### 1.3 Gboard Symbols & 12-Key Numpad Layouts (`gboard_sym1.png`, `gboard_numpad.png`)
+> **Note (Superseded for Symbols Page 1/2 & Long-Press Picker)**: The complete 2-page Gboard `en-US` symbol grid (`?123` + `=\<`), updated `d -> $` sub-label, and multi-option long-press symbol picker are specified in [`docs/prd_and_design_qwerty_symbols_gboard_alignment.md`](prd_and_design_qwerty_symbols_gboard_alignment.md).
+
 - **QWERTY Symbols Layer (`?123` from QWERTY)**:
   - Row 0: `1` `2` `3` `4` `5` `6` `7` `8` `9` `0`
   - Row 1: `@` `#` `¥` `%` `&` `-` `+` `(` `)` `/`
