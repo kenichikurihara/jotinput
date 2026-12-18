@@ -2,14 +2,51 @@ package com.example.myasr.context.ime.presentation
 
 import com.example.myasr.context.kanakanji.domain.JapaneseKanaUtils
 
+import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /**
- * Pure-Kotlin geometry calculator for the 5-petal Japanese flick popup preview.
+ * Pure-Kotlin geometry calculator for the 5-petal Japanese flick popup preview
+ * and multi-option QWERTY/symbol long-press strip/grid.
  * Free of Android framework dependencies so it can be unit-tested directly on the JVM.
  */
 object FlickPopupGeometry {
+
+    data class OptionCell(
+        val index: Int,
+        val label: String,
+        val row: Int,
+        val col: Int,
+        val left: Float,
+        val top: Float,
+        val right: Float,
+        val bottom: Float
+    ) {
+        val centerX: Float get() = (left + right) * 0.5f
+        val centerY: Float get() = (top + bottom) * 0.5f
+    }
+
+    data class OptionStripSpec(
+        val popupWidthPx: Int,
+        val popupHeightPx: Int,
+        val popupX: Int,
+        val popupY: Int,
+        val rows: Int,
+        val cols: Int,
+        val cellWidthPx: Float,
+        val cellHeightPx: Float,
+        val padXPx: Float,
+        val padYPx: Float,
+        val shadowPadPx: Float,
+        val cardLeft: Float,
+        val cardTop: Float,
+        val cardRight: Float,
+        val cardBottom: Float,
+        val textSizePx: Float,
+        val cells: List<OptionCell>
+    )
 
     data class PetalPoint(
         val direction: JapaneseKanaUtils.FlickDirection,
@@ -190,5 +227,160 @@ object FlickPopupGeometry {
             popupY = popupY,
             petals = petals
         )
+    }
+
+    /**
+     * Computes geometry for a Gboard-style horizontal strip / compact grid of alternate
+     * symbols shown on long-press. Populates from the bottom row upward and expands
+     * rightward on the left half of the keyboard or leftward on the right half so
+     * `options[0]` always sits directly above the pressed key without clipping.
+     */
+    fun computeOptionStrip(
+        options: List<String>,
+        keyCenterX: Float,
+        keyCenterY: Float,
+        rowHeight: Float,
+        density: Float,
+        containerWidthPx: Int = 0
+    ): OptionStripSpec {
+        val safeDensity = if (density > 0f) density else 1f
+        val safeRowHeight = rowHeight.coerceAtLeast(1f)
+        val cellWidthPx = (safeRowHeight * 0.80f).coerceIn(36f * safeDensity, 52f * safeDensity)
+        val cellHeightPx = (safeRowHeight * 0.86f).coerceIn(40f * safeDensity, 56f * safeDensity)
+        val padXPx = 6f * safeDensity
+        val padYPx = 6f * safeDensity
+        val shadowPadPx = (6f * safeDensity).coerceAtLeast(12f)
+        val textSizePx = (cellHeightPx * 0.48f).coerceIn(16f * safeDensity, 24f * safeDensity)
+
+        if (options.isEmpty()) {
+            return OptionStripSpec(
+                popupWidthPx = 0,
+                popupHeightPx = 0,
+                popupX = 0,
+                popupY = 0,
+                rows = 0,
+                cols = 0,
+                cellWidthPx = cellWidthPx,
+                cellHeightPx = cellHeightPx,
+                padXPx = padXPx,
+                padYPx = padYPx,
+                shadowPadPx = shadowPadPx,
+                cardLeft = 0f,
+                cardTop = 0f,
+                cardRight = 0f,
+                cardBottom = 0f,
+                textSizePx = textSizePx,
+                cells = emptyList()
+            )
+        }
+
+        val maxCols = if (containerWidthPx > 0) {
+            ((containerWidthPx - 2f * (shadowPadPx + padXPx)) / cellWidthPx).toInt().coerceIn(4, 6)
+        } else {
+            6
+        }
+        val rows = if (options.size <= maxCols) 1 else ceil(options.size / maxCols.toFloat()).toInt()
+        val cols = if (rows == 1) options.size else ceil(options.size / rows.toFloat()).toInt()
+
+        val cardWidthPx = cols * cellWidthPx + 2f * padXPx
+        val cardHeightPx = rows * cellHeightPx + 2f * padYPx
+        val popupWidthPx = ceil(cardWidthPx + 2f * shadowPadPx).toInt()
+        val popupHeightPx = ceil(cardHeightPx + 2f * shadowPadPx).toInt()
+
+        val cardLeft = shadowPadPx
+        val cardTop = shadowPadPx
+        val cardRight = shadowPadPx + cardWidthPx
+        val cardBottom = shadowPadPx + cardHeightPx
+
+        val anchorRightToLeft = containerWidthPx > 0 && keyCenterX > containerWidthPx * 0.5f
+        val anchoredColCenterLocalX = if (anchorRightToLeft) {
+            cardLeft + padXPx + (cols - 0.5f) * cellWidthPx
+        } else {
+            cardLeft + padXPx + 0.5f * cellWidthPx
+        }
+        val rawPopupX = (keyCenterX - anchoredColCenterLocalX).roundToInt()
+        val popupX = if (containerWidthPx > 0) {
+            rawPopupX.coerceIn(0, (containerWidthPx - popupWidthPx).coerceAtLeast(0))
+        } else {
+            rawPopupX
+        }
+        val popupY = ((keyCenterY - safeRowHeight * 0.58f) - cardBottom).roundToInt()
+
+        val gridLeft = cardLeft + padXPx
+        val gridTop = cardTop + padYPx
+        val cells = ArrayList<OptionCell>(options.size)
+        var idx = 0
+        for (row in (rows - 1) downTo 0) {
+            val colRange: IntProgression = if (anchorRightToLeft) (cols - 1) downTo 0 else 0 until cols
+            for (col in colRange) {
+                if (idx >= options.size) break
+                val left = gridLeft + col * cellWidthPx
+                val top = gridTop + row * cellHeightPx
+                cells.add(
+                    OptionCell(
+                        index = idx,
+                        label = options[idx],
+                        row = row,
+                        col = col,
+                        left = left,
+                        top = top,
+                        right = left + cellWidthPx,
+                        bottom = top + cellHeightPx
+                    )
+                )
+                idx++
+            }
+        }
+
+        return OptionStripSpec(
+            popupWidthPx = popupWidthPx,
+            popupHeightPx = popupHeightPx,
+            popupX = popupX,
+            popupY = popupY,
+            rows = rows,
+            cols = cols,
+            cellWidthPx = cellWidthPx,
+            cellHeightPx = cellHeightPx,
+            padXPx = padXPx,
+            padYPx = padYPx,
+            shadowPadPx = shadowPadPx,
+            cardLeft = cardLeft,
+            cardTop = cardTop,
+            cardRight = cardRight,
+            cardBottom = cardBottom,
+            textSizePx = textSizePx,
+            cells = cells
+        )
+    }
+
+    /**
+     * Maps a pointer coordinate (in the same window/view coordinate space as [OptionStripSpec.popupX]/[popupY])
+     * to the selected option index in [spec].
+     */
+    fun hitTestOptionStrip(
+        spec: OptionStripSpec,
+        touchX: Float,
+        touchY: Float
+    ): Int {
+        if (spec.cells.isEmpty() || spec.cols <= 0 || spec.rows <= 0) return -1
+        val localX = touchX - spec.popupX
+        val localY = touchY - spec.popupY
+        val gridLeft = spec.cardLeft + spec.padXPx
+        val gridTop = spec.cardTop + spec.padYPx
+
+        val col = floor((localX - gridLeft) / spec.cellWidthPx).toInt().coerceIn(0, spec.cols - 1)
+        val bottomRowTop = gridTop + (spec.rows - 1) * spec.cellHeightPx
+        val row = if (spec.rows <= 1 || localY >= bottomRowTop) {
+            spec.rows - 1
+        } else {
+            floor((localY - gridTop) / spec.cellHeightPx).toInt().coerceIn(0, spec.rows - 1)
+        }
+
+        val exact = spec.cells.firstOrNull { it.row == row && it.col == col }
+        if (exact != null) return exact.index
+
+        val inRow = spec.cells.filter { it.row == row }
+        val pool = if (inRow.isNotEmpty()) inRow else spec.cells
+        return pool.minByOrNull { abs(it.col - col) }?.index ?: 0
     }
 }

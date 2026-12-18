@@ -20,6 +20,8 @@ import android.view.View
 class FlickPopupContentView(context: Context) : View(context) {
 
     private var currentSpec: FlickPopupGeometry.Spec? = null
+    private var optionStripSpec: FlickPopupGeometry.OptionStripSpec? = null
+    private var selectedOptionIndex: Int = 0
     private var kanaIndex: Int = -1
     private var currentMode: JapaneseKanaUtils.KeyboardMode = JapaneseKanaUtils.KeyboardMode.KANA
     private var activeDirection: JapaneseKanaUtils.FlickDirection = JapaneseKanaUtils.FlickDirection.CENTER
@@ -49,12 +51,44 @@ class FlickPopupContentView(context: Context) : View(context) {
         textSize = 26f
     }
 
+    private val optionTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#FFFFFF")
+        textAlign = Paint.Align.CENTER
+        textSize = 44f
+    }
+
+    private val optionActiveTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#FFFFFF")
+        textAlign = Paint.Align.CENTER
+        textSize = 44f
+    }
+
     private val calloutRect = RectF()
+    private val cellRect = RectF()
 
     init {
         setLayerType(LAYER_TYPE_SOFTWARE, null)
         isClickable = false
         isFocusable = false
+    }
+
+    fun updateThemeColors(isNight: Boolean) {
+        if (isNight) {
+            popupBgPaint.color = Color.parseColor("#2D2F31")
+            popupActiveBgPaint.color = Color.parseColor("#8AB4F8")
+            popupCenterTextPaint.color = Color.parseColor("#FFFFFF")
+            popupSubTextPaint.color = Color.parseColor("#E8EAED")
+            optionTextPaint.color = Color.parseColor("#E8EAED")
+            optionActiveTextPaint.color = Color.parseColor("#041E49")
+        } else {
+            popupBgPaint.color = Color.parseColor("#3C4043")
+            popupActiveBgPaint.color = Color.parseColor("#1A73E8")
+            popupCenterTextPaint.color = Color.parseColor("#FFFFFF")
+            popupSubTextPaint.color = Color.parseColor("#E8EAED")
+            optionTextPaint.color = Color.parseColor("#FFFFFF")
+            optionActiveTextPaint.color = Color.parseColor("#FFFFFF")
+        }
+        invalidate()
     }
 
     fun bind(
@@ -64,7 +98,11 @@ class FlickPopupContentView(context: Context) : View(context) {
         direction: JapaneseKanaUtils.FlickDirection,
         singleLabel: String? = null
     ) {
-        val sizeChanged = currentSpec?.popupSizePx != spec.popupSizePx
+        val prevWidth = optionStripSpec?.popupWidthPx ?: currentSpec?.popupSizePx ?: 0
+        val prevHeight = optionStripSpec?.popupHeightPx ?: currentSpec?.popupSizePx ?: 0
+        val sizeChanged = prevWidth != spec.popupSizePx || prevHeight != spec.popupSizePx
+        this.optionStripSpec = null
+        this.selectedOptionIndex = 0
         this.currentSpec = spec
         this.kanaIndex = kanaIndex
         this.currentMode = mode
@@ -76,6 +114,33 @@ class FlickPopupContentView(context: Context) : View(context) {
             requestLayout()
         }
         invalidate()
+    }
+
+    fun bindOptionStrip(
+        spec: FlickPopupGeometry.OptionStripSpec,
+        selectedIndex: Int
+    ) {
+        val prevWidth = optionStripSpec?.popupWidthPx ?: currentSpec?.popupSizePx ?: 0
+        val prevHeight = optionStripSpec?.popupHeightPx ?: currentSpec?.popupSizePx ?: 0
+        val sizeChanged = prevWidth != spec.popupWidthPx || prevHeight != spec.popupHeightPx
+        this.currentSpec = null
+        this.singleKeyLabel = null
+        this.kanaIndex = -1
+        this.optionStripSpec = spec
+        this.selectedOptionIndex = selectedIndex
+        this.optionTextPaint.textSize = spec.textSizePx
+        this.optionActiveTextPaint.textSize = spec.textSizePx
+        if (sizeChanged) {
+            requestLayout()
+        }
+        invalidate()
+    }
+
+    fun setSelectedOptionIndex(selectedIndex: Int) {
+        if (this.selectedOptionIndex != selectedIndex) {
+            this.selectedOptionIndex = selectedIndex
+            invalidate()
+        }
     }
 
     fun setDirection(direction: JapaneseKanaUtils.FlickDirection) {
@@ -93,12 +158,40 @@ class FlickPopupContentView(context: Context) : View(context) {
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val strip = optionStripSpec
+        if (strip != null) {
+            setMeasuredDimension(strip.popupWidthPx, strip.popupHeightPx)
+            return
+        }
         val size = currentSpec?.popupSizePx ?: 0
         setMeasuredDimension(size, size)
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        val strip = optionStripSpec
+        if (strip != null) {
+            if (strip.cells.isEmpty()) return
+            calloutRect.set(strip.cardLeft, strip.cardTop, strip.cardRight, strip.cardBottom)
+            val cardCorner = minOf(strip.cellWidthPx, strip.cellHeightPx) * 0.24f
+            canvas.drawRoundRect(calloutRect, cardCorner, cardCorner, popupBgPaint)
+
+            val inset = minOf(strip.cellWidthPx, strip.cellHeightPx) * 0.06f
+            val cellCorner = cardCorner * 0.85f
+            val textOffset = (optionTextPaint.descent() + optionTextPaint.ascent()) / 2f
+
+            for (cell in strip.cells) {
+                val isSelected = (cell.index == selectedOptionIndex)
+                if (isSelected) {
+                    cellRect.set(cell.left + inset, cell.top + inset, cell.right - inset, cell.bottom - inset)
+                    canvas.drawRoundRect(cellRect, cellCorner, cellCorner, popupActiveBgPaint)
+                }
+                val paint = if (isSelected) optionActiveTextPaint else optionTextPaint
+                canvas.drawText(cell.label, cell.centerX, cell.centerY - textOffset, paint)
+            }
+            return
+        }
+
         val spec = currentSpec ?: return
 
         val single = singleKeyLabel

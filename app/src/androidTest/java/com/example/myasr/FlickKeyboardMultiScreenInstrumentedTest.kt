@@ -5,10 +5,14 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.RectF
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.myasr.context.ime.domain.QwertySymbolLayoutDecisionModel
 import com.example.myasr.context.ime.presentation.FlickKeyboardView
+import com.example.myasr.context.ime.presentation.FlickPopupContentView
 import com.example.myasr.context.ime.presentation.FlickPopupGeometry
 import com.example.myasr.context.kanakanji.domain.JapaneseKanaUtils
 import org.junit.Assert.assertEquals
@@ -193,6 +197,129 @@ class FlickKeyboardMultiScreenInstrumentedTest {
                     }
                     compBitmap.recycle()
                 }
+            }
+        }
+    }
+
+    @Test
+    fun verifyAndRenderEnglishQwertySymbolsAndOptionStripOnDevice() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val baseContext = instrumentation.targetContext
+        val outDir = File(baseContext.getExternalFilesDir(null), "screens").apply { mkdirs() }
+
+        val keysField = FlickKeyboardView::class.java.getDeclaredField("keys").apply { isAccessible = true }
+        val profiles = listOf(
+            DeviceProfile("360dp_compact_phone", 1080, 1920, 480, 236),
+            DeviceProfile("411dp_standard_phone", 1080, 2400, 420, 248)
+        )
+
+        instrumentation.runOnMainSync {
+            for (profile in profiles) {
+                val density = profile.densityDpi / 160f
+                val config = Configuration(baseContext.resources.configuration).apply {
+                    densityDpi = profile.densityDpi
+                    screenWidthDp = (profile.screenWidthPx * 160) / profile.densityDpi
+                    screenHeightDp = (profile.screenHeightPx * 160) / profile.densityDpi
+                    uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_NO
+                }
+                val configuredContext = baseContext.createConfigurationContext(config)
+                val rootPadPx = (4f * density).toInt()
+                val viewWidthPx = profile.screenWidthPx - rootPadPx * 2
+                val viewHeightPx = (profile.keyboardHeightDp * density).toInt()
+
+                val keyboardView = FlickKeyboardView(configuredContext).apply {
+                    showNumberRowInQwerty = true
+                    setMode(JapaneseKanaUtils.KeyboardMode.QWERTY, persist = false, notifyListener = false)
+                    measure(
+                        View.MeasureSpec.makeMeasureSpec(viewWidthPx, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(viewHeightPx, View.MeasureSpec.EXACTLY)
+                    )
+                    layout(0, 0, viewWidthPx, viewHeightPx)
+                }
+
+                fun saveRender(suffix: String, extraPopup: Pair<FlickPopupGeometry.OptionStripSpec, Int>? = null) {
+                    val extraTopPad = if (extraPopup != null) (80f * density).toInt() else 0
+                    val bitmap = Bitmap.createBitmap(
+                        profile.screenWidthPx,
+                        viewHeightPx + rootPadPx * 2 + extraTopPad,
+                        Bitmap.Config.ARGB_8888
+                    )
+                    val canvas = Canvas(bitmap)
+                    canvas.drawColor(Color.parseColor("#EEF1F6"))
+                    canvas.save()
+                    canvas.translate(rootPadPx.toFloat(), (rootPadPx + extraTopPad).toFloat())
+                    keyboardView.draw(canvas)
+                    if (extraPopup != null) {
+                        val (spec, selectedIdx) = extraPopup
+                        val popupView = FlickPopupContentView(configuredContext).apply {
+                            updateThemeColors(false)
+                            bindOptionStrip(spec, selectedIdx)
+                            measure(
+                                View.MeasureSpec.makeMeasureSpec(spec.popupWidthPx, View.MeasureSpec.EXACTLY),
+                                View.MeasureSpec.makeMeasureSpec(spec.popupHeightPx, View.MeasureSpec.EXACTLY)
+                            )
+                            layout(0, 0, spec.popupWidthPx, spec.popupHeightPx)
+                        }
+                        canvas.save()
+                        canvas.translate(spec.popupX.toFloat(), spec.popupY.toFloat())
+                        popupView.draw(canvas)
+                        canvas.restore()
+                    }
+                    canvas.restore()
+                    FileOutputStream(File(outDir, "jotinput_${profile.name}_$suffix.png")).use { fos ->
+                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, fos)
+                    }
+                    bitmap.recycle()
+                }
+
+                // 1. Render QWERTY with '$' sub-label on 'd'
+                saveRender("qwerty")
+
+                // 2. Tap '?123' to open Symbols Page 1
+                @Suppress("UNCHECKED_CAST")
+                val qwertyKeys = keysField.get(keyboardView) as List<Any>
+                val cls = qwertyKeys.first().javaClass
+                val fType = cls.getDeclaredField("type").apply { isAccessible = true }
+                val fLabel = cls.getDeclaredField("label").apply { isAccessible = true }
+                val fRect = cls.getDeclaredField("rect").apply { isAccessible = true }
+                val fHit = cls.getDeclaredField("hitRect").apply { isAccessible = true }
+                val fOpts = cls.getDeclaredField("longPressOptions").apply { isAccessible = true }
+
+                val symKey = qwertyKeys.first { (fType.get(it) as Enum<*>).name == "MODE_SYMBOLS" }
+                val symHit = fHit.get(symKey) as RectF
+                val t0 = SystemClock.uptimeMillis()
+                keyboardView.dispatchTouchEvent(MotionEvent.obtain(t0, t0, MotionEvent.ACTION_DOWN, symHit.centerX(), symHit.centerY(), 0))
+                keyboardView.dispatchTouchEvent(MotionEvent.obtain(t0, t0 + 25, MotionEvent.ACTION_UP, symHit.centerX(), symHit.centerY(), 0))
+                assertEquals(JapaneseKanaUtils.KeyboardMode.QWERTY_SYMBOLS, keyboardView.currentMode)
+                assertEquals(QwertySymbolLayoutDecisionModel.SymbolPage.PAGE_1, keyboardView.currentSymbolPage)
+                saveRender("symbols_page1")
+
+                // 3. Render Symbols Page 1 with '$' long-press multi-option popup strip
+                @Suppress("UNCHECKED_CAST")
+                val p1Keys = keysField.get(keyboardView) as List<Any>
+                val dollarKey = p1Keys.first { fLabel.get(it) == "$" }
+                val dollarRect = fRect.get(dollarKey) as RectF
+                @Suppress("UNCHECKED_CAST")
+                val dollarOpts = fOpts.get(dollarKey) as List<String>
+                val dollarSpec = FlickPopupGeometry.computeOptionStrip(
+                    options = dollarOpts,
+                    keyCenterX = dollarRect.centerX(),
+                    keyCenterY = dollarRect.centerY(),
+                    rowHeight = dollarRect.height(),
+                    density = density,
+                    containerWidthPx = viewWidthPx
+                )
+                assertTrue(dollarSpec.popupX >= 0 && dollarSpec.popupX + dollarSpec.popupWidthPx <= viewWidthPx)
+                saveRender("symbols_page1_popup_dollar", dollarSpec to 2)
+
+                // 4. Tap '=\<' to switch to Symbols Page 2
+                val toggleKey = p1Keys.first { (fType.get(it) as Enum<*>).name == "SYMBOL_PAGE_TOGGLE" }
+                val toggleHit = fHit.get(toggleKey) as RectF
+                val t1 = SystemClock.uptimeMillis()
+                keyboardView.dispatchTouchEvent(MotionEvent.obtain(t1, t1, MotionEvent.ACTION_DOWN, toggleHit.centerX(), toggleHit.centerY(), 0))
+                keyboardView.dispatchTouchEvent(MotionEvent.obtain(t1, t1 + 25, MotionEvent.ACTION_UP, toggleHit.centerX(), toggleHit.centerY(), 0))
+                assertEquals(QwertySymbolLayoutDecisionModel.SymbolPage.PAGE_2, keyboardView.currentSymbolPage)
+                saveRender("symbols_page2")
             }
         }
     }

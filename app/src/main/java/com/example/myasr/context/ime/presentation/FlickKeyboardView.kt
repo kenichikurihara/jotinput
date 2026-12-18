@@ -1,6 +1,7 @@
 package com.example.myasr.context.ime.presentation
 
 import com.example.myasr.context.english.infrastructure.FutoSwipeEngine
+import com.example.myasr.context.ime.domain.QwertySymbolLayoutDecisionModel
 import com.example.myasr.context.kanakanji.domain.JapaneseKanaUtils
 
 import android.content.Context
@@ -74,6 +75,10 @@ class FlickKeyboardView @JvmOverloads constructor(
     var shiftState: ShiftState = ShiftState.OFF
         private set
 
+    var currentSymbolPage: QwertySymbolLayoutDecisionModel.SymbolPage =
+        QwertySymbolLayoutDecisionModel.SymbolPage.PAGE_1
+        private set
+
     private var isComposingState: Boolean = false
     private var canUndoState: Boolean = false
     private var hasVoiceComposingState: Boolean = false
@@ -88,6 +93,7 @@ class FlickKeyboardView @JvmOverloads constructor(
         QWERTY_CHAR,
         MODE_KANA_ALPHA,
         MODE_SYMBOLS,
+        SYMBOL_PAGE_TOGGLE,
         MODE_NUMPAD,
         MODE_BACK_KANA,
         SHIFT,
@@ -106,6 +112,7 @@ class FlickKeyboardView @JvmOverloads constructor(
         val kanaIndex: Int = -1,
         val label: String,
         val subLabel: String = "",
+        val longPressOptions: List<String> = emptyList(),
         val rect: RectF = RectF(),
         val hitRect: RectF = RectF(),
         val isPill: Boolean = false,
@@ -121,6 +128,10 @@ class FlickKeyboardView @JvmOverloads constructor(
     private var touchStartY = 0f
     private var activeDirection = JapaneseKanaUtils.FlickDirection.CENTER
     private var longPressTriggered = false
+    private var activeOptionStripOptions: List<String> = emptyList()
+    private var activeOptionStripSpec: FlickPopupGeometry.OptionStripSpec? = null
+    private var selectedOptionIndex: Int = 0
+    private val touchWinLoc = IntArray(2)
     private val flickPopupWindow = FlickPopupWindow(context)
     private var usingWindowPopup = false
 
@@ -163,12 +174,61 @@ class FlickKeyboardView @JvmOverloads constructor(
 
     private val qwertyLongPressRunnable = Runnable {
         val key = activeKey ?: return@Runnable
-        if (key.type == KeyType.QWERTY_CHAR && key.subLabel.isNotEmpty()) {
-            longPressTriggered = true
-            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-            if (usingWindowPopup) {
-                flickPopupWindow.updateSingleLabel(key.subLabel)
-            } else {
+        if (key.type != KeyType.QWERTY_CHAR) return@Runnable
+        val options = key.longPressOptions
+        val decision = QwertySymbolLayoutDecisionModel.evaluateLongPressPopup(
+            QwertySymbolLayoutDecisionModel.LongPressPopupInput(
+                mode = toDecisionLayoutMode(currentMode),
+                trigger = QwertySymbolLayoutDecisionModel.LongPressTrigger.HOLD_TIMEOUT,
+                hasVisibleSubLabel = key.subLabel.isNotEmpty(),
+                optionCount = options.size,
+                isSwiping = isSwiping
+            )
+        ).result
+        when (decision.action) {
+            QwertySymbolLayoutDecisionModel.LongPressPopupAction.NONE -> return@Runnable
+            QwertySymbolLayoutDecisionModel.LongPressPopupAction.SINGLE_ALTERNATE -> {
+                val alt = options.getOrNull(decision.defaultSelectedIndex) ?: return@Runnable
+                longPressTriggered = true
+                activeOptionStripOptions = listOf(alt)
+                activeOptionStripSpec = null
+                selectedOptionIndex = 0
+                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                if (usingWindowPopup) {
+                    flickPopupWindow.updateSingleLabel(alt)
+                } else {
+                    invalidate()
+                }
+            }
+            QwertySymbolLayoutDecisionModel.LongPressPopupAction.MULTI_OPTION_STRIP -> {
+                longPressTriggered = true
+                activeOptionStripOptions = options
+                selectedOptionIndex = decision.defaultSelectedIndex.coerceIn(0, options.lastIndex)
+                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                if (usingWindowPopup) {
+                    val shownSpec = flickPopupWindow.showOptionStrip(
+                        anchor = this,
+                        keyCenterXInView = key.rect.centerX(),
+                        keyCenterYInView = key.rect.centerY(),
+                        rowHeight = key.rect.height(),
+                        options = options,
+                        selectedIndex = selectedOptionIndex
+                    )
+                    if (shownSpec != null) {
+                        activeOptionStripSpec = shownSpec
+                        return@Runnable
+                    }
+                    flickPopupWindow.dismiss()
+                    usingWindowPopup = false
+                }
+                activeOptionStripSpec = FlickPopupGeometry.computeOptionStrip(
+                    options = options,
+                    keyCenterX = key.rect.centerX(),
+                    keyCenterY = key.rect.centerY(),
+                    rowHeight = key.rect.height(),
+                    density = resources.displayMetrics.density,
+                    containerWidthPx = width
+                )
                 invalidate()
             }
         }
@@ -229,6 +289,12 @@ class FlickKeyboardView @JvmOverloads constructor(
         textAlign = Paint.Align.CENTER
         textSize = 22f
     }
+    private val keyIndicatorDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#5F6368")
+        alpha = 140
+        style = Paint.Style.FILL
+    }
+    private val optionFallbackCellRect = RectF()
     private val iconStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
@@ -361,6 +427,9 @@ class FlickKeyboardView @JvmOverloads constructor(
             popupTextPaint.color = Color.parseColor("#FFFFFF")
             swipePathPaint.color = Color.parseColor("#801A73E8") // Semi-transparent blue for Light mode
         }
+        flickPopupWindow.updateThemeColors(isNight)
+        keyIndicatorDotPaint.color = keySubTextPaint.color
+        keyIndicatorDotPaint.alpha = 140
         invalidate()
     }
 
@@ -394,6 +463,7 @@ class FlickKeyboardView @JvmOverloads constructor(
                 currentMode != JapaneseKanaUtils.KeyboardMode.NUMBER
             ) {
                 currentMode = savedMode
+                currentSymbolPage = QwertySymbolLayoutDecisionModel.SymbolPage.PAGE_1
                 if (savedMode == JapaneseKanaUtils.KeyboardMode.KANA ||
                     savedMode == JapaneseKanaUtils.KeyboardMode.QWERTY
                 ) {
@@ -408,6 +478,33 @@ class FlickKeyboardView @JvmOverloads constructor(
         }
     }
 
+    private fun toDecisionLayoutMode(
+        mode: JapaneseKanaUtils.KeyboardMode
+    ): QwertySymbolLayoutDecisionModel.LayoutMode = when (mode) {
+        JapaneseKanaUtils.KeyboardMode.KANA -> QwertySymbolLayoutDecisionModel.LayoutMode.KANA
+        JapaneseKanaUtils.KeyboardMode.QWERTY -> QwertySymbolLayoutDecisionModel.LayoutMode.QWERTY
+        JapaneseKanaUtils.KeyboardMode.QWERTY_SYMBOLS -> QwertySymbolLayoutDecisionModel.LayoutMode.QWERTY_SYMBOLS
+        JapaneseKanaUtils.KeyboardMode.NUMBER -> QwertySymbolLayoutDecisionModel.LayoutMode.NUMBER
+    }
+
+    private fun toKeyboardMode(
+        mode: QwertySymbolLayoutDecisionModel.LayoutMode
+    ): JapaneseKanaUtils.KeyboardMode = when (mode) {
+        QwertySymbolLayoutDecisionModel.LayoutMode.KANA -> JapaneseKanaUtils.KeyboardMode.KANA
+        QwertySymbolLayoutDecisionModel.LayoutMode.QWERTY -> JapaneseKanaUtils.KeyboardMode.QWERTY
+        QwertySymbolLayoutDecisionModel.LayoutMode.QWERTY_SYMBOLS -> JapaneseKanaUtils.KeyboardMode.QWERTY_SYMBOLS
+        QwertySymbolLayoutDecisionModel.LayoutMode.NUMBER -> JapaneseKanaUtils.KeyboardMode.NUMBER
+    }
+
+    private fun toPrimaryMode(
+        mode: JapaneseKanaUtils.KeyboardMode
+    ): QwertySymbolLayoutDecisionModel.PrimaryMode = when (mode) {
+        JapaneseKanaUtils.KeyboardMode.QWERTY,
+        JapaneseKanaUtils.KeyboardMode.QWERTY_SYMBOLS -> QwertySymbolLayoutDecisionModel.PrimaryMode.QWERTY
+        JapaneseKanaUtils.KeyboardMode.KANA,
+        JapaneseKanaUtils.KeyboardMode.NUMBER -> QwertySymbolLayoutDecisionModel.PrimaryMode.KANA
+    }
+
     fun setMode(
         mode: JapaneseKanaUtils.KeyboardMode,
         persist: Boolean = true,
@@ -416,13 +513,24 @@ class FlickKeyboardView @JvmOverloads constructor(
         if (persist && (mode == JapaneseKanaUtils.KeyboardMode.KANA || mode == JapaneseKanaUtils.KeyboardMode.QWERTY)) {
             KeyboardHeightManager.setLastKeyboardMode(context, mode)
         }
-        if (currentMode != mode) {
+        val decision = QwertySymbolLayoutDecisionModel.evaluatePageTransition(
+            QwertySymbolLayoutDecisionModel.PageTransitionInput(
+                currentMode = toDecisionLayoutMode(currentMode),
+                currentSymbolPage = currentSymbolPage,
+                previousPrimaryMode = toPrimaryMode(previousAlphaOrKanaMode),
+                action = QwertySymbolLayoutDecisionModel.NavigationAction.EXTERNAL_MODE_CHANGE,
+                externalTargetMode = toDecisionLayoutMode(mode)
+            )
+        ).result
+        val targetMode = toKeyboardMode(decision.targetMode)
+        if (currentMode != targetMode || currentSymbolPage != decision.targetSymbolPage) {
             dismissPopup()
-            currentMode = mode
-            if (mode == JapaneseKanaUtils.KeyboardMode.KANA || mode == JapaneseKanaUtils.KeyboardMode.QWERTY) {
-                previousAlphaOrKanaMode = mode
+            currentMode = targetMode
+            currentSymbolPage = decision.targetSymbolPage
+            if (targetMode == JapaneseKanaUtils.KeyboardMode.KANA || targetMode == JapaneseKanaUtils.KeyboardMode.QWERTY) {
+                previousAlphaOrKanaMode = targetMode
             }
-            if (notifyListener) {
+            if (notifyListener && decision.shouldNotifyModeChange) {
                 listener?.onModeChanged(currentMode)
             }
             layoutKeys(width.toFloat(), height.toFloat())
@@ -471,6 +579,7 @@ class FlickKeyboardView @JvmOverloads constructor(
         marginY: Float,
         label: String,
         subLabel: String = "",
+        longPressOptions: List<String> = emptyList(),
         kanaIndex: Int = -1,
         isPill: Boolean = false,
         isAccent: Boolean = false,
@@ -486,6 +595,7 @@ class FlickKeyboardView @JvmOverloads constructor(
                 kanaIndex = kanaIndex,
                 label = label,
                 subLabel = subLabel,
+                longPressOptions = longPressOptions,
                 rect = visualRect,
                 hitRect = hitRect,
                 isPill = isPill,
@@ -639,7 +749,8 @@ class FlickKeyboardView @JvmOverloads constructor(
                     bottom = bottom,
                     marginX = marginX,
                     marginY = marginY,
-                    label = numStr
+                    label = numStr,
+                    longPressOptions = QwertySymbolLayoutDecisionModel.longPressOptionsForNumber(numStr)
                 )
             }
             currentRow++
@@ -657,6 +768,7 @@ class FlickKeyboardView @JvmOverloads constructor(
         for (i in 0 until 10) {
             val ch = JapaneseKanaUtils.QWERTY_ROW_1[i]
             val disp = if (isUpper) ch.uppercase() else ch
+            val sub = rowASubs[i]
             addKey(
                 type = KeyType.QWERTY_CHAR,
                 left = i * col10Width,
@@ -666,7 +778,8 @@ class FlickKeyboardView @JvmOverloads constructor(
                 marginX = marginX,
                 marginY = marginY,
                 label = disp,
-                subLabel = rowASubs[i]
+                subLabel = sub,
+                longPressOptions = QwertySymbolLayoutDecisionModel.longPressOptionsForQwertySubLabel(sub)
             )
         }
         currentRow++
@@ -679,6 +792,7 @@ class FlickKeyboardView @JvmOverloads constructor(
             val ch = JapaneseKanaUtils.QWERTY_ROW_2[i]
             val disp = if (isUpper) ch.uppercase() else ch
             val left = indentB + i * col10Width
+            val sub = JapaneseKanaUtils.QWERTY_ROW_2_SUB[i]
             addKey(
                 type = KeyType.QWERTY_CHAR,
                 left = left,
@@ -688,7 +802,8 @@ class FlickKeyboardView @JvmOverloads constructor(
                 marginX = marginX,
                 marginY = marginY,
                 label = disp,
-                subLabel = JapaneseKanaUtils.QWERTY_ROW_2_SUB[i]
+                subLabel = sub,
+                longPressOptions = QwertySymbolLayoutDecisionModel.longPressOptionsForQwertySubLabel(sub)
             )
         }
         currentRow++
@@ -719,6 +834,7 @@ class FlickKeyboardView @JvmOverloads constructor(
             val ch = JapaneseKanaUtils.QWERTY_ROW_3[i]
             val disp = if (isUpper) ch.uppercase() else ch
             val left = sideWidth + i * col10Width
+            val sub = JapaneseKanaUtils.QWERTY_ROW_3_SUB[i]
             addKey(
                 type = KeyType.QWERTY_CHAR,
                 left = left,
@@ -728,7 +844,8 @@ class FlickKeyboardView @JvmOverloads constructor(
                 marginX = marginX,
                 marginY = marginY,
                 label = disp,
-                subLabel = JapaneseKanaUtils.QWERTY_ROW_3_SUB[i]
+                subLabel = sub,
+                longPressOptions = QwertySymbolLayoutDecisionModel.longPressOptionsForQwertySubLabel(sub)
             )
         }
         addKey(
@@ -772,7 +889,17 @@ class FlickKeyboardView @JvmOverloads constructor(
         addKey(KeyType.SPACE, spaceL, rowDTop, spaceR, rowDBottom, marginX * 1.2f, marginY * 1.3f, spaceLabel, isPill = true)
 
         val (periodL, periodR) = nextX(0.085f)
-        addKey(KeyType.QWERTY_CHAR, periodL, rowDTop, periodR, rowDBottom, marginX, marginY, ".")
+        addKey(
+            type = KeyType.QWERTY_CHAR,
+            left = periodL,
+            top = rowDTop,
+            right = periodR,
+            bottom = rowDBottom,
+            marginX = marginX,
+            marginY = marginY,
+            label = ".",
+            longPressOptions = QwertySymbolLayoutDecisionModel.QWERTY_PERIOD_LONG_PRESS_OPTIONS
+        )
 
         if (showArrowKeys) {
             val (leftCurL, leftCurR) = nextX(0.065f)
@@ -817,7 +944,7 @@ class FlickKeyboardView @JvmOverloads constructor(
     }
 
     /**
-     * Gboard-inspired QWERTY Symbols Layout (?123 from QWERTY)
+     * Gboard-inspired QWERTY Symbols Layout (Page 1 `?123` and Page 2 `=\<`, matching ARCVM Gboard APK)
      */
     private fun MutableList<Key>.layoutGboardSymbolsKeys(width: Float, height: Float) {
         val density = resources.displayMetrics.density
@@ -828,8 +955,18 @@ class FlickKeyboardView @JvmOverloads constructor(
 
         applyQwertyTypography(rowHeight, marginY, density)
 
-        // Row 0: 1..0
+        val page = currentSymbolPage
+        val isPage1 = (page == QwertySymbolLayoutDecisionModel.SymbolPage.PAGE_1)
+        val row0 = if (isPage1) JapaneseKanaUtils.QWERTY_SYM_ROW_0 else JapaneseKanaUtils.QWERTY_SYM2_ROW_0
+        val row1 = if (isPage1) JapaneseKanaUtils.QWERTY_SYM_ROW_1 else JapaneseKanaUtils.QWERTY_SYM2_ROW_1
+        val row2 = if (isPage1) JapaneseKanaUtils.QWERTY_SYM_ROW_2 else JapaneseKanaUtils.QWERTY_SYM2_ROW_2
+        val toggleLabel = if (isPage1) "=\\<" else "?123"
+        val bottomLeftSym = if (isPage1) "," else "<"
+        val bottomRightSym = if (isPage1) "." else ">"
+
+        // Row 0
         for (i in 0 until 10) {
+            val sym = row0[i]
             addKey(
                 type = KeyType.QWERTY_CHAR,
                 left = i * col10Width,
@@ -838,12 +975,14 @@ class FlickKeyboardView @JvmOverloads constructor(
                 bottom = rowHeight,
                 marginX = marginX,
                 marginY = marginY,
-                label = JapaneseKanaUtils.QWERTY_SYM_ROW_0[i]
+                label = sym,
+                longPressOptions = QwertySymbolLayoutDecisionModel.longPressOptionsForSymbol(page, sym)
             )
         }
 
-        // Row 1: @ # ¥ % & - + ( ) /
+        // Row 1
         for (i in 0 until 10) {
+            val sym = row1[i]
             addKey(
                 type = KeyType.QWERTY_CHAR,
                 left = i * col10Width,
@@ -852,15 +991,27 @@ class FlickKeyboardView @JvmOverloads constructor(
                 bottom = rowHeight * 2f,
                 marginX = marginX,
                 marginY = marginY,
-                label = JapaneseKanaUtils.QWERTY_SYM_ROW_1[i]
+                label = sym,
+                longPressOptions = QwertySymbolLayoutDecisionModel.longPressOptionsForSymbol(page, sym)
             )
         }
 
-        // Row 2: 1234 Numpad (15%) + * " ' : ; ! ? (70%) + Delete (15%)
+        // Row 2: Page Toggle (=\< or ?123, 15%) + 7 symbols (70%) + Delete (15%)
         val sideWidth = width * 0.15f
-        addKey(KeyType.MODE_NUMPAD, 0f, rowHeight * 2f, sideWidth, rowHeight * 3f, marginX * 1.2f, marginY, "1234", isFunctionKey = true)
+        addKey(
+            type = KeyType.SYMBOL_PAGE_TOGGLE,
+            left = 0f,
+            top = rowHeight * 2f,
+            right = sideWidth,
+            bottom = rowHeight * 3f,
+            marginX = marginX * 1.2f,
+            marginY = marginY,
+            label = toggleLabel,
+            isFunctionKey = true
+        )
         for (i in 0 until 7) {
             val left = sideWidth + i * col10Width
+            val sym = row2[i]
             addKey(
                 type = KeyType.QWERTY_CHAR,
                 left = left,
@@ -869,12 +1020,13 @@ class FlickKeyboardView @JvmOverloads constructor(
                 bottom = rowHeight * 3f,
                 marginX = marginX,
                 marginY = marginY,
-                label = JapaneseKanaUtils.QWERTY_SYM_ROW_2[i]
+                label = sym,
+                longPressOptions = QwertySymbolLayoutDecisionModel.longPressOptionsForSymbol(page, sym)
             )
         }
         addKey(KeyType.DELETE, width - sideWidth, rowHeight * 2f, width, rowHeight * 3f, marginX * 1.2f, marginY, "⌫", isFunctionKey = true)
 
-        // Row 3: Back to ABC/あいう (15%) | , (10%) | Space (40%) | . (10%) | ◀ (6%) | ▶ (6%) | Enter (13%)
+        // Row 3: Back to ABC/あいう | ,/< | 1234 Numpad | Space | ./> | [◀ ▶] | Enter
         val rowDTop = rowHeight * 3f
         var x = 0f
         fun nextX(pct: Float): Pair<Float, Float> {
@@ -884,16 +1036,44 @@ class FlickKeyboardView @JvmOverloads constructor(
             return Pair(l, r)
         }
         val showArrowKeys = qwertyCursorControlMode == KeyboardHeightManager.QwertyCursorControlMode.ARROW_KEYS
-        val (backL, backR) = nextX(0.15f)
-        addKey(KeyType.MODE_BACK_KANA, backL, rowDTop, backR, height, marginX * 1.2f, marginY * 1.3f, "ABC", isPill = true, isFunctionKey = true)
-        val (commaL, commaR) = nextX(0.10f)
-        addKey(KeyType.QWERTY_CHAR, commaL, rowDTop, commaR, height, marginX, marginY, ",")
-        val spacePct = if (showArrowKeys) 0.40f else 0.52f
+        val backLabel = if (previousAlphaOrKanaMode == JapaneseKanaUtils.KeyboardMode.KANA) "あいう" else "ABC"
+        val (backL, backR) = nextX(if (showArrowKeys) 0.14f else 0.15f)
+        addKey(KeyType.MODE_BACK_KANA, backL, rowDTop, backR, height, marginX * 1.2f, marginY * 1.3f, backLabel, isPill = true, isFunctionKey = true)
+
+        val (leftSymL, leftSymR) = nextX(if (showArrowKeys) 0.085f else 0.09f)
+        addKey(
+            type = KeyType.QWERTY_CHAR,
+            left = leftSymL,
+            top = rowDTop,
+            right = leftSymR,
+            bottom = height,
+            marginX = marginX,
+            marginY = marginY,
+            label = bottomLeftSym,
+            longPressOptions = QwertySymbolLayoutDecisionModel.longPressOptionsForSymbol(page, bottomLeftSym)
+        )
+
+        val (numL, numR) = nextX(if (showArrowKeys) 0.095f else 0.10f)
+        addKey(KeyType.MODE_NUMPAD, numL, rowDTop, numR, height, marginX, marginY, "1234", isFunctionKey = true)
+
+        val spacePct = if (showArrowKeys) 0.345f else 0.42f
         val spaceLabel = if (showArrowKeys) "␣" else "‹ ␣ ›"
         val (spaceL, spaceR) = nextX(spacePct)
         addKey(KeyType.SPACE, spaceL, rowDTop, spaceR, height, marginX * 1.2f, marginY * 1.3f, spaceLabel, isPill = true)
-        val (periodL, periodR) = nextX(0.10f)
-        addKey(KeyType.QWERTY_CHAR, periodL, rowDTop, periodR, height, marginX, marginY, ".")
+
+        val (rightSymL, rightSymR) = nextX(if (showArrowKeys) 0.085f else 0.09f)
+        addKey(
+            type = KeyType.QWERTY_CHAR,
+            left = rightSymL,
+            top = rowDTop,
+            right = rightSymR,
+            bottom = height,
+            marginX = marginX,
+            marginY = marginY,
+            label = bottomRightSym,
+            longPressOptions = QwertySymbolLayoutDecisionModel.longPressOptionsForSymbol(page, bottomRightSym)
+        )
+
         if (showArrowKeys) {
             val (leftL, leftR) = nextX(0.06f)
             addKey(KeyType.CURSOR_LEFT, leftL, rowDTop, leftR, height, marginX * 0.8f, marginY, "◀", isFunctionKey = true)
@@ -1014,6 +1194,13 @@ class FlickKeyboardView @JvmOverloads constructor(
                         drawKeyLabel(canvas, key, density)
                     }
                 }
+                KeyType.MODE_NUMPAD -> {
+                    if (key.label == "1234") {
+                        drawStackedNumpadLabel(canvas, key)
+                    } else {
+                        drawKeyLabel(canvas, key, density)
+                    }
+                }
                 else -> {
                     drawKeyLabel(canvas, key, density)
                 }
@@ -1047,6 +1234,22 @@ class FlickKeyboardView @JvmOverloads constructor(
         }
     }
 
+    private fun drawStackedNumpadLabel(canvas: Canvas, key: Key) {
+        val origSize = keyFnTextPaint.textSize
+        val digitSize = minOf(origSize * 0.78f, key.rect.height() * 0.28f, key.rect.width() * 0.34f).coerceAtLeast(1f)
+        keyFnTextPaint.textSize = digitSize
+        val offset = (keyFnTextPaint.descent() + keyFnTextPaint.ascent()) / 2f
+        val cx = key.rect.centerX()
+        val cy = key.rect.centerY()
+        val dx = minOf(key.rect.width() * 0.19f, digitSize * 0.56f)
+        val dy = minOf(key.rect.height() * 0.18f, digitSize * 0.62f)
+        canvas.drawText("1", cx - dx, cy - dy - offset, keyFnTextPaint)
+        canvas.drawText("2", cx + dx, cy - dy - offset, keyFnTextPaint)
+        canvas.drawText("3", cx - dx, cy + dy - offset, keyFnTextPaint)
+        canvas.drawText("4", cx + dx, cy + dy - offset, keyFnTextPaint)
+        keyFnTextPaint.textSize = origSize
+    }
+
     private fun drawKeyLabel(canvas: Canvas, key: Key, density: Float) {
         val paint = when {
             key.isAccent -> keyActionTextPaint
@@ -1054,16 +1257,29 @@ class FlickKeyboardView @JvmOverloads constructor(
             key.isFunctionKey -> keyFnTextPaint
             else -> keyTextPaint
         }
+        val origSize = paint.textSize
+        if (key.label.length > 1) {
+            val maxWidth = (key.rect.width() * 0.86f).coerceAtLeast(1f)
+            val measured = paint.measureText(key.label)
+            if (measured > maxWidth) {
+                paint.textSize = (origSize * (maxWidth / measured)).coerceAtLeast(1f)
+            }
+        }
         val cx = key.rect.centerX()
         val cy = key.rect.centerY()
         val textOffset = (paint.descent() + paint.ascent()) / 2f
         canvas.drawText(key.label, cx, cy - textOffset, paint)
+        paint.textSize = origSize
 
-        // Top-right secondary symbol on QWERTY keys
+        // Top-right secondary symbol on QWERTY keys, or subtle indicator dot on long-press keys
         if (key.subLabel.isNotEmpty()) {
             val subX = key.rect.right - 5f * density
             val subY = key.rect.top + keySubTextPaint.textSize + 2.5f * density
             canvas.drawText(key.subLabel, subX, subY, keySubTextPaint)
+        } else if (key.longPressOptions.isNotEmpty() && !key.isFunctionKey) {
+            val dotCx = key.rect.right - 6.0f * density
+            val dotCy = key.rect.top + 6.0f * density
+            canvas.drawCircle(dotCx, dotCy, 1.4f * density, keyIndicatorDotPaint)
         }
     }
 
@@ -1249,6 +1465,9 @@ class FlickKeyboardView @JvmOverloads constructor(
         flickPopupWindow.dismiss()
         usingWindowPopup = false
         longPressTriggered = false
+        activeOptionStripOptions = emptyList()
+        activeOptionStripSpec = null
+        selectedOptionIndex = 0
         spacebarSwipeTracker.reset()
         activeKey?.isPressed = false
         activeKey = null
@@ -1270,7 +1489,36 @@ class FlickKeyboardView @JvmOverloads constructor(
         val petalRadius = (rowH * 0.34f).coerceIn(16f * density, 26f * density)
 
         if (key.type == KeyType.QWERTY_CHAR) {
-            val preview = if (longPressTriggered && key.subLabel.isNotEmpty()) key.subLabel else key.label
+            val strip = activeOptionStripSpec
+            if (longPressTriggered && activeOptionStripOptions.size >= 2 && strip != null && strip.cells.isNotEmpty()) {
+                val cardCorner = minOf(strip.cellWidthPx, strip.cellHeightPx) * 0.24f
+                val inset = minOf(strip.cellWidthPx, strip.cellHeightPx) * 0.06f
+                val cellCorner = cardCorner * 0.85f
+                val textOffset = (popupTextPaint.descent() + popupTextPaint.ascent()) / 2f
+                canvas.save()
+                canvas.translate(strip.popupX.toFloat(), strip.popupY.toFloat())
+                optionFallbackCellRect.set(strip.cardLeft, strip.cardTop, strip.cardRight, strip.cardBottom)
+                canvas.drawRoundRect(optionFallbackCellRect, cardCorner, cardCorner, popupBgPaint)
+                for (cell in strip.cells) {
+                    if (cell.index == selectedOptionIndex) {
+                        optionFallbackCellRect.set(
+                            cell.left + inset,
+                            cell.top + inset,
+                            cell.right - inset,
+                            cell.bottom - inset
+                        )
+                        canvas.drawRoundRect(optionFallbackCellRect, cellCorner, cellCorner, popupActiveBgPaint)
+                    }
+                    canvas.drawText(cell.label, cell.centerX, cell.centerY - textOffset, popupTextPaint)
+                }
+                canvas.restore()
+                return
+            }
+            val preview = if (longPressTriggered && activeOptionStripOptions.isNotEmpty()) {
+                activeOptionStripOptions.getOrNull(selectedOptionIndex) ?: key.label
+            } else {
+                key.label
+            }
             canvas.drawCircle(cx, cy, petalRadius * 1.15f, popupBgPaint)
             canvas.drawText(preview, cx, cy + 14f, popupTextPaint)
             return
@@ -1310,6 +1558,9 @@ class FlickKeyboardView @JvmOverloads constructor(
                 touchStartY = y
                 activeDirection = JapaneseKanaUtils.FlickDirection.CENTER
                 longPressTriggered = false
+                activeOptionStripOptions = emptyList()
+                activeOptionStripSpec = null
+                selectedOptionIndex = 0
                 isSwiping = false
                 swipeTrajectory.clear()
                 spacebarSwipeTracker.reset()
@@ -1347,7 +1598,9 @@ class FlickKeyboardView @JvmOverloads constructor(
                         handler.postDelayed(repeatRunnable, DeleteRepeatAccelerator.INITIAL_DELAY_MS)
                     } else if (hitKey.type == KeyType.CURSOR_LEFT || hitKey.type == KeyType.CURSOR_RIGHT) {
                         handler.postDelayed(repeatRunnable, 400L)
-                    } else if (hitKey.type == KeyType.QWERTY_CHAR && hitKey.subLabel.isNotEmpty()) {
+                    } else if (hitKey.type == KeyType.QWERTY_CHAR &&
+                        (hitKey.subLabel.isNotEmpty() || hitKey.longPressOptions.isNotEmpty())
+                    ) {
                         handler.postDelayed(qwertyLongPressRunnable, 300L)
                     }
 
@@ -1405,6 +1658,28 @@ class FlickKeyboardView @JvmOverloads constructor(
                     }
                 }
 
+                if (longPressTriggered && activeOptionStripOptions.size >= 2) {
+                    val stripSpec = activeOptionStripSpec
+                    if (stripSpec != null) {
+                        val newIndex = if (usingWindowPopup) {
+                            getLocationInWindow(touchWinLoc)
+                            FlickPopupGeometry.hitTestOptionStrip(stripSpec, x + touchWinLoc[0], y + touchWinLoc[1])
+                        } else {
+                            FlickPopupGeometry.hitTestOptionStrip(stripSpec, x, y)
+                        }
+                        if (newIndex in activeOptionStripOptions.indices && newIndex != selectedOptionIndex) {
+                            selectedOptionIndex = newIndex
+                            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            if (usingWindowPopup) {
+                                flickPopupWindow.updateOptionStripSelection(newIndex)
+                            } else {
+                                invalidate()
+                            }
+                        }
+                    }
+                    return true
+                }
+
                 if (currentMode == JapaneseKanaUtils.KeyboardMode.QWERTY &&
                     isQwertySwipeKey(currentKey) &&
                     KeyboardHeightManager.isQwertySwipeTypingEnabled(context)
@@ -1449,15 +1724,29 @@ class FlickKeyboardView @JvmOverloads constructor(
                             invalidate()
                         }
                     }
-                } else if (currentKey.type == KeyType.QWERTY_CHAR && currentKey.subLabel.isNotEmpty()) {
-                    // Allow upward flick on QWERTY key to quickly select its top-right symbol/number
+                } else if (currentKey.type == KeyType.QWERTY_CHAR && !longPressTriggered) {
+                    // Allow upward flick strictly on QWERTY keys with visible top-right subLabel
                     if (-dy > flickThresholdPx && kotlin.math.abs(dy) > kotlin.math.abs(dx)) {
-                        if (!longPressTriggered) {
+                        val options = currentKey.longPressOptions
+                        val flickDecision = QwertySymbolLayoutDecisionModel.evaluateLongPressPopup(
+                            QwertySymbolLayoutDecisionModel.LongPressPopupInput(
+                                mode = toDecisionLayoutMode(currentMode),
+                                trigger = QwertySymbolLayoutDecisionModel.LongPressTrigger.UPWARD_FLICK,
+                                hasVisibleSubLabel = currentKey.subLabel.isNotEmpty(),
+                                optionCount = options.size,
+                                isSwiping = isSwiping
+                            )
+                        ).result
+                        if (flickDecision.action == QwertySymbolLayoutDecisionModel.LongPressPopupAction.SINGLE_ALTERNATE) {
+                            val alt = options.getOrNull(flickDecision.defaultSelectedIndex) ?: currentKey.subLabel
                             longPressTriggered = true
+                            activeOptionStripOptions = listOf(alt)
+                            activeOptionStripSpec = null
+                            selectedOptionIndex = 0
                             handler.removeCallbacks(qwertyLongPressRunnable)
                             performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                             if (usingWindowPopup) {
-                                flickPopupWindow.updateSingleLabel(currentKey.subLabel)
+                                flickPopupWindow.updateSingleLabel(alt)
                             } else {
                                 invalidate()
                             }
@@ -1510,6 +1799,9 @@ class FlickKeyboardView @JvmOverloads constructor(
                 deleteRepeatCount = 0
                 lastRepeatHapticTimeMs = 0L
                 longPressTriggered = false
+                activeOptionStripOptions = emptyList()
+                activeOptionStripSpec = null
+                selectedOptionIndex = 0
                 activeKey = null
                 activeDirection = JapaneseKanaUtils.FlickDirection.CENTER
                 notifyKeyTouchUpOrCancel()
@@ -1524,6 +1816,27 @@ class FlickKeyboardView @JvmOverloads constructor(
         return super.onTouchEvent(event)
     }
 
+    private fun navigateByAction(action: QwertySymbolLayoutDecisionModel.NavigationAction) {
+        val decision = QwertySymbolLayoutDecisionModel.evaluatePageTransition(
+            QwertySymbolLayoutDecisionModel.PageTransitionInput(
+                currentMode = toDecisionLayoutMode(currentMode),
+                currentSymbolPage = currentSymbolPage,
+                previousPrimaryMode = toPrimaryMode(previousAlphaOrKanaMode),
+                action = action
+            )
+        ).result
+        val targetMode = toKeyboardMode(decision.targetMode)
+        if (targetMode != currentMode) {
+            setMode(targetMode)
+        } else if (currentSymbolPage != decision.targetSymbolPage) {
+            currentSymbolPage = decision.targetSymbolPage
+            if (decision.shouldNotifyModeChange) {
+                listener?.onModeChanged(currentMode)
+            }
+            layoutKeys(width.toFloat(), height.toFloat())
+        }
+    }
+
     private fun handleKeyRelease(key: Key) {
         when (key.type) {
             KeyType.KANA_FLICK, KeyType.PUNCTUATION_FLICK -> {
@@ -1536,8 +1849,10 @@ class FlickKeyboardView @JvmOverloads constructor(
                 listener?.onModifierPressed(activeDirection)
             }
             KeyType.QWERTY_CHAR -> {
-                val out = if (longPressTriggered && key.subLabel.isNotEmpty()) {
-                    key.subLabel
+                val out = if (longPressTriggered) {
+                    activeOptionStripOptions.getOrNull(selectedOptionIndex)
+                        ?: key.subLabel.takeIf { it.isNotEmpty() }
+                        ?: key.label
                 } else {
                     key.label
                 }
@@ -1567,23 +1882,11 @@ class FlickKeyboardView @JvmOverloads constructor(
                 }
                 layoutKeys(width.toFloat(), height.toFloat())
             }
-            KeyType.MODE_KANA_ALPHA -> {
-                val target = if (currentMode == JapaneseKanaUtils.KeyboardMode.KANA) {
-                    JapaneseKanaUtils.KeyboardMode.QWERTY
-                } else {
-                    JapaneseKanaUtils.KeyboardMode.KANA
-                }
-                setMode(target)
-            }
-            KeyType.MODE_SYMBOLS -> {
-                setMode(JapaneseKanaUtils.KeyboardMode.QWERTY_SYMBOLS)
-            }
-            KeyType.MODE_NUMPAD -> {
-                setMode(JapaneseKanaUtils.KeyboardMode.NUMBER)
-            }
-            KeyType.MODE_BACK_KANA -> {
-                setMode(previousAlphaOrKanaMode)
-            }
+            KeyType.MODE_KANA_ALPHA -> navigateByAction(QwertySymbolLayoutDecisionModel.NavigationAction.TAP_KANA_ALPHA_TOGGLE)
+            KeyType.MODE_SYMBOLS -> navigateByAction(QwertySymbolLayoutDecisionModel.NavigationAction.TAP_TO_SYMBOLS)
+            KeyType.SYMBOL_PAGE_TOGGLE -> navigateByAction(QwertySymbolLayoutDecisionModel.NavigationAction.TAP_SYMBOL_PAGE_TOGGLE)
+            KeyType.MODE_NUMPAD -> navigateByAction(QwertySymbolLayoutDecisionModel.NavigationAction.TAP_NUMPAD)
+            KeyType.MODE_BACK_KANA -> navigateByAction(QwertySymbolLayoutDecisionModel.NavigationAction.TAP_BACK_TO_PRIMARY)
             KeyType.UNDO -> listener?.onUndoPressed()
             KeyType.CURSOR_LEFT -> listener?.onCursorLeft()
             KeyType.CURSOR_RIGHT -> listener?.onCursorRight()

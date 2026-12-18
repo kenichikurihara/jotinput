@@ -70,6 +70,8 @@ JotInput では、DDD の `Judgement<in I, out O>` 契約によってドメイ�
 | **BC-7: IME Session & UI** | `ImeSubtypeDecisionModel` | `ImeOsSubtypeChangePolicy` | `FIRST` | Android OS `onCurrentInputMethodSubtypeChanged` 時のレイアウト切替要否・エコー抑止・永続化裁定 |
 | **BC-7: IME Session & UI** | `ImeSubtypeDecisionModel` | `ImeModeToOsSubtypeSyncPolicy` | `FIRST` | ユーザー操作（`あa` 等）に伴う OS `switchInputMethod` サブタイプ同期可否・一時オーバーレイ除外裁定 |
 | **BC-7: IME Session & UI** | `ImePrivacyDecisionModel` | `InputLearningPrivacyPolicy` | `FIRST` | パスワード欄・`IME_FLAG_NO_PERSONALIZED_LEARNING`・機密クリップ・メール欄における履歴学習/音声修正/スワイプ学習/SLM文脈ウォーム・SLM KVキャッシュ/候補表示/音声入力遮断およびデバッグCTXオーバーレイマスク裁定 |
+| **BC-7: IME Session & UI** | `QwertySymbolLayoutDecisionModel` | `QwertySymbolPageTransitionPolicy` | `FIRST` | 英語記号レイヤー Page 1 (`?123`) ⇔ Page 2 (`=\<`) 切替・`1234`/`ABC` 退出時の Page 1 リセット・モード通知要否裁定 |
+| **BC-7: IME Session & UI** | `QwertySymbolLayoutDecisionModel` | `QwertyLongPressPopupPolicy` | `FIRST` | スワイプ中抑止・QWERTY 可視サブラベル限定上フリック・単一置換 vs マルチオプション長押し記号ピッカー起動裁定 |
 | **BC-7: IME Session & UI** | `OnboardingDecisionModel` | `OnboardingLaunchDecisionTable` | `FIRST` | 起動時オンボーディング要否・再インストール/既存移行判定 |
 | **BC-7: IME Session & UI** | `OnboardingDecisionModel` | `DriveRestoreStatusDecisionTable` | `FIRST` | Google Drive 履歴復元・SAF権限失効検知と表示状態決定 |
 | **BC-7: IME Session & UI** | `OnboardingDecisionModel` | `OnboardingStepGuidanceDecisionTable` | `FIRST` | 各ステップのCTA・非ブロッキング進行・スキップ制御決定 |
