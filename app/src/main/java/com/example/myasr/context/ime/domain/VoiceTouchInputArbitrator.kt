@@ -118,6 +118,14 @@ class VoiceTouchInputArbitrator {
         const val DOUBLE_SPACE_TIMEOUT_MS = 1000L
         const val MAX_PREDICTION_CHECKPOINTS = 16
         const val MAX_CHECKPOINT_CONTEXT_KEY_LEN = 128
+
+        fun stripActiveComposingReading(rawTextBeforeCursor: String, reading: String): String {
+            return if (reading.isNotEmpty() && rawTextBeforeCursor.endsWith(reading)) {
+                rawTextBeforeCursor.dropLast(reading.length)
+            } else {
+                rawTextBeforeCursor
+            }
+        }
     }
 
     data class PredictionCheckpoint(

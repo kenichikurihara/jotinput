@@ -2749,3 +2749,52 @@ Real-device-parity testing (`jawiki` + `mozc_general` + `sudachidict` + `Qwen3.5
 | `eval_500_empty` (`jawiki + mozc + sudachi`, `n=391`) | Top1 `67.01%` / Top3 `80.05%` / MRR `0.7364` | **Top1 `81.84%` / Top3 `90.28%` / MRR `0.8584`** | **+14.83pp Top-1** |
 | `eval_1000_ctx` (`jawiki + mozc + sudachi`, `n=808`) | Top1 `72.15%` / Top3 `84.16%` / MRR `0.7801` | **Top1 `83.04%` / Top3 `90.72%` / MRR `0.8678`** | **+10.89pp Top-1** |
 | [`eval/lm_first_nll_cache.json`](eval/lm_first_nll_cache.json) (`n=247`, `alpha=0.0, lambda=0.5, gamma=3.0`) | `89.88% / 99.19% / 0.9440` (`lm_first_tuning_results.json`) | **`90.28% (223/247) / 99.19% (245/247) / 0.9467`** | **+0.40pp Top-1** |
+
+---
+
+## Finding 69: 2-Mora Productive 1+1 Synthesis, Numeric Context POS Resolution & Composing Context Stripping (Issue #11 Batch 3)
+
+### 1. Root Cause Analysis (2 Newly Reported Issue #11 Cases on Production `lexicon-jp-latest` + `lexicon-jawiki-latest`)
+1. **Unconditional Blocking of 2-Mora Productive 1+1 Synthesis (`午後12`+`じに` → `時に`, `DM`+`みて` → `見て`)**:
+   - In pure Mozc OSS production `dict_mozc_general.bin` (without legacy `base_dictionary.tsv` shortcuts), `時に` (`時`[2015/2007]+`に`[372]) and `見て` (`見`[701]+`て`[348]) are two-morpheme combinations rather than single 2-mora tokens, while `じに` contains exact tokens (`死に` cost=5676, `ジニ` cost=6615) and `みて` contains exact tokens (`みて`, `満て`, `充て`, `三手`, `ミテ`).
+   - Because `KanaKanjiEngine.getBaseCandidates()` gated Step 2.5 (`synthesizeTwoMoraCompounds`) on `step2EndIndex == step2StartIndex` and Step 4 (`searchViterbiLatticeWithCosts`) on `normalized.length >= 3`, no 1+1 combinations were ever generated whenever any exact 2-mora entry existed—eliminating `時に`, `見て`, `手が`, `気に`, `目の`, `手に`, `来て`, `差の`, `見に`, `名の`, etc.
+   - `synthesizeTwoMoraCompounds()` also omitted `eosCost`, filtered `w1.cost <= 4500`, permitted ASCII single-digit numerals (`POS_NUMERAL = 2044`, producing noise like `時2`/`手2`), and computed naive `(w1.cost + w2.cost)/2` instead of Step-4-consistent non-functional average word cost + excess over best lattice cost.
+2. **Missing Numeric Context POS Resolution (`午後12`)**:
+   - `resolveContextRid("午後12")` returned `0` (BOS) instead of `MozcPosCatalog.POS_NUMERAL` (2044) for trailing Arabic/full-width digits. Under `POS_NUMERAL`, Mozc's 2D bigram matrix lowers `時(2015)+に(372)` total cost from `5605` to `3487` (`-2118`).
+3. **Active Composing Reading Leaked into `contextPrefix` (`VoiceInputMethodService.kt`)**:
+   - `updateCandidates()` passed `currentInputConnection?.getTextBeforeCursor(256, 0)` directly as `contextPrefix` without stripping the active composing reading (e.g. `"午後12じに"`, `"DMみて"`, `"歌川広重てん"`), corrupting `contextKey`, `resolveContextRid()`, `endsWithBareContentNoun()`, SLM conditioning, and KV-cache reuse.
+4. **False Dead-End Gate on Low-Cost 2-Mora Viterbi Phrases (`LlmReranker.kt`)**:
+   - `hasNaturalFullWord` excluded `source == "viterbi"`, so `じに` (whose exact entries `死に`=5676 and `ジニ`=6615 exceed `5500`) falsely triggered `isDeadEndReading = true` even when `時に` (`viterbi`, `dictCost = 18`) was present, risking Slot-1 hijacking by prefix extensions (e.g. `🧞`/`ジニア`).
+
+### 2. Algorithmic Solution (Zero Anecdotal Cost Overrides)
+1. **[`KanaKanjiEngine.kt`](app/src/main/java/com/example/myasr/context/kanakanji/domain/KanaKanjiEngine.kt)**:
+   - Updated `resolveContextRid()` to return `MozcPosCatalog.POS_NUMERAL` (2044) when `contextKey` ends with `'0'..'9'` or `'０'..'９'`.
+   - Removed `step2EndIndex == step2StartIndex` gating on Step 2.5 so `synthesizeTwoMoraCompounds()` always runs for 2-mora readings with a `ConnectionMatrix`, merging synthesized entries into the Step-2 segment sorted by `step2ViterbiCosts` (updating non-user/non-canonical existing entries when improved).
+   - Updated `synthesizeTwoMoraCompounds()` to filter `w1.cost <= 5000`, `w2.cost <= 4500`, exclude ASCII digit numerals (`POS_NUMERAL` all-ASCII digits), include `eosCost = matrix.getTransitionCost(w2.rid, 0)`, bound merge margin (`anchorBestCost + 3500`, cap `9500`, top `5`), and emit Step-4-consistent `dictCost` (non-functional average word cost + `excessOverBest` + `max(0, t12 - 1500)`).
+2. **[`LlmReranker.kt`](app/src/main/java/com/example/myasr/context/reranking/infrastructure/LlmReranker.kt)**:
+   - Updated `hasNaturalFullWord` to include low-cost exact-reading 2-mora Viterbi phrases (`cand.source == "viterbi" && n == 2 && cand.dictCost <= 3500`).
+3. **[`VoiceTouchInputArbitrator.kt`](app/src/main/java/com/example/myasr/context/ime/domain/VoiceTouchInputArbitrator.kt) & [`VoiceInputMethodService.kt`](app/src/main/java/com/example/myasr/VoiceInputMethodService.kt)**:
+   - Added pure domain helper `VoiceTouchInputArbitrator.stripActiveComposingReading(rawTextBeforeCursor, reading)` and applied it in `VoiceInputMethodService.updateCandidates()`.
+4. **[`Issue11KanaKanjiAlgorithmicFixTest.kt`](app/src/test/java/com/example/myasr/Issue11KanaKanjiAlgorithmicFixTest.kt)**:
+   - Added `resolveSystemDictionaryFile()` fallback (`tools/mozc_dict/` and `app/src/test/resources/mozc/`), plus Case 14 (`午後12`+`じに`→`時に`), Case 15 (`DM`+`みて`→`見て` pure Mozc OSS parity without `base_dictionary.tsv` shortcut), 2-mora generalization/control/junk-guard tests, and `stripActiveComposingReading` tests.
+
+### 3. Verified BEFORE vs. AFTER Results (Real Production `lexicon-jp-latest` + `lexicon-jawiki-latest`)
+
+| Benchmark / Case | BEFORE (`main` `845bf3d`) | AFTER | Delta |
+|---|---|---|---|
+| **New 1** (`午後12` + `じに` → `時に`) | `rank = -1` (`ジニ`, `じにも`, `死に`) | **`rank = 1`** (`viterbi`, `dc=18`) | **FIXED** |
+| **New 2** (`DM` + `みて` → `見て`) | `rank = -1` (`三手`, `未定`, `満て`) | **`rank = 1`** (`viterbi`, `dc=1519`) | **FIXED** |
+| **Prior 13 Issue #11 cases** (base rank, all 6 dicts) | `1, 1, 5, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1` | **`1, 1, 5, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1`** | **0 regression** |
+| `diversity_350` (`dict_mozc_general.bin` only, `n=350`) | Top1 `93.71%` / Top3 `98.00%` / Pref@6 `85.71%` | **Top1 `93.71%` / Top3 `98.00%` / Pref@6 `85.71%`** | **0.00pp** |
+| `diversity_350` (all 6 prod dicts, `n=350`) | Top1 `93.71%` / Top3 `98.29%` / Pref@6 `85.71%` | **Top1 `93.71%` / Top3 `98.29%` / Pref@6 `85.71%`** | **0.00pp** |
+| `eval_500_empty` (`mozc_general`, non-hira `n=387`) | Top1 `82.69%` / Top3 `90.18%` / MRR `0.8629` (2-mora `2/2/4`) | **Top1 `83.20%` / Top3 `90.70%` / MRR `0.8681` (2-mora `4/4/4`)** | **+0.51pp Top-1 / +0.0052 MRR** |
+| `eval_500_empty` (all 6 prod dicts, non-hira `n=387`) | Top1 `83.46%` / Top3 `90.44%` / MRR `0.8676` (2-mora `2/2/4`) | **Top1 `83.98%` / Top3 `90.96%` / MRR `0.8728` (2-mora `4/4/4`)** | **+0.52pp Top-1 / +0.0052 MRR** |
+| `eval_1000_ctx` (`mozc_general`, non-hira `n=804`) | Top1 `83.96%` / Top3 `90.67%` / MRR `0.8720` (2-mora `3/4/13`) | **Top1 `84.45%` / Top3 `91.42%` / MRR `0.8780` (2-mora `7/10/13`)** | **+0.49pp Top-1 / +0.0060 MRR** |
+| `eval_1000_ctx` (all 6 prod dicts, non-hira `n=804`) | Top1 `84.08%` / Top3 `90.92%` / MRR `0.8734` (2-mora `3/4/13`) | **Top1 `84.58%` / Top3 `91.67%` / MRR `0.8794` (2-mora `7/10/13`)** | **+0.50pp Top-1 / +0.0060 MRR** |
+| Productive 2-mora probes (`n=10`) | `2 / 10` (`でて`/`ねて` only; 8 absent) | **`10 / 10`** (7 Rank 1, 3 Rank 3) | **+8 / 10** |
+| Single-morpheme 2-mora controls (`n=10`) | `10 / 10` Rank 1 | **`10 / 10` Rank 1** | **0 regression** |
+| `EIS-v1 test` (`eval/eis/run_eis.py`) | `187.0 chars/min` (`CI95=[158.3, 208.7]`) | **`187.0 chars/min` (`CI95=[158.3, 208.7]`)** | **0 regression** |
+| `lm_first` (`eval/tune_and_eval_lm_first.py`, `n=247`) | Top-1 `90.28%` / MRR `0.9460` | **Top-1 `90.28%` / MRR `0.9460`** | **0 regression** |
+| `./gradlew testDebugUnitTest --stacktrace` | — | **100 suites / 685 tests passed** (`failed=0, skipped=0`, `Issue11=21`) | **100% pass** |
+
+- **Real-device / ADB note**: `adb devices -l` was empty in the headless Linux VM, so dual-target APK installation and live IME window verification on Pixel 10 Pro / ARCVM could not be executed in this environment.

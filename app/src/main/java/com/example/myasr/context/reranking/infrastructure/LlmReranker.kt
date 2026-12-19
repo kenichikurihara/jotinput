@@ -481,8 +481,11 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
             val hasNaturalFullWord = topPool.any { cand ->
                 cand.obsPenalty == 0.0f &&
                 !cand.isPrediction &&
-                cand.dictCost <= 5500 &&
-                (cand.source in listOf("dict", "user", "mozc", "base", "mozc_general", "sudachidict", "jawiki", "place_names", "personal_names") || cand.historyCount >= 1) &&
+                (
+                    (cand.dictCost <= 5500 &&
+                        (cand.source in listOf("dict", "user", "mozc", "base", "mozc_general", "sudachidict", "jawiki", "place_names", "personal_names") || cand.historyCount >= 1)) ||
+                    (cand.source == "viterbi" && n == 2 && cand.dictCost <= 3500)
+                ) &&
                 cand.reading.isNotEmpty() && cand.reading.length == n
             }
             val isDeadEndReading = !isEnglishPool && n in 2..5 && !hasNaturalFullWord
