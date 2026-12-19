@@ -113,6 +113,15 @@ class PeriodicLexiconPipelineContractTest {
             "periodic-lexicon-update.yml must guard release publishing on dry_run != 'true' and github.ref == 'refs/heads/main'",
             yml.contains("github.event.inputs.dry_run != 'true' && github.ref == 'refs/heads/main'")
         )
+        assertTrue(
+            "periodic-lexicon-update.yml must expose force_publish input",
+            yml.contains("force_publish:")
+        )
+        assertTrue(
+            "periodic-lexicon-update.yml must skip unchanged releases via --check-diff-against-latest",
+            yml.contains("--check-diff-against-latest") &&
+                yml.contains("steps.release_gate.outputs.should_publish == 'true'")
+        )
         assertFalse(
             "periodic-lexicon-update.yml must never touch main-head tag",
             yml.contains("main-head")

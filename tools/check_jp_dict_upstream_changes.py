@@ -311,6 +311,102 @@ def evaluate_upstream_changes(
     }
 
 
+def compare_jp_channel_release_content(
+    channel: str,
+    local_metadata: dict,
+    published_metadata: Optional[dict],
+) -> dict:
+    """
+    Compares content hashes of a packaged JP (`jp` or `jawiki`) release metadata
+    manifest against the currently published `lexicon-<channel>-latest` manifest,
+    ignoring volatile fields (publishedAtMs, gitSha, runId, tag, snapshotTag,
+    version, downloadUrl, licenseUrl).
+    """
+    if channel not in ("jp", "jawiki"):
+        raise ValueError(f"Unsupported channel {channel!r}; expected 'jp' or 'jawiki'")
+
+    local_channel = local_metadata.get("channel")
+    if local_channel is not None and str(local_channel) != channel:
+        raise ValueError(
+            f"Metadata channel mismatch: expected {channel!r}, got {local_channel!r}"
+        )
+
+    local_assets = local_metadata.get("assets") if isinstance(local_metadata.get("assets"), dict) else {}
+    if published_metadata is None:
+        return {
+            "channel": channel,
+            "changed": True,
+            "reason": "not_yet_published",
+            "changedItems": sorted(local_assets.keys()),
+            "publishedTag": "",
+            "publishedAtMs": 0,
+        }
+
+    pub_assets = (
+        published_metadata.get("assets") if isinstance(published_metadata.get("assets"), dict) else {}
+    )
+    local_caches = (
+        local_metadata.get("scoreCaches") if isinstance(local_metadata.get("scoreCaches"), dict) else {}
+    )
+    pub_caches = (
+        published_metadata.get("scoreCaches")
+        if isinstance(published_metadata.get("scoreCaches"), dict)
+        else {}
+    )
+
+    def _norm_sha(entry: dict, field: str) -> str:
+        val = entry.get(field)
+        return str(val).strip().lower() if val is not None else ""
+
+    changed_items: List[str] = []
+
+    if sorted(local_assets.keys()) != sorted(pub_assets.keys()):
+        all_asset_keys = sorted(set(local_assets.keys()) | set(pub_assets.keys()))
+        for key in all_asset_keys:
+            if (key in local_assets) != (key in pub_assets):
+                changed_items.append(f"asset:{key}")
+    for key in sorted(set(local_assets.keys()) & set(pub_assets.keys())):
+        la = local_assets[key] if isinstance(local_assets[key], dict) else {}
+        pa = pub_assets[key] if isinstance(pub_assets[key], dict) else {}
+        if (
+            _norm_sha(la, "uncompressedSha256") != _norm_sha(pa, "uncompressedSha256")
+            or _norm_sha(la, "sha256") != _norm_sha(pa, "sha256")
+            or _norm_sha(la, "licenseSha256") != _norm_sha(pa, "licenseSha256")
+        ):
+            changed_items.append(f"asset:{key}")
+
+    if sorted(local_caches.keys()) != sorted(pub_caches.keys()):
+        all_cache_keys = sorted(set(local_caches.keys()) | set(pub_caches.keys()))
+        for key in all_cache_keys:
+            if (key in local_caches) != (key in pub_caches):
+                changed_items.append(f"scoreCache:{key}")
+    for key in sorted(set(local_caches.keys()) & set(pub_caches.keys())):
+        lc = local_caches[key] if isinstance(local_caches[key], dict) else {}
+        pc = pub_caches[key] if isinstance(pub_caches[key], dict) else {}
+        if _norm_sha(lc, "sha256") != _norm_sha(pc, "sha256") or lc.get("surfaceCount") != pc.get(
+            "surfaceCount"
+        ):
+            changed_items.append(f"scoreCache:{key}")
+
+    if channel == "jp":
+        local_cal = local_metadata.get("calibrationModelAsset")
+        pub_cal = published_metadata.get("calibrationModelAsset")
+        if (local_cal is not None) or (pub_cal is not None):
+            lc_dict = local_cal if isinstance(local_cal, dict) else {}
+            pc_dict = pub_cal if isinstance(pub_cal, dict) else {}
+            if _norm_sha(lc_dict, "sha256") != _norm_sha(pc_dict, "sha256"):
+                changed_items.append("calibrationModelAsset")
+
+    return {
+        "channel": channel,
+        "changed": bool(changed_items),
+        "reason": "content_changed" if changed_items else "up_to_date",
+        "changedItems": changed_items,
+        "publishedTag": str(published_metadata.get("snapshotTag") or published_metadata.get("tag") or ""),
+        "publishedAtMs": int(published_metadata.get("publishedAtMs") or 0),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Detect upstream changes vs published channel-isolated JP lexicon releases."
@@ -330,12 +426,23 @@ def main() -> None:
         action="store_true",
         help="Do not mark calibrated downstream dictionaries for rebuild when mozc_general changes",
     )
+    parser.add_argument(
+        "--compare-metadata",
+        default=None,
+        help="Path to a packaged jp-lexicon-metadata.json or jawiki-lexicon-metadata.json to compare against latest published release",
+    )
+    parser.add_argument(
+        "--channel",
+        choices=("jp", "jawiki"),
+        default=None,
+        help="Release channel ('jp' or 'jawiki'); required with --compare-metadata",
+    )
     parser.add_argument("--timeout", type=int, default=15)
     parser.add_argument("--json", action="store_true", help="Output machine-readable JSON report")
     parser.add_argument(
         "--exit-code-on-change",
         action="store_true",
-        help="Exit with code 10 if upstream changes require a release rebuild, 0 otherwise",
+        help="Exit with code 10 if upstream changes or content diffs require a release rebuild, 0 otherwise",
     )
     parser.add_argument(
         "--fail-on-error",
@@ -343,6 +450,48 @@ def main() -> None:
         help="Exit non-zero if any Atom feed or release metadata check returns an error",
     )
     args = parser.parse_args()
+
+    if args.compare_metadata:
+        if not args.channel:
+            parser.error("--channel is required when --compare-metadata is specified")
+        with open(args.compare_metadata, "r", encoding="utf-8") as f:
+            local_meta = json.load(f)
+        if not isinstance(local_meta, dict):
+            sys.stderr.write(f"ERROR: Invalid metadata JSON root type in {args.compare_metadata}\n")
+            sys.exit(1)
+        pub_meta, err = fetch_published_channel_metadata(
+            args.channel, repo=args.repo, timeout=args.timeout
+        )
+        if err:
+            result = {
+                "channel": args.channel,
+                "changed": True,
+                "reason": "metadata_fetch_error",
+                "changedItems": [],
+                "publishedTag": "",
+                "publishedAtMs": 0,
+                "error": err,
+            }
+        else:
+            result = compare_jp_channel_release_content(
+                channel=args.channel,
+                local_metadata=local_meta,
+                published_metadata=pub_meta,
+            )
+        if args.json:
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+        else:
+            print(
+                f"channel={result['channel']} changed={result['changed']} "
+                f"reason={result['reason']} changedItems={result['changedItems']}"
+            )
+            if err:
+                print(f"error={err}")
+        if args.fail_on_error and err:
+            sys.exit(1)
+        if args.exit_code_on_change and result["changed"]:
+            sys.exit(10)
+        return
 
     dicts = [d.strip() for d in args.dicts.split(",") if d.strip()]
     if not dicts:

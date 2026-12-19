@@ -363,6 +363,90 @@ class TestPeriodicEnglishLexiconPipeline(unittest.TestCase):
             self.assertIn("/releases/latest", notes)
             self.assertIn("## Periodic English Lexicon Diff & Safety Audit", notes)
 
+    def test_compare_english_release_content_and_cli_mode(self):
+        base_meta = {
+            "schemaVersion": 1,
+            "tag": "lexicon-latest",
+            "snapshotTag": "lexicon-2026.12",
+            "version": "2026.12",
+            "gitSha": "1111111",
+            "publishedAtMs": 1000,
+            "runId": 10,
+            "assets": {
+                "caseLexicon": {"name": "english_case_lexicon.tsv", "sha256": "aaaa"},
+                "lowerVocab": {"name": "english_lower_vocab.txt", "sha256": "bbbb"},
+                "spellingVocab": {"name": "english_spelling_vocab.txt", "sha256": "cccc"},
+                "license": {"name": "LICENSE_LEXICON.txt", "sha256": "dddd"},
+            },
+        }
+
+        # 1. Unpublished -> changed=True
+        unpub = packager.compare_english_release_content(base_meta, None)
+        self.assertTrue(unpub["changed"])
+        self.assertEqual(unpub["reason"], "not_yet_published")
+        self.assertEqual(unpub["changedAssets"], ["caseLexicon", "lowerVocab", "spellingVocab"])
+
+        # 2. Only volatile metadata + license hash differ -> changed=False
+        same_content = json.loads(json.dumps(base_meta))
+        same_content["snapshotTag"] = "lexicon-2027.01"
+        same_content["version"] = "2027.01"
+        same_content["gitSha"] = "2222222"
+        same_content["publishedAtMs"] = 9999
+        same_content["runId"] = 20
+        same_content["assets"]["license"]["sha256"] = "eeee"
+        same_res = packager.compare_english_release_content(same_content, base_meta)
+        self.assertFalse(same_res["changed"])
+        self.assertEqual(same_res["reason"], "up_to_date")
+        self.assertEqual(same_res["changedAssets"], [])
+        self.assertEqual(same_res["publishedTag"], "lexicon-2026.12")
+
+        # 3. Changed caseLexicon / lowerVocab / spellingVocab -> changed=True
+        for key in ("caseLexicon", "lowerVocab", "spellingVocab"):
+            modified = json.loads(json.dumps(base_meta))
+            modified["assets"][key]["sha256"] = "ffff"
+            res = packager.compare_english_release_content(modified, base_meta)
+            self.assertTrue(res["changed"])
+            self.assertEqual(res["reason"], "content_changed")
+            self.assertEqual(res["changedAssets"], [key])
+
+        # 4. CLI --check-diff-against-latest mode (unchanged + --fail-on-error)
+        with tempfile.TemporaryDirectory() as tmp:
+            meta_path = os.path.join(tmp, "lexicon-metadata.json")
+            with open(meta_path, "w", encoding="utf-8") as f:
+                json.dump(same_content, f)
+
+            buf = io.StringIO()
+            with (
+                mock.patch.object(packager, "fetch_published_english_metadata", return_value=(base_meta, None)),
+                mock.patch.object(sys, "argv", [
+                    "package_lexicon_release.py",
+                    "--check-diff-against-latest",
+                    "--metadata-path", meta_path,
+                    "--fail-on-error",
+                ]),
+                contextlib.redirect_stdout(buf),
+            ):
+                packager.main()
+            parsed = json.loads(buf.getvalue())
+            self.assertFalse(parsed["changed"])
+            self.assertEqual(parsed["reason"], "up_to_date")
+
+            buf_err = io.StringIO()
+            with (
+                mock.patch.object(packager, "fetch_published_english_metadata", return_value=(None, "HTTP 502")),
+                mock.patch.object(sys, "argv", [
+                    "package_lexicon_release.py",
+                    "--check-diff-against-latest",
+                    "--metadata-path", meta_path,
+                    "--fail-on-error",
+                ]),
+                contextlib.redirect_stdout(buf_err),
+            ):
+                with self.assertRaises(SystemExit) as ctx_err:
+                    packager.main()
+            self.assertEqual(ctx_err.exception.code, 1)
+            self.assertEqual(json.loads(buf_err.getvalue())["reason"], "metadata_fetch_error")
+
 
 if __name__ == "__main__":
     unittest.main()

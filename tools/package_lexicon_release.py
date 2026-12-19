@@ -23,7 +23,9 @@ import shutil
 import subprocess
 import sys
 import time
-from typing import Dict, Optional
+import urllib.error
+import urllib.request
+from typing import Dict, Optional, Tuple
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_CASE_LEXICON = os.path.join(
@@ -329,11 +331,99 @@ def package_release(
     return metadata
 
 
+ENGLISH_CORE_ASSET_KEYS = ("caseLexicon", "lowerVocab", "spellingVocab")
+
+
+def fetch_published_english_metadata(
+    repo: str = "kenichikurihara/jotinput",
+    timeout: int = 15,
+    max_bytes: int = 1048576,
+) -> Tuple[Optional[dict], Optional[str]]:
+    resolved_repo = (repo or "kenichikurihara/jotinput").strip()
+    if "/" not in resolved_repo:
+        return None, f"Invalid GitHub repository slug {repo!r}: expected 'owner/repo'"
+    url = f"https://github.com/{resolved_repo}/releases/download/{ROLLING_TAG}/lexicon-metadata.json"
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "JotInput-LexiconPipeline/1.0",
+            "Accept": "application/json",
+        },
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            if int(getattr(resp, "status", 200)) == 404:
+                return None, None
+            raw = resp.read(max_bytes + 1)
+            if len(raw) > max_bytes:
+                raw = raw[:max_bytes]
+            data = json.loads(raw.decode("utf-8", errors="replace"))
+            if not isinstance(data, dict):
+                return None, f"Invalid metadata JSON root type at {url}"
+            return data, None
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return None, None
+        return None, f"HTTP {exc.code} fetching {url}"
+    except urllib.error.URLError as exc:
+        return None, f"Network error fetching {url}: {exc.reason}"
+    except Exception as exc:
+        return None, str(exc)
+
+
+def compare_english_release_content(
+    local_metadata: dict,
+    published_metadata: Optional[dict],
+) -> dict:
+    """
+    Compares core payload SHA-256 hashes (caseLexicon, lowerVocab, spellingVocab)
+    of a packaged English lexicon bundle against the currently published `lexicon-latest`
+    metadata, deliberately ignoring LICENSE_LEXICON.txt (which embeds tag/gitSha)
+    and volatile metadata fields (publishedAtMs, gitSha, runId, tag, snapshotTag,
+    version, downloadUrl).
+    """
+    if published_metadata is None:
+        return {
+            "changed": True,
+            "reason": "not_yet_published",
+            "changedAssets": list(ENGLISH_CORE_ASSET_KEYS),
+            "publishedTag": "",
+            "publishedAtMs": 0,
+        }
+
+    local_assets = local_metadata.get("assets") if isinstance(local_metadata.get("assets"), dict) else {}
+    pub_assets = (
+        published_metadata.get("assets") if isinstance(published_metadata.get("assets"), dict) else {}
+    )
+
+    def _asset_sha(assets_map: dict, key: str) -> str:
+        entry = assets_map.get(key)
+        if not isinstance(entry, dict):
+            return ""
+        val = entry.get("sha256")
+        return str(val).strip().lower() if val is not None else ""
+
+    changed_assets = [
+        key
+        for key in ENGLISH_CORE_ASSET_KEYS
+        if _asset_sha(local_assets, key) != _asset_sha(pub_assets, key)
+    ]
+
+    return {
+        "changed": bool(changed_assets),
+        "reason": "content_changed" if changed_assets else "up_to_date",
+        "changedAssets": changed_assets,
+        "publishedTag": str(published_metadata.get("snapshotTag") or published_metadata.get("tag") or ""),
+        "publishedAtMs": int(published_metadata.get("publishedAtMs") or 0),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Package English lexicon assets for GitHub Releases")
-    parser.add_argument("--tag", required=True, help="Target release tag (e.g. lexicon-latest or lexicon-2026.12)")
-    parser.add_argument("--snapshot-tag", required=True, help="Monthly snapshot tag (e.g. lexicon-2026.12)")
-    parser.add_argument("--out-dir", required=True, help="Output directory for packaged release assets")
+    parser.add_argument("--tag", default=None, help="Target release tag (e.g. lexicon-latest or lexicon-2026.12)")
+    parser.add_argument("--snapshot-tag", default=None, help="Monthly snapshot tag (e.g. lexicon-2026.12)")
+    parser.add_argument("--out-dir", default=None, help="Output directory for packaged release assets")
     parser.add_argument(
         "--repo",
         default=os.environ.get("GITHUB_REPOSITORY", "kenichikurihara/jotinput"),
@@ -354,7 +444,52 @@ def main() -> None:
     parser.add_argument("--lower-vocab", default=DEFAULT_LOWER_VOCAB, help="Path to english_lower_vocab.txt")
     parser.add_argument("--spelling-vocab", default=DEFAULT_SPELLING_VOCAB, help="Path to english spelling vocab.txt")
     parser.add_argument("--audit-report", default=None, help="Optional Markdown audit report to embed in release notes")
+    parser.add_argument(
+        "--check-diff-against-latest",
+        action="store_true",
+        help="Compare a packaged lexicon-metadata.json against the live lexicon-latest release and print JSON",
+    )
+    parser.add_argument(
+        "--metadata-path",
+        default=None,
+        help="Path to local lexicon-metadata.json (required with --check-diff-against-latest)",
+    )
+    parser.add_argument("--timeout", type=int, default=15, help="HTTP timeout in seconds for metadata checks")
+    parser.add_argument(
+        "--fail-on-error",
+        action="store_true",
+        help="Exit non-zero if fetching published lexicon-metadata.json fails",
+    )
     args = parser.parse_args()
+
+    if args.check_diff_against_latest:
+        if not args.metadata_path:
+            parser.error("--metadata-path is required when --check-diff-against-latest is specified")
+        with open(args.metadata_path, "r", encoding="utf-8") as f_meta:
+            local_meta = json.load(f_meta)
+        if not isinstance(local_meta, dict):
+            sys.stderr.write(f"ERROR: Invalid metadata JSON root type in {args.metadata_path}\n")
+            sys.exit(1)
+        pub_meta, err = fetch_published_english_metadata(repo=args.repo, timeout=args.timeout)
+        if err:
+            result = {
+                "changed": True,
+                "reason": "metadata_fetch_error",
+                "changedAssets": [],
+                "publishedTag": "",
+                "publishedAtMs": 0,
+                "error": err,
+            }
+            print(json.dumps(result, indent=2))
+            if args.fail_on_error:
+                sys.exit(1)
+            return
+        result = compare_english_release_content(local_meta, pub_meta)
+        print(json.dumps(result, indent=2))
+        return
+
+    if not args.tag or not args.snapshot_tag or not args.out_dir:
+        parser.error("--tag, --snapshot-tag, and --out-dir are required unless --check-diff-against-latest is set")
 
     try:
         metadata = package_release(

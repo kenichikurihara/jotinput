@@ -7,14 +7,17 @@ Wikipedia (jawiki / CC BY-SA) license isolation.
 """
 
 import bz2
+import contextlib
 import gzip
 import hashlib
+import io
 import json
 import os
 import random
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from unittest.mock import patch
 
 TOOLS_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -1066,6 +1069,136 @@ for spec in dicts:
             self.assertEqual(summary["jp"]["sudachidict"]["diffStats"]["cachedHits"], 5)
             exported_scores, _ = cal.load_score_cache_with_meta(os.path.join(out_dir, "jp", "scores_sudachidict.tsv.gz"))
             self.assertEqual(set(exported_scores.keys()), {"#", "#SleepMeister", "#foo=bar", "#vs WORLD", "通常語"})
+
+    def test_compare_jp_channel_release_content_and_cli_mode(self):
+        base_jp = {
+            "channel": "jp",
+            "tag": "lexicon-jp-latest",
+            "snapshotTag": "lexicon-jp-2026.12",
+            "version": "2026.12",
+            "gitSha": "1111111",
+            "runId": 100,
+            "publishedAtMs": 1000,
+            "assets": {
+                "mozc_general": {
+                    "sha256": "aaaa",
+                    "uncompressedSha256": "bbbb",
+                    "licenseSha256": "cccc",
+                },
+            },
+            "scoreCaches": {
+                "mozc_general": {
+                    "sha256": "dddd",
+                    "surfaceCount": 123,
+                },
+            },
+            "calibrationModelAsset": {
+                "sha256": "eeee",
+            },
+        }
+
+        # 1. Unpublished -> changed=True
+        unpub = chk.compare_jp_channel_release_content("jp", base_jp, None)
+        self.assertTrue(unpub["changed"])
+        self.assertEqual(unpub["reason"], "not_yet_published")
+        self.assertEqual(unpub["changedItems"], ["mozc_general"])
+
+        # 2. Only volatile metadata differs -> changed=False
+        newer_volatile = json.loads(json.dumps(base_jp))
+        newer_volatile["snapshotTag"] = "lexicon-jp-2027.01"
+        newer_volatile["version"] = "2027.01"
+        newer_volatile["gitSha"] = "2222222"
+        newer_volatile["runId"] = 200
+        newer_volatile["publishedAtMs"] = 9999
+        same_res = chk.compare_jp_channel_release_content("jp", newer_volatile, base_jp)
+        self.assertFalse(same_res["changed"])
+        self.assertEqual(same_res["reason"], "up_to_date")
+        self.assertEqual(same_res["changedItems"], [])
+        self.assertEqual(same_res["publishedTag"], "lexicon-jp-2026.12")
+
+        # 3. Changed uncompressedSha256 -> changed=True
+        diff_bin = json.loads(json.dumps(base_jp))
+        diff_bin["assets"]["mozc_general"]["uncompressedSha256"] = "ffff"
+        bin_res = chk.compare_jp_channel_release_content("jp", diff_bin, base_jp)
+        self.assertTrue(bin_res["changed"])
+        self.assertEqual(bin_res["changedItems"], ["asset:mozc_general"])
+
+        # 4. Changed scoreCaches -> changed=True
+        diff_cache = json.loads(json.dumps(base_jp))
+        diff_cache["scoreCaches"]["mozc_general"]["surfaceCount"] = 124
+        cache_res = chk.compare_jp_channel_release_content("jp", diff_cache, base_jp)
+        self.assertTrue(cache_res["changed"])
+        self.assertEqual(cache_res["changedItems"], ["scoreCache:mozc_general"])
+
+        # 5. Changed calibrationModelAsset -> changed=True
+        diff_cal = json.loads(json.dumps(base_jp))
+        diff_cal["calibrationModelAsset"]["sha256"] = "9999"
+        cal_res = chk.compare_jp_channel_release_content("jp", diff_cal, base_jp)
+        self.assertTrue(cal_res["changed"])
+        self.assertEqual(cal_res["changedItems"], ["calibrationModelAsset"])
+
+        # 6. Mismatched channel raises ValueError
+        with self.assertRaises(ValueError):
+            chk.compare_jp_channel_release_content("jawiki", base_jp, None)
+
+        # 7. CLI --compare-metadata (up-to-date, changed w/ exit 10, error w/ --fail-on-error)
+        with tempfile.TemporaryDirectory() as tmp:
+            meta_path = os.path.join(tmp, "jp-lexicon-metadata.json")
+            with open(meta_path, "w", encoding="utf-8") as f:
+                json.dump(newer_volatile, f)
+
+            buf = io.StringIO()
+            with (
+                mock.patch.object(chk, "fetch_published_channel_metadata", return_value=(base_jp, None)),
+                mock.patch.object(sys, "argv", [
+                    "check_jp_dict_upstream_changes.py",
+                    "--compare-metadata", meta_path,
+                    "--channel", "jp",
+                    "--json",
+                    "--exit-code-on-change",
+                ]),
+                contextlib.redirect_stdout(buf),
+            ):
+                chk.main()
+            parsed = json.loads(buf.getvalue())
+            self.assertFalse(parsed["changed"])
+            self.assertEqual(parsed["reason"], "up_to_date")
+
+            with open(meta_path, "w", encoding="utf-8") as f:
+                json.dump(diff_bin, f)
+            buf_chg = io.StringIO()
+            with (
+                mock.patch.object(chk, "fetch_published_channel_metadata", return_value=(base_jp, None)),
+                mock.patch.object(sys, "argv", [
+                    "check_jp_dict_upstream_changes.py",
+                    "--compare-metadata", meta_path,
+                    "--channel", "jp",
+                    "--json",
+                    "--exit-code-on-change",
+                ]),
+                contextlib.redirect_stdout(buf_chg),
+            ):
+                with self.assertRaises(SystemExit) as ctx_chg:
+                    chk.main()
+            self.assertEqual(ctx_chg.exception.code, 10)
+            self.assertTrue(json.loads(buf_chg.getvalue())["changed"])
+
+            buf_err = io.StringIO()
+            with (
+                mock.patch.object(chk, "fetch_published_channel_metadata", return_value=(None, "HTTP 500")),
+                mock.patch.object(sys, "argv", [
+                    "check_jp_dict_upstream_changes.py",
+                    "--compare-metadata", meta_path,
+                    "--channel", "jp",
+                    "--json",
+                    "--fail-on-error",
+                ]),
+                contextlib.redirect_stdout(buf_err),
+            ):
+                with self.assertRaises(SystemExit) as ctx_err:
+                    chk.main()
+            self.assertEqual(ctx_err.exception.code, 1)
+            self.assertEqual(json.loads(buf_err.getvalue())["reason"], "metadata_fetch_error")
 
 
 if __name__ == "__main__":

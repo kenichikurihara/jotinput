@@ -201,11 +201,29 @@ class JpLexiconCalibrationContractTest {
         assertTrue(yml.contains("--latest=false"))
         assertTrue(yml.contains("SHA256SUMS.txt"))
         assertTrue(yml.contains("github.event.inputs.dry_run != 'true' && github.ref == 'refs/heads/main'"))
+        assertTrue(yml.contains("force_publish:"))
+        assertTrue(yml.contains("tools/check_jp_dict_upstream_changes.py"))
+        assertTrue(yml.contains("--compare-metadata"))
+        assertTrue(yml.contains("steps.upstream_gate.outputs.has_changes == 'true'"))
+        assertTrue(yml.contains("steps.content_gate.outputs.publish_jp == 'true'"))
+        assertTrue(yml.contains("steps.content_gate.outputs.publish_jawiki == 'true'"))
         assertFalse("JP workflow must never touch main-head", yml.contains("main-head"))
         assertFalse(
             "JP workflow must never trigger or tag v* releases",
             Regex("""tags:\s*\[?\s*['"]?v\*""").containsMatchIn(yml) ||
                 Regex("""git tag\b[^\n]*\bv[0-9*]""").containsMatchIn(yml)
         )
+    }
+
+    @Test
+    fun `weekly-jp-lexicon-check workflow only triggers changed channels`() {
+        val repoRoot = resolveRepoRoot()
+        val yml = File(repoRoot, ".github/workflows/weekly-jp-lexicon-check.yml").readText(Charsets.UTF_8)
+
+        assertTrue(yml.contains("tools/check_jp_dict_upstream_changes.py --json --fail-on-error"))
+        assertTrue(yml.contains("build_dicts="))
+        assertTrue(yml.contains("publish_jawiki="))
+        assertTrue(yml.contains("-f dicts=\"\${BUILD_DICTS}\""))
+        assertTrue(yml.contains("-f publish_jawiki=\"\${PUBLISH_JAWIKI}\""))
     }
 }

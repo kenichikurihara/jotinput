@@ -43,6 +43,11 @@ on:
         type: boolean
         required: false
         default: true
+      force_publish:
+        description: 'Bypass upstream-change and content-hash skip gates and force rebuild/publish'
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: publish-jp-lexicon-release
@@ -75,10 +80,101 @@ jobs:
             tools/test_export_mozc_llmcost.py \
             -v
 
+      - name: Check Upstream Changes (Skip Unchanged Channels)
+        id: upstream_gate
+        env:
+          INPUT_DICTS: ${{ github.event.inputs.dicts }}
+          PUBLISH_JAWIKI: ${{ github.event.inputs.publish_jawiki }}
+          FORCE_PUBLISH: ${{ github.event.inputs.force_publish }}
+          SCORES_ARCHIVE_URL: ${{ github.event.inputs.scores_archive_url }}
+        run: |
+          FILTERED_DICTS=$(python3 -c '
+          import sys
+          raw = [x.strip() for x in sys.argv[1].split(",") if x.strip()]
+          pub_wiki = sys.argv[2].lower() != "false"
+          out = []
+          seen = set()
+          for d in raw:
+              if d == "jawiki" and not pub_wiki:
+                  continue
+              if d not in seen:
+                  seen.add(d)
+                  out.append(d)
+          print(",".join(out))
+          ' "${INPUT_DICTS}" "${PUBLISH_JAWIKI}")
+
+          if [ -z "${FILTERED_DICTS}" ]; then
+            {
+              echo "has_changes=false"
+              echo "effective_dicts="
+              echo "effective_publish_jawiki=false"
+            } >> "$GITHUB_OUTPUT"
+            echo "### Upstream Change Gate: SKIP (no dictionaries selected)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          if [ "${FORCE_PUBLISH}" = "true" ] || [ -n "${SCORES_ARCHIVE_URL}" ]; then
+            EFF_WIKI=$(python3 -c '
+            import sys
+            items = {x.strip() for x in sys.argv[1].split(",") if x.strip()}
+            print("true" if "jawiki" in items else "false")
+            ' "${FILTERED_DICTS}")
+            REASON="force_publish"
+            if [ "${FORCE_PUBLISH}" != "true" ] && [ -n "${SCORES_ARCHIVE_URL}" ]; then
+              REASON="scores_archive_url_override"
+            fi
+            {
+              echo "has_changes=true"
+              echo "effective_dicts=${FILTERED_DICTS}"
+              echo "effective_publish_jawiki=${EFF_WIKI}"
+            } >> "$GITHUB_OUTPUT"
+            {
+              echo "### Upstream Change Gate: BYPASS (\`${REASON}\`)"
+              echo ""
+              echo "- \`effective_dicts\`: \`${FILTERED_DICTS}\`"
+              echo "- \`effective_publish_jawiki\`: \`${EFF_WIKI}\`"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          python3 tools/check_jp_dict_upstream_changes.py \
+            --dicts "${FILTERED_DICTS}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --json \
+            --fail-on-error > "${RUNNER_TEMP}/jp_upstream_changes.json"
+          cat "${RUNNER_TEMP}/jp_upstream_changes.json"
+
+          python3 - "${RUNNER_TEMP}/jp_upstream_changes.json" "${GITHUB_OUTPUT}" "${GITHUB_STEP_SUMMARY}" << 'EOF'
+          import json, sys
+          with open(sys.argv[1], "r", encoding="utf-8") as f:
+              report = json.load(f)
+          jp_build = list(report.get("jpBuildDicts") or []) if report.get("jpNeedsRelease") else []
+          wiki_build = list(report.get("jawikiBuildDicts") or []) if report.get("jawikiNeedsRelease") else []
+          eff_dicts = jp_build + wiki_build
+          eff_wiki = bool(wiki_build)
+          has_changes = bool(eff_dicts)
+          with open(sys.argv[2], "a", encoding="utf-8") as out:
+              out.write(f"has_changes={'true' if has_changes else 'false'}\n")
+              out.write(f"effective_dicts={','.join(eff_dicts)}\n")
+              out.write(f"effective_publish_jawiki={'true' if eff_wiki else 'false'}\n")
+          lines = [
+              "### Upstream Change Gate",
+              "",
+              f"- `jpNeedsRelease`: `{str(bool(report.get('jpNeedsRelease'))).lower()}`",
+              f"- `jawikiNeedsRelease`: `{str(bool(report.get('jawikiNeedsRelease'))).lower()}`",
+              f"- `effective_dicts`: `{','.join(eff_dicts) if eff_dicts else 'none'}`",
+              f"- Decision: **{'Proceed with differential build' if has_changes else 'Skip build & release (no upstream changes)'}**",
+              "",
+          ]
+          with open(sys.argv[3], "a", encoding="utf-8") as summary:
+              summary.write("\n".join(lines) + "\n")
+          EOF
+
       - name: Prepare Baseline & Optional Override Qwen3.5-2B Score Caches
+        if: steps.upstream_gate.outputs.has_changes == 'true'
         env:
           HYDRATE_FROM_RELEASE: ${{ github.event.inputs.hydrate_from_release }}
-          INPUT_DICTS: ${{ github.event.inputs.dicts }}
+          INPUT_DICTS: ${{ steps.upstream_gate.outputs.effective_dicts }}
           SCORES_ARCHIVE_URL: ${{ github.event.inputs.scores_archive_url }}
         run: |
           SCORES_DIR="${RUNNER_TEMP}/jp-scores"
@@ -145,8 +241,9 @@ jobs:
 
       - name: Compute Upstream Surface Diff
         id: diff
+        if: steps.upstream_gate.outputs.has_changes == 'true'
         env:
-          INPUT_DICTS: ${{ github.event.inputs.dicts }}
+          INPUT_DICTS: ${{ steps.upstream_gate.outputs.effective_dicts }}
         run: |
           python3 tools/calibrate_mozc_dict_with_llm.py diff \
             --dicts "${INPUT_DICTS}" \
@@ -185,14 +282,14 @@ jobs:
           EOF
 
       - name: Restore llama.cpp Source Cache (If Diff Scoring Needed)
-        if: steps.diff.outputs.needs_scoring == 'true' && github.event.inputs.score_diff_in_ci != 'false'
+        if: steps.upstream_gate.outputs.has_changes == 'true' && steps.diff.outputs.needs_scoring == 'true' && github.event.inputs.score_diff_in_ci != 'false'
         uses: actions/cache@v4
         with:
           path: tools/llama_cpp_src
           key: llama-cpp-${{ hashFiles('tools/setup_native_deps.sh') }}
 
       - name: Cache Host qwen_bigram_scorer Build
-        if: steps.diff.outputs.needs_scoring == 'true' && github.event.inputs.score_diff_in_ci != 'false'
+        if: steps.upstream_gate.outputs.has_changes == 'true' && steps.diff.outputs.needs_scoring == 'true' && github.event.inputs.score_diff_in_ci != 'false'
         uses: actions/cache@v4
         with:
           path: |
@@ -201,14 +298,14 @@ jobs:
           key: qwen-bigram-host-v1-${{ runner.os }}-${{ hashFiles('tools/setup_native_deps.sh', 'tools/qwen_bigram_scorer.cc', 'tools/build_qwen_bigram_scorer.sh') }}
 
       - name: Cache Qwen3.5-2B Q4_K_M GGUF Model
-        if: steps.diff.outputs.needs_scoring == 'true' && github.event.inputs.score_diff_in_ci != 'false'
+        if: steps.upstream_gate.outputs.has_changes == 'true' && steps.diff.outputs.needs_scoring == 'true' && github.event.inputs.score_diff_in_ci != 'false'
         uses: actions/cache@v4
         with:
           path: tools/models/Qwen3.5-2B-Q4_K_M.gguf
           key: qwen35-2b-q4km-aaf42c8b
 
       - name: Ensure Qwen3.5-2B GGUF & Build Differential C++ Scorer
-        if: steps.diff.outputs.needs_scoring == 'true' && github.event.inputs.score_diff_in_ci != 'false'
+        if: steps.upstream_gate.outputs.has_changes == 'true' && steps.diff.outputs.needs_scoring == 'true' && github.event.inputs.score_diff_in_ci != 'false'
         run: |
           mkdir -p tools/models
           GGUF="tools/models/Qwen3.5-2B-Q4_K_M.gguf"
@@ -223,8 +320,9 @@ jobs:
           ./tools/build_qwen_bigram_scorer.sh
 
       - name: Build, Differentially Score, Calibrate & Verify Channel-Isolated MYASRDIC v1 Binaries
+        if: steps.upstream_gate.outputs.has_changes == 'true'
         env:
-          INPUT_DICTS: ${{ github.event.inputs.dicts }}
+          INPUT_DICTS: ${{ steps.upstream_gate.outputs.effective_dicts }}
           NEEDS_SCORING: ${{ steps.diff.outputs.needs_scoring }}
           SCORE_DIFF_IN_CI: ${{ github.event.inputs.score_diff_in_ci }}
           FAIL_ON_MISSING: ${{ github.event.inputs.fail_on_missing_scores }}
@@ -249,10 +347,11 @@ jobs:
 
       - name: Package Channel-Isolated Release Bundles (jp vs jawiki)
         id: package
+        if: steps.upstream_gate.outputs.has_changes == 'true'
         env:
           SNAPSHOT_MONTH_INPUT: ${{ github.event.inputs.snapshot_month }}
-          INPUT_DICTS: ${{ github.event.inputs.dicts }}
-          PUBLISH_JAWIKI: ${{ github.event.inputs.publish_jawiki }}
+          INPUT_DICTS: ${{ steps.upstream_gate.outputs.effective_dicts }}
+          PUBLISH_JAWIKI: ${{ steps.upstream_gate.outputs.effective_publish_jawiki }}
         run: |
           SNAPSHOT_MONTH="${SNAPSHOT_MONTH_INPUT:-}"
           if [ -z "${SNAPSHOT_MONTH}" ]; then
@@ -316,19 +415,80 @@ jobs:
           fi
 
       - name: Upload Packaged JP Lexicon Artifact (Inspection)
+        if: steps.upstream_gate.outputs.has_changes == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: jp-lexicon-release-${{ steps.package.outputs.snapshot_month }}
           path: ${{ runner.temp }}/jp-release-assets
           retention-days: 7
 
+      - name: Check Packaged JP Lexicons Against Published Releases
+        id: content_gate
+        if: steps.upstream_gate.outputs.has_changes == 'true'
+        env:
+          FORCE_PUBLISH: ${{ github.event.inputs.force_publish }}
+          JP_DICTS: ${{ steps.package.outputs.jp_dicts }}
+          HAS_JAWIKI: ${{ steps.package.outputs.has_jawiki }}
+        run: |
+          PUBLISH_JP="false"
+          PUBLISH_JAWIKI_FINAL="false"
+          JP_REASON="not_selected"
+          JAWIKI_REASON="not_selected"
+
+          if [ "${FORCE_PUBLISH}" = "true" ]; then
+            if [ -n "${JP_DICTS}" ]; then
+              PUBLISH_JP="true"
+              JP_REASON="force_publish"
+            fi
+            if [ "${HAS_JAWIKI}" = "true" ]; then
+              PUBLISH_JAWIKI_FINAL="true"
+              JAWIKI_REASON="force_publish"
+            fi
+          else
+            if [ -n "${JP_DICTS}" ]; then
+              python3 tools/check_jp_dict_upstream_changes.py \
+                --compare-metadata "${RUNNER_TEMP}/jp-release-assets/jp-latest/jp-lexicon-metadata.json" \
+                --channel jp \
+                --repo "${GITHUB_REPOSITORY}" \
+                --json \
+                --fail-on-error > "${RUNNER_TEMP}/jp_content_diff.json"
+              cat "${RUNNER_TEMP}/jp_content_diff.json"
+              PUBLISH_JP=$(jq -r '.changed' "${RUNNER_TEMP}/jp_content_diff.json")
+              JP_REASON=$(jq -r '.reason' "${RUNNER_TEMP}/jp_content_diff.json")
+            fi
+
+            if [ "${HAS_JAWIKI}" = "true" ]; then
+              python3 tools/check_jp_dict_upstream_changes.py \
+                --compare-metadata "${RUNNER_TEMP}/jp-release-assets/jawiki-latest/jawiki-lexicon-metadata.json" \
+                --channel jawiki \
+                --repo "${GITHUB_REPOSITORY}" \
+                --json \
+                --fail-on-error > "${RUNNER_TEMP}/jawiki_content_diff.json"
+              cat "${RUNNER_TEMP}/jawiki_content_diff.json"
+              PUBLISH_JAWIKI_FINAL=$(jq -r '.changed' "${RUNNER_TEMP}/jawiki_content_diff.json")
+              JAWIKI_REASON=$(jq -r '.reason' "${RUNNER_TEMP}/jawiki_content_diff.json")
+            fi
+          fi
+
+          {
+            echo "publish_jp=${PUBLISH_JP}"
+            echo "publish_jawiki=${PUBLISH_JAWIKI_FINAL}"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Content-Hash Release Gate"
+            echo ""
+            echo "- \`lexicon-jp-*\`: \`${PUBLISH_JP}\` (\`${JP_REASON}\`)"
+            echo "- \`lexicon-jawiki-*\`: \`${PUBLISH_JAWIKI_FINAL}\` (\`${JAWIKI_REASON}\`)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Publish Channel-Isolated Prereleases (lexicon-jp-* & lexicon-jawiki-*)
-        if: github.event.inputs.dry_run != 'true' && github.ref == 'refs/heads/main'
+        if: github.event.inputs.dry_run != 'true' && github.ref == 'refs/heads/main' && steps.upstream_gate.outputs.has_changes == 'true' && (steps.content_gate.outputs.publish_jp == 'true' || steps.content_gate.outputs.publish_jawiki == 'true')
         env:
           GH_TOKEN: ${{ github.token }}
           SNAPSHOT_MONTH: ${{ steps.package.outputs.snapshot_month }}
-          JP_DICTS: ${{ steps.package.outputs.jp_dicts }}
-          HAS_JAWIKI: ${{ steps.package.outputs.has_jawiki }}
+          PUBLISH_JP: ${{ steps.content_gate.outputs.publish_jp }}
+          PUBLISH_JAWIKI_FINAL: ${{ steps.content_gate.outputs.publish_jawiki }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -378,7 +538,7 @@ jobs:
             fi
           }
 
-          if [ -n "${JP_DICTS}" ]; then
+          if [ "${PUBLISH_JP}" = "true" ]; then
             publish_channel_release \
               "lexicon-jp-${SNAPSHOT_MONTH}" \
               "JotInput Japanese Lexicons (lexicon-jp-${SNAPSHOT_MONTH})" \
@@ -392,7 +552,7 @@ jobs:
               "jp-lexicon-metadata.json"
           fi
 
-          if [ "${HAS_JAWIKI}" = "true" ]; then
+          if [ "${PUBLISH_JAWIKI_FINAL}" = "true" ]; then
             publish_channel_release \
               "lexicon-jawiki-${SNAPSHOT_MONTH}" \
               "JotInput Japanese Wikipedia Dictionary [CC BY-SA] (lexicon-jawiki-${SNAPSHOT_MONTH})" \
