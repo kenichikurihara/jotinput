@@ -20,9 +20,37 @@ jobs:
         run: |
           python3 tools/check_jp_dict_upstream_changes.py --json --fail-on-error > "$RUNNER_TEMP/changes.json"
           cat "$RUNNER_TEMP/changes.json"
-          echo "changed=$(jq -r '(.jpNeedsRelease or .jawikiNeedsRelease)' "$RUNNER_TEMP/changes.json")" >> "$GITHUB_OUTPUT"
+          CHANGED=$(jq -r '(.jpNeedsRelease or .jawikiNeedsRelease)' "$RUNNER_TEMP/changes.json")
+          JP_NEEDS=$(jq -r '.jpNeedsRelease' "$RUNNER_TEMP/changes.json")
+          JAWIKI_NEEDS=$(jq -r '.jawikiNeedsRelease' "$RUNNER_TEMP/changes.json")
+          BUILD_DICTS=$(jq -r '((.jpBuildDicts + .jawikiBuildDicts) | join(","))' "$RUNNER_TEMP/changes.json")
+          {
+            echo "changed=${CHANGED}"
+            echo "jp_needs_release=${JP_NEEDS}"
+            echo "jawiki_needs_release=${JAWIKI_NEEDS}"
+            echo "build_dicts=${BUILD_DICTS}"
+            echo "publish_jawiki=${JAWIKI_NEEDS}"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### Weekly JP Lexicon Upstream Check"
+            echo ""
+            echo "- \`jpNeedsRelease\`: \`${JP_NEEDS}\`"
+            echo "- \`jawikiNeedsRelease\`: \`${JAWIKI_NEEDS}\`"
+            echo "- \`build_dicts\`: \`${BUILD_DICTS:-none}\`"
+            if [ "${CHANGED}" = "true" ] && [ -n "${BUILD_DICTS}" ]; then
+              echo "- Action: **Trigger \`publish-jp-lexicon-release.yml\` for changed channel(s) only**"
+            else
+              echo "- Action: **Skip release (no upstream changes)**"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Trigger differential build & publish (only if changed)
-        if: steps.detect.outputs.changed == 'true'
+        if: steps.detect.outputs.changed == 'true' && steps.detect.outputs.build_dicts != ''
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run publish-jp-lexicon-release.yml --ref main -f dry_run=false
+          BUILD_DICTS: ${{ steps.detect.outputs.build_dicts }}
+          PUBLISH_JAWIKI: ${{ steps.detect.outputs.publish_jawiki }}
+        run: |
+          gh workflow run publish-jp-lexicon-release.yml --ref main \
+            -f dry_run=false \
+            -f dicts="${BUILD_DICTS}" \
+            -f publish_jawiki="${PUBLISH_JAWIKI}"

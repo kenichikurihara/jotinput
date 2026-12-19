@@ -18,6 +18,10 @@ on:
         description: 'Also open/update the monthly bundled-resource PR (auto/monthly-lexicon-update)'
         required: false
         default: 'true'
+      force_publish:
+        description: 'Bypass content-hash skip gate and force publishing releases even if unchanged'
+        required: false
+        default: 'false'
 
 concurrency:
   group: periodic-lexicon-update
@@ -111,8 +115,47 @@ jobs:
           path: ${{ runner.temp }}/lexicon-release-assets
           retention-days: 7
 
+      - name: Check Packaged Lexicon Against Published lexicon-latest
+        id: release_gate
+        env:
+          FORCE_PUBLISH: ${{ github.event.inputs.force_publish }}
+        run: |
+          if [ "${FORCE_PUBLISH}" = "true" ]; then
+            {
+              echo "should_publish=true"
+              echo "reason=force_publish"
+            } >> "$GITHUB_OUTPUT"
+            echo "### English Lexicon Release Gate: BYPASS (\`force_publish\`)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          python3 tools/package_lexicon_release.py \
+            --check-diff-against-latest \
+            --metadata-path "${RUNNER_TEMP}/lexicon-release-assets/latest/lexicon-metadata.json" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --fail-on-error > "${RUNNER_TEMP}/english_release_diff.json"
+          cat "${RUNNER_TEMP}/english_release_diff.json"
+
+          SHOULD_PUBLISH=$(jq -r '.changed' "${RUNNER_TEMP}/english_release_diff.json")
+          REASON=$(jq -r '.reason' "${RUNNER_TEMP}/english_release_diff.json")
+          {
+            echo "should_publish=${SHOULD_PUBLISH}"
+            echo "reason=${REASON}"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### English Lexicon Release Gate"
+            echo ""
+            echo "- \`should_publish\`: \`${SHOULD_PUBLISH}\`"
+            echo "- \`reason\`: \`${REASON}\`"
+            if [ "${SHOULD_PUBLISH}" = "true" ]; then
+              echo "- Decision: **Publish \`lexicon-YYYY.MM\` & \`lexicon-latest\`**"
+            else
+              echo "- Decision: **Skip release (content SHA-256 unchanged from \`lexicon-latest\`)**"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Publish Lexicon Prereleases (lexicon-YYYY.MM & lexicon-latest)
-        if: github.event.inputs.dry_run != 'true' && github.ref == 'refs/heads/main'
+        if: github.event.inputs.dry_run != 'true' && github.ref == 'refs/heads/main' && steps.release_gate.outputs.should_publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           SNAPSHOT_TAG: ${{ steps.package.outputs.snapshot_tag }}
