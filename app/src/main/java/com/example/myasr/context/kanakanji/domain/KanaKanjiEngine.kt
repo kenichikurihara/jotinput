@@ -359,9 +359,13 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
 
     internal fun resolveContextRid(contextKey: String): Int {
         if (contextKey.isEmpty()) return 0
-        return surfaceToRidMap[contextKey]?.takeIf { it > 0 }
-            ?: CANONICAL_PARTICLE_RID_MAP[contextKey]
-            ?: 0
+        surfaceToRidMap[contextKey]?.takeIf { it > 0 }?.let { return it }
+        CANONICAL_PARTICLE_RID_MAP[contextKey]?.let { return it }
+        val last = contextKey.last()
+        if (last in '0'..'9' || last in '０'..'９') {
+            return MozcPosCatalog.POS_NUMERAL
+        }
+        return 0
     }
 
     companion object {
@@ -1081,19 +1085,73 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
 
             var step2EndIndex = result.size
 
-            // 2.5. Productive 2-Mora Compound Synthesis (e.g. "ぶひ" -> "部費", "てが" -> "手が")
-            // When no exact 2-mora entry exists in the loaded lexicon, synthesize high-affinity 1+1
-            // compounds validated by Mozc 2D bigram connection costs.
-            if (normalized.length == 2 && matrix != null && step2EndIndex == step2StartIndex) {
-                val synthesizedTwoMora = synthesizeTwoMoraCompounds(normalized, connRid, matrix)
-                for ((cand, totalCost) in synthesizedTwoMora) {
-                    val prevSize = result.size
-                    addCandidate(cand)
-                    if (result.size > prevSize) {
-                        recordStep2Cost(cand.surface, totalCost)
+            // 2.5. Productive 2-Mora Compound Synthesis (e.g. "ぶひ" -> "部費", "てが" -> "手が", "じに" -> "時に", "みて" -> "見て")
+            // Always synthesize high-affinity 1+1 compounds/phrases validated by Mozc 2D bigram connection costs
+            // so productive combinations are not blocked by unrelated exact 2-mora entries (e.g. "死に", "満て", "三手").
+            if (normalized.length == 2 && matrix != null) {
+                val bestExistingCost = step2ViterbiCosts.values.minOrNull() ?: Int.MAX_VALUE
+                val synthesizedTwoMora = synthesizeTwoMoraCompounds(
+                    normalized = normalized,
+                    connRid = connRid,
+                    matrix = matrix,
+                    bestExistingCost = bestExistingCost
+                )
+                if (synthesizedTwoMora.isNotEmpty()) {
+                    if (step2EndIndex > step2StartIndex) {
+                        val mergedFull = result.subList(step2StartIndex, step2EndIndex).toMutableList()
+                        val mergedIndexBySurface = HashMap<String, Int>(mergedFull.size)
+                        for (idx in mergedFull.indices) {
+                            mergedIndexBySurface[mergedFull[idx].surface] = idx
+                        }
+                        for ((cand, totalCost) in synthesizedTwoMora) {
+                            val existingIdx = mergedIndexBySurface[cand.surface]
+                            if (existingIdx != null) {
+                                val existing = mergedFull[existingIdx]
+                                if (existing.source != "user" && existing.source != "canonical") {
+                                    recordStep2Cost(cand.surface, totalCost)
+                                    if (cand.dictCost < existing.dictCost) {
+                                        mergedFull[existingIdx] = existing.copy(
+                                            dictCost = cand.dictCost,
+                                            firstBunsetsuSurface = existing.firstBunsetsuSurface.ifEmpty { cand.firstBunsetsuSurface },
+                                            lastContentWordSurface = existing.lastContentWordSurface.ifEmpty { cand.lastContentWordSurface },
+                                            completedSurface = existing.completedSurface.ifEmpty { cand.completedSurface },
+                                            isPredicate = existing.isPredicate || cand.isPredicate,
+                                            predicateTailSurface = existing.predicateTailSurface.ifEmpty { cand.predicateTailSurface }
+                                        )
+                                    }
+                                }
+                            } else {
+                                val isParticleExact = JapaneseKanaUtils.isCommonParticle(cand.surface) && cand.surface == normalized
+                                val isRedundantHiragana = !isParticleExact &&
+                                    JapaneseKanaUtils.isAllHiragana(cand.surface) &&
+                                    !cand.isPrediction &&
+                                    cand.surface == normalized
+                                if (cand.surface.isNotBlank() && !isRedundantHiragana && seenSurfaces.add(cand.surface)) {
+                                    mergedIndexBySurface[cand.surface] = mergedFull.size
+                                    mergedFull.add(cand)
+                                    recordStep2Cost(cand.surface, totalCost)
+                                }
+                            }
+                        }
+                        mergedFull.sortBy { step2ViterbiCosts[it.surface] ?: Int.MAX_VALUE }
+                        val before = result.subList(0, step2StartIndex).toList()
+                        val after = result.subList(step2EndIndex, result.size).toList()
+                        result.clear()
+                        result.addAll(before)
+                        result.addAll(mergedFull)
+                        result.addAll(after)
+                        step2EndIndex = result.size
+                    } else {
+                        for ((cand, totalCost) in synthesizedTwoMora) {
+                            val prevSize = result.size
+                            addCandidate(cand)
+                            if (result.size > prevSize) {
+                                recordStep2Cost(cand.surface, totalCost)
+                            }
+                        }
+                        step2EndIndex = result.size
                     }
                 }
-                step2EndIndex = result.size
             }
 
             // 3.6. Voiced & Semi-voiced Exact Matches (e.g. "かいき" -> "会議" [かいぎ], "こはん" -> "ご飯" [ごはん])
@@ -2094,26 +2152,40 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
     }
 
     /**
-     * Synthesizes productive 1+1 Kanji/Kana compounds for 2-mora readings absent from the exact lexicon
-     * (e.g., "ぶひ" -> "部費", "てが" -> "手が") using Mozc 2D bigram connection costs.
+     * Synthesizes productive 1+1 Kanji/Kana compounds and phrases for 2-mora readings
+     * (e.g., "ぶひ" -> "部費", "てが" -> "手が", "じに" -> "時に", "みて" -> "見て") using Mozc 2D bigram connection costs.
      */
     private fun synthesizeTwoMoraCompounds(
         normalized: String,
         connRid: Int,
-        matrix: ConnectionMatrix
+        matrix: ConnectionMatrix,
+        bestExistingCost: Int = Int.MAX_VALUE
     ): List<Pair<ConversionCandidate, Int>> {
         val c1 = normalized.substring(0, 1)
         val c2 = normalized.substring(1, 2)
         val raw1 = mergeExactWordEntries(c1, findTrieNode(c1), includeEmojiSymbols = false)
         val raw2 = mergeExactWordEntries(c2, findTrieNode(c2), includeEmojiSymbols = false)
 
-        val w1List = raw1.filter { it.cost <= 4500 && it.lid > 0 && !isFunctionalWord(it.lid) }
-            .distinctBy { Triple(it.surface, it.lid, it.rid) }
-        val w2List = raw2.filter { it.cost <= 4500 && it.lid > 0 && !isPrefix(it.lid) }
-            .distinctBy { Triple(it.surface, it.lid, it.rid) }
+        val w1List = raw1.filter {
+            it.cost <= 5000 &&
+                it.lid > 0 &&
+                !isFunctionalWord(it.lid) &&
+                !(it.lid == MozcPosCatalog.POS_NUMERAL && it.surface.all { ch -> ch in '0'..'9' })
+        }.distinctBy { Triple(it.surface, it.lid, it.rid) }
+        val w2List = raw2.filter {
+            it.cost <= 4500 &&
+                it.lid > 0 &&
+                !isPrefix(it.lid) &&
+                !(it.lid == MozcPosCatalog.POS_NUMERAL && it.surface.all { ch -> ch in '0'..'9' })
+        }.distinctBy { Triple(it.surface, it.lid, it.rid) }
         if (w1List.isEmpty() || w2List.isEmpty()) return emptyList()
 
-        data class TwoMoraMatch(val candidate: ConversionCandidate, val totalCost: Int)
+        data class TwoMoraMatch(
+            val w1: WordEntry,
+            val w2: WordEntry,
+            val t12: Int,
+            val totalCost: Int
+        )
         val bestBySurface = HashMap<String, TwoMoraMatch>()
 
         for (w1 in w1List) {
@@ -2123,34 +2195,58 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
                 if (JapaneseKanaUtils.isAllHiragana(surface)) continue
                 val t12 = matrix.getTransitionCost(w1.rid, w2.lid)
                 if (t12 > 2500) continue
-                val totalCost = w1.cost + w2.cost + t0 + t12
+                val eosCost = matrix.getTransitionCost(w2.rid, 0)
+                val totalCost = w1.cost + w2.cost + t0 + t12 + eosCost
                 if (totalCost > 9500) continue
 
                 val existing = bestBySurface[surface]
                 if (existing == null || totalCost < existing.totalCost) {
-                    val effDictCost = ((w1.cost + w2.cost) / 2 + maxOf(0, t12 - 1500)).coerceIn(0, 15000)
-                    val isPred = isPredicatePos(w2.rid) || isAuxiliaryVerb(w2.rid)
-                    val cand = ConversionCandidate(
-                        surface = surface,
-                        reading = normalized,
-                        isPrediction = false,
-                        source = "viterbi",
-                        dictCost = effDictCost,
-                        firstBunsetsuSurface = w1.surface,
-                        lastContentWordSurface = if (isContentWord(w2.lid) && w2.surface != w1.surface) w2.surface else "",
-                        completedSurface = surface,
-                        isPredicate = isPred,
-                        predicateTailSurface = if (isPred) w2.surface else ""
-                    )
-                    bestBySurface[surface] = TwoMoraMatch(cand, totalCost)
+                    bestBySurface[surface] = TwoMoraMatch(w1, w2, t12, totalCost)
                 }
             }
         }
+        if (bestBySurface.isEmpty()) return emptyList()
+
+        val bestSynthCost = bestBySurface.values.minOf { it.totalCost }
+        val anchorBestCost = minOf(bestExistingCost, bestSynthCost)
+        val maxMergeCost = if (bestExistingCost < Int.MAX_VALUE) minOf(9500, anchorBestCost + 3500) else 9500
 
         return bestBySurface.values
+            .filter { it.totalCost <= maxMergeCost }
             .sortedBy { it.totalCost }
-            .take(3)
-            .map { Pair(it.candidate, it.totalCost) }
+            .take(5)
+            .map { m ->
+                val w1 = m.w1
+                val w2 = m.w2
+                val surface = w1.surface + w2.surface
+                var wordCostSum = 0
+                var wordCount = 0
+                if (!isFunctionalWord(w1.lid) && w1.source != "canonical") {
+                    wordCostSum += w1.cost.coerceAtLeast(0)
+                    wordCount++
+                }
+                if (!isFunctionalWord(w2.lid) && w2.source != "canonical") {
+                    wordCostSum += w2.cost.coerceAtLeast(0)
+                    wordCount++
+                }
+                val avgWordCost = if (wordCount > 0) wordCostSum / wordCount else 5000
+                val excessOverBest = maxOf(0, m.totalCost - anchorBestCost)
+                val effDictCost = (avgWordCost + excessOverBest + maxOf(0, m.t12 - 1500)).coerceIn(1, 15000)
+                val isPred = isPredicatePos(w2.rid) || isAuxiliaryVerb(w2.rid)
+                val cand = ConversionCandidate(
+                    surface = surface,
+                    reading = normalized,
+                    isPrediction = false,
+                    source = "viterbi",
+                    dictCost = effDictCost,
+                    firstBunsetsuSurface = w1.surface,
+                    lastContentWordSurface = if (isContentWord(w2.lid) && w2.surface != w1.surface) w2.surface else "",
+                    completedSurface = surface,
+                    isPredicate = isPred,
+                    predicateTailSurface = if (isPred) w2.surface else ""
+                )
+                Pair(cand, m.totalCost)
+            }
     }
 
     private fun queryAllMmapExactTokens(reading: String, includeEmojiSymbols: Boolean = true): List<WordEntry> {

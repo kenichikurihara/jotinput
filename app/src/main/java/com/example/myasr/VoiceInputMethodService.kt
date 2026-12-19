@@ -1623,7 +1623,8 @@ class VoiceInputMethodService : InputMethodService() {
             candidateStripView?.showEmptyStatus(getActiveIdleStatusPrompt())
             return
         }
-        val textBeforeCursor = currentInputConnection?.getTextBeforeCursor(256, 0)?.toString() ?: ""
+        val rawTextBeforeCursor = currentInputConnection?.getTextBeforeCursor(256, 0)?.toString() ?: ""
+        val textBeforeCursor = VoiceTouchInputArbitrator.stripActiveComposingReading(rawTextBeforeCursor, reading)
 
         val nowUptime = android.os.SystemClock.uptimeMillis()
         val ikiMs = if (lastKeystrokeUptimeMs > 0L) nowUptime - lastKeystrokeUptimeMs else 999L

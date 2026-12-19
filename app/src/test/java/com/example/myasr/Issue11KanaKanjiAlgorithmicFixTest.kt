@@ -1,5 +1,6 @@
 package com.example.myasr
 
+import com.example.myasr.context.ime.domain.VoiceTouchInputArbitrator
 import com.example.myasr.context.kanakanji.domain.ConnectionMatrix
 import com.example.myasr.context.kanakanji.domain.ConversionCandidate
 import com.example.myasr.context.kanakanji.domain.KanaKanjiEngine
@@ -35,11 +36,22 @@ class Issue11KanaKanjiAlgorithmicFixTest {
             ?: error("Missing test fixture: $relativePath")
     }
 
+    private fun resolveSystemDictionaryFile(): File {
+        return listOf(
+            File("tools/mozc_dict/system_dictionary.bin"),
+            File("app/src/test/resources/mozc/system_dictionary.bin"),
+            File("src/test/resources/mozc/system_dictionary.bin"),
+            File("../app/src/test/resources/mozc/system_dictionary.bin"),
+            File("../tools/mozc_dict/system_dictionary.bin")
+        ).firstOrNull { it.exists() && it.length() > 64L }
+            ?: error("Missing test fixture: system_dictionary.bin")
+    }
+
     @Before
     fun setUp() {
         engine = KanaKanjiEngine(null)
         val connFile = resolveRepoFile("app/src/main/assets/mozc/connection_data.bin")
-        val dictFile = resolveRepoFile("tools/mozc_dict/system_dictionary.bin")
+        val dictFile = resolveSystemDictionaryFile()
         engine.setConnectionMatrix(ConnectionMatrix.loadFromBinaryFile(connFile))
         engine.attachMmapDictionaryForTesting("mozc_general", requireNotNull(MmapDictionary.loadFromFile(dictFile)))
         engine.registerMultiMorphemeAuxiliaryChunks()
@@ -212,7 +224,7 @@ class Issue11KanaKanjiAlgorithmicFixTest {
         prodEngine.setConnectionMatrix(ConnectionMatrix.loadFromBinaryFile(resolveRepoFile("app/src/main/assets/mozc/connection_data.bin")))
         prodEngine.attachMmapDictionaryForTesting(
             "mozc_general",
-            requireNotNull(MmapDictionary.loadFromFile(resolveRepoFile("tools/mozc_dict/system_dictionary.bin")))
+            requireNotNull(MmapDictionary.loadFromFile(resolveSystemDictionaryFile()))
         )
         prodEngine.registerMultiMorphemeAuxiliaryChunks()
         prodEngine.registerStructuralBrackets()
@@ -291,7 +303,7 @@ class Issue11KanaKanjiAlgorithmicFixTest {
             advEngine.setConnectionMatrix(ConnectionMatrix.loadFromBinaryFile(resolveRepoFile("app/src/main/assets/mozc/connection_data.bin")))
             // Intentionally attach jawiki FIRST before mozc_general to simulate alphabetical load hazard
             advEngine.attachMmapDictionaryForTesting("jawiki", jawikiDict)
-            advEngine.attachMmapDictionaryForTesting("mozc_general", requireNotNull(MmapDictionary.loadFromFile(resolveRepoFile("tools/mozc_dict/system_dictionary.bin"))))
+            advEngine.attachMmapDictionaryForTesting("mozc_general", requireNotNull(MmapDictionary.loadFromFile(resolveSystemDictionaryFile())))
             advEngine.attachMmapDictionaryForTesting("sudachidict", sudachiDict)
             advEngine.registerMultiMorphemeAuxiliaryChunks()
             advEngine.registerStructuralBrackets()
@@ -331,7 +343,7 @@ class Issue11KanaKanjiAlgorithmicFixTest {
             val e = KanaKanjiEngine(null)
             e.setConnectionMatrix(ConnectionMatrix.loadFromBinaryFile(resolveRepoFile("app/src/main/assets/mozc/connection_data.bin")))
             e.attachMmapDictionaryForTesting("jawiki", jawikiDict)
-            e.attachMmapDictionaryForTesting("mozc_general", requireNotNull(MmapDictionary.loadFromFile(resolveRepoFile("tools/mozc_dict/system_dictionary.bin"))))
+            e.attachMmapDictionaryForTesting("mozc_general", requireNotNull(MmapDictionary.loadFromFile(resolveSystemDictionaryFile())))
             val base = e.getBaseCandidates("かいだんが", "")
             assertEquals("階段が", base.first().surface)
 
@@ -400,7 +412,7 @@ class Issue11KanaKanjiAlgorithmicFixTest {
             val e = KanaKanjiEngine(null)
             e.setConnectionMatrix(ConnectionMatrix.loadFromBinaryFile(resolveRepoFile("app/src/main/assets/mozc/connection_data.bin")))
             e.attachMmapDictionaryForTesting("jawiki", jawikiDict)
-            e.attachMmapDictionaryForTesting("mozc_general", requireNotNull(MmapDictionary.loadFromFile(resolveRepoFile("tools/mozc_dict/system_dictionary.bin"))))
+            e.attachMmapDictionaryForTesting("mozc_general", requireNotNull(MmapDictionary.loadFromFile(resolveSystemDictionaryFile())))
 
             val base = e.getBaseCandidates("しゃしんを", "")
             assertEquals("写真を", base.first().surface)
@@ -458,7 +470,7 @@ class Issue11KanaKanjiAlgorithmicFixTest {
             val e = KanaKanjiEngine(null)
             e.setConnectionMatrix(ConnectionMatrix.loadFromBinaryFile(resolveRepoFile("app/src/main/assets/mozc/connection_data.bin")))
             e.attachMmapDictionaryForTesting("jawiki", jawikiDict)
-            e.attachMmapDictionaryForTesting("mozc_general", requireNotNull(MmapDictionary.loadFromFile(resolveRepoFile("tools/mozc_dict/system_dictionary.bin"))))
+            e.attachMmapDictionaryForTesting("mozc_general", requireNotNull(MmapDictionary.loadFromFile(resolveSystemDictionaryFile())))
             e.attachMmapDictionaryForTesting("sudachidict", sudachiDict)
 
             val base = e.getBaseCandidates("だえんきょくせん", "")
@@ -506,7 +518,7 @@ class Issue11KanaKanjiAlgorithmicFixTest {
             }
             e.setConnectionMatrix(ConnectionMatrix.loadFromBinaryFile(resolveRepoFile("app/src/main/assets/mozc/connection_data.bin")))
             e.attachMmapDictionaryForTesting("jawiki", jawikiDict)
-            e.attachMmapDictionaryForTesting("mozc_general", requireNotNull(MmapDictionary.loadFromFile(resolveRepoFile("tools/mozc_dict/system_dictionary.bin"))))
+            e.attachMmapDictionaryForTesting("mozc_general", requireNotNull(MmapDictionary.loadFromFile(resolveSystemDictionaryFile())))
             e.attachMmapDictionaryForTesting("sudachidict", sudachiDict)
 
             val genBase = e.getBaseCandidates("げんこうを", "")
@@ -589,7 +601,7 @@ class Issue11KanaKanjiAlgorithmicFixTest {
         val advEngine = KanaKanjiEngine(null)
         advEngine.predictor = NextPhrasePredictor(null)
         advEngine.setConnectionMatrix(ConnectionMatrix.loadFromBinaryFile(resolveRepoFile("app/src/main/assets/mozc/connection_data.bin")))
-        val mozc = requireNotNull(MmapDictionary.loadFromFile(resolveRepoFile("tools/mozc_dict/system_dictionary.bin")))
+        val mozc = requireNotNull(MmapDictionary.loadFromFile(resolveSystemDictionaryFile()))
         val (jawikiFile, jawikiDict) = buildTempMmapDict(
             listOf(
                 Triple("かいだん", "階段", 8000),
@@ -620,5 +632,194 @@ class Issue11KanaKanjiAlgorithmicFixTest {
             mozc.close()
             jawikiFile.delete()
         }
+    }
+
+    private fun buildTempMmapDictWithPos(entries: List<List<Any>>): Pair<File, MmapDictionary> {
+        val tempFile = File.createTempFile("ut_issue11_pos_", ".bin")
+        tempFile.deleteOnExit()
+        val builder = MmapDictionaryCompiler.StreamingBuilder()
+        for (row in entries) {
+            builder.addToken(
+                reading = row[0] as String,
+                surface = row[1] as String,
+                cost = row[2] as Int,
+                lid = row[3] as Int,
+                rid = row[4] as Int
+            )
+        }
+        assertTrue(builder.compileToFile(tempFile).isSuccess)
+        return tempFile to requireNotNull(MmapDictionary.loadFromFile(tempFile))
+    }
+
+    @Test
+    fun `case14 gogo12 jini resolves POS_NUMERAL and ranks 時に first without dead-end hijack`() {
+        assertEquals(MozcPosCatalog.POS_NUMERAL, engine.resolveContextRid("午後12"))
+        assertEquals(MozcPosCatalog.POS_NUMERAL, engine.resolveContextRid("午後１２"))
+
+        val (jawikiFile, jawikiDict) = buildTempMmapDict(
+            listOf(Triple("じにあ", "ジニア", 7119), Triple("じにあす", "ジニアス", 7686))
+        )
+        val (emojiFile, emojiDict) = buildTempMmapDictWithPos(
+            listOf(listOf("じにー", "🧞", 5500, 2632, 2632))
+        )
+        try {
+            val e = KanaKanjiEngine(null)
+            e.setConnectionMatrix(ConnectionMatrix.loadFromBinaryFile(resolveRepoFile("app/src/main/assets/mozc/connection_data.bin")))
+            e.attachMmapDictionaryForTesting("jawiki", jawikiDict)
+            e.attachMmapDictionaryForTesting("mozc_general", requireNotNull(MmapDictionary.loadFromFile(resolveSystemDictionaryFile())))
+            e.attachMmapDictionaryForTesting("emoji_symbols", emojiDict)
+
+            val base = e.getBaseCandidates("じに", "午後12")
+            assertEquals("時に must rank #1 for 午後12+じに, got ${base.take(6).map { "${it.surface}(${it.source},${it.dictCost})" }}", "時に", base.first().surface)
+
+            val topPool = LlmReranker.buildBalancedTopPool(base.filter { it.surface != "じに" }, 2)
+            assertTrue("時に must enter topPool", topPool.any { it.surface == "時に" })
+
+            // Verify low-cost 2-mora viterbi '時に' prevents false dead-end promotion of prefix extensions like 🧞 / ジニア
+            val nlls = mapOf(
+                "時に" to 12.0f,
+                "次に" to 16.5f,
+                "字に" to 18.2f,
+                "死に" to 22.0f,
+                "ジニ" to 25.0f,
+                "ジニア" to 13.0f,
+                "🧞" to 13.5f
+            )
+            val ranked = LlmReranker.scoreAndRankPool(
+                topPool = topPool,
+                scores = FloatArray(topPool.size) { i -> nlls[topPool[i].surface] ?: 26.0f },
+                currentShownTop1 = null,
+                weightAlpha = 0.0f,
+                lambdaObs = 0.5f,
+                gammaUser = 3.0f,
+                targetInputLength = 2,
+                hasExactFullSpanStage2 = true
+            )
+            assertEquals("時に must win #1 in Stage-2 rerank", "時に", ranked.first().surface)
+        } finally {
+            jawikiDict.close()
+            emojiDict.close()
+            jawikiFile.delete()
+            emojiFile.delete()
+        }
+    }
+
+    @Test
+    fun `case15 DM mite synthesizes 見て at Rank 1 under pure Mozc OSS parity without base TSV shortcut`() {
+        val (mozcFile, mozcDict) = buildTempMmapDictWithPos(
+            listOf(
+                listOf("み", "見", 1519, 701, 701),
+                listOf("み", "見", 1525, 694, 694),
+                listOf("み", "観", 2745, 701, 701),
+                listOf("み", "診", 3412, 701, 701),
+                listOf("み", "未", 11, 2624, 2624),
+                listOf("み", "味", 3231, 1949, 1949),
+                listOf("て", "て", 0, 348, 348),
+                listOf("て", "手", 8, 1876, 1876),
+                listOf("みて", "みて", 4421, 836, 836),
+                listOf("みて", "満て", 4694, 836, 836),
+                listOf("みて", "充て", 5103, 836, 836),
+                listOf("みて", "三手", 5446, 1924, 1924),
+                listOf("みて", "ミテ", 7955, 1851, 1851)
+            )
+        )
+        val (sudachiFile, sudachiDict) = buildTempMmapDict(
+            listOf(Triple("みてあ", "ミテア", 7835))
+        )
+        try {
+            val e = KanaKanjiEngine(null)
+            e.setConnectionMatrix(ConnectionMatrix.loadFromBinaryFile(resolveRepoFile("app/src/main/assets/mozc/connection_data.bin")))
+            e.attachMmapDictionaryForTesting("mozc_general", mozcDict)
+            e.attachMmapDictionaryForTesting("sudachidict", sudachiDict)
+
+            val base = e.getBaseCandidates("みて", "DM")
+            assertEquals("見て must rank #1 for DM+みて, got ${base.take(8).map { "${it.surface}(${it.source},${it.dictCost})" }}", "見て", base.first().surface)
+
+            val topPool = LlmReranker.buildBalancedTopPool(base.filter { it.surface != "みて" }, 2)
+            assertTrue("見て must enter topPool", topPool.any { it.surface == "見て" })
+
+            val nlls = mapOf(
+                "見て" to 11.2f,
+                "観て" to 15.8f,
+                "診て" to 17.5f,
+                "満て" to 21.0f,
+                "充て" to 22.0f,
+                "三手" to 24.0f
+            )
+            val ranked = LlmReranker.scoreAndRankPool(
+                topPool = topPool,
+                scores = FloatArray(topPool.size) { i -> nlls[topPool[i].surface] ?: 25.0f },
+                currentShownTop1 = null,
+                weightAlpha = 0.0f,
+                lambdaObs = 0.5f,
+                gammaUser = 3.0f,
+                targetInputLength = 2,
+                hasExactFullSpanStage2 = true
+            )
+            assertEquals("見て must win #1 in Stage-2 rerank", "見て", ranked.first().surface)
+        } finally {
+            mozcDict.close()
+            sudachiDict.close()
+            mozcFile.delete()
+            sudachiFile.delete()
+        }
+    }
+
+    @Test
+    fun `two-mora synthesis generalizes to productive phrases without regressing exact words or junk guards`() {
+        val top1Expected = listOf(
+            "てが" to "手が",
+            "きに" to "気に",
+            "めの" to "目の",
+            "てに" to "手に",
+            "きて" to "来て",
+            "でて" to "出て",
+            "ねて" to "寝て"
+        )
+        for ((reading, expected) in top1Expected) {
+            val top2 = engine.getBaseCandidates(reading, "").take(2).map { it.surface }
+            assertTrue("Expected '$expected' in Top-2 for '$reading', got $top2", expected in top2)
+        }
+
+        val top2Expected = listOf(
+            "さの" to "差の",
+            "みに" to "見に",
+            "なの" to "名の"
+        )
+        for ((reading, expected) in top2Expected) {
+            val top3 = engine.getBaseCandidates(reading, "").take(3).map { it.surface }
+            assertTrue("Expected '$expected' in Top-3 for '$reading', got $top3", expected in top3)
+        }
+
+        val exactControls = listOf(
+            "うみ" to "海",
+            "ぜひ" to "是非",
+            "ごご" to "午後",
+            "いか" to "以下",
+            "ひと" to "人",
+            "とき" to "時",
+            "いま" to "今",
+            "はる" to "春",
+            "あめ" to "雨",
+            "ぶひ" to "部費"
+        )
+        for ((reading, expected) in exactControls) {
+            val first = engine.getBaseCandidates(reading, "").firstOrNull()?.surface
+            assertEquals("Single-morpheme control '$reading' must keep '$expected' at Rank 1", expected, first)
+        }
+
+        // Guard against junk 1+1 synthesis on common prefix readings
+        assertFalse("'ござ' must not synthesize junk viterbi 1+1", engine.getBaseCandidates("ござ", "").any { it.source == "viterbi" })
+        assertFalse("'くだ' must not synthesize junk viterbi 1+1", engine.getBaseCandidates("くだ", "").any { it.source == "viterbi" })
+    }
+
+    @Test
+    fun `stripActiveComposingReading removes only trailing active reading`() {
+        assertEquals("午後12", VoiceTouchInputArbitrator.stripActiveComposingReading("午後12じに", "じに"))
+        assertEquals("DM", VoiceTouchInputArbitrator.stripActiveComposingReading("DMみて", "みて"))
+        assertEquals("歌川広重", VoiceTouchInputArbitrator.stripActiveComposingReading("歌川広重てん", "てん"))
+        assertEquals("ありがとう", VoiceTouchInputArbitrator.stripActiveComposingReading("ありがとうありがとう", "ありがとう"))
+        assertEquals("午後12", VoiceTouchInputArbitrator.stripActiveComposingReading("午後12", "じに"))
+        assertEquals("午後12", VoiceTouchInputArbitrator.stripActiveComposingReading("午後12", ""))
     }
 }
