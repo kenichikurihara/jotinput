@@ -1,6 +1,7 @@
 package com.example.myasr
 
 import android.content.Context
+import android.content.res.Configuration
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -9,6 +10,7 @@ import com.example.myasr.context.kanakanji.domain.ConversionCandidate
 import com.example.myasr.context.reranking.domain.CandidateRerankJudgement
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -227,5 +229,168 @@ class CandidateStripViewRobolectricTest {
         for (idx in 0 until visibleCount) {
             assertEquals(zoneBLeftsBefore[idx], container.getChildAt(1 + idx).left)
         }
+    }
+
+    @Test
+    fun `quantizedMinWidthPx widens 1-char pill to 54dp and stays below 2-char pill`() {
+        for (density in listOf(1.0f, 1.5f, 2.0f, 2.625f, 3.0f)) {
+            val oneChar = CandidateStripView.quantizedMinWidthPx(1, density)
+            val twoChar = CandidateStripView.quantizedMinWidthPx(2, density)
+            assertEquals((54 * density).toInt(), oneChar)
+            assertTrue("1-char minWidth ($oneChar) must be < 2-char minWidth ($twoChar) at density=$density", oneChar < twoChar)
+        }
+    }
+
+    @Test
+    fun `single-char kanji candidates fit sparkle without overflow or wrapping`() {
+        val context: Context = RuntimeEnvironment.getApplication()
+        val singleChars = listOf("時", "気", "日", "鬱", "龍")
+        for (surface in singleChars) {
+            val strip = CandidateStripView(context)
+            val base = listOf(cand("仮", "かり"), cand(surface, "よみ"), cand("別", "べつ"))
+            val phase1 = strip.renderPhase1WithoutHeroPlaceholder(base)
+            layoutStrip(strip)
+
+            val container = containerOf(strip)
+            val targetIdx = 1
+            val targetView = container.getChildAt(targetIdx) as TextView
+            val widthBefore = targetView.width
+            val leftsBefore = (0 until phase1.size).map { container.getChildAt(it).left }
+
+            val reranked = listOf(phase1[targetIdx]) + phase1.filterIndexed { idx, _ -> idx != targetIdx }
+            val decision = CandidateRerankJudgement.judgeViewportAwareOrdering(
+                CandidateRerankJudgement.ViewportAwareOrderingInput(
+                    baseCandidates = phase1,
+                    rerankedCandidates = reranked,
+                    isPhase1AlreadyRendered = true,
+                    hasReservedHeroSlot = false,
+                    frozenVisibleCount = phase1.size,
+                    isUserTouchingStrip = false,
+                    isSlmApplied = true
+                )
+            )
+            strip.applyPhase2NonDisruptiveUpdate(decision)
+            layoutStrip(strip)
+
+            assertEquals("Width must not change for '$surface'", widthBefore, targetView.width)
+            for (idx in phase1.indices) {
+                assertEquals("Left coordinate must not shift for sibling #$idx ($surface)", leftsBefore[idx], container.getChildAt(idx).left)
+            }
+            val text = targetView.text.toString()
+            assertTrue("Expected sparkle prefix for '$surface', got '$text'", text.startsWith("✨"))
+            assertTrue("Expected surface '$surface' at end, got '$text'", text.endsWith(surface))
+
+            val innerWidthPx = targetView.width - targetView.paddingLeft - targetView.paddingRight
+            val requiredCompactPx = targetView.paint.measureText("✨$surface")
+            assertTrue(
+                "innerWidthPx ($innerWidthPx) must fit '✨$surface' ($requiredCompactPx)",
+                innerWidthPx >= requiredCompactPx
+            )
+
+            val layout = targetView.layout
+            assertNotNull("Expected TextView layout for '$surface'", layout)
+            assertEquals("Expected single line for '$surface'", 1, layout.lineCount)
+            assertEquals(
+                "Entire text '$text' must stay on line 0 without wrapping",
+                text.length,
+                layout.getLineEnd(0)
+            )
+        }
+    }
+
+    @Test
+    fun `single-char candidate reserves enough width under elevated fontScale 1_35f`() {
+        val baseContext: Context = RuntimeEnvironment.getApplication()
+        val config = Configuration(baseContext.resources.configuration).apply {
+            fontScale = 1.35f
+        }
+        val scaledContext = baseContext.createConfigurationContext(config)
+        val strip = CandidateStripView(scaledContext)
+        val base = listOf(cand("仮", "かり"), cand("時", "とき"), cand("別", "べつ"))
+        val phase1 = strip.renderPhase1WithoutHeroPlaceholder(base)
+        layoutStrip(strip)
+
+        val container = containerOf(strip)
+        val targetView = container.getChildAt(1) as TextView
+        val widthBefore = targetView.width
+        val leftsBefore = (0 until phase1.size).map { container.getChildAt(it).left }
+
+        val reranked = listOf(phase1[1], phase1[0], phase1[2])
+        val decision = CandidateRerankJudgement.judgeViewportAwareOrdering(
+            CandidateRerankJudgement.ViewportAwareOrderingInput(
+                baseCandidates = phase1,
+                rerankedCandidates = reranked,
+                isPhase1AlreadyRendered = true,
+                hasReservedHeroSlot = false,
+                frozenVisibleCount = phase1.size,
+                isUserTouchingStrip = false,
+                isSlmApplied = true
+            )
+        )
+        strip.applyPhase2NonDisruptiveUpdate(decision)
+        layoutStrip(strip)
+
+        assertEquals(widthBefore, targetView.width)
+        for (idx in phase1.indices) {
+            assertEquals(leftsBefore[idx], container.getChildAt(idx).left)
+        }
+        val text = targetView.text.toString()
+        assertTrue(text.startsWith("✨") && text.endsWith("時"))
+        val innerWidthPx = targetView.width - targetView.paddingLeft - targetView.paddingRight
+        assertTrue(
+            "innerWidthPx ($innerWidthPx) must fit '✨時' (${targetView.paint.measureText("✨時")}) at fontScale=1.35",
+            innerWidthPx >= targetView.paint.measureText("✨時")
+        )
+        val layout = targetView.layout
+        assertNotNull(layout)
+        assertEquals(1, layout.lineCount)
+        assertEquals(text.length, layout.getLineEnd(0))
+    }
+
+    @Test
+    fun `forced narrow single-char spotlight enables horizontal scrolling instead of wrapping to hidden line`() {
+        val context: Context = RuntimeEnvironment.getApplication()
+        val strip = CandidateStripView(context)
+        val candidate = cand("時", "とき")
+        val density = context.resources.displayMetrics.density
+        val compactPadH = (3 * density).toInt()
+        val pill = TextView(context).apply {
+            text = candidate.surface
+            textSize = 15f
+            maxLines = 1
+        }
+        val compactMeasuredPx = pill.paint.measureText("✨時")
+        val innerOverflowWidthPx = (kotlin.math.ceil(compactMeasuredPx.toDouble()).toInt() - 1).coerceAtLeast(1)
+        assertTrue(
+            "Expected measured '✨時' ($compactMeasuredPx) to exceed inner width ($innerOverflowWidthPx)",
+            compactMeasuredPx > innerOverflowWidthPx
+        )
+        val narrowWidthPx = compactPadH * 2 + innerOverflowWidthPx
+        pill.minWidth = narrowWidthPx
+        pill.layoutParams = LinearLayout.LayoutParams(narrowWidthPx, 60)
+        pill.measure(
+            View.MeasureSpec.makeMeasureSpec(narrowWidthPx, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(60, View.MeasureSpec.EXACTLY)
+        )
+        pill.layout(0, 0, narrowWidthPx, 60)
+
+        strip.applyInPlaceSpotlightWithSparkle(pill, candidate)
+        pill.measure(
+            View.MeasureSpec.makeMeasureSpec(narrowWidthPx, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(60, View.MeasureSpec.EXACTLY)
+        )
+        pill.layout(0, 0, narrowWidthPx, 60)
+
+        val text = pill.text.toString()
+        assertEquals("✨時", text)
+        assertEquals(null, pill.ellipsize)
+        val layout = pill.layout
+        assertNotNull(layout)
+        assertEquals(1, layout.lineCount)
+        assertEquals(
+            "Forced narrow single-char text '$text' must remain on line 0 instead of wrapping",
+            text.length,
+            layout.getLineEnd(0)
+        )
     }
 }
