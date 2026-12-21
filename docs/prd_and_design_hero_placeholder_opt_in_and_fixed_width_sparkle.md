@@ -94,11 +94,13 @@
 
 ### 2. 幅不変 `✨` スポットライト描画仕様 (`CandidateStripView.kt`)
 
+1 文字候補の生成幅（`createCandidatePillView`）では、`quantizedMinWidthPx(1, density)` を `54dp`（旧 `42dp` から拡張）とし、さらに `paint.measureText("✨$surface") + compactPadH * 2 + 2dp` を下限として確保する。これにより、解像度・`fontScale` の差異や ARCVM 環境でも `"時"` などの 1 文字候補に `"✨ 時"` / `"✨時"` が 0px レイアウトシフトで収まる。
+
 `applyInPlaceSpotlightWithSparkle(spotlightView: TextView, candidate: ConversionCandidate?)` は以下を厳密に実行する：
 1. `clipboard_recent` / `clipboard_sensitive` / `voice_correction_suggest` は専用プレフィックスを持つため上書きしない。
 2. 背景リソース変更や文字変更の**前**に現在の外枠幅 `lockedWidthPx`（`width > 0` $\to$ `measuredWidth > 0` $\to$ `max(minimumWidth, measureText + paddingH)`）を確定し、`layoutParams.width = lockedWidthPx`・`minWidth = lockedWidthPx`・`maxWidth = lockedWidthPx` で**チップ幅を 1px 単位でロック**する。
 3. `setBackgroundResource(R.drawable.bg_candidate_pill_ai_promoted)` の**後**に（drawable が padding を上書きする Android 仕様を回避するため）水平パディングを `3dp` に圧縮し、`✨` 表示用の内側領域を最大化する。
-4. 内側幅に収まる場合は `"✨ ${surface}"`、狭い場合は `"✨${surface}"` を選択し、`maxLines = 1`・`setHorizontallyScrolling(false)` とする。1 文字候補で `"✨X"` すら内側幅に収まらない場合は `ellipsize = null` + `Gravity.START or Gravity.CENTER_VERTICAL`（右端の自然な部分クロップを許容し、文字が `"✨…"` へ潰れるのを防ぐ）、2 文字以上では `TextUtils.TruncateAt.END` を用いる。
+4. 内側幅に収まる場合は `"✨ ${surface}"`、狭い場合は `"✨${surface}"` を選択し、`maxLines = 1` とする。1 文字候補（`codePointCount == 1`）で `"✨X"` すら内側幅に収まらない極端な制約下では、`setHorizontallyScrolling(true)` + `ellipsize = null` + `Gravity.START or Gravity.CENTER_VERTICAL` とすることで、`StaticLayout` による見えない 2 行目への折り返しを防ぎ右端クリップのみに留める。それ以外（通常時および 2 文字以上）では `setHorizontallyScrolling(false)` + `TextUtils.TruncateAt.END` + `Gravity.CENTER` を用いる。
 
 ### 3. 設定永続化契約 (`KeyboardHeightManager.kt`)
 - `KEY_HERO_PLACEHOLDER_ENABLED = "anti_jitter_hero_placeholder_enabled"`

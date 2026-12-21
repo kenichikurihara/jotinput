@@ -178,9 +178,11 @@ class CandidateStripView @JvmOverloads constructor(
             return result
         }
 
+        private const val COMPACT_SPARKLE_PAD_H_DP = 3
+
         internal fun quantizedMinWidthPx(charCount: Int, density: Float): Int {
             return when (charCount) {
-                1 -> (42 * density).toInt()
+                1 -> (54 * density).toInt()
                 2 -> (64 * density).toInt()
                 3 -> (86 * density).toInt()
                 4 -> (108 * density).toInt()
@@ -380,7 +382,7 @@ class CandidateStripView @JvmOverloads constructor(
         spotlightView.setTextColor(ContextCompat.getColor(context, R.color.primary))
 
         val density = resources.displayMetrics.density
-        val compactPadH = (3 * density).toInt()
+        val compactPadH = (COMPACT_SPARKLE_PAD_H_DP * density).toInt()
         val padV = (3 * density).toInt()
         spotlightView.setPadding(compactPadH, padV, compactPadH, padV)
 
@@ -393,15 +395,17 @@ class CandidateStripView @JvmOverloads constructor(
         val finalText = if (fitsSpaced) spacedText else compactText
 
         spotlightView.maxLines = 1
-        spotlightView.setHorizontallyScrolling(false)
-        val singleCharOverflows = baseSurface.length == 1 &&
+        val isSingleChar = baseSurface.codePointCount(0, baseSurface.length) == 1
+        val singleCharOverflows = isSingleChar &&
             innerWidthPx > 0 &&
             spotlightView.paint.measureText(compactText) > innerWidthPx
         if (singleCharOverflows) {
-            // Avoid collapsing a 1-char candidate into "✨…"; clip the right edge cleanly instead
+            // Avoid collapsing a 1-char candidate into "✨…" or wrapping onto an invisible 2nd line; clip the right edge cleanly instead
+            spotlightView.setHorizontallyScrolling(true)
             spotlightView.ellipsize = null
             spotlightView.gravity = Gravity.START or Gravity.CENTER_VERTICAL
         } else {
+            spotlightView.setHorizontallyScrolling(false)
             spotlightView.ellipsize = TextUtils.TruncateAt.END
             spotlightView.gravity = Gravity.CENTER
         }
@@ -508,11 +512,17 @@ class CandidateStripView @JvmOverloads constructor(
             gravity = Gravity.CENTER
             maxLines = 1
 
-            val charCount = candidate.surface.length
-            val minW = if (isClipboardRecent || isClipboardSensitive || isVoiceCorrectionSuggest) {
-                0
-            } else {
-                quantizedMinWidthPx(charCount, density)
+            val charCount = candidate.surface.codePointCount(0, candidate.surface.length)
+            val minW = when {
+                isClipboardRecent || isClipboardSensitive || isVoiceCorrectionSuggest -> 0
+                charCount == 1 -> {
+                    val compactPadH = (COMPACT_SPARKLE_PAD_H_DP * density).toInt()
+                    val sparkleReservePx = kotlin.math.ceil(
+                        paint.measureText("✨${candidate.surface}").toDouble()
+                    ).toInt() + compactPadH * 2 + (2 * density).toInt()
+                    maxOf(quantizedMinWidthPx(charCount, density), sparkleReservePx)
+                }
+                else -> quantizedMinWidthPx(charCount, density)
             }
             minWidth = minW
 
