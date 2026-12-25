@@ -38,7 +38,7 @@ com.example.myasr
 ├── DictionaryActivity.kt              # Android Activity Entrypoint (Custom Vocabulary UI)
 ├── VoiceInputMethodService.kt         # Android InputMethodService Entrypoint
 │
-├── shared/                            # Shared Kernel & Published Language
+├── shared/                            # [:core-shared] Pure JVM Shared Kernel & Published Language
 │   ├── domain/                        #   値オブジェクト・Judgement/Specification・DMN (DmnEngine 等)
 │   │   └── dmn/                       #     DMN DecisionTable, HitPolicy, DmnFeel, DecisionTrace
 │   └── event/                         #   軽量インメモリ DomainEvent & DomainEventBus

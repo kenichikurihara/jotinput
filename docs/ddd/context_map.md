@@ -55,7 +55,7 @@ flowchart TB
 
 ## 2. コンテキスト間関係パターン詳細（Integration Patterns）
 
-### 2.1 Shared Kernel & Published Language (`shared.domain`, `shared.event`)
+### 2.1 Shared Kernel & Published Language (`:core-shared`: `shared.domain`, `shared.event`)
 - **参加コンテキスト**: 全コンテキスト
 - **共有内容**:
   - `InputLanguage` (`JAPANESE`, `ENGLISH`, `OTHER`)

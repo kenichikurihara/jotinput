@@ -268,7 +268,12 @@ tasks.withType<Test>().configureEach {
     jvmArgs("-Xmx1024m")
 }
 
+tasks.matching { it.name == "testDebugUnitTest" }.configureEach {
+    dependsOn(":core-shared:test")
+}
+
 dependencies {
+    implementation(project(":core-shared"))
     implementation(files("libs/sherpa-onnx-1.13.8.aar"))
 
     implementation("androidx.core:core-ktx:1.13.1")

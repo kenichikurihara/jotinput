@@ -14,4 +14,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "MyASR"
+include(":core-shared")
 include(":app")
