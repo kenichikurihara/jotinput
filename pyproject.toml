@@ -1,0 +1,26 @@
+[project]
+name = "jotinput-tools"
+version = "0.1.0"
+requires-python = ">=3.11"
+description = "Offline tooling, evaluation suites, and AI-native harness scripts for JotInput"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+src = ["scripts", "tools", "eval"]
+exclude = [
+    ".git",
+    "app/build",
+    "tools/models",
+    "tools/mozc_dict",
+    "tools/llama_cpp_src",
+    "tools/onnxruntime_include",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["scripts", "tools/mozc_eval", "tools/futo_swipe"]
+python_files = ["test_*.py", "*_test.py"]

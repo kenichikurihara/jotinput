@@ -1,0 +1,28 @@
+{
+  "name": "JotInput AI-Native Devcontainer",
+  "image": "mcr.microsoft.com/devcontainers/java:17-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/python:1": {
+      "version": "3.12"
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/guiyomh/features/just:0": {}
+  },
+  "containerEnv": {
+    "ANDROID_HOME": "/opt/android-sdk",
+    "ANDROID_SDK_ROOT": "/opt/android-sdk",
+    "ANDROID_COMPILE_SDK": "34",
+    "ANDROID_NDK_VERSION": "26.3.11579264"
+  },
+  "postCreateCommand": "bash ./scripts/setup_git_hooks.sh && pip install --user ruff pyyaml || true",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "fwcd.kotlin",
+        "llvm-vs-code-extensions.vscode-clangd",
+        "charliermarsh.ruff",
+        "skellock.just"
+      ]
+    }
+  }
+}

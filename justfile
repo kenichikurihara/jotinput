@@ -32,10 +32,17 @@ test-alloy:
 build-debug:
     ./gradlew assembleDebug
 
-# Lightweight syntax, manifest, and policy lint checks
+# Lightweight syntax, manifest, lint, and policy checks
 lint:
     @bash -n deploy.sh download_model.sh scripts/*.sh .githooks/*
-    @python3 -c 'import yaml, glob; [yaml.safe_load(open(f, encoding="utf-8")) for f in ["docs/manifest.yaml"] + glob.glob(".github/workflows/*.yml") + glob.glob(".github/ISSUE_TEMPLATE/*.yml")]; print("YAML OK")'
+    @if python3 -c "import yaml" >/dev/null 2>&1; then \
+        python3 -c 'import yaml, glob; [yaml.safe_load(open(f, encoding="utf-8")) for f in ["docs/manifest.yaml"] + glob.glob(".github/workflows/*.yml") + glob.glob(".github/ISSUE_TEMPLATE/*.yml")]; print("YAML OK (PyYAML)")'; \
+    else \
+        echo "PyYAML not installed; skipping strict YAML parse (CI validates via PyYAML)."; \
+    fi
+    @if command -v ruff >/dev/null 2>&1; then \
+        ruff check scripts/ || true; \
+    fi
     @python3 -c 'import pathlib; n=len(pathlib.Path("AGENTS.md").read_text(encoding="utf-8").splitlines()); assert n<=200, f"AGENTS.md too long: {n}"; print(f"AGENTS.md lines: {n}")'
 
 # Smoke check for offline Python eval/tooling scripts (syntax only, fast & hermetic)

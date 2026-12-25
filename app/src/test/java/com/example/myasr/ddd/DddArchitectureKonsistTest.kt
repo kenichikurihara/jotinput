@@ -231,4 +231,44 @@ class DddArchitectureKonsistTest {
             undocumented.isEmpty()
         )
     }
+
+    @Test
+    fun `production Kotlin files must respect 800-line limit or legacy ratchet ceiling`() {
+        val defaultMaxLines = 800
+        // Ratchet ceilings matching measured wc -l counts for existing oversized files.
+        // Never raise these numbers; lower them when extracting helpers/modules.
+        val legacyFileLineCeilings = mapOf(
+            "VoiceInputMethodService.kt" to 3662,
+            "KanaKanjiEngine.kt" to 3528,
+            "MainActivity.kt" to 2511,
+            "LlmReranker.kt" to 1974,
+            "FlickKeyboardView.kt" to 1900,
+            "VoiceTouchInputArbitrator.kt" to 1550,
+            "JapaneseNumeralUtils.kt" to 1343,
+            "NextPhrasePredictor.kt" to 1258,
+            "ProvisioningForegroundService.kt" to 1132,
+            "CandidateRerankJudgement.kt" to 1104,
+            "JapanesePunctuationEngine.kt" to 1102,
+            "EnglishCaseModel.kt" to 881,
+            "MainAppUiDecisionModel.kt" to 880,
+            "OnboardingActivity.kt" to 801
+        )
+
+        val violations = productionScope.files.mapNotNull { file ->
+            val fileName = "${file.name}.kt"
+            val lineCount = file.text.count { it == '\n' } +
+                if (file.text.isNotEmpty() && !file.text.endsWith('\n')) 1 else 0
+            val ceiling = legacyFileLineCeilings[fileName] ?: defaultMaxLines
+            if (lineCount > ceiling) {
+                "$fileName ($lineCount lines > ceiling $ceiling)"
+            } else {
+                null
+            }
+        }
+
+        assertTrue(
+            "Production Kotlin file-size ratchet violated (extract helpers instead of growing files): $violations",
+            violations.isEmpty()
+        )
+    }
 }
