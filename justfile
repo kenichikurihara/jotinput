@@ -1,0 +1,58 @@
+# JotInput unified command registry (Tool Registry for humans & AI agents).
+# Run `just` to list available recipes.
+
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+# List available commands
+default:
+    @just --list
+
+# Fast contract, Konsist architecture, and CI policy checks
+test-contract:
+    ./gradlew testDebugUnitTest \
+        --tests "com.example.myasr.ddd.DddArchitectureKonsistTest" \
+        --tests "com.example.myasr.GitHubAppUpdateClientTest"
+
+# Fast check for local iteration
+check-fast: test-contract lint
+
+# Full JVM unit test suite (includes Punctuation, Alloy, Konsist)
+test-unit:
+    ./gradlew testDebugUnitTest
+
+# Voice punctuation and instant sentence boundary non-regression suite
+test-punctuation:
+    ./gradlew testDebugUnitTest --tests "com.example.myasr.JapanesePunctuationEvaluationTest"
+
+# Alloy 6 formal model verification suite
+test-alloy:
+    ./gradlew testDebugUnitTest --tests "com.example.myasr.formal.AlloyVerificationTest"
+
+# Build debug APK
+build-debug:
+    ./gradlew assembleDebug
+
+# Lightweight syntax, manifest, and policy lint checks
+lint:
+    @bash -n deploy.sh download_model.sh scripts/*.sh .githooks/*
+    @python3 -c 'import yaml, glob; [yaml.safe_load(open(f, encoding="utf-8")) for f in ["docs/manifest.yaml"] + glob.glob(".github/workflows/*.yml") + glob.glob(".github/ISSUE_TEMPLATE/*.yml")]; print("YAML OK")'
+    @python3 -c 'import pathlib; n=len(pathlib.Path("AGENTS.md").read_text(encoding="utf-8").splitlines()); assert n<=200, f"AGENTS.md too long: {n}"; print(f"AGENTS.md lines: {n}")'
+
+# Smoke check for offline Python eval/tooling scripts (syntax only, fast & hermetic)
+eval-smoke:
+    @python3 -m py_compile tools/eval/*.py eval/english_voice/*.py eval/futo_swipe/*.py
+    @echo "Eval scripts compile cleanly."
+
+# Dual-target ADB deployment and logcat verification (Tier 2 Hardware)
+deploy-verify:
+    ./deploy.sh --verify
+
+# PR workflow helpers
+pr-status:
+    ./scripts/pr_ship.sh status
+
+pr-open title:
+    ./scripts/pr_ship.sh open --title "{{title}}"
+
+pr-merge:
+    ./scripts/pr_ship.sh merge

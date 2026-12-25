@@ -2,6 +2,8 @@
 
 This document records the core architectural decisions, design rationales, critical bug post-mortems, and technical findings discovered throughout the development of **JotInput**.
 
+> **For AI Agents (Progressive Disclosure)**: Do **not** load this 320 KB historical record in full by default. Start with [`manifest.yaml`](manifest.yaml) and the concise ADRs under [`adr/`](adr/README.md). Search or view only the specific section below when investigating a historical decision or post-mortem.
+
 ---
 
 ## 📋 Table of Contents

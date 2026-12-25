@@ -1,0 +1,195 @@
+# Machine-readable documentation & verification manifest for JotInput AI agents.
+# Maps Bounded Contexts and tool areas to active specs, ADRs, Alloy models, and checks.
+schema_version: 1
+
+core_docs:
+  router: AGENTS.md
+  blueprint: docs/ai_native_repository_blueprint.md
+  top_level_prd: docs/prd_top_level.md
+  ddd_overview: docs/ddd/README.md
+  context_map: docs/ddd/context_map.md
+  dmn_catalog: docs/ddd/dmn_decision_models.md
+  alloy_catalog: docs/ddd/alloy_formal_verification.md
+  eval_index: docs/evaluation_suites_and_methods.md
+  archive_monolith: docs/findings_and_decisions.md
+
+contexts:
+  shared:
+    code:
+      - app/src/main/java/com/example/myasr/shared/
+    adrs:
+      - docs/adr/0003-ddd-konsist-dmn-alloy-guardrails.md
+    specs:
+      - docs/ddd/README.md
+      - docs/ddd/dmn_decision_models.md
+    alloy:
+      - app/src/test/resources/alloy/dmn_decision_safety.als
+    verify:
+      - just test-contract
+
+  kanakanji:
+    code:
+      - app/src/main/java/com/example/myasr/context/kanakanji/
+    adrs:
+      - docs/adr/0001-model-lexicon-decoupling.md
+      - docs/adr/0002-anti-anecdotal-corpus-tuning.md
+    specs:
+      - docs/system_design_gboard_style_mmap_lexicon.md
+      - docs/system_design_mozc_integration_and_flick_correction.md
+      - docs/prd_and_design_unified_unpruned_mmap_dictionary.md
+    alloy:
+      - app/src/test/resources/alloy/japanese_numeral_normalization.als
+      - app/src/test/resources/alloy/prediction_checkpoint_restoration.als
+    verify:
+      - just test-unit
+
+  reranking:
+    code:
+      - app/src/main/java/com/example/myasr/context/reranking/
+      - app/src/main/cpp/llm_reranker.cc
+    adrs:
+      - docs/adr/0001-model-lexicon-decoupling.md
+      - docs/adr/0002-anti-anecdotal-corpus-tuning.md
+    specs:
+      - docs/slm_mandatory_rerank_design_and_latency.md
+      - docs/prd_and_design_qwen35_slm_support.md
+    alloy:
+      - app/src/test/resources/alloy/slm_kv_cache_lifecycle.als
+    verify:
+      - just test-unit
+
+  speech:
+    code:
+      - app/src/main/java/com/example/myasr/context/speech/
+    adrs:
+      - docs/adr/0001-model-lexicon-decoupling.md
+      - docs/adr/0004-voice-punctuation-boundary-contract.md
+    specs:
+      - docs/punctuation_and_voice_boundary_evaluation_criteria.md
+      - docs/voice_punctuation_and_sentence_boundary_input.md
+      - docs/english_asr_model_selection_and_design.md
+    alloy:
+      - app/src/test/resources/alloy/japanese_punctuation_comma_safety.als
+      - app/src/test/resources/alloy/english_voice_user_dict.als
+      - app/src/test/resources/alloy/voice_correction_learning.als
+    verify:
+      - just test-punctuation
+      - just test-alloy
+
+  english:
+    code:
+      - app/src/main/java/com/example/myasr/context/english/
+      - app/src/main/cpp/swipe/
+      - app/src/main/cpp/spelling/
+    adrs:
+      - docs/adr/0001-model-lexicon-decoupling.md
+    specs:
+      - docs/futo_swipe_qwerty_design.md
+      - docs/prd_and_design_unified_english_dictionary.md
+      - docs/prd_and_design_english_auto_space_and_period.md
+    alloy:
+      - app/src/test/resources/alloy/english_auto_space_period.als
+      - app/src/test/resources/alloy/english_prefix_completion.als
+      - app/src/test/resources/alloy/swipe_extended_lexicon_and_cache.als
+      - app/src/test/resources/alloy/swipe_number_row_alnum.als
+    verify:
+      - just test-unit
+
+  vocabulary:
+    code:
+      - app/src/main/java/com/example/myasr/context/vocabulary/
+    adrs:
+      - docs/adr/0002-anti-anecdotal-corpus-tuning.md
+    specs:
+      - docs/prd_and_design_custom_dictionary_ui.md
+      - docs/dictionary_solutions.md
+    alloy:
+      - app/src/test/resources/alloy/custom_dictionary_ui.als
+      - app/src/test/resources/alloy/input_learning_privacy.als
+    verify:
+      - just test-unit
+
+  provisioning:
+    code:
+      - app/src/main/java/com/example/myasr/context/provisioning/
+    adrs:
+      - docs/adr/0001-model-lexicon-decoupling.md
+      - docs/adr/0005-dual-tier-verification-and-pr-ci-gate.md
+    specs:
+      - docs/prd_and_design_dictionary_update_tracker.md
+      - docs/prd_and_design_github_app_update.md
+    alloy:
+      - app/src/test/resources/alloy/github_app_update_lifecycle.als
+      - app/src/test/resources/alloy/english_ota_overlay_lifecycle.als
+    verify:
+      - just test-contract
+
+  ime:
+    code:
+      - app/src/main/java/com/example/myasr/context/ime/
+      - app/src/main/java/com/example/myasr/VoiceInputMethodService.kt
+      - app/src/main/java/com/example/myasr/MainActivity.kt
+    adrs:
+      - docs/adr/0003-ddd-konsist-dmn-alloy-guardrails.md
+      - docs/adr/0004-voice-punctuation-boundary-contract.md
+      - docs/adr/0005-dual-tier-verification-and-pr-ci-gate.md
+    specs:
+      - docs/ui_design_and_simplicity_guidelines.md
+      - docs/prd_and_design_main_app_ui.md
+      - docs/prd_and_design_onboarding_flow.md
+      - docs/prd_and_design_ime_header_compact_candidates.md
+    alloy:
+      - app/src/test/resources/alloy/main_app_ui_state.als
+      - app/src/test/resources/alloy/onboarding_flow.als
+      - app/src/test/resources/alloy/ime_header_visibility.als
+      - app/src/test/resources/alloy/ime_os_subtype_sync.als
+      - app/src/test/resources/alloy/voice_touch_arbitration.als
+      - app/src/test/resources/alloy/qwerty_symbol_navigation.als
+      - app/src/test/resources/alloy/history_sync_settings.als
+    verify:
+      - just test-unit
+      - just test-punctuation
+      - just test-alloy
+
+  clipboard:
+    code:
+      - app/src/main/java/com/example/myasr/context/clipboard/
+    adrs:
+      - docs/adr/0003-ddd-konsist-dmn-alloy-guardrails.md
+    specs:
+      - docs/clipboard_header_feature.md
+      - docs/prd_and_design_safe_password_clipboard.md
+    alloy:
+      - app/src/test/resources/alloy/safe_password_clipboard.als
+    verify:
+      - just test-unit
+
+areas:
+  cpp:
+    code:
+      - app/src/main/cpp/
+    adrs:
+      - docs/adr/0001-model-lexicon-decoupling.md
+    specs:
+      - docs/ondevice_slm_android_integration_report.md
+    verify:
+      - just build-debug
+
+  tools:
+    code:
+      - tools/
+    adrs:
+      - docs/adr/0002-anti-anecdotal-corpus-tuning.md
+    specs:
+      - docs/evaluation_suites_and_methods.md
+    verify:
+      - just eval-smoke
+
+  eval:
+    code:
+      - eval/
+    specs:
+      - docs/evaluation_suites_and_methods.md
+      - docs/eis_baseline_report.md
+    verify:
+      - just eval-smoke
