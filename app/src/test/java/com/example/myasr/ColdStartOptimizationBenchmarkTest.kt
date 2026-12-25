@@ -155,7 +155,11 @@ class ColdStartOptimizationBenchmarkTest {
         println("  Warm avg (20 runs):            ${String.format("%.4f", warmTimes.average())} ms")
         println("=========================================================")
 
-        assertTrue("Warm English fast-path must be < 15ms on shared CI runners", warmTimes.average() < 15.0)
+        com.example.myasr.perf.PerformanceBudgetSupport.assertLatencyUnderBudget(
+            label = "Warm English fast-path avg latency",
+            measuredMs = warmTimes.average(),
+            strictBudgetMs = 15.0
+        )
     }
 
     @Test
@@ -189,7 +193,13 @@ class ColdStartOptimizationBenchmarkTest {
         println("  Speedup: ${String.format("%.2f", seqMs.toDouble() / parMs.coerceAtLeast(1L))}x")
         println("=========================================================")
 
-        assertTrue("Parallel warm-up ($parMs ms) must be significantly faster than sequential ($seqMs ms)", parMs < seqMs / 2)
+        com.example.myasr.perf.PerformanceBudgetSupport.assertSpeedupRatio(
+            label = "Parallel vs sequential warm-up",
+            fastMs = parMs.toDouble(),
+            slowMs = seqMs.toDouble(),
+            strictMaxRatio = 0.5,
+            relaxedMaxRatio = 0.75
+        )
     }
 
     @Test

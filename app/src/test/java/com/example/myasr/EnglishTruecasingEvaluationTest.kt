@@ -283,7 +283,11 @@ class EnglishTruecasingEvaluationTest {
 
         assertTrue("Expected Top-1 accuracy >= 95%, got ${top1Acc * 100}%", top1Acc >= 0.95)
         assertTrue("Expected Top-3 recall >= 98%, got ${top3Recall * 100}%", top3Recall >= 0.98)
-        assertTrue("Expected avg latency < 1.0ms, got ${avgMs}ms", avgMs < 1.0)
+        com.example.myasr.perf.PerformanceBudgetSupport.assertLatencyUnderBudget(
+            label = "English truecasing avg latency",
+            measuredMs = avgMs,
+            strictBudgetMs = 1.0
+        )
     }
 
     @Test
@@ -377,8 +381,18 @@ class EnglishTruecasingEvaluationTest {
         val minPrefixMs = sortedPrefix.first()
         val medianPrefixMs = sortedPrefix[batches / 2]
         println("Prefix lookup batch latencies: min=${"%.3f".format(minPrefixMs)}ms, median=${"%.3f".format(medianPrefixMs)}ms, max=${"%.3f".format(sortedPrefix.last())}ms")
-        assertTrue("Expected steady-state prefix lookup latency < 0.5ms, got min=${minPrefixMs}ms (batches=${prefixBatchAvgs.toList()})", minPrefixMs < 0.5)
-        assertTrue("Expected median prefix lookup latency < 1.0ms, got median=${medianPrefixMs}ms (batches=${prefixBatchAvgs.toList()})", medianPrefixMs < 1.0)
+        com.example.myasr.perf.PerformanceBudgetSupport.assertLatencyUnderBudget(
+            label = "Prefix lookup steady-state min latency",
+            measuredMs = minPrefixMs,
+            strictBudgetMs = 0.5,
+            details = "batches=${prefixBatchAvgs.toList()}"
+        )
+        com.example.myasr.perf.PerformanceBudgetSupport.assertLatencyUnderBudget(
+            label = "Prefix lookup median latency",
+            measuredMs = medianPrefixMs,
+            strictBudgetMs = 1.0,
+            details = "batches=${prefixBatchAvgs.toList()}"
+        )
 
         val typoBatchAvgs = DoubleArray(batches)
         for (b in 0 until batches) {
@@ -394,8 +408,18 @@ class EnglishTruecasingEvaluationTest {
         val minTypoMs = sortedTypo.first()
         val medianTypoMs = sortedTypo[batches / 2]
         println("Typo bucket lookup batch latencies: min=${"%.3f".format(minTypoMs)}ms, median=${"%.3f".format(medianTypoMs)}ms, max=${"%.3f".format(sortedTypo.last())}ms")
-        assertTrue("Expected steady-state typo bucket lookup latency < 0.8ms, got min=${minTypoMs}ms (batches=${typoBatchAvgs.toList()})", minTypoMs < 0.8)
-        assertTrue("Expected median typo bucket lookup latency < 1.5ms, got median=${medianTypoMs}ms (batches=${typoBatchAvgs.toList()})", medianTypoMs < 1.5)
+        com.example.myasr.perf.PerformanceBudgetSupport.assertLatencyUnderBudget(
+            label = "Typo bucket lookup steady-state min latency",
+            measuredMs = minTypoMs,
+            strictBudgetMs = 0.8,
+            details = "batches=${typoBatchAvgs.toList()}"
+        )
+        com.example.myasr.perf.PerformanceBudgetSupport.assertLatencyUnderBudget(
+            label = "Typo bucket lookup median latency",
+            measuredMs = medianTypoMs,
+            strictBudgetMs = 1.5,
+            details = "batches=${typoBatchAvgs.toList()}"
+        )
     }
 
     @Test
@@ -436,8 +460,18 @@ class EnglishTruecasingEvaluationTest {
         val minMs = sorted.first()
         val medianMs = sorted[batches / 2]
         println("Dense CSR typo bucket latencies: min=${"%.3f".format(minMs)}ms, median=${"%.3f".format(medianMs)}ms, max=${"%.3f".format(sorted.last())}ms")
-        assertTrue("Expected steady-state CSR typo lookup latency < 0.5ms, got min=${minMs}ms (batches=${batchAvgs.toList()})", minMs < 0.5)
-        assertTrue("Expected median CSR typo lookup latency < 1.0ms, got median=${medianMs}ms (batches=${batchAvgs.toList()})", medianMs < 1.0)
+        com.example.myasr.perf.PerformanceBudgetSupport.assertLatencyUnderBudget(
+            label = "CSR typo lookup steady-state min latency",
+            measuredMs = minMs,
+            strictBudgetMs = 0.5,
+            details = "batches=${batchAvgs.toList()}"
+        )
+        com.example.myasr.perf.PerformanceBudgetSupport.assertLatencyUnderBudget(
+            label = "CSR typo lookup median latency",
+            measuredMs = medianMs,
+            strictBudgetMs = 1.0,
+            details = "batches=${batchAvgs.toList()}"
+        )
     }
 
     @Test

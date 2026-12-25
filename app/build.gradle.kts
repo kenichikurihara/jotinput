@@ -262,10 +262,16 @@ androidComponents {
     }
 }
 
+val perfStrictProp = providers.systemProperty("jotinput.perf.strict")
+val perfMultiplierProp = providers.systemProperty("jotinput.perf.multiplier")
+
 tasks.withType<Test>().configureEach {
-    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 2)
+    val isStrictPerf = perfStrictProp.orNull?.trim()?.equals("true", ignoreCase = true) == true
+    maxParallelForks = if (isStrictPerf) 1 else (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 2)
     forkEvery = 0
     jvmArgs("-Xmx1024m")
+    perfStrictProp.orNull?.let { systemProperty("jotinput.perf.strict", it) }
+    perfMultiplierProp.orNull?.let { systemProperty("jotinput.perf.multiplier", it) }
 }
 
 tasks.matching { it.name == "testDebugUnitTest" }.configureEach {

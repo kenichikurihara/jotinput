@@ -206,6 +206,10 @@ class KanaKanjiEngineVoicingTest {
 
         val avgMs = (totalNanos / iterations.toDouble()) / 1_000_000.0
         println("Average lookup latency over $iterations iterations: $avgMs ms")
-        assertTrue("Average lookup latency must be well below 1.0ms (was $avgMs ms)", avgMs < 1.0)
+        com.example.myasr.perf.PerformanceBudgetSupport.assertLatencyUnderBudget(
+            label = "KanaKanjiEngineVoicing avg lookup latency",
+            measuredMs = avgMs,
+            strictBudgetMs = 1.0
+        )
     }
 }

@@ -163,16 +163,20 @@ class LongPhraseConversionTest {
     fun testRealDictionaryLatticeSearchPerformanceBudget() {
         val reading = "きょうはいいてんき"
 
-        // Warm up JIT
-        for (i in 0 until 20) {
-            engine.getBaseCandidates(reading)
+        var results: List<com.example.myasr.context.kanakanji.domain.ConversionCandidate> = emptyList()
+        val stats = com.example.myasr.perf.PerformanceBudgetSupport.measureSteadyStateMs(
+            warmupRounds = 20,
+            measuredRounds = 7
+        ) {
+            results = engine.getBaseCandidates(reading)
         }
 
-        val startTime = System.nanoTime()
-        val results = engine.getBaseCandidates(reading)
-        val elapsedMs = (System.nanoTime() - startTime) / 1_000_000.0
-
-        assertTrue("Viterbi lattice search should run in < 15ms (was $elapsedMs ms)", elapsedMs < 15.0)
+        com.example.myasr.perf.PerformanceBudgetSupport.assertLatencyUnderBudget(
+            label = "Viterbi lattice search median latency",
+            measuredMs = stats.medianMs,
+            strictBudgetMs = 15.0,
+            details = "samplesMs=${stats.samplesMs}"
+        )
         assertTrue(results.isNotEmpty())
     }
 
