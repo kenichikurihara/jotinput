@@ -16,10 +16,10 @@ This file is the **single source of truth** for AI coding agents working on **Jo
 - `.agents/skills/` — Reusable multi-step agent playbooks
 
 ### Scoped Instructions (Read Only When Editing Those Areas)
-- `app/src/main/cpp/AGENTS.md` (NDK / 16KB ELF / JNI) — *added in Phase 1*
-- `app/src/main/java/com/example/myasr/context/kanakanji/AGENTS.md` (Mozc / Anti-Anecdotal Tuning) — *added in Phase 1*
-- `app/src/main/java/com/example/myasr/context/ime/AGENTS.md` (UI / PRD / DMN / Alloy) — *added in Phase 1*
-- `tools/AGENTS.md` & `eval/AGENTS.md` (Python tooling & license isolation) — *added in Phase 1*
+- [`app/src/main/cpp/AGENTS.md`](app/src/main/cpp/AGENTS.md) (NDK / 16KB ELF / JNI)
+- [`app/src/main/java/com/example/myasr/context/kanakanji/AGENTS.md`](app/src/main/java/com/example/myasr/context/kanakanji/AGENTS.md) (Mozc / Anti-Anecdotal Tuning)
+- [`app/src/main/java/com/example/myasr/context/ime/AGENTS.md`](app/src/main/java/com/example/myasr/context/ime/AGENTS.md) (UI / PRD / DMN / Alloy)
+- [`tools/AGENTS.md`](tools/AGENTS.md) & [`eval/AGENTS.md`](eval/AGENTS.md) (Python tooling & license isolation)
 
 ## Command Registry (`justfile`)
 
