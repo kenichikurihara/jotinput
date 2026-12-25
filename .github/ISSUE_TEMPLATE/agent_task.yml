@@ -1,0 +1,59 @@
+name: Agent-Ready Task
+description: Structured task specification executable by humans or autonomous AI coding agents
+title: "[agent-task]: "
+labels: ["agent-ready"]
+body:
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective
+      description: Clear, outcome-focused goal (what should be true when this task is done).
+    validations:
+      required: true
+  - type: dropdown
+    id: bounded_context
+    attributes:
+      label: Target Bounded Context / Area
+      options:
+        - shared (:core-shared)
+        - kanakanji
+        - reranking
+        - speech
+        - english
+        - vocabulary
+        - provisioning
+        - ime
+        - clipboard
+        - cpp (NDK)
+        - tools / eval
+        - docs / CI
+    validations:
+      required: true
+  - type: textarea
+    id: repro_command
+    attributes:
+      label: Reproduction / Baseline Command
+      description: Exact command (prefer `just ...` recipes) demonstrating the current state or failure.
+      placeholder: |
+        just test-contract
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance Criteria (Executable Checks)
+      description: Concrete checks that must pass before opening/merging the PR.
+      placeholder: |
+        - [ ] `just test-unit` passes 100%
+        - [ ] Relevant Alloy / DMN / Konsist docs synced
+    validations:
+      required: true
+  - type: textarea
+    id: touch_boundaries
+    attributes:
+      label: Touch Boundaries / Non-Goals
+      description: Files, contexts, or invariants the agent must NOT modify.
+      placeholder: |
+        - Do not modify `custom_dictionary.json` persistence or weaken Konsist rules.
+    validations:
+      required: false
