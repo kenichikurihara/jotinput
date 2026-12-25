@@ -3549,34 +3549,12 @@ class VoiceInputMethodService : InputMethodService() {
     }
 
     private fun applyKeyboardDimensions() {
-        val root = keyboardRoot ?: return
-        val targetHeight = KeyboardHeightManager.calculateKeyboardHeightPx(this)
-        val targetHeaderHeight = KeyboardHeightManager.calculateHeaderHeightPx(this)
-        val contextBarHeight = KeyboardHeightManager.calculateContextBarHeightPx(this)
-
-        val totalHeight = targetHeight + contextBarHeight
-        val rootParams = root.layoutParams ?: android.view.ViewGroup.LayoutParams(
-            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-            totalHeight
+        com.example.myasr.context.ime.presentation.VoiceImeLayoutHelper.applyKeyboardDimensions(
+            context = this,
+            keyboardRoot = keyboardRoot,
+            keyboardHeader = keyboardHeader,
+            contextBarContainer = contextBarContainer
         )
-        if (rootParams.height != totalHeight) {
-            rootParams.height = totalHeight
-            root.layoutParams = rootParams
-        }
-
-        val header = keyboardHeader
-        if (header != null && header.layoutParams != null && header.layoutParams.height != targetHeaderHeight) {
-            val headerParams = header.layoutParams
-            headerParams.height = targetHeaderHeight
-            header.layoutParams = headerParams
-        }
-
-        val bar = contextBarContainer
-        if (bar != null && bar.layoutParams != null && contextBarHeight > 0 && bar.layoutParams.height != contextBarHeight) {
-            val barParams = bar.layoutParams
-            barParams.height = contextBarHeight
-            bar.layoutParams = barParams
-        }
     }
 
     private fun updateHeaderVisibility() {

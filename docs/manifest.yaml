@@ -16,7 +16,7 @@ core_docs:
 contexts:
   shared:
     code:
-      - app/src/main/java/com/example/myasr/shared/
+      - core-shared/src/main/kotlin/com/example/myasr/shared/
     adrs:
       - docs/adr/0003-ddd-konsist-dmn-alloy-guardrails.md
     specs:
@@ -25,6 +25,7 @@ contexts:
     alloy:
       - app/src/test/resources/alloy/dmn_decision_safety.als
     verify:
+      - just test-shared
       - just test-contract
 
   kanakanji:

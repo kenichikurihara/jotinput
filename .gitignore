@@ -9,6 +9,7 @@
 .cxx
 app/.cxx/
 app/build/
+core-shared/build/
 *.apk
 *.tmp
 *.bak

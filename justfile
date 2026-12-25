@@ -7,9 +7,13 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 default:
     @just --list
 
+# Fast pure-JVM Shared Kernel unit tests (:core-shared)
+test-shared:
+    ./gradlew :core-shared:test
+
 # Fast contract, Konsist architecture, and CI policy checks
 test-contract:
-    ./gradlew testDebugUnitTest \
+    ./gradlew :core-shared:test testDebugUnitTest \
         --tests "com.example.myasr.ddd.DddArchitectureKonsistTest" \
         --tests "com.example.myasr.GitHubAppUpdateClientTest"
 

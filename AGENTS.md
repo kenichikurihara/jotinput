@@ -5,7 +5,7 @@ This file is the **single source of truth** for AI coding agents working on **Jo
 ## Repository Map
 
 - `app/src/main/java/com/example/myasr/` — Android entrypoints (`MainActivity`, `VoiceInputMethodService`, `DictionaryActivity`, `OnboardingActivity`, `AsrApp`)
-- `app/src/main/java/com/example/myasr/shared/` — Shared Kernel (`domain`, `domain/dmn`, `event`) — *extracted to `:core-shared` in Phase 2*
+- `core-shared/src/main/kotlin/com/example/myasr/shared/` — Pure JVM `:core-shared` module (Shared Kernel, DMN engine, `DomainEventBus`)
 - `app/src/main/java/com/example/myasr/context/<ctx>/` — 8 Bounded Contexts: `kanakanji`, `reranking`, `speech`, `english`, `vocabulary`, `provisioning`, `ime`, `clipboard`
 - `app/src/main/cpp/` — Native NDK C++ engines (`llama.cpp` SLM reranker, FUTO swipe, English spell engine)
 - `app/src/test/resources/alloy/` — Alloy 6 formal specs (auto-discovered by [`AlloyVerificationTest`](app/src/test/java/com/example/myasr/formal/AlloyVerificationTest.kt))
@@ -16,6 +16,7 @@ This file is the **single source of truth** for AI coding agents working on **Jo
 - `.agents/skills/` — Reusable multi-step agent playbooks
 
 ### Scoped Instructions (Read Only When Editing Those Areas)
+- [`core-shared/AGENTS.md`](core-shared/AGENTS.md) (Pure JVM Shared Kernel)
 - [`app/src/main/cpp/AGENTS.md`](app/src/main/cpp/AGENTS.md) (NDK / 16KB ELF / JNI)
 - [`app/src/main/java/com/example/myasr/context/kanakanji/AGENTS.md`](app/src/main/java/com/example/myasr/context/kanakanji/AGENTS.md) (Mozc / Anti-Anecdotal Tuning)
 - [`app/src/main/java/com/example/myasr/context/ime/AGENTS.md`](app/src/main/java/com/example/myasr/context/ime/AGENTS.md) (UI / PRD / DMN / Alloy)

@@ -18,7 +18,14 @@ class DddArchitectureKonsistTest {
 
     companion object {
         // Cache scopes once per test class to keep CI execution fast.
-        private val productionScope by lazy { Konsist.scopeFromProduction() }
+        private val productionScope by lazy {
+            Konsist.scopeFromDirectories(
+                listOf(
+                    "app/src/main/java",
+                    "core-shared/src/main/kotlin"
+                )
+            )
+        }
         private val testScope by lazy { Konsist.scopeFromTest() }
 
         private val documentedBoundedContexts = setOf(
@@ -48,17 +55,18 @@ class DddArchitectureKonsistTest {
 
     @Test
     fun `Shared Kernel must not depend on any Bounded Context or Android UI`() {
-        productionScope
+        val sharedFiles = productionScope
             .files
             .withPackage("com.example.myasr.shared..")
-            .assertTrue { file ->
-                file.imports.none { imp ->
-                    imp.name.startsWith("com.example.myasr.context.") ||
-                        imp.name.startsWith("android.view.") ||
-                        imp.name.startsWith("android.widget.") ||
-                        imp.name.startsWith("android.app.")
-                }
+        assertTrue("Expected Shared Kernel files in :core-shared", sharedFiles.isNotEmpty())
+        sharedFiles.assertTrue { file ->
+            file.imports.none { imp ->
+                imp.name.startsWith("com.example.myasr.context.") ||
+                    imp.name.startsWith("android.view.") ||
+                    imp.name.startsWith("android.widget.") ||
+                    imp.name.startsWith("android.app.")
             }
+        }
     }
 
     @Test
@@ -238,8 +246,8 @@ class DddArchitectureKonsistTest {
         // Ratchet ceilings matching measured wc -l counts for existing oversized files.
         // Never raise these numbers; lower them when extracting helpers/modules.
         val legacyFileLineCeilings = mapOf(
-            "VoiceInputMethodService.kt" to 3662,
-            "KanaKanjiEngine.kt" to 3528,
+            "VoiceInputMethodService.kt" to 3640,
+            "KanaKanjiEngine.kt" to 3472,
             "MainActivity.kt" to 2511,
             "LlmReranker.kt" to 1974,
             "FlickKeyboardView.kt" to 1900,
