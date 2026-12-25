@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "jotinput": {
+      "command": "python3",
+      "args": ["scripts/mcp_jotinput_server.py"]
+    }
+  }
+}

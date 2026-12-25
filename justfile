@@ -54,6 +54,14 @@ eval-smoke:
     @python3 -m py_compile tools/eval/*.py eval/english_voice/*.py eval/futo_swipe/*.py
     @echo "Eval scripts compile cleanly."
 
+# Repository entropy audit (AGENTS.md budget, manifest integrity, skills frontmatter, largest files)
+audit-entropy:
+    python3 scripts/entropy_audit.py
+
+# Unit tests for local MCP server and entropy auditor
+test-tools:
+    python3 -m unittest scripts/test_mcp_jotinput_server.py scripts/test_entropy_audit.py
+
 # Dual-target ADB deployment and logcat verification (Tier 2 Hardware)
 deploy-verify:
     ./deploy.sh --verify
