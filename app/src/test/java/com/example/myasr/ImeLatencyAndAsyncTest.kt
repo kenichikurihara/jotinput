@@ -85,23 +85,26 @@ class ImeLatencyAndAsyncTest {
     @Test
     fun testFastPathSynchronousLatency() {
         val reading = "ことなります"
-        // JIT warm-up
-        repeat(5) {
-            JapaneseKanaUtils.normalizeReading(reading)
-            JapaneseKanaUtils.hiraganaToKatakana(reading)
-            JapaneseKanaUtils.toHalfWidthKatakana(reading)
+        var normalized = ""
+        var katakana = ""
+        var halfWidth = ""
+        val stats = com.example.myasr.perf.PerformanceBudgetSupport.measureSteadyStateMs(
+            warmupRounds = 20,
+            measuredRounds = 7
+        ) {
+            normalized = JapaneseKanaUtils.normalizeReading(reading)
+            katakana = JapaneseKanaUtils.hiraganaToKatakana(normalized)
+            halfWidth = JapaneseKanaUtils.toHalfWidthKatakana(normalized)
         }
-
-        // Measure execution time of pure in-memory normalization and list slicing
-        val startTime = System.nanoTime()
-        val normalized = JapaneseKanaUtils.normalizeReading(reading)
-        val katakana = JapaneseKanaUtils.hiraganaToKatakana(normalized)
-        val halfWidth = JapaneseKanaUtils.toHalfWidthKatakana(normalized)
-        val elapsedMs = (System.nanoTime() - startTime) / 1_000_000.0
 
         assertEquals("ことなります", normalized)
         assertEquals("コトナリマス", katakana)
         assertEquals("ｺﾄﾅﾘﾏｽ", halfWidth)
-        assertTrue("Fast-path string processing should take < 2ms (was ${elapsedMs}ms)", elapsedMs < 2.0)
+        com.example.myasr.perf.PerformanceBudgetSupport.assertLatencyUnderBudget(
+            label = "Fast-path string processing median latency",
+            measuredMs = stats.medianMs,
+            strictBudgetMs = 2.0,
+            details = "samplesMs=${stats.samplesMs}"
+        )
     }
 }

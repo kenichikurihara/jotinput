@@ -32,6 +32,21 @@ test-punctuation:
 test-alloy:
     ./gradlew testDebugUnitTest --tests "com.example.myasr.formal.AlloyVerificationTest"
 
+# Strict single-fork microbenchmark latency gate (1.0x target budgets)
+bench-strict:
+    ./gradlew testDebugUnitTest \
+        --tests "com.example.myasr.perf.PerformanceBudgetSupportTest" \
+        --tests "com.example.myasr.ConnectionMatrixTest" \
+        --tests "com.example.myasr.Issue11KanaKanjiAlgorithmicFixTest" \
+        --tests "com.example.myasr.EnglishTruecasingEvaluationTest" \
+        --tests "com.example.myasr.ImeLatencyAndAsyncTest" \
+        --tests "com.example.myasr.LongPhraseConversionTest" \
+        --tests "com.example.myasr.NextPhrasePredictorTest" \
+        --tests "com.example.myasr.KanaKanjiEngineVoicingTest" \
+        --tests "com.example.myasr.JapaneseMorphologicalAnalyzerTest" \
+        --tests "com.example.myasr.ColdStartOptimizationBenchmarkTest" \
+        -Djotinput.perf.strict=true --rerun-tasks
+
 # Build debug APK
 build-debug:
     ./gradlew assembleDebug

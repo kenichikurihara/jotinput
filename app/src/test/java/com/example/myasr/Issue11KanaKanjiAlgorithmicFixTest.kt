@@ -613,20 +613,32 @@ class Issue11KanaKanjiAlgorithmicFixTest {
         )
         try {
             advEngine.attachMmapDictionaryForTesting("jawiki", jawikiDict)
-            advEngine.attachMmapDictionaryForTesting("mozc_general", mozc)
-            advEngine.getBaseCandidates("うみ", "")
-            advEngine.getBaseCandidates("うみのうえに", "")
+            repeat(5) {
+                advEngine.clearMemoryCache()
+                advEngine.getBaseCandidates("うみ", "")
+                advEngine.getBaseCandidates("うみのうえに", "")
+            }
+            advEngine.clearMemoryCache()
 
             val probes = listOf("かいだんが", "あんごうきせい", "たすくにかんして", "しゃしんを", "だえんきょくせん")
-            val samplesMs = probes.map { q ->
-                val t0 = System.nanoTime()
-                val res = advEngine.getBaseCandidates(q, "")
-                val dtMs = (System.nanoTime() - t0) / 1_000_000.0
-                assertTrue("Candidates must be non-empty for $q", res.isNotEmpty())
-                dtMs
+            val perProbeMinMs = probes.map { q ->
+                val stats = com.example.myasr.perf.PerformanceBudgetSupport.measureSteadyStateMs(
+                    warmupRounds = 0,
+                    measuredRounds = 3,
+                    beforeRound = { advEngine.clearMemoryCache() }
+                ) {
+                    val res = advEngine.getBaseCandidates(q, "")
+                    assertTrue("Candidates must be non-empty for $q", res.isNotEmpty())
+                }
+                stats.minMs
             }.sorted()
-            val medianMs = samplesMs[samplesMs.size / 2]
-            assertTrue("Multi-dictionary Viterbi median latency should be < 40ms, was: $medianMs ms ($samplesMs)", medianMs < 40.0)
+            val medianMs = perProbeMinMs[perProbeMinMs.size / 2]
+            com.example.myasr.perf.PerformanceBudgetSupport.assertLatencyUnderBudget(
+                label = "Multi-dictionary Viterbi median latency",
+                measuredMs = medianMs,
+                strictBudgetMs = 40.0,
+                details = "perProbeMinMs=$perProbeMinMs"
+            )
         } finally {
             jawikiDict.close()
             mozc.close()

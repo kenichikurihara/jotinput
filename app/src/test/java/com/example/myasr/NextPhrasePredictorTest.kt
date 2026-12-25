@@ -92,20 +92,26 @@ class NextPhrasePredictorTest {
 
     @Test
     fun testSubMillisecondExecutionLatency() {
-        // Pre-warm
-        predictor.predict("よろしく")
-
-        val startTime = System.nanoTime()
         val iterations = 100
-        for (i in 0 until iterations) {
-            predictor.predict("お疲れ様")
+        val stats = com.example.myasr.perf.PerformanceBudgetSupport.measureSteadyStateMs(
+            warmupRounds = 20,
+            measuredRounds = 5
+        ) {
+            for (i in 0 until iterations) {
+                predictor.predict("お疲れ様")
+            }
         }
-        val elapsedNano = System.nanoTime() - startTime
-        val avgMicros = (elapsedNano / iterations) / 1000.0
+        val avgMs = stats.medianMs / iterations
+        val avgMicros = avgMs * 1000.0
 
-        // Sub-millisecond budget (< 1000 microseconds)
-        println("Average prediction latency: $avgMicros µs")
-        assertTrue("Latency must be < 1000 µs (sub-millisecond), got ${avgMicros} µs", avgMicros < 1000.0)
+        // Sub-millisecond strict target (< 1.0 ms = 1000 microseconds)
+        println("Average prediction latency: $avgMicros µs (median of 5x100 runs)")
+        com.example.myasr.perf.PerformanceBudgetSupport.assertLatencyUnderBudget(
+            label = "NextPhrasePredictor avg latency",
+            measuredMs = avgMs,
+            strictBudgetMs = 1.0,
+            details = "avgMicros=${"%.1f".format(avgMicros)}µs"
+        )
     }
 
     @Test

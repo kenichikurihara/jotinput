@@ -32,6 +32,7 @@ Prefer [`justfile`](justfile) recipes (or run the underlying command directly if
 | Full JVM unit tests (incl. Punctuation, Alloy, Konsist) | `just test-unit` |
 | Voice punctuation evaluation | `just test-punctuation` |
 | Alloy 6 formal model checks | `just test-alloy` |
+| Strict microbenchmark latency gate | `just bench-strict` |
 | Debug APK build | `just build-debug` |
 | Multi-language lint/syntax checks | `just lint` |
 | Dual-target device deploy & verify | `just deploy-verify` (`./deploy.sh --verify`) |

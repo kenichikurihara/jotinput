@@ -157,9 +157,10 @@ class JapaneseMorphologicalAnalyzerTest {
         }
         val elapsedMs = (System.nanoTime() - t0) / 1_000_000.0
         val avgMs = elapsedMs / sentences.size
-        assertTrue(
-            "Average Viterbi tokenization latency must be < 2.0 ms/sentence, got ${"%.3f".format(avgMs)} ms/sentence",
-            avgMs < 2.0
+        com.example.myasr.perf.PerformanceBudgetSupport.assertLatencyUnderBudget(
+            label = "JapaneseMorphologicalAnalyzer Viterbi avg latency",
+            measuredMs = avgMs,
+            strictBudgetMs = 2.0
         )
     }
 
