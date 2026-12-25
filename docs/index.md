@@ -42,6 +42,7 @@
    - [コンテキストマップ＆統合パターン](ddd/context_map.md)
    - [境界づけられたコンテキストキャンバス（全8コンテキスト）](ddd/bounded_context_canvases.md)
    - [戦術的設計＆リファクタリング計画](ddd/tactical_design_and_refactoring_plan.md)
+   - [AI-Native レポジトリ変革設計・移行ガイド (`docs/ai_native_repository_blueprint.md`)](ai_native_repository_blueprint.md)
 
 1. [システムアーキテクチャ](architecture.md)
    - 全体パイプラインとデータフロー
