@@ -1,87 +1,78 @@
-# AGENTS.md — JotInput (Japanese On-device Text Input) Agent Instructions
+# AGENTS.md — JotInput Agent Instructions (Router)
 
-Always follow the policies and rules in [`GEMINI.md`](GEMINI.md) and review the architectural history and post-mortems in [`docs/findings_and_decisions.md`](docs/findings_and_decisions.md).
+This file is the **single source of truth** for AI coding agents working on **JotInput** (Japanese & English 100% on-device Android IME). Keep it concise; load task-specific context on demand via [`docs/manifest.yaml`](docs/manifest.yaml), [`docs/adr/`](docs/adr/README.md), and scoped `AGENTS.md` files.
 
-## 📱 Mandatory Dual-Target Deployment & Verification
+## Repository Map
 
-Whenever any code, resource, or configuration change is made to the Android app:
-1. **Deploy to BOTH connected targets**:
-   - **ARCVM (ChromeOS Android container)**: e.g., `arc:5555`
-   - **Physical Phone (Pixel 10 Pro via USB or Wi-Fi)**: e.g., `<device-serial>` or `<device-ip>:<port>`
-2. Run [`./deploy.sh`](deploy.sh) (or `./deploy.sh --verify` to run parallel deduplicated deployment plus automated logcat verification) and confirm in `adb -s <device> logcat` that `MainActivity` launches and the ReazonSpeech model (`AsrManager`) loads cleanly on **both** devices.
-3. For any UI or IME window change, verify visual behavior (`screencap`) and window/inset geometry (`dumpsys window windows`) on the physical phone. Never silently skip a target.
+- `app/src/main/java/com/example/myasr/` — Android entrypoints (`MainActivity`, `VoiceInputMethodService`, `DictionaryActivity`, `OnboardingActivity`, `AsrApp`)
+- `app/src/main/java/com/example/myasr/shared/` — Shared Kernel (`domain`, `domain/dmn`, `event`) — *extracted to `:core-shared` in Phase 2*
+- `app/src/main/java/com/example/myasr/context/<ctx>/` — 8 Bounded Contexts: `kanakanji`, `reranking`, `speech`, `english`, `vocabulary`, `provisioning`, `ime`, `clipboard`
+- `app/src/main/cpp/` — Native NDK C++ engines (`llama.cpp` SLM reranker, FUTO swipe, English spell engine)
+- `app/src/test/resources/alloy/` — Alloy 6 formal specs (auto-discovered by [`AlloyVerificationTest`](app/src/test/java/com/example/myasr/formal/AlloyVerificationTest.kt))
+- `docs/manifest.yaml` — Machine-readable index mapping contexts/tasks to active specs, ADRs, Alloy specs, and checks
+- `docs/adr/` — Accepted Architectural Decision Records (concise replacements for reading the full 320 KB [`docs/findings_and_decisions.md`](docs/findings_and_decisions.md))
+- `docs/ddd/` — DDD Context Map, DMN DecisionTable catalog, Alloy verification index
+- `tools/` & `eval/` — Dictionary builders, benchmarks, offline evaluation suites
+- `.agents/skills/` — Reusable multi-step agent playbooks
 
-## ☁️ Mandatory APK Distribution Contract (GitHub CI/CD)
-Whenever any code, resource, or configuration change is pushed or tested:
-- **Pull Request CI (`Build & Test`) & Rolling Remote HEAD Prerelease (`main-head`)**:
-  - CI/CD ([`.github/workflows/android-ci.yml`](.github/workflows/android-ci.yml)) runs `Build & Test` on **every** pull request targeting `main` (without path skips) and on `main` pushes, archiving `app-debug.apk` and verifying both Debug (persistent keystore) and Release (R8 + 16KB ELF) builds.
-  - On every `main` push / workflow dispatch, `Publish Remote HEAD Prerelease` builds and publishes the rolling `main-head` prerelease (`jotinput-main-head-release.apk`, `jotinput-main-head-debug.apk`, `head-metadata.json`, `SHA256SUMS.txt`) for tokenless in-app updates without altering `/releases/latest`.
-  - Official `v*` tag pushes run [`.github/workflows/release.yml`](.github/workflows/release.yml) to publish signed stable GitHub Releases.
+### Scoped Instructions (Read Only When Editing Those Areas)
+- `app/src/main/cpp/AGENTS.md` (NDK / 16KB ELF / JNI) — *added in Phase 1*
+- `app/src/main/java/com/example/myasr/context/kanakanji/AGENTS.md` (Mozc / Anti-Anecdotal Tuning) — *added in Phase 1*
+- `app/src/main/java/com/example/myasr/context/ime/AGENTS.md` (UI / PRD / DMN / Alloy) — *added in Phase 1*
+- `tools/AGENTS.md` & `eval/AGENTS.md` (Python tooling & license isolation) — *added in Phase 1*
 
-## 💾 Custom Dictionary Persistence Contract
-- Keep the custom dictionary empty by default on fresh installs.
-- Never erase or overwrite `context.filesDir/custom_dictionary.json` across app updates or schema changes.
+## Command Registry (`justfile`)
 
-## 📦 Model & Lexicon Decoupling Contract (Mandatory Download-Only Architecture)
-- **Strict Prohibition on Bundling Heavy Models or Large Word Dictionaries in APK**:
-  - Never place neural model files (ONNX, GGUF, TFLite, etc.) or multi-million-word dictionary files (SudachiDict, Wikipedia, etc.) inside `app/src/main/assets/` or APK resources.
-  - **Connection Matrix Bundling Permitted**: The Mozc 2D bigram grammatical connection cost matrix (`connection_data.bin`, ~14.28 MB) is permitted and required to be bundled in `app/src/main/assets/mozc/connection_data.bin` to guarantee 100% stable morphological transition scores out-of-the-box.
-  - The APK must remain compact (containing compiled bytecode, layout/drawables, native `.so` libraries, and the ~14.28 MB connection matrix; target size $\le 110\text{ MB}$).
-- **Storage-First & On-Demand Download Pattern for Models and Multi-Dictionaries**:
-  - Neural models (ASR, SLM, VAD, etc.) and large lexical dictionaries (SudachiDict, Wikipedia, Place/Personal names) must be loaded from device storage (`context.getExternalFilesDir(null)` or `context.filesDir`).
-  - Implement on-demand network downloaders over HTTPS with progress reporting and UI controls in `MainActivity` for large external lexicon assets.
-- **Local Testing & Deployment Contract**:
-  - Developer/test asset copies must reside under `tools/models/`, `tools/mozc_dict/`, or `app/src/test/resources/` (and large binaries must be excluded in `.gitignore`).
-  - [`./deploy.sh`](deploy.sh) must automatically check target device storage and provision absent model/lexicon files to app external storage so dual-target deployment and verification succeed seamlessly without bloating the APK.
+Prefer [`justfile`](justfile) recipes (or run the underlying command directly if `just` is unavailable):
 
-## 🚫 Anti-Anecdotal Tuning Policy (No Ad-Hoc Cost Modifications)
-- **Strict Prohibition on Anecdotal Cost Hacking**: Never manually alter word costs, insert arbitrary words into `registerCanonicalVocabulary()`, or add ad-hoc penalty entries based purely on isolated, anecdotal conversion observations (e.g. manually hacking `うみ` or `いなか` costs).
-- **Corpus-Driven Principle**: Lexical costs and dictionary frequencies must be derived systematically from corpus statistics (e.g., Mozc OSS corpus-trained CRF weights or systematic dictionary rebuilds).
-- **Language Model Over Hand Tuning**: Semantic disambiguation and contextual choice must be handled through principled language modeling (SLM re-ranking) and systematic dictionary generation, never through hand-coded unigram cost patches.
+| Task | Command |
+| --- | --- |
+| Fast contract + Konsist check | `just test-contract` |
+| Full JVM unit tests (incl. Punctuation, Alloy, Konsist) | `just test-unit` |
+| Voice punctuation evaluation | `just test-punctuation` |
+| Alloy 6 formal model checks | `just test-alloy` |
+| Debug APK build | `just build-debug` |
+| Multi-language lint/syntax checks | `just lint` |
+| Dual-target device deploy & verify | `just deploy-verify` (`./deploy.sh --verify`) |
+| PR workflow helpers | `just pr-status` / `just pr-open "<title>"` / `just pr-merge` |
 
-## 🎯 Top-Line Quality Contract: Voice Punctuation & Instant Sentence Boundary Non-Regression
-- **Mandatory 100% Test Pass**: In any code change touching ASR, VAD, punctuation, or IME, always run `./gradlew testDebugUnitTest` and ensure [`JapanesePunctuationEvaluationTest`](app/src/test/java/com/example/myasr/JapanesePunctuationEvaluationTest.kt) passes 100% (67+ unit tests).
-- **No False-Positive Degradation**: Never weaken vocabulary protection rules for spoken punctuation commands (e.g. 天気, 天然, 満点, 交差点, 重点, 10点, まるで, 一丸, 日の丸, ですから, ますます).
-- **Latency & Pause-Free Commit Budget**: Keep micro-pause flush threshold $\le 200\text{ms}$ and continuous sentence pacing $\le 2400\text{ms}$ so sentence boundaries commit without forcing users to pause.
-- **Reference Spec**: Refer to [`docs/punctuation_and_voice_boundary_evaluation_criteria.md`](docs/punctuation_and_voice_boundary_evaluation_criteria.md) for full evaluation axes and criteria.
+## Immutable Contracts
 
-## ✨ UI Simplicity & Progressive Disclosure Contract (Mandatory)
-- **Mandatory PRD, JTBD & CUJ for UI Changes**:
-  - Whenever making any UI-related changes (including layouts, views, navigation, dialogs, user settings, or IME surface interactions), **always author/update a PRD (`docs/prd_and_design_*.md`) beforehand**.
-  - Clearly define the **Jobs to be Done (JTBD)** (user context, triggers, motivations, and expected outcomes) and **Critical User Journeys (CUJ)** (step-by-step user interaction flows and edge cases).
-- **Proactive DMN & Alloy Modeling for UI Decisions & State Transitions**:
-  - Whenever the UI involves decision logic, action arbitration (e.g. smart setup guides, dynamic CTA selection, feature enabling/disabling), or multi-state transitions, **proactively leverage DMN (`DecisionTable` / `DecisionModel`) and Alloy formal verification (`.als`)**.
-  - Keep decision rules declarative and testable outside Android UI (`android.view.*`), and formally verify transition safety and reachability invariants in `app/src/test/resources/alloy/*.als`.
-- **v2 3-Tab Information Architecture & Progressive Disclosure**:
-  - Maintain the 3-tab structure for `MainActivity` (Home / Settings / Data) as defined in [`docs/ui_design_and_simplicity_guidelines.md`](docs/ui_design_and_simplicity_guidelines.md).
-  - Use DMN smart guides (presenting only the single highest-priority next action) to minimize cognitive load.
-  - Collapse developer/advanced tuning knobs by default (`View.GONE` / collapsible containers).
-- **Optimal Defaults Over UI Knobs**: When a parameter is proven optimal via cross-validation or corpus evaluation, apply it as the default constant in code rather than adding new visible controls to the primary UI.
-- **Zero Dead UI Resources**: Immediately delete obsolete layouts or classes when refactoring UI flows. Refer to [`docs/ui_design_and_simplicity_guidelines.md`](docs/ui_design_and_simplicity_guidelines.md) before adding any UI element.
+1. **Mandatory Topic Branch, PR & Pre-Merge CI Gate** ([ADR-0005](docs/adr/0005-dual-tier-verification-and-pr-ci-gate.md))
+   - Never commit or push directly to `main` (blocked by [`.githooks/pre-push`](.githooks/pre-push)).
+   - Create a topic branch (`feat/<topic>`, `fix/<topic>`, `docs/<topic>`), push, and open a PR targeting `main` via `gh pr create --base main ...` (or [`./scripts/pr_ship.sh`](scripts/pr_ship.sh) `open`).
+   - **Pre-merge CI/CD gate**: Wait until `Android CI` (`Build & Test`) is 100% green before merging (`gh pr merge --admin --squash --delete-branch` / `./scripts/pr_ship.sh merge`). Watch the post-merge `main` workflow (including `Publish Remote HEAD Prerelease`) to completion.
+   - **CI failure feedback**: Whenever CI fails, add/enhance a local test (`./gradlew testDebugUnitTest`, Konsist, or eval) to reproduce and prevent recurrence.
+   - Official `v*` tag pushes run [`.github/workflows/release.yml`](.github/workflows/release.yml).
 
-## 🚀 Mandatory Pull Request & Pre-Merge CI/CD Verification Policy
-- **Mandatory Topic Branch & Pull Request Workflow (No Direct Pushes to `main`)**:
-  - Because `kenichikurihara/jotinput` is a public repository with Branch Protection on `main`, **never commit directly to `main` or push directly to `origin/main`** (also enforced by [`.githooks/pre-push`](.githooks/pre-push)).
-  - For every completed feature, bug fix, asset update, or documentation change:
-    1. Create a topic branch from `main` (e.g., `git checkout -b feat/<topic>` or `fix/<topic>`).
-    2. Commit verified changes and push the topic branch to `origin` (`git push -u origin <branch>`).
-    3. Open a Pull Request targeting `main` via `gh pr create --base main ...` following [`.github/pull_request_template.md`](.github/pull_request_template.md) (or use [`./scripts/pr_ship.sh`](scripts/pr_ship.sh) `open` / `merge`).
-    4. **Pre-Merge CI/CD Gate**: Always wait for and verify that `Android CI` (`Build & Test`) passes 100% on the Pull Request **before merging** (`gh pr checks --watch` or `gh run watch <run_id>`). Never merge a PR while CI/CD is pending, failing, or skipped.
-    5. Merge only after all required PR checks are green (`gh pr merge --admin --squash --delete-branch` when acting as the solo maintainer), then switch to `main` and `git pull --ff-only origin main`.
-    6. Monitor the post-merge `Android CI` workflow run on `main` (including `Publish Remote HEAD Prerelease`) to 100% completion (`gh run watch <run_id>`).
-- **CI/CD Failure Feedback & Local Test Enhancement (Prevent Remote Regression Escapes)**:
-  - Whenever CI/CD fails (on a PR or on `main`), **always enhance or add local unit/integration tests (`./gradlew testDebugUnitTest`, Konsist, or evaluation suites) so that the regression is reliably reproduced and caught locally in future test runs**.
-  - Never patch a CI failure superficially or push trial-and-error fixes without establishing corresponding local test coverage to detect the failure beforehand.
+2. **Two-Tier Verification & Dual-Target Deployment** ([ADR-0005](docs/adr/0005-dual-tier-verification-and-pr-ci-gate.md))
+   - **Tier 1 (Hermetic / Cloud-ready)**: Always run JVM unit tests, Konsist, Alloy, and `assembleDebug` (plus headless UI checks when available).
+   - **Tier 2 (Hardware / ADB)**: Whenever Android app code, resources, or config change and targets are attached, deploy to **both** ARCVM (`arc:5555`) and the physical phone (Pixel 10 Pro) via `./deploy.sh --verify`, checking `logcat` (`MainActivity` + `AsrManager`). For UI/IME changes, verify `screencap` and `dumpsys window windows`. If running in a headless/cloud VM without ADB devices, never silently skip — explicitly report Tier 2 as unverified due to environment constraints.
 
-## 🏛️ DDD / DSL Boundary Review & Architecture Enforcement (Mandatory)
-- **Pre-Commit Review for DDD / DSL Boundary Changes**:
-  - Whenever a change modifies **DDD / DSL boundaries** — including `shared/domain/`, `shared/event/`, Bounded Context public contracts (OHS, ACL, Published Language DTOs), `Judgement` / `Specification` contracts, cross-context dependencies, or `docs/ddd/` — **always perform an explicit architectural review before committing**:
-    1. Verify alignment with [`docs/ddd/context_map.md`](docs/ddd/context_map.md) and [`docs/ddd/README.md`](docs/ddd/README.md) dependency rules.
-    2. Confirm no `domain` or `shared` package introduces dependencies on `infrastructure`, `presentation`, or Android UI (`android.view.*`, `android.widget.*`).
-    3. Update `docs/ddd/` and unit tests in the same change when boundary contracts evolve.
-- **Automated Konsist Enforcement & Doc-Code Sync**:
-  - [`DddArchitectureKonsistTest`](app/src/test/java/com/example/myasr/ddd/DddArchitectureKonsistTest.kt) enforces Shared Kernel purity, `Judgement` placement/purity, domain UI-independence, repository placement, Bounded Context allowlist alignment (`docs/ddd/context_map.md`), DMN `DecisionTable` documentation sync (`docs/ddd/dmn_decision_models.md`), `Judgement`/`DecisionModel` test coverage, and Alloy `.als` documentation sync (`docs/ddd/alloy_formal_verification.md`) on every `./gradlew testDebugUnitTest` run. Never weaken or bypass these rules without explicit review.
-- **Spec-First & Alloy Synchronization**:
-  - All formal Alloy models must reside in `app/src/test/resources/alloy/*.als` so [`AlloyVerificationTest`](app/src/test/java/com/example/myasr/formal/AlloyVerificationTest.kt) automatically discovers and verifies them in CI.
-  - When modifying state transitions, UI mode arbitration, or DMN/Judgement decision rules, update the corresponding `.als` spec, DMN `DecisionTable`, and `docs/ddd/` in the same commit.
+3. **Custom Dictionary Persistence**
+   - Keep `context.filesDir/custom_dictionary.json` empty by default on fresh installs.
+   - Never erase or overwrite it across app updates or schema changes.
 
+4. **Model & Lexicon Decoupling (Download-Only)** ([ADR-0001](docs/adr/0001-model-lexicon-decoupling.md))
+   - Never bundle neural models (ONNX/GGUF/TFLite) or large dictionaries (SudachiDict, Wikipedia) inside `app/src/main/assets/`.
+   - **Exception**: `app/src/main/assets/mozc/connection_data.bin` (~14.28 MB) is required and must remain bundled. Target APK size ≤ 110 MB.
+   - Keep developer/test assets in `tools/models/`, `tools/mozc_dict/`, or `app/src/test/resources/` (gitignored where large).
+
+5. **Anti-Anecdotal Tuning Policy** ([ADR-0002](docs/adr/0002-anti-anecdotal-corpus-tuning.md))
+   - Never hand-hack word costs, insert arbitrary entries into `registerCanonicalVocabulary()`, or add ad-hoc penalties from isolated examples.
+   - Derive costs systematically from corpus statistics / CRF weights and handle contextual disambiguation via SLM re-ranking.
+
+6. **Voice Punctuation & Sentence Boundary Non-Regression** ([ADR-0004](docs/adr/0004-voice-punctuation-boundary-contract.md))
+   - Changes touching ASR, VAD, punctuation, or IME must pass [`JapanesePunctuationEvaluationTest`](app/src/test/java/com/example/myasr/JapanesePunctuationEvaluationTest.kt) 100% (67+ tests).
+   - Protect spoken punctuation false-positive guards (`天気`, `天然`, `満点`, `交差点`, `重点`, `10点`, `まるで`, `一丸`, `日の丸`, `ですから`, `ますます`).
+   - Keep micro-pause flush threshold ≤ 200 ms and continuous sentence pacing ≤ 2400 ms.
+
+7. **UI Simplicity, PRD/JTBD/CUJ & Progressive Disclosure**
+   - Before any UI/IME/navigation change, create/update a PRD (`docs/prd_and_design_*.md`) with explicit **JTBD** and **CUJ**.
+   - Preserve the v2 3-tab structure in `MainActivity` (Home / Settings / Data), collapse advanced knobs by default, prefer optimal defaults over UI knobs, and delete dead UI resources ([`docs/ui_design_and_simplicity_guidelines.md`](docs/ui_design_and_simplicity_guidelines.md)).
+   - Model UI decision logic and state transitions with declarative DMN (`DecisionTable` / `DecisionModel`) and Alloy specs (`app/src/test/resources/alloy/*.als`).
+
+8. **DDD / DSL Boundary Review, Konsist & Alloy Sync** ([ADR-0003](docs/adr/0003-ddd-konsist-dmn-alloy-guardrails.md))
+   - Before committing boundary changes (`shared/`, public contracts, `Judgement`, cross-context imports, `docs/ddd/`), verify alignment with [`docs/ddd/context_map.md`](docs/ddd/context_map.md) and [`docs/ddd/README.md`](docs/ddd/README.md).
+   - Keep `domain` and `shared` free of `infrastructure`, `presentation`, and Android UI (`android.view.*`, `android.widget.*`) dependencies.
+   - Never weaken [`DddArchitectureKonsistTest`](app/src/test/java/com/example/myasr/ddd/DddArchitectureKonsistTest.kt). Keep `docs/ddd/dmn_decision_models.md` and `docs/ddd/alloy_formal_verification.md` synced with code and `.als` files.
