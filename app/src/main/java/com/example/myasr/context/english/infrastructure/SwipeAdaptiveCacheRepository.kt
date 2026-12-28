@@ -80,7 +80,7 @@ class SwipeAdaptiveCacheRepository internal constructor(
                 }
                 evictActiveOverflowLocked()
             } catch (e: Exception) {
-                Log.w(TAG, "Failed to load adaptive swipe cache: ${e.message}")
+                Log.w(TAG, "Failed to load adaptive swipe cache: ${com.example.myasr.shared.domain.dmn.LogPrivacyDecisionModel.formatSafeExceptionLabel(e)}")
             }
         }
     }
@@ -104,7 +104,7 @@ class SwipeAdaptiveCacheRepository internal constructor(
                 tmpFile.delete()
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Failed to save adaptive swipe cache: ${e.message}")
+            Log.w(TAG, "Failed to save adaptive swipe cache: ${com.example.myasr.shared.domain.dmn.LogPrivacyDecisionModel.formatSafeExceptionLabel(e)}")
         }
     }
 

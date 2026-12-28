@@ -89,6 +89,7 @@ JotInput では、DDD の `Judgement<in I, out O>` 契約によってドメイ�
 | **BC-3: Speech Recognition** | `JapanesePunctuationDecisionModel` | `JapaneseCommaBoundaryDecisionTable` | `FIRST` | 日本語音声入力の読点（「、」）挿入可否（文節内右文脈拘束・非用言左文脈・緊密モダリティ/目的「のに」抑止・接続詞/長大トピック読点・短節/過密抑止）裁定 |
 | **BC-5: Custom Vocabulary** | `DictionaryInputDecisionModel` | `DictionaryReadingFormUiPolicy` | `FIRST` | ユーザー辞書フォーム（新規・編集）におけるよみ入力欄の常時表示保証・任意性・日英バイリンガルガイド表示裁定 |
 | **BC-5: Custom Vocabulary** | `DictionaryInputDecisionModel` | `DictionaryEntryRegistrationPolicy` | `FIRST` | 単語・よみ入力ペアからの登録種別（日英バイリンガル ASCII+かな / 英語単独1ステップ / 日本語かな / 各種バリデーションエラー）裁定 |
+| **Shared Kernel (`:core-shared`)** | `LogPrivacyDecisionModel` | `LogOutputPrivacyPolicy` | `FIRST` | 全ビルド・全コンテキスト横断のログ出力プライバシー裁定（生ユーザーテキストおよびユーザーデータ由来例外メッセージ `e.message` の出力禁止・型名のみ出力・Debug固定フィクスチャ限定許可） |
 
 ---
 

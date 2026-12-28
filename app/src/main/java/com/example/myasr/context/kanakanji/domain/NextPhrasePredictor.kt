@@ -1203,7 +1203,7 @@ class NextPhrasePredictor internal constructor(private val context: Context? = n
                 }
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Error saving next phrase history: ${e.message}")
+            Log.w(TAG, "Error saving next phrase history: ${com.example.myasr.shared.domain.dmn.LogPrivacyDecisionModel.formatSafeExceptionLabel(e)}")
         }
     }
 
@@ -1252,7 +1252,7 @@ class NextPhrasePredictor internal constructor(private val context: Context? = n
                 }
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Error loading next phrase history: ${e.message}")
+            Log.w(TAG, "Error loading next phrase history: ${com.example.myasr.shared.domain.dmn.LogPrivacyDecisionModel.formatSafeExceptionLabel(e)}")
         }
     }
 }
