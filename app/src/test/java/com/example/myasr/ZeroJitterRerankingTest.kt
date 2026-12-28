@@ -1,5 +1,6 @@
 package com.example.myasr
 
+import com.example.myasr.context.ime.presentation.KeyboardHeightManager
 import com.example.myasr.context.kanakanji.domain.ConversionCandidate
 
 import org.junit.Assert.assertEquals
@@ -19,9 +20,9 @@ class ZeroJitterRerankingTest {
         rawNll: Float,
         currentShownTop1: String?,
         sysBestNll: Float = 14.0f,
-        weightAlpha: Float = 0.20f,
-        lambdaObs: Float = 0.50f,
-        gammaUser: Float = 3.00f,
+        weightAlpha: Float = KeyboardHeightManager.DEFAULT_SLM_WEIGHT_ALPHA,
+        lambdaObs: Float = KeyboardHeightManager.DEFAULT_SLM_LAMBDA_OBS,
+        gammaUser: Float = KeyboardHeightManager.DEFAULT_SLM_GAMMA_USER,
         rankIndex: Int = 0
     ): Float {
         val isUser = candidate.source == "user"

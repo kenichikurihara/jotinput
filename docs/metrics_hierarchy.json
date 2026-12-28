@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "eis_version": "EIS-v1",
+  "eis_version": "EIS-v2",
   "source_of_truth": "docs/prd_top_level.md",
-  "description": "Machine-readable hierarchy mapping JotInput L0 North Star (EIS), L1 CUJs, L2 diagnostic metrics/eval suites, L3 unit/formal checks, and Guardrails G1-G9 to Bounded Contexts and features.",
+  "description": "Machine-readable hierarchy mapping JotInput L0 North Star (EIS-v2), L1 CUJs, L2 diagnostic metrics/eval suites, L3 unit/formal checks, and Guardrails G1-G9 to Bounded Contexts and features.",
   "l0": {
     "id": "EIS",
     "name": "Effective Intended-text Speed (有効入力速度)",
@@ -18,19 +18,19 @@
   },
   "guardrails": {
     "G1": {
-      "name": "完全オフライン (Privacy First)",
+      "name": "完全オフライン & ログ非露出 (Privacy First)",
       "criteria": "ネットワーク送信 0 (モデル・辞書のダウンロードを除く), 生テキストのログ出力 0",
-      "check": "code_review + ImePrivacyDecisionModelTest"
+      "check": "ImePrivacyDecisionModelTest + log_output_privacy.als + input_learning_privacy.als"
     },
     "G2": {
-      "name": "音声句読点の非回帰",
-      "criteria": "JapanesePunctuationEvaluationTest 100%, 保護語彙 FPR 0%",
-      "check": "just test-punctuation"
+      "name": "音声句読点の非回帰 & 自然文 Precision",
+      "criteria": "JapanesePunctuationEvaluationTest 100%, 保護語彙 FPR 0%, eval_corpus_7501 読点 Precision 非劣化 (基準 63.41%)",
+      "check": "just test-punctuation && python3 eval/evaluate_japanese_punctuation.py"
     },
     "G3": {
-      "name": "テキストを壊さない",
-      "criteria": "音声×タッチ調停で未確定文字破壊 0, Alloy 不変条件 100%",
-      "check": "just test-alloy && ./gradlew testDebugUnitTest --tests com.example.myasr.VoiceInputArbitratorTest"
+      "name": "テキストを壊さない & 遅着スワップ 0%",
+      "criteria": "音声×タッチ調停で未確定文字破壊 0, 遅着スワップ誤タップリスク 0%, Alloy 不変条件 100%",
+      "check": "just test-alloy && ./gradlew testDebugUnitTest --tests com.example.myasr.VoiceInputArbitratorTest --tests com.example.myasr.AntiJitterMistapEvaluationTest"
     },
     "G4": {
       "name": "ユーザーデータの永続性",
@@ -111,6 +111,16 @@
       "eis_status": "cached",
       "wired_into_eis": true
     },
+    "jp_acoustic_robustness": {
+      "name": "音声音響ロバスト性・適応VAD耐性 (SNR 0-15dB / 静音 / 実録音マニフェスト)",
+      "parent_l1": ["CUJ-1"],
+      "time_term": "T_correct",
+      "metrics": ["SpeechCaptureRecall%", "AmbientFalseTriggerRate=0%", "RealSpeechManifestValid"],
+      "dataset": "eval/acoustic_robustness_results.json",
+      "runner": "eval/evaluate_acoustic_robustness.py",
+      "eis_status": "standalone",
+      "wired_into_eis": false
+    },
     "jp_asr_context_bias": {
       "name": "日本語 ASR カスタム辞書バイアス・誤爆防止 (TWRR / FPR)",
       "parent_l1": ["CUJ-3", "CUJ-1"],
@@ -131,6 +141,27 @@
       "wired_into_eis": false,
       "guardrail": "G2"
     },
+    "jp_punctuation_corpus": {
+      "name": "音声句読点 自然コーパス Precision / 過剰読点 (166診断 + 7,501自然文)",
+      "parent_l1": ["CUJ-1"],
+      "time_term": "T_correct",
+      "metrics": ["Diag166=100%", "Corpus7501Precision%", "ExtraCommas1000"],
+      "dataset": "eval/japanese_punctuation_eval_dataset.json",
+      "runner": "eval/evaluate_japanese_punctuation.py",
+      "eis_status": "guardrail",
+      "wired_into_eis": false,
+      "guardrail": "G2"
+    },
+    "jp_voice_numeral": {
+      "name": "音声数値・単位・同形異義語正規化 (191件)",
+      "parent_l1": ["CUJ-1"],
+      "time_term": "T_correct",
+      "metrics": ["PassRate=100%", "NumeralNormalizationAcc"],
+      "dataset": "eval/voice_numeral_eval_dataset.json",
+      "runner": "app/src/test/java/com/example/myasr/JapaneseNumeralEvaluationTest.kt",
+      "eis_status": "standalone",
+      "wired_into_eis": false
+    },
     "jp_streaming_freeze": {
       "name": "ストリーミング確定・フリッカー抑制",
       "parent_l1": ["CUJ-1"],
@@ -140,18 +171,38 @@
       "eis_status": "standalone",
       "wired_into_eis": false
     },
-    "voice_correction_learning": {
-      "name": "音声修正学習 (再発防止)",
-      "parent_l1": ["CUJ-3"],
+    "jp_long_utterance_streaming": {
+      "name": "長尺ディクテーション・ロールオーバー重複ゼロ安定性 (15件 100-286文字)",
+      "parent_l1": ["CUJ-1"],
       "time_term": "T_correct",
-      "metrics": ["RepeatCorrectionSavings", "OverfitFPR"],
-      "dataset": "eval/voice_correction_eval_results.json",
-      "runner": "eval/evaluate_voice_correction_learning.py",
+      "metrics": ["DuplicationRate=0%", "PrefixCorruption=0", "CER<=2%"],
+      "dataset": "eval/long_utterance_streaming_dataset.json",
+      "runner": "app/src/test/java/com/example/myasr/LongUtteranceStreamingEvaluationTest.kt",
       "eis_status": "standalone",
       "wired_into_eis": false
     },
+    "voice_correction_learning": {
+      "name": "音声修正学習 (再発防止・登録コスト 0 秒)",
+      "parent_l1": ["CUJ-3"],
+      "time_term": "T_correct",
+      "metrics": ["RepeatCorrectionSavings", "TWRR_1shot", "OverfitFPR=0%"],
+      "dataset": "eval/voice_correction_eval_results.json",
+      "runner": "eval/evaluate_voice_correction_learning.py",
+      "eis_status": "cached",
+      "wired_into_eis": true
+    },
+    "live_cuj2_natural_corpus": {
+      "name": "CUJ-2 実JVMエンジン自然コーパス評価 (ゼロリーク 400件: 200 dev / 200 test)",
+      "parent_l1": ["CUJ-2"],
+      "time_term": "T_produce",
+      "metrics": ["FullTop-1", "FullTop-3", "KeystrokeReduction%", "FullEIS", "PredictiveEIS"],
+      "dataset": "eval/eis/live_cuj2_corpus_results.json",
+      "runner": "app/src/test/java/com/example/myasr/LiveCuj2CorpusEvaluationTest.kt",
+      "eis_status": "live_jvm",
+      "wired_into_eis": true
+    },
     "lm_first_conversion": {
-      "name": "LM-First かな漢字統合スコアリング",
+      "name": "LM-First かな漢字統合スコアリング (本番固定 alpha=0.00)",
       "parent_l1": ["CUJ-2", "CUJ-3"],
       "time_term": "T_select",
       "metrics": ["Top-1", "Top-3", "MRR", "UserDict=100%"],
@@ -169,6 +220,25 @@
       "runner": "app/src/test/java/com/example/myasr/EisRegressionTest.kt",
       "eis_status": "live_jvm",
       "wired_into_eis": true
+    },
+    "flick_headroom_100": {
+      "name": "フリック入力 100件ヘッドルーム評価 (長文節・骨格入力・濁音省略)",
+      "parent_l1": ["CUJ-2"],
+      "time_term": "T_produce",
+      "metrics": ["BaselineEIS", "HeadroomEIS", "KeystrokeReduction%"],
+      "dataset": "eval/flick_headroom_dataset_100.json",
+      "runner": "eval/evaluate_flick_headroom_100.py",
+      "eis_status": "standalone",
+      "wired_into_eis": false
+    },
+    "history_slm_personalization": {
+      "name": "入力履歴×SLM パーソナライズ再順位付け (Hybrid-6b)",
+      "parent_l1": ["CUJ-2", "CUJ-3"],
+      "time_term": "T_select",
+      "metrics": ["HPR@1", "COR@1", "OneShotNoiseRobustness"],
+      "runner": "app/src/test/java/com/example/myasr/HistorySlmRerankEvaluationTest.kt",
+      "eis_status": "standalone",
+      "wired_into_eis": false
     },
     "connection_matrix_viterbi": {
       "name": "Mozc 2D連接行列・Viterbi 変換",
@@ -216,14 +286,25 @@
       "wired_into_eis": false
     },
     "slm_rerank_quality": {
-      "name": "SLM 文脈リランキング精度",
+      "name": "SLM 文脈リランキング精度 (ペアード Mozc vs SLM 100件)",
       "parent_l1": ["CUJ-2"],
       "time_term": "T_select",
-      "metrics": ["Top-1", "Top-3", "MRR", "WinLoss"],
+      "metrics": ["Top-1", "Top-3", "MRR", "WinLoss", "SLM_OFF_DeltaEIS"],
       "dataset": "tools/eval_1000_cases.tsv",
       "runner": "eval/evaluate_slm_mandatory_rerank.py",
       "eis_status": "cached",
       "wired_into_eis": true
+    },
+    "anti_jitter_mistap": {
+      "name": "非同期 SLM 遅着スワップ誤タップ防止 (Anti-Jitter UI ゲート)",
+      "parent_l1": ["CUJ-2"],
+      "time_term": "T_correct",
+      "metrics": ["LateSwapMistapRisk=0%", "ViewportShiftRate=0%", "OffscreenRescue=100%"],
+      "dataset": "eval/anti_jitter_ui_ab_results.json",
+      "runner": "app/src/test/java/com/example/myasr/AntiJitterMistapEvaluationTest.kt",
+      "eis_status": "guardrail",
+      "wired_into_eis": false,
+      "guardrail": "G3"
     },
     "slm_speedup_latency": {
       "name": "SLM 推論高速化・応答遅延",
@@ -246,23 +327,43 @@
       "guardrail": "G8"
     },
     "en_voice_asr": {
-      "name": "英語音声認識 (Parakeet TDT-CTC)",
+      "name": "英語音声認識 (Parakeet TDT-CTC + ITN 分離診断)",
       "parent_l1": ["CUJ-4"],
       "time_term": "T_correct",
-      "metrics": ["WER", "RTF"],
+      "metrics": ["WER", "RTF", "ITN_ExclNumbersEIS", "LexicalEIS"],
       "dataset": "eval/english_voice/dataset.json",
       "runner": "eval/english_voice/evaluate_english_voice.py",
       "eis_status": "cached",
       "wired_into_eis": true
     },
+    "en_voice_user_dict": {
+      "name": "英語音声カスタム辞書バイアス・敵対的負例 (110件)",
+      "parent_l1": ["CUJ-3", "CUJ-4"],
+      "time_term": "T_correct",
+      "metrics": ["PosExactTWRR", "AdvAutoFPR=0%", "Baseline300FPR=0%"],
+      "dataset": "eval/english_voice/user_dict_dataset.json",
+      "runner": "eval/english_voice/evaluate_user_dict.py",
+      "eis_status": "cached",
+      "wired_into_eis": true
+    },
     "en_futo_swipe": {
-      "name": "英語 QWERTY Swipe 精度・遅延",
+      "name": "英語 QWERTY Swipe 精度・遅延 (改善/劣化ペア保持)",
       "parent_l1": ["CUJ-4"],
       "time_term": "T_select",
       "metrics": ["Top-1", "Top-3", "Top-5", "NnLatencyMs"],
       "runner": "eval/futo_swipe/run_futo_swipe_eval.py",
       "eis_status": "cached",
       "wired_into_eis": true
+    },
+    "en_swipe_extended_oov": {
+      "name": "英語 Swipe 拡張 OOV 語彙 A/B (実OOV 119 + 技術OOV 124)",
+      "parent_l1": ["CUJ-4"],
+      "time_term": "T_select",
+      "metrics": ["OovTop-1", "OovTop-3", "InVocabRegressions=0"],
+      "dataset": "eval/futo_swipe/extended_vocab_ab_results.json",
+      "runner": "eval/futo_swipe/eval_extended_vocab_ab.py",
+      "eis_status": "standalone",
+      "wired_into_eis": false
     },
     "en_completion_typo_case": {
       "name": "英語補完・タイポ訂正・大文字化",
@@ -315,14 +416,20 @@
         "tools/eval/",
         "eval/evaluate_connection_matrix.py",
         "eval/lm_first_eval_dataset.json",
-        "eval/tune_and_eval_lm_first.py"
+        "eval/tune_and_eval_lm_first.py",
+        "eval/flick_headroom_dataset_100.json",
+        "eval/evaluate_flick_headroom_100.py",
+        "eval/eis/live_cuj2_corpus_results.json"
       ],
       "primary_cuj": "CUJ-2",
       "secondary_cujs": ["CUJ-3"],
       "primary_time_terms": ["T_select", "T_produce"],
       "focus_l2": [
+        "live_cuj2_natural_corpus",
         "prediction_prefix",
         "lm_first_conversion",
+        "flick_headroom_100",
+        "history_slm_personalization",
         "long_phrase_conversion",
         "connection_matrix_viterbi",
         "nbest_diversity",
@@ -332,7 +439,7 @@
       "mandatory_guardrails": ["G3", "G7", "G9"],
       "verify_commands": [
         "just test-unit",
-        "./gradlew testDebugUnitTest --tests com.example.myasr.EisRegressionTest",
+        "./gradlew testDebugUnitTest --tests com.example.myasr.LiveCuj2CorpusEvaluationTest --tests com.example.myasr.EisRegressionTest",
         "just bench-strict"
       ],
       "anti_pattern": "Top-1 だけを追い求めて候補表示遅延 (T_wait) や辞書コストの対症療法ハックを増やさないこと。"
@@ -345,24 +452,29 @@
         "eval/evaluate_slm_mandatory_rerank.py",
         "eval/evaluate_slm_10x_speedup_profiles.py",
         "eval/evaluate_battery_power.py",
-        "eval/evaluate_qwen1_5b.py"
+        "eval/evaluate_qwen1_5b.py",
+        "eval/anti_jitter_ui_ab_results.json",
+        "eval/evaluate_anti_jitter_ui_ab.py"
       ],
       "primary_cuj": "CUJ-2",
       "secondary_cujs": ["CUJ-3", "CUJ-4"],
       "primary_time_terms": ["T_select", "T_wait"],
       "focus_l2": [
         "slm_rerank_quality",
+        "anti_jitter_mistap",
         "slm_speedup_latency",
         "lm_first_conversion",
+        "history_slm_personalization",
         "slm_battery_power"
       ],
-      "mandatory_guardrails": ["G7", "G8", "G9"],
+      "mandatory_guardrails": ["G3", "G7", "G8", "G9"],
       "verify_commands": [
         "just test-unit",
+        "./gradlew testDebugUnitTest --tests com.example.myasr.AntiJitterMistapEvaluationTest",
         "just bench-strict",
         "python3 eval/eis/run_eis.py"
       ],
-      "anti_pattern": "SLM 精度 (Top-1) とレイテンシ/電力 (T_wait, G7, G8) を片方だけで最適化しないこと。"
+      "anti_pattern": "SLM 精度 (Top-1) とレイテンシ/電力/遅着誤タップ (T_wait, G3, G7, G8) を片方だけで最適化しないこと。"
     },
     "speech": {
       "summary": "日本語・英語音声認識 (ASR)・VAD・句読点・ストリーミング確定",
@@ -373,6 +485,11 @@
         "eval/evaluate_1000.py",
         "eval/evaluate_context_aware.py",
         "eval/evaluate_japanese_punctuation.py",
+        "eval/japanese_punctuation_eval_dataset.json",
+        "eval/voice_numeral_eval_dataset.json",
+        "eval/long_utterance_streaming_dataset.json",
+        "eval/evaluate_acoustic_robustness.py",
+        "eval/real_speech/",
         "eval/english_voice/"
       ],
       "primary_cuj": "CUJ-1",
@@ -380,16 +497,22 @@
       "primary_time_terms": ["T_correct", "T_wait"],
       "focus_l2": [
         "jp_asr_accuracy",
+        "jp_acoustic_robustness",
         "jp_voice_punctuation",
+        "jp_punctuation_corpus",
+        "jp_voice_numeral",
         "jp_streaming_freeze",
+        "jp_long_utterance_streaming",
         "jp_asr_context_bias",
-        "en_voice_asr"
+        "en_voice_asr",
+        "en_voice_user_dict"
       ],
       "mandatory_guardrails": ["G1", "G2", "G3", "G7"],
       "verify_commands": [
         "just test-punctuation",
         "just test-alloy",
-        "just test-unit"
+        "./gradlew testDebugUnitTest --tests com.example.myasr.LongUtteranceStreamingEvaluationTest --tests com.example.myasr.AcousticRobustnessEvaluationTest",
+        "python3 eval/evaluate_acoustic_robustness.py"
       ],
       "anti_pattern": "TWRR だけ上げて通常文の誤爆 (FPR) や句読点保護語彙の破壊を起こさないこと。"
     },
@@ -405,7 +528,9 @@
       "primary_time_terms": ["T_correct"],
       "focus_l2": [
         "jp_asr_context_bias",
+        "en_voice_user_dict",
         "voice_correction_learning",
+        "history_slm_personalization",
         "lm_first_conversion"
       ],
       "mandatory_guardrails": ["G1", "G4", "G9"],
@@ -426,12 +551,14 @@
         "eval/english_voice/"
       ],
       "primary_cuj": "CUJ-4",
-      "secondary_cujs": [],
+      "secondary_cujs": ["CUJ-3"],
       "primary_time_terms": ["T_select", "T_produce"],
       "focus_l2": [
         "en_futo_swipe",
+        "en_swipe_extended_oov",
         "en_completion_typo_case",
-        "en_voice_asr"
+        "en_voice_asr",
+        "en_voice_user_dict"
       ],
       "mandatory_guardrails": ["G7", "G8", "G9"],
       "verify_commands": [
@@ -454,7 +581,9 @@
       "primary_time_terms": ["T_wait", "T_select"],
       "focus_l2": [
         "ime_arbitration_latency",
+        "anti_jitter_mistap",
         "jp_voice_punctuation",
+        "jp_long_utterance_streaming",
         "prediction_prefix",
         "onboarding_and_updates"
       ],

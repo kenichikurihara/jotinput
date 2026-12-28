@@ -1,7 +1,8 @@
 # JotInput トップレベル PRD — プロダクトビジョン・最重要 CUJ・North Star Metric
 
-> **ステータス**: v1 提案（2026-11-15）
-> **位置づけ**: 本書は JotInput の **最上位 PRD** です。機能別 PRD（`docs/prd_and_design_*.md`）、評価レポート、評価セットはすべて本書の CUJ とトップレベルメトリックに従属します。
+> **ステータス**: v2（`EIS-v2`, 2026-12-28 改訂）
+> **位置づけ**: 本書は JotInput の **最上位 PRD** です。機能別 PRD（`docs/prd_and_design_*.md`）、評価レポート、評価セット、および機械可読階層 [`metrics_hierarchy.json`](metrics_hierarchy.json) はすべて本書の CUJ とトップレベルメトリックに従属します。
+> **改訂履歴 (`EIS-v1 → EIS-v2`)**: CUJ-2 ハードコード予測水増しの撤廃、`tools/eval_dataset_10000.jsonl` × `tools/mozc_eval/splits.json` 実 JVM 400 件統合、本番固定パラメータ（`alpha=0.00, lambda_obs=0.50, gamma_user=3.00`）への一致、ペアード SLM OFF アブレーション復旧、CUJ-3 4バケット均等化、CUJ-4 Swipe 改善/劣化ペア保持、濁音/小書き打鍵数 `2.0` 統一、分割内スケーリング（dev→test リーク排除）、G1〜G3 強化（自然文読点 Precision・遅着スワップ 0%）、P0 欠落 4 評価軸の追加。
 > **前身**: これまで単一のトップレベル PRD は存在せず、評価基準は [`evaluation_suites_and_methods.md`](evaluation_suites_and_methods.md) の 7 ドメインに分散していました（TWRR、CER、Top-1、MRR、合格率、レイテンシ ms、mAh など 20 種以上）。本書はそれらを **1 つの North Star Metric** の下に再編します。
 
 ---
@@ -142,13 +143,13 @@ $$
 | 複合スコア（各指標の加重和） | 柔軟 | 係数が恣意的になり、指標が増えるたびに方向がぶれる（まさに現状の課題） |
 | **EIS（時間に換算した統一尺度）** | **すべての誤り・遅延・候補順位を「ユーザーの秒数」という共通の単位に変換できる** | — |
 
-### 5.3 ユーザー行動モデル（KLM ベースの決定論的シミュレータ, `EIS-v1` 定数）
+### 5.3 ユーザー行動モデル（KLM ベースの決定論的シミュレータ, `EIS-v2` 定数）
 
-EIS は、システムの出力（ASR 結果、候補リストと順位、遅延）を **固定のユーザー行動モデル** に入力して算出します。モデルは Keystroke-Level Model (Card, Moran & Newell, 1980) をモバイル IME 向けに簡略化したものです。定数は v1 の仮定値であり、§8 の Phase 3 で実測により較正します。**定数を変えるときは必ず版番号を上げます。**
+EIS は、システムの出力（ASR 結果、候補リストと順位、遅延）を **固定のユーザー行動モデル** に入力して算出します。モデルは Keystroke-Level Model (Card, Moran & Newell, 1980) をモバイル IME 向けに簡略化したものです。単一真実ソースは [`eval/eis/klm.py`](../eval/eis/klm.py) であり、濁音・半濁音・小書きはすべて `2.0` 打（修飾 +1 打）、SLM リランク既定値は本番固定値（`alpha=0.00, lambda_obs=0.50, gamma_user=3.00`）に一致させます。**定数を変えるときは必ず版番号を上げます。**
 
-| 操作 | 記号 | v1 定数 |
+| 操作 | 記号 | v2 定数 |
 | :--- | :--- | :--- |
-| フリック 1 打（濁点・小書きなどの修飾も 1 打と数える） | $K_f$ | 0.40 s |
+| フリック 1 打（濁点・半濁点・小書きなどの修飾も +1 打 = 計 2.0 打） | $K_f$ | 0.40 s |
 | QWERTY タップ 1 打 | $K_q$ | 0.30 s |
 | スワイプ 1 語 | $G_s$ | 0.80 s |
 | 日本語の発話 | $S$ | 7.0 モーラ/s |
@@ -161,8 +162,8 @@ EIS は、システムの出力（ASR 結果、候補リストと順位、遅延
 | 打ち直し | — | 正解スパンを CUJ-2 のモデル（実際の変換エンジン出力を使う）で入力した時間 |
 | 待ち時間 | $T_{\text{wait}}$ | $\max(0,\ \text{遅延} - 0.10\text{ s})$（キー操作時）、$\max(0,\ \text{遅延} - 0.20\text{ s})$（音声確定時） |
 
-- 音声の誤りは、出力と正解を文字単位で整列し、隣接する誤りを 1 スパンにまとめて $L + D \cdot |\text{誤スパン}| + T_{\text{retype}}$ を加算します。句読点の誤り、フィラーの残留、保護語彙の破壊もすべて同じ方法でコスト化します。
-- CUJ-3 には **反復系列**（登録または修正 → 同じ語を再入力）を含め、2 回目以降の $T_{\text{correct}}$ が学習によって消えることを測ります。
+- 音声の誤りは、出力と正解を文字単位で整列し、隣接する誤りを 1 スパンにまとめて $L + D \cdot |\text{誤スパン}| + T_{\text{retype}}$ を加算します。英語音声の数値・日付 ITN 影響は診断内訳（`excl_numbers_dates` / `lexical_all`）で分離報告します。
+- CUJ-3 には **明示登録語彙**（日英音声辞書・フリック辞書）と **受動的な音声修正学習**（登録コスト 0 秒）の両方を含め、分割内 4 バケット均等重み（`0.40 / 0.20 / 0.20 / 0.20`）で評価します。
 
 ### 5.4 ガードレール（スコアと相殺しないリリースゲート）
 
@@ -170,13 +171,13 @@ EIS は、システムの出力（ASR 結果、候補リストと順位、遅延
 
 | ガードレール | 基準 | 既存の検証手段 |
 | :--- | :--- | :--- |
-| G1. 完全オフライン | ネットワーク送信 0（モデル・辞書のダウンロードを除く） | コードレビュー / マニフェスト |
-| G2. 音声句読点の非回帰 | `JapanesePunctuationEvaluationTest` 100%、保護語彙 FPR 0% | `./gradlew testDebugUnitTest` |
-| G3. テキストを壊さない | 音声とタッチの調停で未確定文字の破壊 0、順序整合 100%、Alloy 不変条件 100% | `VoiceInputArbitratorTest`, `AlloyVerificationTest` |
+| G1. 完全オフライン & ログ非露出 | ネットワーク送信 0（モデル・辞書のダウンロードを除く）、生テキストログ出力 0 | `ImePrivacyDecisionModelTest`, `log_output_privacy.als`, `input_learning_privacy.als` |
+| G2. 音声句読点の非回帰 & 自然文 Precision | `JapanesePunctuationEvaluationTest` 100%、保護語彙 FPR 0%、`eval_corpus_7501` 読点 Precision 非劣化（基準 63.41%） | `just test-punctuation`, `eval/evaluate_japanese_punctuation.py` |
+| G3. テキストを壊さない & 遅着スワップ 0% | 音声×タッチ調停で未確定文字破壊 0、遅着スワップ誤タップ 0%、Alloy 不変条件 100% | `VoiceInputArbitratorTest`, `AntiJitterMistapEvaluationTest`, `AlloyVerificationTest` |
 | G4. ユーザーデータの永続性 | `custom_dictionary.json` を消去・上書き 0 | 辞書永続性テスト |
 | G5. 安定性 | クラッシュ / ANR 0（両ターゲット） | `deploy.sh` + logcat |
 | G6. CUJ-0 の成立 | 新規インストールから最初の確定までを両ターゲットで完走 | オンボーディング DMN / Alloy + 実機確認 |
-| G7. 応答性の上限 | キー操作から候補表示まで P95 ≤ 100 ms、マイクロポーズ ≤ 200 ms、ペーシング ≤ 2400 ms | レイテンシテスト群 |
+| G7. 応答性の上限 | キー操作から候補表示まで P95 ≤ 100 ms、マイクロポーズ ≤ 200 ms、ペーシング ≤ 2400 ms | `just bench-strict` |
 | G8. リソース | APK ≤ 110 MB、SLM の電力が [`slm_battery_and_power_consumption_report.md`](slm_battery_and_power_consumption_report.md) の基準以内 | CI / ODPM |
 | G9. アーキテクチャ | `DddArchitectureKonsistTest` 100% | CI |
 
@@ -187,34 +188,32 @@ EIS は、システムの出力（ASR 結果、候補リストと順位、遅延
 
 ```mermaid
 flowchart TD
-    L0["L0 North Star: EIS (文字/分, 重み付き調和平均) + ガードレール G1-G9"]
+    L0["L0 North Star: EIS-v2 (文字/分, 重み付き調和平均) + ガードレール G1-G9"]
     L1["L1 CUJ別: EIS_1 音声 / EIS_2 フリック / EIS_3 自分の語彙 / EIS_4 英語"]
-    L2["L2 診断指標: CER, TWRR, FPR, Top-1/Top-3/MRR, 句読点F1, 遅延ms, Swipe Top-1 ..."]
+    L2["L2 診断指標: CER, TWRR, FPR, Top-1/Top-3/MRR, 句読点Precision, 長尺重複率, 音響捕捉率, 遅着誤タップ ..."]
     L3["L3 単体テスト・形式検証: JVMテスト, Alloy, Konsist"]
     L0 --> L1 --> L2 --> L3
 ```
 
 - **意思決定には L0 と L1 を使います。** L2 は原因を調べるための診断指標であり、L2 だけを根拠に機能を採否してはなりません。
-- **新しい評価セットを作るときは、どの CUJ バケットに入り、どの $T$ 項を通じて EIS に影響するかを明記します。** 明記できない評価セットはトップレベルの判断に使いません。
+- **機械可読な階層定義は [`docs/metrics_hierarchy.json`](metrics_hierarchy.json) を単一真実ソースとし、`python3 scripts/metric_focus.py --check`（CI 必須）で整合性を検証します。**
 
 ### 5.6 リリース判定ルール
 1. ガードレール G1〜G9 がすべて合格していること。
 2. 全体 EIS が、ベースラインに対してブートストラップ 95% 信頼区間で **有意に悪化していない** こと。
 3. どの $\mathrm{EIS}_c$ も 2% を超えて悪化していないこと（特定の CUJ を犠牲にした改善を防ぐため）。
-4. チューニングは dev 分割だけで行い、test 分割（凍結）で報告すること（Anti-Anecdotal Tuning Policy に準拠）。
+4. チューニングは dev 分割だけで行い、test 分割（凍結）で報告すること（分割内スケーリングで dev→test リークを排除）。
 
 ---
 
-## 6. EIS-Bench v1: 既存評価資産の CUJ へのマッピング
+## 6. EIS-Bench v2: 既存評価資産の CUJ へのマッピング
 
-新しいデータを一から作らず、既存の評価セットを CUJ ごとに層化抽出して **EIS-Bench v1** を構成します。
-
-| CUJ | 意図テキストと入力の素材（既存資産） | EIS に入る主な項 |
+| CUJ | 意図テキストと入力の素材（分割内スケーリング, ゼロリーク） | EIS に入る主な項 |
 | :--- | :--- | :--- |
-| CUJ-1 音声 | `eval/dataset.json` + `eval/audio/*.wav`（1,000 文、文全体が正解）、句読点評価文（67+）、フィラー評価仕様（120）、ストリーミング評価 | $T_{\text{correct}}$（CER スパン・句読点・フィラー）、$T_{\text{wait}}$（確定遅延） |
-| CUJ-2 フリック | `tools/eval_1000_cases.tsv`（文脈あり 1,000）、`tools/eval_500_natural_empty.tsv`（文脈なし 500）、`eval/lm_first_eval_dataset.json`（247）、長文節セット、`FlickTypoAndMozcCorrectionEvaluationTest` | $T_{\text{select}}$（順位 $k$）、$C_\varnothing$、$T_{\text{wait}}$（SLM 遅延） |
-| CUJ-3 自分の語彙 | `eval/dataset.json` の人名 250・地名 150・技術用語 200 + 辞書登録、`eval/dataset_with_context.json`、音声修正学習の評価（`eval/voice_correction_eval_results.json` の系列）、`lm_first` の user_dict カテゴリ | 1 回目と 2 回目以降の $T_{\text{correct}}$ の差、負例による誤爆コスト |
-| CUJ-4 英語 | `eval/english_voice/dataset.json` (300件) + `eval/english_voice/audio/*.wav`（Parakeet ASR）、`eval/futo_swipe/swipe_eval_1000.jsonl`、`eval/english_completion/completion_eval_100.json`、大文字化 60 ケース、`EnglishTypoRerankTest` | $T_{\text{select}}$、打ち直し、補完による $T_{\text{produce}}$ の削減 |
+| CUJ-1 音声 | `eval/dataset.json` + `eval/audio/*.wav`（400文）、句読点診断 166 + 自然文 7,501（G2 診断）、数値正規化 191、長尺ディクテーション 15（[`LongUtteranceStreamingEvaluationTest.kt`](../app/src/test/java/com/example/myasr/LongUtteranceStreamingEvaluationTest.kt)）、音響/VAD 耐性（[`eval/evaluate_acoustic_robustness.py`](../eval/evaluate_acoustic_robustness.py) + [`eval/real_speech/manifest.json`](../eval/real_speech/manifest.json)） | $T_{\text{correct}}$、$T_{\text{wait}}$ |
+| CUJ-2 フリック | **実 JVM エンジン 400 件**（`tools/eval_dataset_10000.jsonl` × `tools/mozc_eval/splits.json`, 200 dev / 200 test, 文字比 50%）+ **ペアード Mozc vs SLM 100 件**（`eval/slm_mandatory_rerank_eval_results.json`, 文字比 30%）+ **`lm_first` 本番 `alpha=0.00` 227 件**（文字比 20%, ハーフプレフィックス水増し撤廃）+ 100 件ヘッドルーム診断 | $T_{\text{produce}}$、$T_{\text{select}}$、$T_{\text{wait}}$ |
+| CUJ-3 自分の語彙 | 分割内 4 バケット均等構成: 日本語音声辞書 40% + 英語音声辞書 110 件 20%（`eval/english_voice/user_dict_eval_results.json`）+ 受動的音声修正学習 20%（登録コスト 0 秒, `eval/voice_correction_eval_results.json`）+ フリック辞書 20%（`alpha=0.00`） | 登録償却後 $T_{\text{correct}}$、負例 FPR |
+| CUJ-4 英語 | `eval/english_voice/dataset.json` (300件, ITN 分離診断付き, 50%) + `eval/futo_swipe/swipe_eval_results_1000.json`（改善 13 / 劣化 5 のペア保持, 50%）+ 拡張 OOV 243 件・英語補完 100 語（診断） | $T_{\text{select}}$、$T_{\text{correct}}$ |
 
 > [!IMPORTANT]
 > 現状の音声データ（`eval/audio`）は合成音声に由来します。CUJ-1 の EIS は合成音声上の値であることを明記し、Phase 3 で実録音サブセット（少数でもよい）を追加して乖離を測ります。

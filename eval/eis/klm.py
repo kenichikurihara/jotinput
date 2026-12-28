@@ -10,12 +10,25 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
-EIS_VERSION = "EIS-v1"
+EIS_VERSION = "EIS-v2"
+
+# Production SLM reranking defaults (KeyboardHeightManager.kt / LlmReranker.kt).
+# Kept in sync by eval/eis/test_eis.py so offline evaluation matches shipped behavior.
+PROD_SLM_WEIGHT_ALPHA = 0.00
+PROD_SLM_LAMBDA_OBS = 0.50
+PROD_SLM_GAMMA_USER = 3.00
+PROD_SLM_EPSILON = 0.05
 
 # CUJ weights w_c = assumed share of intended characters (PRD 4.2). Owner-approved 2026-11-15.
 CUJ_WEIGHTS = {"CUJ-1": 0.40, "CUJ-2": 0.35, "CUJ-3": 0.15, "CUJ-4": 0.10}
 # CUJ-4 internal split (English voice vs touch).
 CUJ4_VOICE_SHARE = 0.5
+
+_VOICED_KANA = set(
+    "がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽゔ"
+    "ガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポヴ"
+)
+_SMALL_KANA = set("ぁぃぅぇぉゃゅょっゎァィゥェォャュョッヮ")
 
 
 @dataclass(frozen=True)
@@ -66,6 +79,13 @@ def normalize_for_asr(text: str) -> str:
     return "".join(ch for ch in text if ch not in _PUNCT)
 
 
+def normalize_for_asr_en_lexical(text: str) -> str:
+    """Lowercase and strip punctuation/extra whitespace to isolate English lexical ASR from PnC."""
+    text = unicodedata.normalize("NFKC", text).lower()
+    text = re.sub(r"[^a-z0-9\s']", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
 def est_moras(text: str) -> float:
     """Rough mora estimate: kana=1, kanji=2, other (latin/digit)=1."""
     n = 0.0
@@ -80,13 +100,16 @@ def est_moras(text: str) -> float:
 
 
 def est_kana_keystrokes(text: str) -> float:
-    """Flick keystrokes to type the reading of `text` (kanji~2 kana; voiced marks add ~0.3)."""
+    """Flick keystrokes per PRD 5.3: modifier (voicing/semi-voicing/small kana) costs +1 tap (2.0 total).
+
+    When reading is unavailable and kanji appears directly, use 2.4 taps/kanji (2 moras x 1.2 avg modifier factor).
+    """
     n = 0.0
     for ch in text:
         if _KANJI.match(ch):
-            n += 2.3
-        elif _KANA.match(ch):
-            n += 1.3 if ch in "がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポ" else 1.0
+            n += 2.4
+        elif ch in _VOICED_KANA or ch in _SMALL_KANA:
+            n += 2.0
         else:
             n += 1.0
     return n
@@ -116,7 +139,7 @@ def error_spans(gt: str, pred: str, merge_gap: int = 1):
 
 
 def retype_cost(gt_span: str, k: Klm = KLM) -> float:
-    """Re-enter a corrected span via flick; assumes the right candidate is rank 2 (v1 assumption)."""
+    """Re-enter a corrected span via flick; assumes the right candidate is rank 2 (v2 assumption)."""
     return k.K_f * est_kana_keystrokes(gt_span) + k.select_cost(2)
 
 
@@ -149,11 +172,22 @@ def correction_cost_en(gt: str, pred: str, k: Klm = KLM) -> float:
 
 
 def voice_item_time_en(gt: str, pred: str, latency_s: float, k: Klm = KLM):
-    """Return (chars, seconds) for one spoken English sentence."""
+    """Return (chars, seconds) for one spoken English sentence (shipped PnC + ITN surface)."""
     words = re.findall(r"\b\w+\b", gt)
     num_words = max(1, len(words))
     produce = k.voice_overhead + num_words / k.S_en_wps
     wait = k.wait(latency_s, k.wait_free_voice)
     correct = correction_cost_en(gt, pred, k)
     return len(gt), produce + wait + correct
+
+
+def voice_item_time_en_lexical(gt: str, pred: str, latency_s: float, k: Klm = KLM):
+    """Diagnostic variant stripping English punctuation/casing to compare symmetrically with JP ASR."""
+    g, p = normalize_for_asr_en_lexical(gt), normalize_for_asr_en_lexical(pred)
+    words = re.findall(r"\b\w+\b", g)
+    num_words = max(1, len(words))
+    produce = k.voice_overhead + num_words / k.S_en_wps
+    wait = k.wait(latency_s, k.wait_free_voice)
+    correct = correction_cost_en(g, p, k)
+    return len(g), produce + wait + correct
 

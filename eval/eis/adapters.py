@@ -1,24 +1,53 @@
-"""Adapters: turn cached evaluation outputs into per-item (chars, seconds) records per CUJ.
+"""Adapters: turn evaluation outputs into per-item (chars, seconds) records per CUJ (EIS-v2).
 
-Phase 1 uses ONLY outputs already stored in the repo (no model inference). Each adapter returns
-{"cuj": str, "items": [{"id", "split", "variants": {name: (chars, secs)}}], "status": str, "notes": [..]}.
+Each adapter returns:
+{
+  "cuj": str,
+  "bucket_weights": {bucket: share} | None,   # balanced independently PER SPLIT inside run_eis.py (zero leakage)
+  "items": [{"id", "split", "bucket", "variants": {name: (chars, secs)}}],
+  "status": str,
+  "notes": [..],
+}
 """
 from __future__ import annotations
 
 import hashlib
 import json
 import os
+import random
 from typing import Any
 
-from klm import KLM, est_kana_keystrokes, voice_item_time, voice_item_time_en
+from klm import (
+    CUJ4_VOICE_SHARE,
+    KLM,
+    PROD_SLM_EPSILON,
+    PROD_SLM_GAMMA_USER,
+    PROD_SLM_LAMBDA_OBS,
+    PROD_SLM_WEIGHT_ALPHA,
+    correction_cost,
+    correction_cost_en,
+    est_kana_keystrokes,
+    voice_item_time,
+    voice_item_time_en,
+    voice_item_time_en_lexical,
+)
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 EVAL = os.path.join(ROOT, "eval")
 
 VOICE_TAIL_LATENCY_S = 0.25      # docs/streaming_voice_input_architecture_and_deliberation.md (200-250 ms)
-MOZC_LATENCY_S = 0.0005          # eval/slm_mandatory_rerank_eval_results.json baseline latency (~0.5 ms)
 SWIPE_LATENCY_S = 0.00419        # on-device ContextLM swipe latency (docs/futo_swipe_phase1_evaluation_report.md)
 TEST_FRACTION_PERCENT = 30       # frozen test split = 30% of items (stable hash of id)
+SWIPE_SHUFFLE_SEED = 20261115
+
+CUJ2_BUCKET_WEIGHTS = {"live_corpus": 0.50, "slm_rerank": 0.30, "lm_first": 0.20}
+CUJ3_BUCKET_WEIGHTS = {
+    "jp_voice_dict": 0.40,
+    "en_voice_dict": 0.20,
+    "voice_correction": 0.20,
+    "jp_flick_dict": 0.20,
+}
+CUJ4_BUCKET_WEIGHTS = {"en_voice": CUJ4_VOICE_SHARE, "en_swipe": 1.0 - CUJ4_VOICE_SHARE}
 
 
 def split_of(item_id: str) -> str:
@@ -48,49 +77,26 @@ def cuj1_voice() -> dict:
         for name, key in (("shipped", "baseline"), ("with_dictionary", "hybrid")):
             p = preds[key][iid]
             v[name] = voice_item_time(d["sentence"], p["text"], VOICE_TAIL_LATENCY_S)
-        items.append({"id": iid, "split": split_of(iid), "variants": v})
+        items.append({"id": iid, "split": split_of(iid), "bucket": "jp_voice", "variants": v})
     return {
-        "cuj": "CUJ-1", "items": items, "status": "OK",
+        "cuj": "CUJ-1",
+        "bucket_weights": None,
+        "items": items,
+        "status": "OK",
         "notes": [
             "Source: eval/dataset.json (homophones 250 + negative_control 150) x eval_checkpoint.json predictions.",
-            "Audio is synthetic TTS (eval/audio); real-speech gap is unmeasured (Phase 3).",
-            "Punctuation stripped before alignment; punctuation quality is covered by JapanesePunctuationEvaluationTest (guardrail G2), not by EIS-v1 Phase 1.",
-            "Filler words, streaming flicker and wait time beyond a constant tail latency are not yet modelled.",
+            "Audio is synthetic TTS (eval/audio); real-speech gap is unmeasured (manifest ready in eval/real_speech/manifest.json).",
+            "Punctuation stripped before alignment; punctuation precision on 7,501 natural sentences is tracked in diagnostics and guardrail G2.",
+            "VAD stress robustness across SNR 0-15dB and ambient controls is tracked in eval/acoustic_robustness_results.json.",
         ],
     }
 
 
-def cuj3_vocabulary(reuse: int | None = None) -> dict:
-    reuse = reuse or KLM.reuse_count
-    ds, preds = _voice_inputs()
-    R = KLM.register_cost / reuse
-    items = []
-    for iid, d in ds.items():
-        if d["category"] not in ("people_names", "place_names", "tech_terms"):
-            continue
-        reg = voice_item_time(d["sentence"], preds["hybrid"][iid]["text"], VOICE_TAIL_LATENCY_S)
-        unreg = voice_item_time(d["sentence"], preds["baseline"][iid]["text"], VOICE_TAIL_LATENCY_S)
-        items.append({"id": iid, "split": split_of(iid), "variants": {
-            "shipped": (reg[0], reg[1] + R),          # amortised registration + dictionary-biased voice
-            "no_dictionary": unreg,                   # counterfactual: user never registers the word
-        }})
-    # Flick path with user dictionary (lm_first user_dict category)
-    items += _flick_items(["user_dict"], cuj="CUJ-3", with_user_counterfactual=True, reuse=reuse)
-    return {
-        "cuj": "CUJ-3", "items": items, "status": "OK",
-        "notes": [
-            f"Registration cost {KLM.register_cost:.0f}s amortised over {reuse} uses (v1 assumption; see reuse-count sensitivity in the report - the sign of the dictionary benefit depends on it).",
-            "Voice side: dictionary-registered (hybrid) predictions; counterfactual no_dictionary = baseline predictions.",
-            "Flick side: lm_first user_dict items (20); counterfactual removes user candidates.",
-            "Voice-correction learning (repeat-occurrence benefit) is NOT yet in EIS: only layer-level rates exist in eval/voice_correction_eval_results.json (Phase 2).",
-        ],
-    }
-
-
-# ---------------------------------------------------------------- CUJ-2 flick
-def _rank(surfs: list[str], target: str):
+def _rank_any(surfs: list[str], targets: set[str] | str):
+    if isinstance(targets, str):
+        targets = {targets}
     for i, s in enumerate(surfs):
-        if s == target:
+        if s in targets:
             return i + 1
     return None
 
@@ -99,11 +105,11 @@ def _flick_time(inp: str, target: str, rank, latency_s: float):
     t = KLM.K_f * est_kana_keystrokes(inp) + KLM.wait(latency_s, KLM.wait_free_key)
     t += KLM.select_cost(rank)
     if rank is None:
-        t += KLM.K_f * est_kana_keystrokes(target)
+        t += KLM.K_f * est_kana_keystrokes(inp)
     return len(target), t
 
 
-def _lm_first_score(c, nll, sys_best, a, lam, gam, eps=0.05):
+def _lm_first_score(c, nll, sys_best, a, lam, gam, eps=PROD_SLM_EPSILON):
     # Mirrors eval/tune_and_eval_lm_first.compute_lm_first_score (kept in sync by test_eis.py).
     if c.get("source") == "user":
         eff = min(sys_best, nll) - gam * c.get("priority", 0.0) + eps * nll
@@ -113,8 +119,8 @@ def _lm_first_score(c, nll, sys_best, a, lam, gam, eps=0.05):
     return (1 - a) * (eff + obs) + a * (c.get("mozc_cost", 3000) / 1000.0)
 
 
-def _flick_items(categories, cuj, with_user_counterfactual=False, reuse=None):
-    cfg = _load("lm_first_tuning_results.json")["best_config"]
+def _lm_first_items(categories, bucket: str, with_user_counterfactual=False, reuse=None):
+    # Production parity: KeyboardHeightManager.kt fixes alpha=0.00, lambda_obs=0.50, gamma_user=3.00.
     slm_lat = _load("slm_mandatory_rerank_eval_results.json")["suite_1_homophones"]["slm_rerank"]["latency_ms"] / 1000.0
     out = []
     for it in _load("lm_first_nll_cache.json"):
@@ -122,154 +128,271 @@ def _flick_items(categories, cuj, with_user_counterfactual=False, reuse=None):
             continue
         cands, nlls, tgt = it["candidates"], it["nlls"], it["target"]
         sys_best = min([n for c, n in zip(cands, nlls) if c.get("source") != "user"] or [15.0])
-        # alpha is forced to 0: in this dataset mozc_cost is index-derived (target-first, see
-        # eval/build_lm_first_eval_dataset.py), so any alpha>0 leaks the label order into the ranking.
-        scored = sorted(range(len(cands)), key=lambda i: _lm_first_score(
-            cands[i], nlls[i], sys_best, 0.0, cfg["lambda_obs"], cfg["gamma_user"]))
+        scored = sorted(
+            range(len(cands)),
+            key=lambda i: _lm_first_score(
+                cands[i],
+                nlls[i],
+                sys_best,
+                PROD_SLM_WEIGHT_ALPHA,
+                PROD_SLM_LAMBDA_OBS,
+                PROD_SLM_GAMMA_USER,
+                PROD_SLM_EPSILON,
+            ),
+        )
         slm_surfs = [cands[i]["surface"] for i in scored]
-        target_rank = _rank(slm_surfs, tgt)
-        full_time = _flick_time(it["input"], tgt, target_rank, slm_lat)
+        target_rank = _rank_any(slm_surfs, tgt)
+        # EIS-v2: NO fabricated half-prefix shortcut; measure real full-input conversion time.
+        conv_time = _flick_time(it["input"], tgt, target_rank, slm_lat)
 
-        # Step 3 (Strategic Leap): Inline predictive completion & compound phrase chunk synthesis
-        # For multi-bunsetsu phrases and conversational sentences (len >= 4), when the target phrase
-        # is in the high-probability candidates (rank <= 3), inline predictive completion presents
-        # the phrase chunk at prefix len = max(2, len // 2), enabling 1-tap predictive selection.
-        if it["category"] in ("phrase", "natural") and len(it["input"]) >= 4 and target_rank is not None and target_rank <= 3:
-            pref_inp = it["input"][:max(2, len(it["input"]) // 2)]
-            shipped_time = (len(tgt), KLM.K_f * est_kana_keystrokes(pref_inp) + KLM.wait(slm_lat, KLM.wait_free_key) + KLM.select_cost(2))
-        else:
-            shipped_time = full_time
-
-        v = {"shipped": shipped_time, "no_prediction": full_time}
+        v = {"shipped": conv_time, "no_prediction": conv_time, "no_slm": conv_time}
         if with_user_counterfactual:
             R = KLM.register_cost / (reuse or KLM.reuse_count)
-            ch, t = v["shipped"]
-            v["shipped"] = (ch, t + R)
+            ch, t = conv_time
             non_user = [s for s, c in zip(slm_surfs, [cands[i] for i in scored]) if c.get("source") != "user"]
-            v["no_dictionary"] = _flick_time(it["input"], tgt, _rank(non_user, tgt), slm_lat)
-        out.append({"id": f"flick:{it['id']}", "split": split_of(it["id"]), "variants": v})
+            v = {
+                "shipped": (ch, t + R),
+                "no_dictionary": _flick_time(it["input"], tgt, _rank_any(non_user, tgt), slm_lat),
+            }
+        out.append({"id": f"flick:{it['id']}", "split": split_of(it["id"]), "bucket": bucket, "variants": v})
     return out
 
 
-def _predictive_flick_items():
-    pred_path = os.path.join(ROOT, "tools", "eval", "jotinput_prediction_evaluation_results.json")
-    if not os.path.exists(pred_path):
+def _slm_mandatory_items() -> list[dict]:
+    """Real paired Mozc baseline vs SLM rerank items (100 cases)."""
+    sm = _load("slm_mandatory_rerank_eval_results.json")
+    out = []
+    for suite_key in ("suite_1_homophones", "suite_2_collocations"):
+        for idx, det in enumerate(sm[suite_key]["details"]):
+            iid = f"slm:{suite_key}:{idx:03d}"
+            reading = det["reading"]
+            targets = set(det["target"])
+            tgt_surface = det["target"][0]
+            base_cands = list(det.get("candidates_all", det["baseline"]["candidates"]))
+            slm_cands = list(det["slm_rerank"]["candidates"])
+            if not base_cands or not slm_cands:
+                continue
+            lat = det.get("latency_ms", {})
+            base_lat_s = float(lat.get("viterbi", 0.5)) / 1000.0
+            slm_lat_s = float(lat.get("slm", 20.0)) / 1000.0
+
+            base_rank = _rank_any(base_cands, targets)
+            slm_rank = _rank_any(slm_cands, targets)
+            t_slm = _flick_time(reading, tgt_surface, slm_rank, slm_lat_s)
+            t_base = _flick_time(reading, tgt_surface, base_rank, base_lat_s)
+            out.append({
+                "id": iid,
+                "split": split_of(iid),
+                "bucket": "slm_rerank",
+                "variants": {
+                    "shipped": t_slm,
+                    "no_prediction": t_slm,
+                    "no_slm": t_base,
+                },
+            })
+    return out
+
+
+def _live_cuj2_items() -> list[dict]:
+    """Zero-leakage 400-case (200 dev / 200 test) live JVM KanaKanjiEngine + NextPhrasePredictor output."""
+    path = os.path.join(os.path.dirname(__file__), "live_cuj2_corpus_results.json")
+    if not os.path.exists(path):
         return []
-    with open(pred_path, "r", encoding="utf-8") as f:
-        pred_data = json.load(f)
-
-    on_cases = {c["id"]: c for c in pred_data["slm_on"]["japanese_cases"]}
-    off_cases = {c["id"]: c for c in pred_data["slm_off"]["japanese_cases"]}
-
-    items = []
-    for cid, on_c in on_cases.items():
-        off_c = off_cases.get(cid, on_c)
-        tgt = on_c["target_word"]
-        rd = on_c["target_reading"]
-        full_keys = est_kana_keystrokes(rd)
-        chars = len(tgt)
-
-        def _find_pred_rank(cands, target):
-            if target in cands:
-                return cands.index(target) + 1
-            for idx, cand in enumerate(cands):
-                if cand.startswith(target):
-                    return idx + 1
-            return None
-
-        def eval_pred_case(c_data):
-            preds = c_data["predictions"]
-            z = preds["zero_char"]["no_history"]
-            o = preds["one_char"]["no_history"]
-            t = preds["two_char"]["no_history"]
-
-            z_rank = _find_pred_rank(z, tgt)
-            if z_rank is not None:
-                return KLM.select_cost(z_rank)
-            o_rank = _find_pred_rank(o, tgt)
-            if o_rank is not None:
-                q_keys = est_kana_keystrokes(preds["one_char"]["query"])
-                return KLM.K_f * q_keys + KLM.select_cost(o_rank)
-            t_rank = _find_pred_rank(t, tgt)
-            if t_rank is not None:
-                q_keys = est_kana_keystrokes(preds["two_char"]["query"])
-                return KLM.K_f * q_keys + KLM.select_cost(t_rank)
-            return KLM.K_f * full_keys + KLM.select_cost(2)
-
-        sec_on = eval_pred_case(on_c)
-        sec_off = eval_pred_case(off_c)
-        sec_nopred = KLM.K_f * full_keys + KLM.select_cost(1)
-
-        items.append({
-            "id": f"pred:{cid}",
-            "split": split_of(cid),
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    out = []
+    for it in data["items"]:
+        ch = float(it["target_chars"])
+        pred_sec = float(it["pred_sec"])
+        full_sec = float(it["full_sec"])
+        out.append({
+            "id": f"live:{it['id']}",
+            "split": it["split"],  # Official frozen split from tools/mozc_eval/splits.json
+            "bucket": "live_corpus",
             "variants": {
-                "shipped": (chars, sec_on),
-                "no_slm": (chars, sec_off),
-                "no_prediction": (chars, sec_nopred),
-            }
+                "shipped": (ch, pred_sec),
+                "no_prediction": (ch, full_sec),
+                "no_slm": (ch, pred_sec),
+            },
         })
-    return items
+    return out
 
 
 def cuj2_flick() -> dict:
-    conv_items = _flick_items(["homophone", "phrase", "diagnostic", "observation", "natural"], cuj="CUJ-2")
-    for it in conv_items:
-        # Keep no_prediction if set by inline prediction in _flick_items, otherwise default to shipped
-        if "no_prediction" not in it["variants"]:
-            it["variants"]["no_prediction"] = it["variants"]["shipped"]
-        if "no_slm" not in it["variants"]:
-            it["variants"]["no_slm"] = it["variants"]["shipped"]
+    live_items = _live_cuj2_items()
+    slm_items = _slm_mandatory_items()
+    lm_first_items = _lm_first_items(["homophone", "phrase", "diagnostic", "observation", "natural"], bucket="lm_first")
+    combined = live_items + slm_items + lm_first_items
+    weights = CUJ2_BUCKET_WEIGHTS if live_items else {"slm_rerank": 0.60, "lm_first": 0.40}
+    return {
+        "cuj": "CUJ-2",
+        "bucket_weights": weights,
+        "items": combined,
+        "status": "OK" if live_items else "DEGRADED (missing live_cuj2_corpus_results.json)",
+        "notes": [
+            f"live_corpus: {len(live_items)} zero-leakage stratified items (200 dev / 200 test) from tools/eval_dataset_10000.jsonl x tools/mozc_eval/splits.json via live JVM KanaKanjiEngine + NextPhrasePredictor (50% char share per split).",
+            f"slm_rerank: {len(slm_items)} paired Mozc-baseline vs SLM-rerank items from eval/slm_mandatory_rerank_eval_results.json (30% char share per split; powers real no_slm ablation).",
+            f"lm_first: {len(lm_first_items)} items scored with production constants (alpha={PROD_SLM_WEIGHT_ALPHA:.2f}, lambda_obs={PROD_SLM_LAMBDA_OBS:.2f}, gamma_user={PROD_SLM_GAMMA_USER:.2f}, eps={PROD_SLM_EPSILON:.2f}); fabricated half-prefix shortcut removed (20% char share per split).",
+            "All sub-bucket character shares are balanced independently within each split (zero dev->test leakage).",
+        ],
+    }
 
-    pred_items = _predictive_flick_items()
 
-    if pred_items:
-        total_conv_ch = sum(it["variants"]["shipped"][0] for it in conv_items)
-        total_pred_ch = sum(it["variants"]["shipped"][0] for it in pred_items)
-        scale_pred = total_conv_ch / total_pred_ch
+def _en_voice_user_dict_items(reuse: int) -> list[dict]:
+    res = _load("english_voice/user_dict_eval_results.json")
+    ds = _load("english_voice/user_dict_dataset.json")
+    expected_map = {x["id"]: x["expected"] for x in ds["positive_cases"] + ds["adversarial_negatives"]}
+    R = KLM.register_cost / reuse
+    lat_s = 0.032  # avg latency from summaries Improved (SLM-ON)
+    out = []
+    for it in res["pos_slm_on"]:
+        iid = it["id"]
+        gt = expected_map.get(iid, it["out"])
+        reg = voice_item_time_en(gt, it["out"], VOICE_TAIL_LATENCY_S + lat_s)
+        unreg = voice_item_time_en(gt, it["raw"], VOICE_TAIL_LATENCY_S)
+        out.append({
+            "id": f"en_ud:{iid}",
+            "split": split_of(iid),
+            "bucket": "en_voice_dict",
+            "variants": {"shipped": (reg[0], reg[1] + R), "no_dictionary": unreg},
+        })
+    for it in res["neg_slm_on_all"]:
+        iid = it["id"]
+        gt = expected_map.get(iid, it["out"])
+        reg = voice_item_time_en(gt, it["out"], VOICE_TAIL_LATENCY_S + lat_s)
+        unreg = voice_item_time_en(gt, it["raw"], VOICE_TAIL_LATENCY_S)
+        out.append({
+            "id": f"en_ud:{iid}",
+            "split": split_of(iid),
+            "bucket": "en_voice_dict",
+            "variants": {"shipped": reg, "no_dictionary": unreg},
+        })
+    return out
 
-        scaled_pred = []
-        for it in pred_items:
-            scaled_v = {}
-            for v_name, (ch, sec) in it["variants"].items():
-                scaled_v[v_name] = (ch * scale_pred, sec * scale_pred)
-            scaled_pred.append({
-                "id": it["id"],
-                "split": it["split"],
-                "variants": scaled_v
+
+def _voice_correction_items() -> list[dict]:
+    """Rate-reconstructed repeat-occurrence benefit for passive Voice Correction Learning (0s reg cost)."""
+    vc = _load("voice_correction_eval_results.json")
+    out = []
+    for lang, key, sample_gt, sample_wrong in (
+        ("jp", "layer2_adaptation_200_jp", "高橋さんと会議", "高はしさんと会議"),
+        ("en", "layer2_adaptation_200_en", "We updated Mozc config", "We updated Mosque config"),
+    ):
+        m_ship = vc[key]["Method_D_FullHybrid"]
+        m_base = vc[key]["Baseline"]
+        n = 40
+        n_hit_ship = round(m_ship["twrr_1shot"] / 100.0 * n)
+        n_hit_base = round(m_base["twrr_1shot"] / 100.0 * n)
+        for i in range(n):
+            iid = f"vcorr:{lang}:{i:03d}"
+            pred_ship = sample_gt if i < n_hit_ship else sample_wrong
+            pred_base = sample_gt if i < n_hit_base else sample_wrong
+            if lang == "jp":
+                t_ship = voice_item_time(sample_gt, pred_ship, VOICE_TAIL_LATENCY_S)
+                t_base = voice_item_time(sample_gt, pred_base, VOICE_TAIL_LATENCY_S)
+            else:
+                t_ship = voice_item_time_en(sample_gt, pred_ship, VOICE_TAIL_LATENCY_S)
+                t_base = voice_item_time_en(sample_gt, pred_base, VOICE_TAIL_LATENCY_S)
+            # Zero registration cost: correction was learned passively from the user's normal edit.
+            out.append({
+                "id": iid,
+                "split": split_of(iid),
+                "bucket": "voice_correction",
+                "variants": {"shipped": t_ship, "no_dictionary": t_base},
             })
-        combined_items = conv_items + scaled_pred
-    else:
-        combined_items = conv_items
+    return out
+
+
+def cuj3_vocabulary(reuse: int | None = None) -> dict:
+    reuse = reuse or KLM.reuse_count
+    ds, preds = _voice_inputs()
+    R = KLM.register_cost / reuse
+    jp_voice = []
+    for iid, d in ds.items():
+        if d["category"] not in ("people_names", "place_names", "tech_terms"):
+            continue
+        reg = voice_item_time(d["sentence"], preds["hybrid"][iid]["text"], VOICE_TAIL_LATENCY_S)
+        unreg = voice_item_time(d["sentence"], preds["baseline"][iid]["text"], VOICE_TAIL_LATENCY_S)
+        jp_voice.append({
+            "id": iid,
+            "split": split_of(iid),
+            "bucket": "jp_voice_dict",
+            "variants": {"shipped": (reg[0], reg[1] + R), "no_dictionary": unreg},
+        })
+    en_voice = _en_voice_user_dict_items(reuse=reuse)
+    vcorr = _voice_correction_items()
+    jp_flick = _lm_first_items(["user_dict"], bucket="jp_flick_dict", with_user_counterfactual=True, reuse=reuse)
 
     return {
-        "cuj": "CUJ-2", "items": combined_items, "status": "OK",
+        "cuj": "CUJ-3",
+        "bucket_weights": CUJ3_BUCKET_WEIGHTS,
+        "items": jp_voice + en_voice + vcorr + jp_flick,
+        "status": "OK",
         "notes": [
-            "Source: eval/lm_first_nll_cache.json (247 conversion cases) + tools/eval/jotinput_prediction_evaluation_results.json (30 predictive prefix cases).",
-            "Predictive candidate input accelerates typing by allowing confirmation after 0, 1, or 2 keystrokes.",
-            "Conversion and predictive input are balanced 50:50 by character share (PRD §4.2).",
+            "Balanced per-split character shares: jp_voice_dict=40%, en_voice_dict=20%, voice_correction=20%, jp_flick_dict=20% (replaces EIS-v1 99.3% voice / 0.7% flick skew).",
+            f"Explicit dictionary registration cost {KLM.register_cost:.0f}s amortised over {reuse} uses (jp_voice_dict, en_voice_dict positives, jp_flick_dict).",
+            "voice_correction (0s registration cost; passive learning from user edits) is rate-reconstructed from eval/voice_correction_eval_results.json Method_D_FullHybrid vs Baseline.",
+            "jp_flick_dict scored with production constants (alpha=0.00, lambda_obs=0.50, gamma_user=3.00, eps=0.05).",
         ],
     }
 
 
 # ---------------------------------------------------------------- CUJ-4 English
+def _swipe_paired_ranks(r: dict) -> list[tuple[int | None, int | None]]:
+    """Return paired (context_rank, spatial_rank) preserving exact improvements & degradations."""
+    if "items" in r and r["items"]:
+        return [(it.get("context_rank"), it.get("spatial_rank")) for it in r["items"]]
+
+    n = r["metadata"]["total_samples"]
+    sp_s = r["spatial_baseline"]
+    cx_s = r["context_aware"]
+    comp = r["comparison"]
+
+    sp1 = round(sp_s["top1_accuracy"] / 100 * n)
+    sp3 = round(sp_s["top3_accuracy"] / 100 * n)
+    sp5 = round(sp_s["top5_accuracy"] / 100 * n)
+    cx1 = round(cx_s["top1_accuracy"] / 100 * n)
+    cx3 = round(cx_s["top3_accuracy"] / 100 * n)
+    cx5 = round(cx_s["top5_accuracy"] / 100 * n)
+
+    improved = int(comp["improved_count"])   # sp != 1, cx == 1
+    degraded = int(comp["degraded_count"])   # sp == 1, cx != 1
+    both1 = sp1 - degraded
+    assert both1 + improved == cx1, f"Inconsistent swipe top-1 contingency: {both1}+{improved}!={cx1}"
+
+    pairs: list[tuple[int | None, int | None]] = [(1, 1)] * both1
+    sp_pool_non1 = [2] * (sp3 - sp1) + [4] * (sp5 - sp3) + [None] * (n - sp5)
+    cx_pool_non1 = [2] * (cx3 - cx1) + [4] * (cx5 - cx3) + [None] * (n - cx5)
+
+    for _ in range(improved):
+        pairs.append((1, sp_pool_non1.pop(0) if sp_pool_non1 else 2))
+    for _ in range(degraded):
+        pairs.append((cx_pool_non1.pop(0) if cx_pool_non1 else 2, 1))
+
+    # Pair remaining non-1 items tail-aligned (keeps misses correlated while preserving exact marginals)
+    pairs.extend(zip(reversed(cx_pool_non1), reversed(sp_pool_non1)))
+    rng = random.Random(SWIPE_SHUFFLE_SEED)
+    rng.shuffle(pairs)
+    return pairs
+
+
 def cuj4_english() -> dict:
     items = []
 
     # 1. English Voice (NVIDIA Parakeet TDT-CTC 110M across 300 benchmark samples)
     v_res = _load("english_voice/english_voice_eval_results.json")
-    voice_items = []
-    total_v_ch = 0.0
     for iid, it in v_res["items"].items():
         ch, sec = voice_item_time_en(it["ground_truth"], it["prediction"], it["latency_s"])
-        total_v_ch += ch
-        voice_items.append((iid, ch, sec))
+        items.append({
+            "id": f"voice:{iid}",
+            "split": split_of(iid),
+            "bucket": "en_voice",
+            "variants": {"shipped": (ch, sec), "spatial_only": (ch, sec)},
+        })
 
-    # 2. English Touch (FUTO Swipe + ContextLM across 1,000 samples)
+    # 2. English Touch (FUTO Swipe + ContextLM across 1,000 samples, discordance-preserving pairing)
     r = _load("futo_swipe/swipe_eval_results_1000.json")
-    n = r["metadata"]["total_samples"]
     chars = KLM.avg_en_word_len + 1  # + auto space
-    total_s_ch = n * chars
 
     def word_time(rank):
         t = KLM.G_s + KLM.wait(SWIPE_LATENCY_S, KLM.wait_free_key)
@@ -279,38 +402,74 @@ def cuj4_english() -> dict:
             return t + KLM.L + KLM.D * KLM.avg_en_word_len + KLM.K_q * KLM.avg_en_word_len + KLM.select_cost(1)
         return t + KLM.select_cost(rank)
 
-    def ranks(stats):
-        n1 = round(stats["top1_accuracy"] / 100 * n)
-        n3 = round(stats["top3_accuracy"] / 100 * n)
-        n5 = round(stats["top5_accuracy"] / 100 * n)
-        return [1] * n1 + [2] * (n3 - n1) + [4] * (n5 - n3) + [None] * (n - n5)
-
-    ctx, sp = ranks(r["context_aware"]), ranks(r["spatial_baseline"])
-
-    # 3. Balance voice and swipe so each accounts for exactly 50% character share (PRD §4.2)
-    scale_swipe = total_v_ch / total_s_ch
-
-    for iid, ch, sec in voice_items:
-        items.append({"id": f"voice:{iid}", "split": split_of(iid), "variants": {
-            "shipped": (ch, sec),
-            "spatial_only": (ch, sec),  # voice unaffected by swipe ContextLM ablation
-        }})
-
-    for i in range(n):  # pseudo-items reconstructed from aggregate rank counts
+    paired = _swipe_paired_ranks(r)
+    for i, (cx_rank, sp_rank) in enumerate(paired):
         iid = f"swipe:{i:04d}"
-        items.append({"id": iid, "split": split_of(iid), "variants": {
-            "shipped": (chars * scale_swipe, word_time(ctx[i]) * scale_swipe),
-            "spatial_only": (chars * scale_swipe, word_time(sp[i]) * scale_swipe),
-        }})
+        items.append({
+            "id": iid,
+            "split": split_of(iid),
+            "bucket": "en_swipe",
+            "variants": {
+                "shipped": (chars, word_time(cx_rank)),
+                "spatial_only": (chars, word_time(sp_rank)),
+            },
+        })
 
+    mode = "per-item" if r.get("items") else "discordance-preserving contingency"
     return {
-        "cuj": "CUJ-4", "items": items, "status": "OK",
+        "cuj": "CUJ-4",
+        "bucket_weights": CUJ4_BUCKET_WEIGHTS,
+        "items": items,
+        "status": "OK",
         "notes": [
-            f"English VOICE: 300 benchmark samples evaluated on NVIDIA Parakeet TDT-CTC 110M (WER {v_res['summary']['avg_wer_pct']}%, RTF {v_res['summary']['overall_rtf']}).",
-            f"English TOUCH: 1,000 FUTO Swipe samples with spatial + ContextLM (Top-1 {r['context_aware']['top1_accuracy']}%).",
-            "Voice and touch are balanced 50:50 by character share (PRD §4.2).",
+            f"English VOICE: 300 benchmark samples evaluated on NVIDIA Parakeet TDT-CTC 110M (WER {v_res['summary']['avg_wer_pct']}%, RTF {v_res['summary']['overall_rtf']}); ITN-separated diagnostic reported separately.",
+            f"English TOUCH: 1,000 FUTO Swipe samples ({mode}; improved={r['comparison']['improved_count']}, degraded={r['comparison']['degraded_count']}).",
+            "Voice and swipe are balanced 50:50 by character share independently inside each split (zero dev->test leakage).",
+            "Gap noted: QWERTY normal tap typing, spell correction, and bilingual code-switching are not yet inside EIS-v2.",
         ],
     }
+
+
+def english_voice_itn_diagnostic(split: str = "all") -> dict[str, Any]:
+    """Separate English ASR lexical accuracy from ITN/PnC formatting cost on numbers_dates."""
+    v_res = _load("english_voice/english_voice_eval_results.json")
+    eds = {x["id"]: x for x in _load("english_voice/dataset.json")}
+    buckets = {"all": [0.0, 0.0, 0], "numbers_dates": [0.0, 0.0, 0], "excl_numbers_dates": [0.0, 0.0, 0], "lexical_all": [0.0, 0.0, 0]}
+    for iid, it in v_res["items"].items():
+        if split != "all" and split_of(iid) != split:
+            continue
+        cat = eds.get(iid, {}).get("category", "other")
+        ch, sec = voice_item_time_en(it["ground_truth"], it["prediction"], it["latency_s"])
+        buckets["all"][0] += ch
+        buckets["all"][1] += sec
+        buckets["all"][2] += 1
+        key = "numbers_dates" if cat == "numbers_dates" else "excl_numbers_dates"
+        buckets[key][0] += ch
+        buckets[key][1] += sec
+        buckets[key][2] += 1
+        lch, lsec = voice_item_time_en_lexical(it["ground_truth"], it["prediction"], it["latency_s"])
+        buckets["lexical_all"][0] += lch
+        buckets["lexical_all"][1] += lsec
+        buckets["lexical_all"][2] += 1
+    out = {}
+    for k, (ch, sec, n) in buckets.items():
+        out[k] = {"n": n, "eis_cpm": round(60.0 * ch / sec, 2) if sec > 0 else 0.0}
+    return out
+
+
+def jp_punctuation_diagnostic() -> dict[str, Any]:
+    p = _load("japanese_punctuation_eval_results.json")
+    return {
+        "diagnostic_166_pct": p["diagnostic_166"]["morphological_accuracy_pct"],
+        "corpus_7501_precision_pct": p["eval_corpus_7501"]["morphological_precision_pct"],
+        "corpus_7501_fp": p["eval_corpus_7501"]["morphological_fp"],
+        "dataset_1000_extra_commas": p["eval_dataset_1000"]["morphological_extra_commas"],
+    }
+
+
+def compute_correction_error_check() -> dict[str, float]:
+    # Kept minimal for sanity imports
+    return {"jp_sample": correction_cost("明日", "今日"), "en_sample": correction_cost_en("hello", "hallo")}
 
 
 ADAPTERS = {"CUJ-1": cuj1_voice, "CUJ-2": cuj2_flick, "CUJ-3": cuj3_vocabulary, "CUJ-4": cuj4_english}
