@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "description": "Real human speech recording manifest for JotInput P0-1 acoustic robustness evaluation. Drop 16kHz mono PCM16 WAV recordings under eval/real_speech/audio/ and append entries to `items`; eval/evaluate_acoustic_robustness.py will automatically validate and score them alongside synthetic stress tests.",
+  "recording_protocol": {
+    "format": "WAV PCM 16-bit mono 16000Hz",
+    "target_devices": ["Pixel 10 Pro", "ChromeOS ARCVM"],
+    "recommended_environments": ["quiet_room", "office_chatter", "cafe_ambience", "street_traffic", "handheld_walking"],
+    "target_sample_count": 60,
+    "min_real_filler_samples": 15,
+    "privacy_rule": "Never commit personal or unconsented voice recordings. Store private recordings locally (gitignored) or use consented anonymized clips."
+  },
+  "item_schema": {
+    "id": "string (e.g. real_ja_001)",
+    "speaker": "string (anonymized speaker ID)",
+    "device": "string (Pixel 10 Pro / ARCVM)",
+    "environment": "string (quiet_room / office_chatter / cafe_ambience / street_traffic / handheld_walking)",
+    "snr_label": "string (clean / moderate_noise / heavy_noise)",
+    "audio_path": "string (relative path from repo root)",
+    "transcript": "string (exact ground-truth text incl. punctuation)",
+    "language": "string (ja / en / ja-en)",
+    "has_fillers": "boolean"
+  },
+  "items": []
+}

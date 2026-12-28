@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "source_audio": "eval/audio/ (synthetic TTS baseline + deterministic acoustic stress)",
+  "samples_per_condition": 30,
+  "conditions": {
+    "clean": {
+      "samples": 30,
+      "speech_capture_recall_pct": 100.0,
+      "avg_chunks_per_utterance": 1.07,
+      "avg_final_noise_floor": 0.004
+    },
+    "snr_15db": {
+      "samples": 30,
+      "speech_capture_recall_pct": 100.0,
+      "avg_chunks_per_utterance": 1.07,
+      "avg_final_noise_floor": 0.00424
+    },
+    "snr_10db": {
+      "samples": 30,
+      "speech_capture_recall_pct": 100.0,
+      "avg_chunks_per_utterance": 1.07,
+      "avg_final_noise_floor": 0.00449
+    },
+    "snr_5db": {
+      "samples": 30,
+      "speech_capture_recall_pct": 100.0,
+      "avg_chunks_per_utterance": 1.0,
+      "avg_final_noise_floor": 0.00457
+    },
+    "snr_0db": {
+      "samples": 30,
+      "speech_capture_recall_pct": 100.0,
+      "avg_chunks_per_utterance": 1.0,
+      "avg_final_noise_floor": 0.00459
+    },
+    "quiet_minus12db": {
+      "samples": 30,
+      "speech_capture_recall_pct": 100.0,
+      "avg_chunks_per_utterance": 1.5,
+      "avg_final_noise_floor": 0.004
+    },
+    "slow_085x": {
+      "samples": 30,
+      "speech_capture_recall_pct": 100.0,
+      "avg_chunks_per_utterance": 1.2,
+      "avg_final_noise_floor": 0.004
+    },
+    "fast_120x": {
+      "samples": 30,
+      "speech_capture_recall_pct": 100.0,
+      "avg_chunks_per_utterance": 1.0,
+      "avg_final_noise_floor": 0.004
+    }
+  },
+  "ambient_noise_negative_control": {
+    "trials": 10,
+    "false_triggers": 0,
+    "false_trigger_rate_pct": 0.0
+  },
+  "real_speech_manifest": {
+    "present": true,
+    "valid": true,
+    "count": 0,
+    "target_sample_count": 60,
+    "status": "READY_FOR_COLLECTION",
+    "errors": []
+  }
+}

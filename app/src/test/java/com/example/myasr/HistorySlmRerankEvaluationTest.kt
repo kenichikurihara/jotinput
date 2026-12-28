@@ -1,5 +1,6 @@
 package com.example.myasr
 
+import com.example.myasr.context.ime.presentation.KeyboardHeightManager
 import com.example.myasr.context.kanakanji.domain.ConversionCandidate
 import com.example.myasr.context.kanakanji.domain.NextPhrasePredictor
 import com.example.myasr.context.reranking.infrastructure.LlmReranker
@@ -55,9 +56,9 @@ class HistorySlmRerankEvaluationTest {
             topPool = listOf(candHabit, candGeneric, candOther),
             scores = scores,
             currentShownTop1 = null,
-            weightAlpha = 0.20f,
-            lambdaObs = 0.50f,
-            gammaUser = 3.00f,
+            weightAlpha = KeyboardHeightManager.DEFAULT_SLM_WEIGHT_ALPHA,
+            lambdaObs = KeyboardHeightManager.DEFAULT_SLM_LAMBDA_OBS,
+            gammaUser = KeyboardHeightManager.DEFAULT_SLM_GAMMA_USER,
             targetInputLength = 3,
             nowMs = nowMs
         )
@@ -87,9 +88,9 @@ class HistorySlmRerankEvaluationTest {
             topPool = listOf(candOldHabit, candContextTarget),
             scores = scores,
             currentShownTop1 = null,
-            weightAlpha = 0.20f,
-            lambdaObs = 0.50f,
-            gammaUser = 3.00f,
+            weightAlpha = KeyboardHeightManager.DEFAULT_SLM_WEIGHT_ALPHA,
+            lambdaObs = KeyboardHeightManager.DEFAULT_SLM_LAMBDA_OBS,
+            gammaUser = KeyboardHeightManager.DEFAULT_SLM_GAMMA_USER,
             targetInputLength = 3,
             nowMs = nowMs
         )
@@ -119,9 +120,9 @@ class HistorySlmRerankEvaluationTest {
             topPool = listOf(candMajor, candMinorCtx),
             scores = scores,
             currentShownTop1 = null,
-            weightAlpha = 0.20f,
-            lambdaObs = 0.50f,
-            gammaUser = 3.00f,
+            weightAlpha = KeyboardHeightManager.DEFAULT_SLM_WEIGHT_ALPHA,
+            lambdaObs = KeyboardHeightManager.DEFAULT_SLM_LAMBDA_OBS,
+            gammaUser = KeyboardHeightManager.DEFAULT_SLM_GAMMA_USER,
             targetInputLength = 3,
             nowMs = nowMs
         )
@@ -148,9 +149,9 @@ class HistorySlmRerankEvaluationTest {
             topPool = listOf(candNoise, candNatural),
             scores = scores,
             currentShownTop1 = null,
-            weightAlpha = 0.20f,
-            lambdaObs = 0.50f,
-            gammaUser = 3.00f,
+            weightAlpha = KeyboardHeightManager.DEFAULT_SLM_WEIGHT_ALPHA,
+            lambdaObs = KeyboardHeightManager.DEFAULT_SLM_LAMBDA_OBS,
+            gammaUser = KeyboardHeightManager.DEFAULT_SLM_GAMMA_USER,
             targetInputLength = 3,
             nowMs = nowMs
         )
@@ -179,9 +180,9 @@ class HistorySlmRerankEvaluationTest {
             topPool = listOf(candStale, candRecent),
             scores = scores,
             currentShownTop1 = null,
-            weightAlpha = 0.20f,
-            lambdaObs = 0.50f,
-            gammaUser = 3.00f,
+            weightAlpha = KeyboardHeightManager.DEFAULT_SLM_WEIGHT_ALPHA,
+            lambdaObs = KeyboardHeightManager.DEFAULT_SLM_LAMBDA_OBS,
+            gammaUser = KeyboardHeightManager.DEFAULT_SLM_GAMMA_USER,
             targetInputLength = 4,
             nowMs = nowMs
         )
@@ -217,9 +218,9 @@ class HistorySlmRerankEvaluationTest {
             topPool = pool,
             scores = scores,
             currentShownTop1 = null,
-            weightAlpha = 0.20f,
-            lambdaObs = 0.50f,
-            gammaUser = 3.00f,
+            weightAlpha = KeyboardHeightManager.DEFAULT_SLM_WEIGHT_ALPHA,
+            lambdaObs = KeyboardHeightManager.DEFAULT_SLM_LAMBDA_OBS,
+            gammaUser = KeyboardHeightManager.DEFAULT_SLM_GAMMA_USER,
             targetInputLength = 1,
             nowMs = nowMs
         )
@@ -249,9 +250,9 @@ class HistorySlmRerankEvaluationTest {
             topPool = pool,
             scores = scores,
             currentShownTop1 = null,
-            weightAlpha = 0.20f,
-            lambdaObs = 0.50f,
-            gammaUser = 3.00f,
+            weightAlpha = KeyboardHeightManager.DEFAULT_SLM_WEIGHT_ALPHA,
+            lambdaObs = KeyboardHeightManager.DEFAULT_SLM_LAMBDA_OBS,
+            gammaUser = KeyboardHeightManager.DEFAULT_SLM_GAMMA_USER,
             targetInputLength = 2,
             nowMs = nowMs
         )
@@ -281,9 +282,9 @@ class HistorySlmRerankEvaluationTest {
             topPool = pool,
             scores = scores,
             currentShownTop1 = null,
-            weightAlpha = 0.20f,
-            lambdaObs = 0.50f,
-            gammaUser = 3.00f,
+            weightAlpha = KeyboardHeightManager.DEFAULT_SLM_WEIGHT_ALPHA,
+            lambdaObs = KeyboardHeightManager.DEFAULT_SLM_LAMBDA_OBS,
+            gammaUser = KeyboardHeightManager.DEFAULT_SLM_GAMMA_USER,
             targetInputLength = 2,
             nowMs = nowMs
         )

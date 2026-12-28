@@ -1,5 +1,6 @@
 package com.example.myasr
 
+import com.example.myasr.context.ime.presentation.KeyboardHeightManager
 import com.example.myasr.context.kanakanji.domain.ConversionCandidate
 import com.example.myasr.context.kanakanji.domain.KanaKanjiEngine
 import com.example.myasr.context.kanakanji.domain.NextPhrasePredictor
@@ -57,9 +58,9 @@ class FlickDiversityToplineEvaluationTest {
             topPool = pool,
             scores = scores,
             currentShownTop1 = null,
-            weightAlpha = 0.20f,
-            lambdaObs = 0.50f,
-            gammaUser = 3.00f,
+            weightAlpha = KeyboardHeightManager.DEFAULT_SLM_WEIGHT_ALPHA,
+            lambdaObs = KeyboardHeightManager.DEFAULT_SLM_LAMBDA_OBS,
+            gammaUser = KeyboardHeightManager.DEFAULT_SLM_GAMMA_USER,
             targetInputLength = 2
         )
 
@@ -88,9 +89,9 @@ class FlickDiversityToplineEvaluationTest {
             topPool = pool,
             scores = scores,
             currentShownTop1 = null,
-            weightAlpha = 0.20f,
-            lambdaObs = 0.50f,
-            gammaUser = 3.00f,
+            weightAlpha = KeyboardHeightManager.DEFAULT_SLM_WEIGHT_ALPHA,
+            lambdaObs = KeyboardHeightManager.DEFAULT_SLM_LAMBDA_OBS,
+            gammaUser = KeyboardHeightManager.DEFAULT_SLM_GAMMA_USER,
             targetInputLength = 2
         )
 
@@ -131,9 +132,9 @@ class FlickDiversityToplineEvaluationTest {
             topPool = pool,
             scores = scores,
             currentShownTop1 = null,
-            weightAlpha = 0.20f,
-            lambdaObs = 0.50f,
-            gammaUser = 3.00f,
+            weightAlpha = KeyboardHeightManager.DEFAULT_SLM_WEIGHT_ALPHA,
+            lambdaObs = KeyboardHeightManager.DEFAULT_SLM_LAMBDA_OBS,
+            gammaUser = KeyboardHeightManager.DEFAULT_SLM_GAMMA_USER,
             targetInputLength = 3
         )
 
@@ -180,7 +181,10 @@ class FlickDiversityToplineEvaluationTest {
         val scores = floatArrayOf(12.0f, 6.0f, 6.1f, 6.2f)
         val reranked = LlmReranker.scoreAndRankPool(
             topPool = pool, scores = scores, currentShownTop1 = null,
-            weightAlpha = 0.20f, lambdaObs = 0.50f, gammaUser = 3.00f, targetInputLength = 2
+            weightAlpha = KeyboardHeightManager.DEFAULT_SLM_WEIGHT_ALPHA,
+            lambdaObs = KeyboardHeightManager.DEFAULT_SLM_LAMBDA_OBS,
+            gammaUser = KeyboardHeightManager.DEFAULT_SLM_GAMMA_USER,
+            targetInputLength = 2
         )
         assertEquals("作業中ですので", reranked[0].surface)
         assertEquals(reranked.size, reranked.map { it.surface }.distinct().size)

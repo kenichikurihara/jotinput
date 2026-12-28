@@ -30,7 +30,7 @@ class EisRegressionTest {
     private lateinit var engine: KanaKanjiEngine
     private lateinit var predictor: NextPhrasePredictor
 
-    // Official KLM-v1 parameters (eval/eis/klm.py & docs/prd_top_level.md §5.3)
+    // Official KLM-v2 parameters (eval/eis/klm.py & docs/prd_top_level.md §5.3)
     private val kFlick = 0.40       // seconds per flick keystroke
     private val c1 = 0.40           // seconds to select rank 1
     private val cStep = 0.30        // seconds for each subsequent rank in candidate strip (2..5)
@@ -62,9 +62,10 @@ class EisRegressionTest {
 
     private fun estKanaKeystrokes(reading: String): Double {
         var strokes = 0.0
-        val voicedChars = "がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポ"
+        val voicedChars = "がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽゔガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポヴ"
+        val smallChars = "ぁぃぅぇぉゃゅょっゎァィゥェォャュョッヮ"
         for (ch in reading) {
-            strokes += if (ch in voicedChars) 1.3 else 1.0
+            strokes += if (ch in voicedChars || ch in smallChars) 2.0 else 1.0
         }
         return strokes
     }
@@ -211,7 +212,7 @@ class EisRegressionTest {
 
         // Time to input without dictionary (user typing 10 kana + multiple candidate conversions)
         val fullKeys = estKanaKeystrokes(customReading)
-        val unregTime = (kFlick * fullKeys) + selectCost(null) + (kFlick * customWord.length)
+        val unregTime = (kFlick * fullKeys) + selectCost(null) + (kFlick * fullKeys)
 
         // Time to input with dictionary (prefix typing 3 keys + rank selection)
         val regTime = (kFlick * 3.0) + selectCost(rank + 1)

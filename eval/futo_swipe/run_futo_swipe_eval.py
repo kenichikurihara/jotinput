@@ -58,6 +58,7 @@ def evaluate(dataset_path: str, limit: int = 1000):
 
     context_improved_cases = []
     context_degraded_cases = []
+    per_item_results = []
 
     print("\nStarting evaluation run...")
     start_time = time.time()
@@ -75,6 +76,7 @@ def evaluate(dataset_path: str, limit: int = 1000):
         spatial_latencies.append(spatial_ms)
 
         spatial_words = [c[0].lower() for c in cands_spatial]
+        s_rank = (spatial_words.index(target) + 1) if target in spatial_words else None
         s_hit1 = (len(spatial_words) > 0 and spatial_words[0] == target)
         s_hit3 = (target in spatial_words[:3])
         s_hit5 = (target in spatial_words[:5])
@@ -92,6 +94,7 @@ def evaluate(dataset_path: str, limit: int = 1000):
         total_latencies.append(ctx_ms)
 
         context_words = [c[0].lower() for c in cands_context]
+        c_rank = (context_words.index(target) + 1) if target in context_words else None
         c_hit1 = (len(context_words) > 0 and context_words[0] == target)
         c_hit3 = (target in context_words[:3])
         c_hit5 = (target in context_words[:5])
@@ -99,6 +102,14 @@ def evaluate(dataset_path: str, limit: int = 1000):
         if c_hit1: context_top1 += 1
         if c_hit3: context_top3 += 1
         if c_hit5: context_top5 += 1
+
+        per_item_results.append({
+            "id": item['id'],
+            "spatial_rank": s_rank,
+            "context_rank": c_rank,
+            "spatial_ms": round(spatial_ms, 3),
+            "context_ms": round(ctx_ms, 3),
+        })
 
         if not s_hit1 and c_hit1:
             context_improved_cases.append({
@@ -164,6 +175,7 @@ def evaluate(dataset_path: str, limit: int = 1000):
             "degraded_count": len(context_degraded_cases),
             "net_gain": len(context_improved_cases) - len(context_degraded_cases)
         },
+        "items": per_item_results,
         "sample_improvements": context_improved_cases[:10],
         "sample_degradations": context_degraded_cases[:10]
     }

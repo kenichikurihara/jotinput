@@ -3,54 +3,54 @@
     "reuse_sensitivity": [
       {
         "reuse": 1,
-        "eis_with_dictionary": 169.3271350193326,
-        "eis_without": 192.6975724664934,
-        "delta": 23.37043744716081,
-        "eis3_with": 91.63447304762248,
-        "eis3_without": 162.9213723568607
+        "eis_with_dictionary": 103.15376003485994,
+        "eis_without": 109.48875889729752,
+        "delta": 6.334998862437573,
+        "eis3_with": 72.62923861626629,
+        "eis3_without": 99.70914596870749
       },
       {
         "reuse": 3,
-        "eis_with_dictionary": 186.99248962721748,
-        "eis_without": 192.6975724664934,
-        "delta": 5.705082839275917,
-        "eis3_with": 139.01517226269374,
-        "eis3_without": 162.9213723568607
+        "eis_with_dictionary": 112.54314913844502,
+        "eis_without": 109.48875889729752,
+        "delta": -3.0543902411475017,
+        "eis3_with": 119.37935053820257,
+        "eis3_without": 99.70914596870749
       },
       {
         "reuse": 5,
-        "eis_with_dictionary": 190.97729892211285,
-        "eis_without": 192.6975724664934,
-        "delta": 1.7202735443805466,
-        "eis3_with": 155.0491783248824,
-        "eis3_without": 162.9213723568607
+        "eis_with_dictionary": 114.6299468934511,
+        "eis_without": 109.48875889729752,
+        "delta": -5.14118799615359,
+        "eis3_with": 137.01862716381106,
+        "eis3_without": 99.70914596870749
       },
       {
         "reuse": 7,
-        "eis_with_dictionary": 192.73754307797674,
-        "eis_without": 192.6975724664934,
-        "delta": -0.03997061148334069,
-        "eis3_with": 163.11203738558012,
-        "eis3_without": 162.9213723568607
+        "eis_with_dictionary": 115.54816865022458,
+        "eis_without": 109.48875889729752,
+        "delta": -6.059409752927067,
+        "eis3_with": 146.28192073870156,
+        "eis3_without": 99.70914596870749
       },
       {
         "reuse": 10,
-        "eis_with_dictionary": 194.079168723203,
-        "eis_without": 192.6975724664934,
-        "delta": -1.3815962567095994,
-        "eis3_with": 169.73182638935333,
-        "eis3_without": 162.9213723568607
+        "eis_with_dictionary": 116.24654707291126,
+        "eis_without": 109.48875889729752,
+        "delta": -6.75778817561374,
+        "eis3_with": 154.09525388612397,
+        "eis3_without": 99.70914596870749
       },
       {
         "reuse": 20,
-        "eis_with_dictionary": 195.66819862300787,
-        "eis_without": 192.6975724664934,
-        "delta": -2.97062615651447,
-        "eis3_with": 178.16777816777818,
-        "eis3_without": 162.9213723568607
+        "eis_with_dictionary": 117.07206749954749,
+        "eis_without": 109.48875889729752,
+        "delta": -7.583308602249971,
+        "eis3_with": 164.3358388147041,
+        "eis3_without": 99.70914596870749
       }
     ],
-    "version": "EIS-v1",
+    "version": "EIS-v2",
     "split": "test",
     "bootstrap": {
       "B": 1000,
@@ -58,177 +58,225 @@
     },
     "n_items": {
       "CUJ-1": 123,
-      "CUJ-2": 69,
-      "CUJ-3": 177,
+      "CUJ-2": 289,
+      "CUJ-3": 235,
       "CUJ-4": 399
     },
+    "bucket_counts": {
+      "CUJ-1": {
+        "jp_voice": 123
+      },
+      "CUJ-2": {
+        "live_corpus": 200,
+        "slm_rerank": 26,
+        "lm_first": 63
+      },
+      "CUJ-3": {
+        "jp_voice_dict": 171,
+        "en_voice_dict": 33,
+        "voice_correction": 25,
+        "jp_flick_dict": 6
+      },
+      "CUJ-4": {
+        "en_voice": 89,
+        "en_swipe": 310
+      }
+    },
     "eis": {
-      "value": 186.99248962721748,
+      "value": 112.54314913844502,
       "ci95": [
-        158.31694989359139,
-        208.69025695261527
+        105.34763374863778,
+        120.07899566357663
       ]
     },
     "cuj": {
       "CUJ-1": {
         "weight": 0.4,
-        "eis": 204.39130934590185,
+        "eis": 203.74424940068474,
         "ci95": [
-          192.41643276346008,
-          217.24906698896723
+          192.41589912963386,
+          215.44147646818823
         ],
         "status": "OK",
         "notes": [
           "Source: eval/dataset.json (homophones 250 + negative_control 150) x eval_checkpoint.json predictions.",
-          "Audio is synthetic TTS (eval/audio); real-speech gap is unmeasured (Phase 3).",
-          "Punctuation stripped before alignment; punctuation quality is covered by JapanesePunctuationEvaluationTest (guardrail G2), not by EIS-v1 Phase 1.",
-          "Filler words, streaming flicker and wait time beyond a constant tail latency are not yet modelled."
+          "Audio is synthetic TTS (eval/audio); real-speech gap is unmeasured (manifest ready in eval/real_speech/manifest.json).",
+          "Punctuation stripped before alignment; punctuation precision on 7,501 natural sentences is tracked in diagnostics and guardrail G2.",
+          "VAD stress robustness across SNR 0-15dB and ambient controls is tracked in eval/acoustic_robustness_results.json."
         ]
       },
       "CUJ-2": {
         "weight": 0.35,
-        "eis": 173.64356444839345,
+        "eis": 65.26061831128,
         "ci95": [
-          118.64791861257667,
-          240.48539333357488
+          60.01234407818984,
+          70.88099699134894
         ],
         "status": "OK",
         "notes": [
-          "Source: eval/lm_first_nll_cache.json (247 conversion cases) + tools/eval/jotinput_prediction_evaluation_results.json (30 predictive prefix cases).",
-          "Predictive candidate input accelerates typing by allowing confirmation after 0, 1, or 2 keystrokes.",
-          "Conversion and predictive input are balanced 50:50 by character share (PRD §4.2)."
+          "live_corpus: 400 zero-leakage stratified items (200 dev / 200 test) from tools/eval_dataset_10000.jsonl x tools/mozc_eval/splits.json via live JVM KanaKanjiEngine + NextPhrasePredictor (50% char share per split).",
+          "slm_rerank: 99 paired Mozc-baseline vs SLM-rerank items from eval/slm_mandatory_rerank_eval_results.json (30% char share per split; powers real no_slm ablation).",
+          "lm_first: 227 items scored with production constants (alpha=0.00, lambda_obs=0.50, gamma_user=3.00, eps=0.05); fabricated half-prefix shortcut removed (20% char share per split).",
+          "All sub-bucket character shares are balanced independently within each split (zero dev->test leakage)."
         ]
       },
       "CUJ-3": {
         "weight": 0.15,
-        "eis": 139.01517226269374,
+        "eis": 119.37935053820257,
         "ci95": [
-          133.70596147914597,
-          144.4611888006695
+          95.53161607840441,
+          159.30393765328594
         ],
         "status": "OK",
         "notes": [
-          "Registration cost 12s amortised over 3 uses (v1 assumption; see reuse-count sensitivity in the report - the sign of the dictionary benefit depends on it).",
-          "Voice side: dictionary-registered (hybrid) predictions; counterfactual no_dictionary = baseline predictions.",
-          "Flick side: lm_first user_dict items (20); counterfactual removes user candidates.",
-          "Voice-correction learning (repeat-occurrence benefit) is NOT yet in EIS: only layer-level rates exist in eval/voice_correction_eval_results.json (Phase 2)."
+          "Balanced per-split character shares: jp_voice_dict=40%, en_voice_dict=20%, voice_correction=20%, jp_flick_dict=20% (replaces EIS-v1 99.3% voice / 0.7% flick skew).",
+          "Explicit dictionary registration cost 12s amortised over 3 uses (jp_voice_dict, en_voice_dict positives, jp_flick_dict).",
+          "voice_correction (0s registration cost; passive learning from user edits) is rate-reconstructed from eval/voice_correction_eval_results.json Method_D_FullHybrid vs Baseline.",
+          "jp_flick_dict scored with production constants (alpha=0.00, lambda_obs=0.50, gamma_user=3.00, eps=0.05)."
         ]
       },
       "CUJ-4": {
         "weight": 0.1,
-        "eis": 337.6828425543379,
+        "eis": 330.44234148322005,
         "ci95": [
-          313.79128954295305,
-          365.0146422284219
+          304.90392979697197,
+          358.34360247269814
         ],
         "status": "OK",
         "notes": [
-          "English VOICE: 300 benchmark samples evaluated on NVIDIA Parakeet TDT-CTC 110M (WER 10.26%, RTF 0.0281).",
-          "English TOUCH: 1,000 FUTO Swipe samples with spatial + ContextLM (Top-1 90.9%).",
-          "Voice and touch are balanced 50:50 by character share (PRD §4.2)."
+          "English VOICE: 300 benchmark samples evaluated on NVIDIA Parakeet TDT-CTC 110M (WER 10.26%, RTF 0.0281); ITN-separated diagnostic reported separately.",
+          "English TOUCH: 1,000 FUTO Swipe samples (discordance-preserving contingency; improved=13, degraded=5).",
+          "Voice and swipe are balanced 50:50 by character share independently inside each split (zero dev->test leakage).",
+          "Gap noted: QWERTY normal tap typing, spell correction, and bilingual code-switching are not yet inside EIS-v2."
         ]
       }
     },
     "ablations": [
       {
         "name": "予測候補なし (CUJ-2: 変換のみ)",
-        "eis": 147.34768627736727,
-        "delta": -39.64480334985021,
+        "eis": 109.44243508414097,
+        "delta": -3.1007140543040492,
         "delta_ci95": [
-          -56.413972964876166,
-          -19.990415112425723
+          -4.308537148996052,
+          -2.145829219956937
         ]
       },
       {
-        "name": "予測 SLM OFF (CUJ-2: Mozc 単体予測)",
-        "eis": 188.45871763161787,
-        "delta": 1.4662280044003921,
+        "name": "予測/変換 SLM OFF (CUJ-2: Mozc 単体)",
+        "eis": 115.37513512451034,
+        "delta": 2.8319859860653196,
         "delta_ci95": [
-          0.0,
-          4.697775615398257
+          0.4766739248780425,
+          5.826350167731505
         ]
       },
       {
-        "name": "ユーザー辞書なし (CUJ-3: 単語を登録しない)",
-        "eis": 192.6975724664934,
-        "delta": 5.705082839275917,
+        "name": "ユーザー辞書・修正学習なし (CUJ-3)",
+        "eis": 109.48875889729752,
+        "delta": -3.0543902411475017,
         "delta_ci95": [
-          3.933086901114109,
-          7.61202064256085
+          -4.741461701570785,
+          -0.861894126941948
         ]
       },
       {
         "name": "Swipe ContextLM OFF (CUJ-4: 空間モデルのみ)",
-        "eis": 186.8874908308345,
-        "delta": -0.10499879638297216,
+        "eis": 112.53060643304646,
+        "delta": -0.012542705398558951,
         "delta_ci95": [
-          -0.26016363745512194,
-          -0.010977283912893654
+          -0.03301955651390642,
+          0.0043943877198699965
         ]
       },
       {
         "name": "音声に辞書バイアス適用 (CUJ-1: hybrid)",
-        "eis": 186.67585306139188,
-        "delta": -0.31663656582560407,
+        "eis": 112.42094409370772,
+        "delta": -0.12220504473729932,
         "delta_ci95": [
-          -1.1255593431499165,
-          0.3724219469189336
+          -0.4343934452405023,
+          0.1286205120390207
         ]
       }
-    ]
+    ],
+    "diagnostics": {
+      "english_voice_itn": {
+        "all": {
+          "n": 89,
+          "eis_cpm": 350.67
+        },
+        "numbers_dates": {
+          "n": 15,
+          "eis_cpm": 184.73
+        },
+        "excl_numbers_dates": {
+          "n": 74,
+          "eis_cpm": 432.07
+        },
+        "lexical_all": {
+          "n": 89,
+          "eis_cpm": 458.59
+        }
+      },
+      "jp_punctuation": {
+        "diagnostic_166_pct": 100.0,
+        "corpus_7501_precision_pct": 63.41,
+        "corpus_7501_fp": 176,
+        "dataset_1000_extra_commas": 24
+      }
+    }
   },
   "dev": {
     "reuse_sensitivity": [
       {
         "reuse": 1,
-        "eis_with_dictionary": 173.2555405224601,
-        "eis_without": 198.60262725842085,
-        "delta": 25.347086735960744,
-        "eis3_with": 90.16129985278471,
-        "eis3_without": 161.80463447082266
+        "eis_with_dictionary": 103.1238967817658,
+        "eis_without": 110.56432166571034,
+        "delta": 7.440424883944544,
+        "eis3_with": 74.74679334618277,
+        "eis3_without": 110.76563768159292
       },
       {
         "reuse": 3,
-        "eis_with_dictionary": 192.48172002322724,
-        "eis_without": 198.60262725842085,
-        "delta": 6.120907235193613,
-        "eis3_with": 137.9738753080041,
-        "eis3_without": 161.80463447082266
+        "eis_with_dictionary": 112.65649394853916,
+        "eis_without": 110.56432166571034,
+        "delta": -2.0921722828288267,
+        "eis3_with": 126.44966884950205,
+        "eis3_without": 110.76563768159292
       },
       {
         "reuse": 5,
-        "eis_with_dictionary": 196.85062557243037,
-        "eis_without": 198.60262725842085,
-        "delta": 1.7520016859904786,
-        "eis3_with": 154.34356709309523,
-        "eis3_without": 161.80463447082266
+        "eis_with_dictionary": 114.77847932924278,
+        "eis_without": 110.56432166571034,
+        "delta": -4.214157663532447,
+        "eis3_with": 146.75147095512895,
+        "eis3_without": 110.76563768159292
       },
       {
         "reuse": 7,
-        "eis_with_dictionary": 198.7843229606572,
-        "eis_without": 198.60262725842085,
-        "delta": -0.18169570223633968,
-        "eis3_with": 162.61192456207047,
-        "eis3_without": 161.80463447082266
+        "eis_with_dictionary": 115.71257189935065,
+        "eis_without": 110.56432166571034,
+        "delta": -5.1482502336403115,
+        "eis3_with": 157.59531897213878,
+        "eis3_without": 110.76563768159292
       },
       {
         "reuse": 10,
-        "eis_with_dictionary": 200.25971203167217,
-        "eis_without": 198.60262725842085,
-        "delta": -1.657084773251313,
-        "eis3_with": 169.41889426359177,
-        "eis3_without": 161.80463447082266
+        "eis_with_dictionary": 116.42318002961288,
+        "eis_without": 110.56432166571034,
+        "delta": -5.8588583639025416,
+        "eis3_with": 166.8415882647982,
+        "eis3_without": 110.76563768159292
       },
       {
         "reuse": 20,
-        "eis_with_dictionary": 202.00892130203695,
-        "eis_without": 198.60262725842085,
-        "delta": -3.4062940436161,
-        "eis3_with": 178.1176086846739,
-        "eis3_without": 161.80463447082266
+        "eis_with_dictionary": 117.26333354943456,
+        "eis_without": 110.56432166571034,
+        "delta": -6.699011883724225,
+        "eis3_with": 179.10095131869983,
+        "eis3_without": 110.76563768159292
       }
     ],
-    "version": "EIS-v1",
+    "version": "EIS-v2",
     "split": "dev",
     "bootstrap": {
       "B": 1000,
@@ -236,123 +284,171 @@
     },
     "n_items": {
       "CUJ-1": 277,
-      "CUJ-2": 188,
-      "CUJ-3": 443,
+      "CUJ-2": 437,
+      "CUJ-3": 575,
       "CUJ-4": 901
     },
+    "bucket_counts": {
+      "CUJ-1": {
+        "jp_voice": 277
+      },
+      "CUJ-2": {
+        "live_corpus": 200,
+        "slm_rerank": 73,
+        "lm_first": 164
+      },
+      "CUJ-3": {
+        "jp_voice_dict": 429,
+        "en_voice_dict": 77,
+        "voice_correction": 55,
+        "jp_flick_dict": 14
+      },
+      "CUJ-4": {
+        "en_voice": 211,
+        "en_swipe": 690
+      }
+    },
     "eis": {
-      "value": 192.48172002322724,
+      "value": 112.65649394853916,
       "ci95": [
-        180.49847789858143,
-        202.67250557250497
+        107.55142798190093,
+        118.1604133172938
       ]
     },
     "cuj": {
       "CUJ-1": {
         "weight": 0.4,
-        "eis": 212.7070604815082,
+        "eis": 211.92605452791508,
         "ci95": [
-          205.0673788754278,
-          220.12735083712252
+          204.58328401870975,
+          219.67520882065367
         ],
         "status": "OK",
         "notes": [
           "Source: eval/dataset.json (homophones 250 + negative_control 150) x eval_checkpoint.json predictions.",
-          "Audio is synthetic TTS (eval/audio); real-speech gap is unmeasured (Phase 3).",
-          "Punctuation stripped before alignment; punctuation quality is covered by JapanesePunctuationEvaluationTest (guardrail G2), not by EIS-v1 Phase 1.",
-          "Filler words, streaming flicker and wait time beyond a constant tail latency are not yet modelled."
+          "Audio is synthetic TTS (eval/audio); real-speech gap is unmeasured (manifest ready in eval/real_speech/manifest.json).",
+          "Punctuation stripped before alignment; punctuation precision on 7,501 natural sentences is tracked in diagnostics and guardrail G2.",
+          "VAD stress robustness across SNR 0-15dB and ambient controls is tracked in eval/acoustic_robustness_results.json."
         ]
       },
       "CUJ-2": {
         "weight": 0.35,
-        "eis": 181.97713628218222,
+        "eis": 63.621452250831496,
         "ci95": [
-          154.65365791595713,
-          210.32591701247384
+          59.62217126593659,
+          67.80691166238876
         ],
         "status": "OK",
         "notes": [
-          "Source: eval/lm_first_nll_cache.json (247 conversion cases) + tools/eval/jotinput_prediction_evaluation_results.json (30 predictive prefix cases).",
-          "Predictive candidate input accelerates typing by allowing confirmation after 0, 1, or 2 keystrokes.",
-          "Conversion and predictive input are balanced 50:50 by character share (PRD §4.2)."
+          "live_corpus: 400 zero-leakage stratified items (200 dev / 200 test) from tools/eval_dataset_10000.jsonl x tools/mozc_eval/splits.json via live JVM KanaKanjiEngine + NextPhrasePredictor (50% char share per split).",
+          "slm_rerank: 99 paired Mozc-baseline vs SLM-rerank items from eval/slm_mandatory_rerank_eval_results.json (30% char share per split; powers real no_slm ablation).",
+          "lm_first: 227 items scored with production constants (alpha=0.00, lambda_obs=0.50, gamma_user=3.00, eps=0.05); fabricated half-prefix shortcut removed (20% char share per split).",
+          "All sub-bucket character shares are balanced independently within each split (zero dev->test leakage)."
         ]
       },
       "CUJ-3": {
         "weight": 0.15,
-        "eis": 137.9738753080041,
+        "eis": 126.44966884950205,
         "ci95": [
-          134.5477990257056,
-          141.30933421691125
+          109.9656638211237,
+          149.898282876602
         ],
         "status": "OK",
         "notes": [
-          "Registration cost 12s amortised over 3 uses (v1 assumption; see reuse-count sensitivity in the report - the sign of the dictionary benefit depends on it).",
-          "Voice side: dictionary-registered (hybrid) predictions; counterfactual no_dictionary = baseline predictions.",
-          "Flick side: lm_first user_dict items (20); counterfactual removes user candidates.",
-          "Voice-correction learning (repeat-occurrence benefit) is NOT yet in EIS: only layer-level rates exist in eval/voice_correction_eval_results.json (Phase 2)."
+          "Balanced per-split character shares: jp_voice_dict=40%, en_voice_dict=20%, voice_correction=20%, jp_flick_dict=20% (replaces EIS-v1 99.3% voice / 0.7% flick skew).",
+          "Explicit dictionary registration cost 12s amortised over 3 uses (jp_voice_dict, en_voice_dict positives, jp_flick_dict).",
+          "voice_correction (0s registration cost; passive learning from user edits) is rate-reconstructed from eval/voice_correction_eval_results.json Method_D_FullHybrid vs Baseline.",
+          "jp_flick_dict scored with production constants (alpha=0.00, lambda_obs=0.50, gamma_user=3.00, eps=0.05)."
         ]
       },
       "CUJ-4": {
         "weight": 0.1,
-        "eis": 328.6261838185823,
+        "eis": 331.61059628429774,
         "ci95": [
-          311.6298494698673,
-          344.94212915039947
+          315.7066571181325,
+          348.002919506154
         ],
         "status": "OK",
         "notes": [
-          "English VOICE: 300 benchmark samples evaluated on NVIDIA Parakeet TDT-CTC 110M (WER 10.26%, RTF 0.0281).",
-          "English TOUCH: 1,000 FUTO Swipe samples with spatial + ContextLM (Top-1 90.9%).",
-          "Voice and touch are balanced 50:50 by character share (PRD §4.2)."
+          "English VOICE: 300 benchmark samples evaluated on NVIDIA Parakeet TDT-CTC 110M (WER 10.26%, RTF 0.0281); ITN-separated diagnostic reported separately.",
+          "English TOUCH: 1,000 FUTO Swipe samples (discordance-preserving contingency; improved=13, degraded=5).",
+          "Voice and swipe are balanced 50:50 by character share independently inside each split (zero dev->test leakage).",
+          "Gap noted: QWERTY normal tap typing, spell correction, and bilingual code-switching are not yet inside EIS-v2."
         ]
       }
     },
     "ablations": [
       {
         "name": "予測候補なし (CUJ-2: 変換のみ)",
-        "eis": 141.20765666652426,
-        "delta": -51.27406335670298,
+        "eis": 109.21485364585695,
+        "delta": -3.4416403026822167,
         "delta_ci95": [
-          -59.55411837608577,
-          -41.92154972149362
+          -4.631430643271472,
+          -2.4306561692998088
         ]
       },
       {
-        "name": "予測 SLM OFF (CUJ-2: Mozc 単体予測)",
-        "eis": 190.92502776221306,
-        "delta": -1.5566922610141773,
+        "name": "予測/変換 SLM OFF (CUJ-2: Mozc 単体)",
+        "eis": 115.76008200093916,
+        "delta": 3.1035880523999992,
         "delta_ci95": [
-          -4.195049816847472,
-          0.0
+          1.3185497212810304,
+          5.278190626131334
         ]
       },
       {
-        "name": "ユーザー辞書なし (CUJ-3: 単語を登録しない)",
-        "eis": 198.60262725842085,
-        "delta": 6.120907235193613,
+        "name": "ユーザー辞書・修正学習なし (CUJ-3)",
+        "eis": 110.56432166571034,
+        "delta": -2.0921722828288267,
         "delta_ci95": [
-          5.138270459935001,
-          7.1335478945392765
+          -3.1028407283217945,
+          -1.0261524834347426
         ]
       },
       {
         "name": "Swipe ContextLM OFF (CUJ-4: 空間モデルのみ)",
-        "eis": 192.42219285865346,
-        "delta": -0.0595271645737796,
+        "eis": 112.62477148047755,
+        "delta": -0.03172246806161638,
         "delta_ci95": [
-          -0.13274994878190682,
-          -0.01502029500997537
+          -0.06937803700762402,
+          -0.007071451480470614
         ]
       },
       {
         "name": "音声に辞書バイアス適用 (CUJ-1: hybrid)",
-        "eis": 193.64549907659577,
-        "delta": 1.163779053368529,
+        "eis": 113.06075461745536,
+        "delta": 0.4042606689161943,
         "delta_ci95": [
-          0.40226173042725577,
-          1.9524942203271678
+          0.1649227177400121,
+          0.6982290051316511
         ]
       }
-    ]
+    ],
+    "diagnostics": {
+      "english_voice_itn": {
+        "all": {
+          "n": 211,
+          "eis_cpm": 366.84
+        },
+        "numbers_dates": {
+          "n": 35,
+          "eis_cpm": 223.32
+        },
+        "excl_numbers_dates": {
+          "n": 176,
+          "eis_cpm": 427.55
+        },
+        "lexical_all": {
+          "n": 211,
+          "eis_cpm": 476.62
+        }
+      },
+      "jp_punctuation": {
+        "diagnostic_166_pct": 100.0,
+        "corpus_7501_precision_pct": 63.41,
+        "corpus_7501_fp": 176,
+        "dataset_1000_extra_commas": 24
+      }
+    }
   }
 }
