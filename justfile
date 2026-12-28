@@ -73,9 +73,18 @@ eval-smoke:
 audit-entropy:
     python3 scripts/entropy_audit.py
 
-# Unit tests for local MCP server and entropy auditor
+# Top-line EIS-v1 sanity tests and metrics hierarchy integrity check
+test-eis:
+    python3 -m unittest discover -s eval/eis -p 'test_*.py'
+    python3 scripts/metric_focus.py --check
+
+# Resolve focus metrics/CUJs/guardrails for a feature/context
+metric-focus feature:
+    python3 scripts/metric_focus.py --feature "{{feature}}"
+
+# Unit tests for local MCP server, entropy auditor, and metric focus router
 test-tools:
-    python3 -m unittest scripts/test_mcp_jotinput_server.py scripts/test_entropy_audit.py
+    python3 -m unittest scripts/test_mcp_jotinput_server.py scripts/test_entropy_audit.py scripts/test_metric_focus.py
 
 # Dual-target ADB deployment and logcat verification (Tier 2 Hardware)
 deploy-verify:
