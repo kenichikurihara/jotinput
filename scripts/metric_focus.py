@@ -11,6 +11,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import pathlib
 import sys
@@ -22,13 +23,36 @@ VALID_TIME_TERMS = {"T_produce", "T_wait", "T_select", "T_correct"}
 VALID_EIS_STATUS = {"cached", "live_jvm", "standalone", "guardrail"}
 
 
+def _normalize_rel_path(raw: str) -> str:
+    norm = raw.replace("\\", "/")
+    while norm.startswith("./"):
+        norm = norm[2:]
+    return norm.lstrip("/")
+
+
+def _load_klm_constants(repo_root: pathlib.Path) -> tuple[str, dict[str, float]] | None:
+    klm_path = repo_root / "eval" / "eis" / "klm.py"
+    if not klm_path.is_file():
+        return None
+    spec = importlib.util.spec_from_file_location("_jotinput_eis_klm", klm_path)
+    if spec is None or spec.loader is None:
+        return None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    try:
+        spec.loader.exec_module(mod)
+        return str(mod.EIS_VERSION), dict(mod.CUJ_WEIGHTS)
+    finally:
+        sys.modules.pop(spec.name, None)
+
+
 def load_hierarchy(path: pathlib.Path = HIERARCHY_PATH) -> dict[str, Any]:
     with path.open("r", encoding="utf-8") as f:
         return json.load(f)
 
 
 def validate_hierarchy(data: dict[str, Any], repo_root: pathlib.Path = REPO_ROOT) -> list[str]:
-    """Validate structural integrity, cross-references, weight sum, and referenced file paths."""
+    """Validate structural integrity, cross-references, weight sum, klm.py sync, and referenced file paths."""
     errors: list[str] = []
 
     for key in ("l0", "guardrails", "l1_cujs", "l2_metrics", "features"):
@@ -43,9 +67,35 @@ def validate_hierarchy(data: dict[str, Any], repo_root: pathlib.Path = REPO_ROOT
     features = data["features"]
 
     # CUJ weights (non-gate) must sum to 1.0
-    weight_sum = sum(c["weight"] for c in l1.values() if not c.get("is_gate"))
+    non_gate_weights = {cid: c["weight"] for cid, c in l1.items() if not c.get("is_gate")}
+    weight_sum = sum(non_gate_weights.values())
     if abs(weight_sum - 1.0) > 1e-6:
         errors.append(f"Non-gate CUJ weights must sum to 1.0, got {weight_sum:.6f}")
+
+    # Single source of truth check against eval/eis/klm.py
+    klm_constants = _load_klm_constants(repo_root)
+    if klm_constants is None:
+        errors.append("Missing EIS KLM source of truth: eval/eis/klm.py")
+    else:
+        klm_version, klm_weights = klm_constants
+        if data.get("eis_version") != klm_version:
+            errors.append(
+                f"eis_version mismatch with eval/eis/klm.py: "
+                f"hierarchy={data.get('eis_version')!r}, klm.py={klm_version!r}"
+            )
+        if set(non_gate_weights.keys()) != set(klm_weights.keys()):
+            errors.append(
+                f"Non-gate CUJ keys mismatch with eval/eis/klm.py: "
+                f"hierarchy={sorted(non_gate_weights.keys())}, klm.py={sorted(klm_weights.keys())}"
+            )
+        else:
+            for cid, expected in sorted(klm_weights.items()):
+                actual = non_gate_weights[cid]
+                if abs(actual - expected) > 1e-9:
+                    errors.append(
+                        f"CUJ weight mismatch for '{cid}' vs eval/eis/klm.py: "
+                        f"hierarchy={actual}, klm.py={expected}"
+                    )
 
     # Validate L0 paths
     for pkey in ("live_jvm_test", "baseline_report", "cached_results"):
@@ -92,8 +142,13 @@ def validate_hierarchy(data: dict[str, Any], repo_root: pathlib.Path = REPO_ROOT
             if gid not in guardrails:
                 errors.append(f"Feature '{fid}' references unknown guardrail '{gid}'")
         for rel in feat.get("paths", []):
-            if not (repo_root / rel).exists():
+            target = repo_root / rel
+            if not target.exists():
                 errors.append(f"Broken feature path '{fid}': {rel}")
+            elif target.is_dir() and not rel.endswith("/"):
+                errors.append(f"Directory feature path '{fid}' must end with '/': {rel}")
+            elif target.is_file() and rel.endswith("/"):
+                errors.append(f"File feature path '{fid}' must not end with '/': {rel}")
 
     orphans = sorted(set(l2.keys()) - referenced_l2)
     for oid in orphans:
@@ -103,14 +158,17 @@ def validate_hierarchy(data: dict[str, Any], repo_root: pathlib.Path = REPO_ROOT
 
 
 def match_files_to_features(data: dict[str, Any], files: list[str]) -> list[str]:
-    """Return sorted feature IDs whose path prefixes match any of the given file paths."""
+    """Return sorted feature IDs matching any of the given file paths (dir prefix or exact file)."""
     matched: set[str] = set()
     for raw in files:
-        norm = raw.replace("\\", "/").lstrip("./")
+        norm = _normalize_rel_path(raw)
         for fid, feat in data["features"].items():
             for prefix in feat.get("paths", []):
-                pnorm = prefix.replace("\\", "/").lstrip("./")
-                if norm == pnorm.rstrip("/") or norm.startswith(pnorm):
+                pnorm = _normalize_rel_path(prefix)
+                if pnorm.endswith("/"):
+                    if norm == pnorm.rstrip("/") or norm.startswith(pnorm):
+                        matched.add(fid)
+                elif norm == pnorm:
                     matched.add(fid)
     return sorted(matched)
 

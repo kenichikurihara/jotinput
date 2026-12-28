@@ -15,6 +15,7 @@ on:
       - 'pyproject.toml'
       - '.mcp.json'
       - 'docs/**'
+      - 'eval/eis/**'
       - '.agents/**'
       - 'scripts/**'
       - '.github/workflows/entropy-auditor.yml'
@@ -40,10 +41,13 @@ jobs:
       - name: Run entropy auditor
         run: python3 scripts/entropy_audit.py
 
-      - name: Run MCP server & entropy auditor unit tests
-        run: python3 -m unittest scripts/test_mcp_jotinput_server.py scripts/test_entropy_audit.py
+      - name: Run harness, metric focus & EIS unit tests
+        run: |
+          python3 -m unittest scripts/test_mcp_jotinput_server.py scripts/test_entropy_audit.py scripts/test_metric_focus.py
+          python3 scripts/metric_focus.py --check
+          python3 -m unittest discover -s eval/eis -p 'test_*.py'
 
       - name: Install & run ruff on harness scripts
         run: |
           pip install --quiet ruff
-          ruff check scripts/mcp_jotinput_server.py scripts/entropy_audit.py scripts/test_mcp_jotinput_server.py scripts/test_entropy_audit.py
+          ruff check scripts/mcp_jotinput_server.py scripts/entropy_audit.py scripts/metric_focus.py scripts/test_mcp_jotinput_server.py scripts/test_entropy_audit.py scripts/test_metric_focus.py

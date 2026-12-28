@@ -311,7 +311,11 @@
       "paths": [
         "app/src/main/java/com/example/myasr/context/kanakanji/",
         "tools/mozc_eval/",
-        "tools/mozc_dict/"
+        "tools/mozc_dict/",
+        "tools/eval/",
+        "eval/evaluate_connection_matrix.py",
+        "eval/lm_first_eval_dataset.json",
+        "eval/tune_and_eval_lm_first.py"
       ],
       "primary_cuj": "CUJ-2",
       "secondary_cujs": ["CUJ-3"],
@@ -337,7 +341,11 @@
       "summary": "オンデバイス SLM リランキング (llama.cpp / Qwen)",
       "paths": [
         "app/src/main/java/com/example/myasr/context/reranking/",
-        "app/src/main/cpp/llm_reranker.cc"
+        "app/src/main/cpp/llm_reranker.cc",
+        "eval/evaluate_slm_mandatory_rerank.py",
+        "eval/evaluate_slm_10x_speedup_profiles.py",
+        "eval/evaluate_battery_power.py",
+        "eval/evaluate_qwen1_5b.py"
       ],
       "primary_cuj": "CUJ-2",
       "secondary_cujs": ["CUJ-3", "CUJ-4"],
@@ -359,7 +367,13 @@
     "speech": {
       "summary": "日本語・英語音声認識 (ASR)・VAD・句読点・ストリーミング確定",
       "paths": [
-        "app/src/main/java/com/example/myasr/context/speech/"
+        "app/src/main/java/com/example/myasr/context/speech/",
+        "eval/dataset.json",
+        "eval/dataset_with_context.json",
+        "eval/evaluate_1000.py",
+        "eval/evaluate_context_aware.py",
+        "eval/evaluate_japanese_punctuation.py",
+        "eval/english_voice/"
       ],
       "primary_cuj": "CUJ-1",
       "secondary_cujs": ["CUJ-3", "CUJ-4"],
@@ -382,7 +396,9 @@
     "vocabulary": {
       "summary": "カスタム辞書・修正学習・ユーザー語彙永続化",
       "paths": [
-        "app/src/main/java/com/example/myasr/context/vocabulary/"
+        "app/src/main/java/com/example/myasr/context/vocabulary/",
+        "app/src/main/java/com/example/myasr/DictionaryActivity.kt",
+        "eval/evaluate_voice_correction_learning.py"
       ],
       "primary_cuj": "CUJ-3",
       "secondary_cujs": ["CUJ-1", "CUJ-2"],
@@ -404,7 +420,10 @@
       "paths": [
         "app/src/main/java/com/example/myasr/context/english/",
         "app/src/main/cpp/swipe/",
-        "app/src/main/cpp/spelling/"
+        "app/src/main/cpp/spelling/",
+        "eval/futo_swipe/",
+        "eval/english_completion/",
+        "eval/english_voice/"
       ],
       "primary_cuj": "CUJ-4",
       "secondary_cujs": [],
@@ -426,7 +445,9 @@
       "paths": [
         "app/src/main/java/com/example/myasr/context/ime/",
         "app/src/main/java/com/example/myasr/VoiceInputMethodService.kt",
-        "app/src/main/java/com/example/myasr/MainActivity.kt"
+        "app/src/main/java/com/example/myasr/MainActivity.kt",
+        "app/src/main/java/com/example/myasr/OnboardingActivity.kt",
+        "app/src/main/java/com/example/myasr/AsrApp.kt"
       ],
       "primary_cuj": "CUJ-1",
       "secondary_cujs": ["CUJ-2", "CUJ-0"],
