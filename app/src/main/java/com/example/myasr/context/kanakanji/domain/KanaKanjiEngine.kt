@@ -1960,7 +1960,7 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
                 }
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Error loading history: ${e.message}")
+            Log.w(TAG, "Error loading history: ${com.example.myasr.shared.domain.dmn.LogPrivacyDecisionModel.formatSafeExceptionLabel(e)}")
         }
     }
 
@@ -1995,7 +1995,7 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
                 }
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Error saving history: ${e.message}")
+            Log.w(TAG, "Error saving history: ${com.example.myasr.shared.domain.dmn.LogPrivacyDecisionModel.formatSafeExceptionLabel(e)}")
         }
     }
 

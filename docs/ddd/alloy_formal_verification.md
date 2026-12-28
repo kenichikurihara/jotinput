@@ -219,6 +219,14 @@ Android OS の IME サブタイプ定義（`ja_JP` 日本語キーボード + `e
 - **`SwipingBlocksLongPressPopup`**: スワイプ入力中に長押し・上フリック代替記号ポップアップが抑止されること。
 - **到達可能性（非空虚性）**: `canTogglePage1ToPage2AndBack`, `canExitPage2ToQwertyResettingPage1`, `canOpenMultiOptionStripOnSymbols`, `canFlickUpOnQwertyLetterSubLabel`。
 
+### 3.24 [`log_output_privacy.als`](app/src/test/resources/alloy/log_output_privacy.als)
+Shared Kernel 横断ログ出力プライバシー DMN 決定表（[`LogPrivacyDecisionModel`](core-shared/src/main/kotlin/com/example/myasr/shared/domain/dmn/LogPrivacyDecisionModel.kt) `LogOutputPrivacyPolicy`）をモデル化し、以下を検証する：
+- **`LogPrivacyTableIsTotal`**: すべての入力組み合わせに対して一意のルールへ解決されること。
+- **`NeverAllowsRawUserTextInLogs`**: Debug/Release を問わず、生のユーザーテキスト出力が常に禁止されること（`allowRawTextOutput = False`）。
+- **`NeverAllowsUserDataExceptionMessageInLogs`**: ユーザーデータ由来ファイル（履歴・音声訂正・スワイプ適応キャッシュ）の例外メッセージ（`e.message`）出力が常に禁止され、型名のみ出力されること（`allowExceptionMessageOutput = False`）。
+- **`DebugStaticFixtureOnlyInDebugBuild`**: 固定テストフィクスチャのログ許可が `isDebugBuild = True` かつ生テキスト・例外メッセージ非包含時のみ成立すること。
+- **到達可能性（非空虚性）**: `canRedactRawText`, `canLogExceptionTypeOnly`, `canAllowStaticDebugOnly`。
+
 ---
 
 ## 4. 自動同期ルール

@@ -42,7 +42,7 @@ class VoiceCorrectionRepository(
                     entries.add(VoiceCorrectionEntry.fromJson(arr.getJSONObject(i)))
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "Failed to load voice correction history: ${e.message}")
+                Log.w(TAG, "Failed to load voice correction history: ${com.example.myasr.shared.domain.dmn.LogPrivacyDecisionModel.formatSafeExceptionLabel(e)}")
             }
         }
     }
@@ -55,7 +55,7 @@ class VoiceCorrectionRepository(
             }
             getFile().writeText(arr.toString(), Charsets.UTF_8)
         } catch (e: Exception) {
-            Log.w(TAG, "Failed to save voice correction history: ${e.message}")
+            Log.w(TAG, "Failed to save voice correction history: ${com.example.myasr.shared.domain.dmn.LogPrivacyDecisionModel.formatSafeExceptionLabel(e)}")
         }
     }
 
