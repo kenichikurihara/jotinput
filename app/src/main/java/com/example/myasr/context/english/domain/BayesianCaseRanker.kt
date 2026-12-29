@@ -402,7 +402,8 @@ object BayesianCaseRanker {
         fieldPolicy: InputFieldCapPolicy,
         isShiftActive: Boolean,
         userCandidates: List<ConversionCandidate>,
-        lexiconSuggestions: List<String>
+        lexiconSuggestions: List<String>,
+        historyBigramCandidates: List<ConversionCandidate> = emptyList()
     ): List<ConversionCandidate> {
         if (rawWord.isEmpty()) return emptyList()
 
@@ -433,6 +434,13 @@ object BayesianCaseRanker {
                         obsPenalty = uCand.obsPenalty
                     )
                 )
+            }
+        }
+
+        // 1.5. User history bigram prefix continuations (retained for 1, 2, or N typed chars)
+        for (hCand in historyBigramCandidates) {
+            if (seenSurfaces.add(hCand.surface)) {
+                candidateList.add(hCand)
             }
         }
 

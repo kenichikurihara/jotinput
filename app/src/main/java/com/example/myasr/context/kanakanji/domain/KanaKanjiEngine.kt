@@ -56,45 +56,27 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
     private val surfaceToRidMap = HashMap<String, Int>(16384)
     private val surfaceToLidMap = HashMap<String, Int>(16384)
     private val surfaceToReadingMap = HashMap<String, String>(16384)
-    // In-memory access-ordered LinkedHashMap to guarantee consistent JVM/Android LRU behavior and null-safety
     private val historyMap = LinkedHashMap<String, Int>(256, 0.75f, true)
     private val historyLastUsedMap = LinkedHashMap<String, Long>(256, 0.75f, true)
+    private val surfaceToHistoryReadings = HashMap<String, LinkedHashSet<String>>()
     private val queryCache = LinkedHashMap<String, List<ConversionCandidate>>(300, 0.75f, true)
     private val historyFile = context?.let { File(it.filesDir, "ime_history.json") }
     private val historyTimestampFile = context?.let { File(it.filesDir, "ime_history_timestamps.json") }
-
     private val ioScope = CoroutineScope(Dispatchers.IO)
     private var saveHistoryJob: Job? = null
     private val historyLock = Any()
     private val historyLoadLock = Any()
-
-    @Volatile
-    private var isHistoryLoaded = false
-
-    @Volatile
-    private var connectionMatrix: ConnectionMatrix? = null
-
+    @Volatile private var isHistoryLoaded = false
+    @Volatile private var connectionMatrix: ConnectionMatrix? = null
     var predictor: NextPhrasePredictor? = null
-
     data class MmapEntry(val sourceId: String, val dict: MmapDictionary)
     private val activeMmapDictionaries = java.util.concurrent.CopyOnWriteArrayList<MmapEntry>()
-
-    @Volatile
-    private var mmapDictionary: MmapDictionary? = null
-
-    @Volatile
-    private var isInitialized = false
-
+    @Volatile private var mmapDictionary: MmapDictionary? = null
+    @Volatile private var isInitialized = false
     internal var currentDateProvider: () -> LocalDate = { LocalDate.now() }
 
     init {
-        if (historyFile != null) {
-            ioScope.launch {
-                ensureHistoryLoaded()
-            }
-        } else {
-            isHistoryLoaded = true
-        }
+        if (historyFile != null) ioScope.launch { ensureHistoryLoaded() } else isHistoryLoaded = true
     }
 
     fun ensureHistoryLoaded() {
@@ -117,8 +99,7 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
     fun lookupSurfaceRid(surface: String): Int {
         surfaceToRidMap[surface]?.let { if (it > 0) return it }
         for (len in minOf(surface.length - 1, 6) downTo 1) {
-            val suffix = surface.substring(surface.length - len)
-            surfaceToRidMap[suffix]?.let { if (it > 0) return it }
+            surfaceToRidMap[surface.substring(surface.length - len)]?.let { if (it > 0) return it }
         }
         return 0
     }
@@ -126,30 +107,31 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
     fun lookupLeadingLid(surface: String): Int {
         surfaceToLidMap[surface]?.let { if (it > 0) return it }
         for (len in minOf(surface.length - 1, 6) downTo 1) {
-            val prefix = surface.substring(0, len)
-            surfaceToLidMap[prefix]?.let { if (it > 0) return it }
+            surfaceToLidMap[surface.substring(0, len)]?.let { if (it > 0) return it }
         }
         return 0
     }
 
-    /**
-     * Infers the Hiragana reading for an SLM-generated surface string using exact lexicon lookup
-     * with greedy longest-prefix morphological decomposition fallback.
-     */
+    fun resolvePreferredReading(surface: String): String {
+        if (surface.isEmpty()) return ""
+        val fromHistory = synchronized(historyLock) { surfaceToHistoryReadings[surface]?.firstOrNull() }
+        if (!fromHistory.isNullOrBlank()) return fromHistory
+        surfaceToReadingMap[surface]?.let { if (it.isNotBlank()) return it }
+        return inferReading(surface)
+    }
+
+    /** Infers Hiragana reading using exact lexicon lookup with greedy longest-prefix fallback. */
     fun inferReading(surface: String): String {
         if (surface.isEmpty()) return ""
         surfaceToReadingMap[surface]?.let { return it }
         if (JapaneseKanaUtils.isAllHiragana(surface)) return surface
-
         val sb = StringBuilder()
         var i = 0
         val n = surface.length
         while (i < n) {
             var matched = false
-            val maxLen = minOf(n - i, 8)
-            for (len in maxLen downTo 1) {
-                val sub = surface.substring(i, i + len)
-                val subReading = surfaceToReadingMap[sub]
+            for (len in minOf(n - i, 8) downTo 1) {
+                val subReading = surfaceToReadingMap[surface.substring(i, i + len)]
                 if (subReading != null) {
                     sb.append(subReading)
                     i += len
@@ -158,8 +140,7 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
                 }
             }
             if (!matched) {
-                val ch = surface[i].toString()
-                sb.append(JapaneseKanaUtils.normalizeReading(ch))
+                sb.append(JapaneseKanaUtils.normalizeReading(surface[i].toString()))
                 i++
             }
         }
@@ -169,10 +150,9 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
     fun setMmapDictionary(dict: MmapDictionary?) {
         this.mmapDictionary = dict
         activeMmapDictionaries.clear()
-        if (dict != null) {
-            activeMmapDictionaries.add(MmapEntry("mozc_general", dict))
-        }
+        if (dict != null) activeMmapDictionaries.add(MmapEntry("mozc_general", dict))
         clearMemoryCache()
+        resolveUnresolvedBigramReadingsAsync()
         Log.i(TAG, "MmapDictionary updated (active: ${dict != null})")
     }
 
@@ -299,6 +279,38 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
             ?: activeMmapDictionaries.firstOrNull()?.dict
 
         clearMemoryCache()
+        resolveUnresolvedBigramReadingsAsync()
+    }
+
+    private fun resolveUnresolvedBigramReadingsAsync() {
+        val pred = predictor ?: context?.let { NextPhrasePredictor.getInstance(it) } ?: return
+        if (context == null || activeMmapDictionaries.isEmpty()) return
+        val dicts = activeMmapDictionaries.toList()
+        ioScope.launch {
+            val missing = pred.getUnresolvedKanjiTargets()
+            if (missing.isEmpty()) return@launch
+            val resolved = HashMap<String, String>()
+            val remaining = LinkedHashSet<String>()
+            for (surface in missing) {
+                val localReading = resolvePreferredReading(surface)
+                if (localReading.isNotBlank() && localReading != surface && JapaneseKanaUtils.isAllHiragana(localReading)) {
+                    resolved[surface] = localReading
+                } else {
+                    remaining.add(surface)
+                }
+            }
+            if (remaining.isNotEmpty()) {
+                for (entry in dicts) {
+                    if (remaining.isEmpty()) break
+                    val found = entry.dict.resolveReadingsForSurfaces(remaining)
+                    for ((s, r) in found) {
+                        resolved[s] = r
+                        remaining.remove(s)
+                    }
+                }
+            }
+            if (resolved.isNotEmpty()) pred.cacheInferredReadings(resolved)
+        }
     }
 
     internal fun resolveContextRid(contextKey: String): Int {
@@ -853,77 +865,105 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
      * Safe to run synchronously on the UI thread (< 1ms).
      */
     @JvmOverloads
-    fun getBaseCandidates(rawReading: String, contextPrefix: String = ""): List<ConversionCandidate> {
+    fun getBaseCandidates(
+        rawReading: String,
+        contextPrefix: String = "",
+        lastCommittedPhrase: String = ""
+    ): List<ConversionCandidate> {
         if (rawReading.isBlank()) return emptyList()
         ensureHistoryLoaded()
         initializeIfNeeded()
 
         val normalized = JapaneseKanaUtils.normalizeReading(rawReading)
+        val trimmedCtx = contextPrefix.trimEnd { it.isWhitespace() || it == '\u3000' }
         val contextKey = if (contextPrefix.isNotEmpty()) JapaneseKanaUtils.extractLastWordOrParticle(contextPrefix) else ""
+        val trimmedLast = lastCommittedPhrase.trim { it.isWhitespace() || it == '\u3000' }
+        val effectiveLast = if (trimmedLast.isNotEmpty() && (trimmedCtx.isEmpty() || trimmedCtx.endsWith(trimmedLast))) trimmedLast else contextKey
         val clauseMarker = if (isClauseStartOrTopicContext(contextPrefix)) "|c" else ""
         val bareNounMarker = if (endsWithBareContentNoun(contextPrefix)) "|bn" else ""
-        val today = if (JapaneseDateCandidateGenerator.isDateTriggerReading(normalized)) {
-            currentDateProvider()
+        val today = if (JapaneseDateCandidateGenerator.isDateTriggerReading(normalized)) currentDateProvider() else null
+        val pred = predictor ?: (context?.let { NextPhrasePredictor.getInstance(it) })
+        val predVer = pred?.historyVersion ?: 0L
+        val ctxTail = trimmedCtx.takeLast(BigramPrefixMatcher.MAX_BIGRAM_SUFFIX_KEY_LEN)
+        val baseCacheKey = if (ctxTail.isEmpty() && effectiveLast.isEmpty()) {
+            "$normalized$clauseMarker$bareNounMarker|v=$predVer"
         } else {
-            null
+            "$normalized|$ctxTail|$effectiveLast$clauseMarker$bareNounMarker|v=$predVer"
         }
-        val baseCacheKey = if (contextKey.isEmpty()) "$normalized$clauseMarker$bareNounMarker" else "$normalized|$contextKey$clauseMarker$bareNounMarker"
         val cacheKey = if (today != null) "$baseCacheKey|d=$today" else baseCacheKey
 
-        // Retrieve base candidates from queryCache or generate them
         val cached = synchronized(queryCache) { queryCache[cacheKey] }
         if (cached != null) return cached
 
         val result = mutableListOf<ConversionCandidate>()
         val seenSurfaces = HashSet<String>()
-
         fun addCandidate(cand: ConversionCandidate) {
-            // All-hiragana candidates matching composing text exactly are excluded because
-            // pressing the commit/enter button directly commits the un-converted Hiragana composing text.
-            // Exceptions:
-            // 1. Common case particles (e.g. "に", "を", "が", "は", "の"): Single-char grammatical particles
-            //    must be preserved and selectable in the candidate strip.
-            // 2. Mistype flick typo corrections (source == "flick_correction").
-            // 3. Predictive candidates (isPrediction == true).
             val isParticleExact = JapaneseKanaUtils.isCommonParticle(cand.surface) && cand.surface == normalized
             val isRedundantHiragana = !isParticleExact &&
-                    JapaneseKanaUtils.isAllHiragana(cand.surface) &&
-                    !cand.isPrediction &&
-                    cand.source != "flick_correction" &&
-                    cand.surface == normalized
+                JapaneseKanaUtils.isAllHiragana(cand.surface) &&
+                !cand.isPrediction &&
+                cand.source != "flick_correction" &&
+                cand.surface == normalized
             if (cand.surface.isNotBlank() && !isRedundantHiragana) {
                 if (seenSurfaces.add(cand.surface)) {
                     result.add(cand)
                 } else if (cand.priority > 0f && cand.obsPenalty == 0.0f) {
-                    val existing = result.firstOrNull { it.surface == cand.surface }
-                    if (existing != null && cand.priority > existing.priority) {
-                        val idx = result.indexOf(existing)
-                        result[idx] = existing.copy(priority = cand.priority, source = cand.source)
+                    val idx = result.indexOfFirst { it.surface == cand.surface }
+                    if (idx >= 0 && cand.priority > result[idx].priority) {
+                        val existing = result[idx]
+                        result[idx] = existing.copy(
+                            priority = cand.priority,
+                            source = cand.source,
+                            historyCount = maxOf(existing.historyCount, cand.historyCount),
+                            lastUsedAtMs = maxOf(existing.lastUsedAtMs, cand.lastUsedAtMs)
+                        )
                     }
                 }
             }
         }
 
-        // 0. Context-aware Collocation Prefix Completions (Promoted to Rank 1 for predictive typing)
-        if (contextKey.isNotEmpty()) {
-            val pred = predictor ?: (context?.let { NextPhrasePredictor.getInstance(it) })
-            if (pred != null) {
-                val nextPredictions = pred.predict(contextKey, textBeforeCursor = contextPrefix, suggestPeriod = false)
-                for (cand in nextPredictions) {
-                    val candReading = JapaneseKanaUtils.normalizeReading(cand.reading)
-                    if (candReading.startsWith(normalized) && cand.surface != normalized) {
-                        val collocPriority = if (cand.source == "canonical_projected") 4.5f else 5.0f
-                        addCandidate(
-                            cand.copy(
-                                isPrediction = true,
-                                source = "context_collocation",
-                                priority = collocPriority
-                            )
-                        )
+        // 0. Context-aware Bigram & Collocation Prefix Completions (1, 2, or N chars)
+        var contextSelection: BigramPrefixMatcher.ContextCollocationSelection? = null
+        var remainingUnresolved: MutableMap<String, ConversionCandidate>? = null
+        if ((contextKey.isNotEmpty() || effectiveLast.isNotEmpty()) && pred != null) {
+            val nextPredictions = pred.predict(effectiveLast, textBeforeCursor = contextPrefix, suggestPeriod = false)
+            val sel = BigramPrefixMatcher.selectMatchingContextCandidates(
+                nextPredictions = nextPredictions,
+                normalizedInput = normalized,
+                historyReadingsForSurface = { surface ->
+                    synchronized(historyLock) { surfaceToHistoryReadings[surface]?.toList() ?: emptyList() }
+                },
+                exactSurfaceReading = { surface -> surfaceToReadingMap[surface] },
+                inferReading = ::inferReading
+            )
+            contextSelection = sel
+            for (cand in sel.exactMatches) addCandidate(cand)
+            if (sel.unresolvedUserBigrams.isNotEmpty()) {
+                val pending = LinkedHashMap(sel.unresolvedUserBigrams)
+                if (activeMmapDictionaries.isNotEmpty()) {
+                    for (entry in activeMmapDictionaries) {
+                        if (pending.isEmpty()) break
+                        val resolved = entry.dict.resolveReadingsForSurfacesWithPrefix(normalized, pending.keys)
+                        for ((surface, reading) in resolved) {
+                            val normReading = JapaneseKanaUtils.normalizeReading(reading)
+                            if (normReading.startsWith(normalized, ignoreCase = true)) {
+                                val bigramCand = pending.remove(surface) ?: continue
+                                pred.cacheInferredReading(surface, normReading)
+                                addCandidate(
+                                    bigramCand.copy(
+                                        reading = normReading,
+                                        isPrediction = normReading.length > normalized.length,
+                                        source = "context_collocation",
+                                        priority = 5.5f,
+                                        obsPenalty = 0.0f,
+                                        historyCount = maxOf(1, bigramCand.historyCount)
+                                    )
+                                )
+                            }
+                        }
                     }
                 }
-                // Keep direct 1st-order context collocations (5.0f) ahead of projected multi-word continuations (4.5f)
-                result.sortByDescending { it.priority }
+                remainingUnresolved = pending
             }
         }
 
@@ -1377,9 +1417,15 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
             }
 
             // 5.2. Predictive prefix matches from Mmap dictionaries
-            val mmapPrefixes = queryAllMmapPrefixTokens(normalized, maxCount = 10)
-            for (cand in mmapPrefixes) {
-                addCandidate(cand)
+            for (cand in queryAllMmapPrefixTokens(normalized, maxCount = 10)) addCandidate(cand)
+            contextSelection?.let { sel ->
+                val unresolved = remainingUnresolved
+                if (!unresolved.isNullOrEmpty()) {
+                    BigramPrefixMatcher.promoteUnresolvedBigramsInResult(result, unresolved) { s, r ->
+                        pred?.cacheInferredReading(s, r)
+                    }
+                }
+                for (cand in sel.voicedUserBigrams) addCandidate(cand)
             }
 
             // 5.5 Compound Multi-Bunsetsu Chunk Prediction (B3: Dynamic Multi-Bunsetsu Tail Rollout)
@@ -1673,88 +1719,58 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
         return rerankCandidatesWithStatus(contextPrefix, baseCandidates).first
     }
 
-    private fun prioritizeByHistory(
-        candidates: List<ConversionCandidate>,
-        targetReading: String = ""
-    ): List<ConversionCandidate> {
+    private fun prioritizeByHistory(candidates: List<ConversionCandidate>, targetReading: String = ""): List<ConversionCandidate> {
         val enriched = synchronized(historyLock) {
             candidates.map { cand ->
                 val key = "${cand.reading}:${cand.surface}"
                 val count = historyMap[key] ?: 0
                 val ts = historyLastUsedMap[key] ?: 0L
-                if (count > 0 || ts > 0L) cand.copy(historyCount = count, lastUsedAtMs = ts) else cand
+                if (count > 0 || ts > 0L) {
+                    cand.copy(historyCount = maxOf(cand.historyCount, count), lastUsedAtMs = maxOf(cand.lastUsedAtMs, ts))
+                } else cand
             }
         }
         val userCandidates = enriched.filter { it.source == "user" && it.obsPenalty == 0.0f }
         val nonUserCandidates = enriched.filter { !(it.source == "user" && it.obsPenalty == 0.0f) }
-
         val sortedNonUser = nonUserCandidates.sortedWith { a, b ->
             val aIsColloc = a.source == "context_collocation"
             val bIsColloc = b.source == "context_collocation"
             if (aIsColloc != bIsColloc) {
                 if (aIsColloc) -1 else 1
             } else if (aIsColloc && bIsColloc) {
-                b.historyCount.compareTo(a.historyCount)
+                b.historyCount.compareTo(a.historyCount).takeIf { it != 0 } ?: b.priority.compareTo(a.priority)
             } else {
                 val aIsFull = targetReading.isEmpty() || (a.reading == targetReading && !a.isPrediction && a.source != "viterbi_prefix")
                 val bIsFull = targetReading.isEmpty() || (b.reading == targetReading && !b.isPrediction && b.source != "viterbi_prefix")
-                val histA = if (aIsFull) a.historyCount else 0
-                val histB = if (bIsFull) b.historyCount else 0
-                histB.compareTo(histA)
+                (if (bIsFull) b.historyCount else 0).compareTo(if (aIsFull) a.historyCount else 0)
             }
         }
-
         return userCandidates + sortedNonUser
     }
 
-    private data class MatchedTrieNode(
-        val node: TrieNode?,
-        val reading: String,
-        val voicingDistance: Int,
-        val typoCostPenalty: Int = 0
-    )
+    private data class MatchedTrieNode(val node: TrieNode?, val reading: String, val voicingDistance: Int, val typoCostPenalty: Int = 0)
 
-    private fun hasAnyMmapPrefix(prefix: String): Boolean {
-        val dicts = activeMmapDictionaries
-        if (dicts.isEmpty()) return false
-        for (entry in dicts) {
-            if (entry.dict.hasAnyPrefix(prefix)) return true
-        }
-        return false
-    }
+    private fun hasAnyMmapPrefix(prefix: String): Boolean = activeMmapDictionaries.any { it.dict.hasAnyPrefix(prefix) }
 
-    /**
-     * Traverses both the in-memory Trie and Mmap dictionaries (via O(log N) prefix oracle) with dynamic branching for:
-     * 1. Voiced (濁音), semi-voiced (半濁音), and small-kana (小書き仮名) expansions.
-     * 2. Flick typing error expansions (incomplete flick / "a"-row fallback and adjacent 12-keys).
-     * Pruning is performed on-the-fly: non-existent branches in the Japanese lexicon are immediately discarded.
-     */
+    /** Traverses Trie and Mmap dictionaries with voicing, small-kana, and flick-typo expansions. */
     private fun findMatchingTrieNodes(normalized: String, maxVoicingDistance: Int = 2): List<MatchedTrieNode> {
         if (normalized.isEmpty()) return emptyList()
         var currentPaths = listOf(MatchedTrieNode(root, "", 0, 0))
-
         for (i in normalized.indices) {
             val originalChar = normalized[i]
             val voicingExpansions = JapaneseKanaUtils.getPhoneticModifierExpansions(originalChar)
             val flickExpansions = JapaneseKanaUtils.getFlickTypoExpansions(originalChar)
-
             val nextPaths = ArrayList<MatchedTrieNode>(currentPaths.size * (voicingExpansions.size + flickExpansions.size))
-
             for (path in currentPaths) {
-                // 1. Phonetic modifier expansions (including exact original char)
                 for (candidateChar in voicingExpansions) {
-                    val isVoicingChange = (candidateChar != originalChar)
-                    val newDistance = path.voicingDistance + (if (isVoicingChange) 1 else 0)
+                    val newDistance = path.voicingDistance + (if (candidateChar != originalChar) 1 else 0)
                     if (newDistance > maxVoicingDistance) continue
-
                     val nextReading = path.reading + candidateChar
                     val childNode = path.node?.children?.get(candidateChar)
                     if (childNode != null || hasAnyMmapPrefix(nextReading)) {
                         nextPaths.add(MatchedTrieNode(childNode, nextReading, newDistance, path.typoCostPenalty))
                     }
                 }
-
-                // 2. Flick typing error expansions (only if path hasn't accumulated heavy penalties already)
                 if (path.voicingDistance == 0 && path.typoCostPenalty == 0) {
                     for (flick in flickExpansions) {
                         val nextReading = path.reading + flick.char
@@ -1769,153 +1785,120 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
             currentPaths = if (nextPaths.size > 28) {
                 nextPaths.sortBy { it.voicingDistance * 1200 + it.typoCostPenalty + (it.node?.minCostInSubtree ?: 3000) }
                 nextPaths.subList(0, 28)
-            } else {
-                nextPaths
-            }
+            } else nextPaths
         }
         return currentPaths
     }
 
-    private fun collectPrefixWords(
-        startNode: TrieNode,
-        baseReading: String,
-        outList: MutableList<Pair<String, WordEntry>>,
-        maxCount: Int
-    ) {
+    private fun collectPrefixWords(startNode: TrieNode, baseReading: String, outList: MutableList<Pair<String, WordEntry>>, maxCount: Int) {
         val queue = ArrayDeque<Pair<String, TrieNode>>()
         queue.add(Pair(baseReading, startNode))
-
         while (queue.isNotEmpty() && outList.size < maxCount) {
             val (currentReading, currentNode) = queue.removeFirst()
-
             if (currentNode !== startNode) {
-                val countToAdd = minOf(3, currentNode.words.size)
-                for (i in 0 until countToAdd) {
+                for (i in 0 until minOf(3, currentNode.words.size)) {
                     outList.add(Pair(currentReading, currentNode.words[i]))
                     if (outList.size >= maxCount) return
                 }
             }
-
-            val sortedChildren = currentNode.children.entries.sortedBy { it.value.minCostInSubtree }
-            for ((ch, childNode) in sortedChildren) {
+            for ((ch, childNode) in currentNode.children.entries.sortedBy { it.value.minCostInSubtree }) {
                 queue.add(Pair(currentReading + ch, childNode))
             }
         }
     }
 
-    /**
-     * Records candidate selection in LRU history to prioritize frequent words.
-     */
-    fun commitCandidate(candidate: ConversionCandidate) {
-        if (candidate.source == JapaneseDateCandidateGenerator.SOURCE_DATE) {
-            return
+    private fun indexHistoryKeyLocked(key: String) {
+        val sep = key.indexOf(':')
+        if (sep <= 0 || sep >= key.length - 1) return
+        val reading = key.substring(0, sep)
+        val surface = key.substring(sep + 1)
+        if (reading.isNotBlank() && surface.isNotBlank() && reading != surface) {
+            surfaceToHistoryReadings.getOrPut(surface) { LinkedHashSet() }.add(reading)
         }
+    }
+
+    private fun rebuildHistoryReadingIndexLocked() {
+        surfaceToHistoryReadings.clear()
+        for (key in historyMap.keys) indexHistoryKeyLocked(key)
+    }
+
+    /** Records candidate selection in LRU history to prioritize frequent words. */
+    fun commitCandidate(candidate: ConversionCandidate) {
+        if (candidate.source == JapaneseDateCandidateGenerator.SOURCE_DATE) return
         ensureHistoryLoaded()
         val key = "${candidate.reading}:${candidate.surface}"
         val nowMs = System.currentTimeMillis()
         synchronized(historyLock) {
-            val currentCount = historyMap[key] ?: 0
-            historyMap[key] = (currentCount + 1).coerceAtMost(100_000)
+            historyMap[key] = ((historyMap[key] ?: 0) + 1).coerceAtMost(100_000)
             historyLastUsedMap[key] = nowMs
+            indexHistoryKeyLocked(key)
             if (historyMap.size > MAX_HISTORY_WORDS) {
-                val oldestKey = historyMap.keys.firstOrNull()
-                if (oldestKey != null) {
-                    historyMap.remove(oldestKey)
-                    historyLastUsedMap.remove(oldestKey)
+                historyMap.keys.firstOrNull()?.let { oldest ->
+                    historyMap.remove(oldest)
+                    historyLastUsedMap.remove(oldest)
+                    rebuildHistoryReadingIndexLocked()
                 }
             }
         }
         clearMemoryCache()
         scheduleSaveHistory()
-        context?.let { ctx ->
-            try {
-                UserHistorySyncManager.getInstance(ctx).notifyHistoryMutated()
-            } catch (e: Exception) {
-                // Ignore if sync manager is not ready
-            }
-        }
+        context?.let { ctx -> try { UserHistorySyncManager.getInstance(ctx).notifyHistoryMutated() } catch (_: Exception) {} }
     }
 
-    /**
-     * Returns an immutable snapshot copy of current Unigram history.
-     */
     fun getHistorySnapshot(): Map<String, Int> {
         ensureHistoryLoaded()
-        return synchronized(historyLock) {
-            LinkedHashMap(historyMap)
-        }
+        return synchronized(historyLock) { LinkedHashMap(historyMap) }
     }
 
-    /**
-     * Safely merges remote unigram history entries using idempotent 3-Way Delta Merge:
-     * Delta_L(k) = max(0, L(k) - B(k))
-     * M(k) = min(100_000, max(R(k), B(k)) + Delta_L(k))
-     */
+    /** Safely merges remote unigram history entries using idempotent 3-Way Delta Merge. */
     fun mergeHistoryDelta(remoteHistory: Map<String, Int>, baseHistory: Map<String, Int>) {
         if (remoteHistory.isEmpty() && baseHistory.isEmpty()) return
         ensureHistoryLoaded()
         synchronized(historyLock) {
-            val allKeys = LinkedHashSet<String>()
-            allKeys.addAll(historyMap.keys)
-            allKeys.addAll(remoteHistory.keys)
-            allKeys.addAll(baseHistory.keys)
-
+            val allKeys = LinkedHashSet<String>().apply {
+                addAll(historyMap.keys); addAll(remoteHistory.keys); addAll(baseHistory.keys)
+            }
             for (key in allKeys) {
                 if (key.isBlank()) continue
                 val localCount = historyMap[key] ?: 0
                 val baseCount = baseHistory[key] ?: 0
                 val remoteCount = remoteHistory[key] ?: 0
-
-                val deltaL = maxOf(0, localCount - baseCount)
-                val baseOrRemote = maxOf(remoteCount, baseCount)
-                val merged = (baseOrRemote + deltaL).coerceIn(0, 100_000)
-
-                if (merged > 0) {
-                    historyMap[key] = merged
-                } else {
-                    historyMap.remove(key)
-                }
+                val merged = (maxOf(remoteCount, baseCount) + maxOf(0, localCount - baseCount)).coerceIn(0, 100_000)
+                if (merged > 0) historyMap[key] = merged else historyMap.remove(key)
             }
-
             while (historyMap.size > MAX_HISTORY_WORDS) {
-                val oldestKey = historyMap.keys.firstOrNull() ?: break
-                historyMap.remove(oldestKey)
+                historyMap.remove(historyMap.keys.firstOrNull() ?: break)
             }
+            rebuildHistoryReadingIndexLocked()
         }
         clearMemoryCache()
         scheduleSaveHistory(immediate = true)
     }
 
-    /**
-     * Safely merges remote unigram history entries using idempotent Max-Merge (Fallback).
-     */
+    /** Safely merges remote unigram history entries using idempotent Max-Merge (Fallback). */
     fun mergeHistory(remoteHistory: Map<String, Int>) {
         if (remoteHistory.isEmpty()) return
         ensureHistoryLoaded()
         synchronized(historyLock) {
             for ((key, remoteCount) in remoteHistory) {
                 if (key.isBlank() || remoteCount <= 0) continue
-                val localCount = historyMap[key] ?: 0
-                val mergedCount = maxOf(localCount, remoteCount).coerceAtMost(100_000)
-                historyMap[key] = mergedCount
+                historyMap[key] = maxOf(historyMap[key] ?: 0, remoteCount).coerceAtMost(100_000)
             }
             while (historyMap.size > MAX_HISTORY_WORDS) {
-                val oldestKey = historyMap.keys.firstOrNull() ?: break
-                historyMap.remove(oldestKey)
+                historyMap.remove(historyMap.keys.firstOrNull() ?: break)
             }
+            rebuildHistoryReadingIndexLocked()
         }
         clearMemoryCache()
         scheduleSaveHistory(immediate = true)
     }
 
-    /**
-     * Clears all unigram user selection history.
-     */
     fun clearHistory() {
         ensureHistoryLoaded()
         synchronized(historyLock) {
             historyMap.clear()
             historyLastUsedMap.clear()
+            surfaceToHistoryReadings.clear()
         }
         clearMemoryCache()
         scheduleSaveHistory(immediate = true)
@@ -1924,9 +1907,7 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
     private fun scheduleSaveHistory(immediate: Boolean = false) {
         saveHistoryJob?.cancel()
         saveHistoryJob = ioScope.launch {
-            if (!immediate) {
-                delay(1200L) // 1.2s debounce to coalesce fast continuous typing commits
-            }
+            if (!immediate) delay(1200L)
             saveHistory()
         }
     }
@@ -1935,8 +1916,7 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
         val file = historyFile ?: return
         try {
             if (file.exists()) {
-                val jsonStr = file.readText(Charsets.UTF_8)
-                val json = JSONObject(jsonStr)
+                val json = JSONObject(file.readText(Charsets.UTF_8))
                 val keys = json.keys()
                 synchronized(historyLock) {
                     historyMap.clear()
@@ -1944,6 +1924,7 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
                         val k = keys.next()
                         historyMap[k] = json.optInt(k, 1)
                     }
+                    rebuildHistoryReadingIndexLocked()
                 }
             }
             val tsFile = historyTimestampFile

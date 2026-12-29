@@ -12,6 +12,7 @@ import com.example.myasr.context.english.domain.EnglishAssistJudgement
 import com.example.myasr.context.english.domain.EnglishCapitalizationAnalyzer
 import com.example.myasr.context.english.domain.EnglishCaseModel
 import com.example.myasr.context.english.domain.EnglishDictionaryUtils
+import com.example.myasr.context.english.domain.EnglishHistoryBigramHelper
 import com.example.myasr.context.english.domain.InputFieldCapPolicy
 import com.example.myasr.context.english.domain.SentenceBoundaryDetector
 import com.example.myasr.context.english.domain.SwipeVocabularyJudgement
@@ -1099,7 +1100,7 @@ class VoiceInputMethodService : InputMethodService() {
                 clipboardSuggestionPolicy.onUserTypingOrVoiceAction(android.os.SystemClock.uptimeMillis())
 
                 if (flickKeyboardView?.currentMode == JapaneseKanaUtils.KeyboardMode.ALPHABET &&
-                    candidate.source in listOf("english_typo", "english_gec", "user_english", "english_cap", "raw")
+                    candidate.source in listOf("english_typo", "english_gec", "user_english", "english_cap", EnglishHistoryBigramHelper.SOURCE_ENGLISH_HISTORY_BIGRAM, "raw")
                 ) {
                     val rawWord = candidate.reading
                     val replaceLength = if (candidate.source == "english_gec") {
@@ -1168,7 +1169,7 @@ class VoiceInputMethodService : InputMethodService() {
                     nextPhrasePredictor.recordTransitionWithToken(
                         prevPhrase,
                         committedSurface,
-                        currentReading = candidate.reading
+                        currentReading = resolveBigramReading(committedSurface, candidate.reading)
                     )
                 } else {
                     null
@@ -1237,7 +1238,7 @@ class VoiceInputMethodService : InputMethodService() {
                     audioRecorder.notifyUserTyping()
 
                     if (hadKeyboardComposing && prevPhrase.isNotEmpty() && currentLearningPrivacyDecision().allowNextPhraseHistory) {
-                        nextPhrasePredictor.recordTransition(prevPhrase, readingBefore)
+                        nextPhrasePredictor.recordTransition(prevPhrase, readingBefore, resolveBigramReading(readingBefore))
                     }
                     syncKeyboardState()
 
@@ -1425,7 +1426,7 @@ class VoiceInputMethodService : InputMethodService() {
                             prevPhrase.isNotEmpty() &&
                             committed.isNotEmpty()
                         ) {
-                            nextPhrasePredictor.recordTransitionWithToken(prevPhrase, committed)
+                            nextPhrasePredictor.recordTransitionWithToken(prevPhrase, committed, resolveBigramReading(committed))
                         } else {
                             null
                         }
@@ -1599,6 +1600,9 @@ class VoiceInputMethodService : InputMethodService() {
         }
     }
 
+    private fun resolveBigramReading(surface: String, rawReading: String = surface): String =
+        if (rawReading.isNotBlank() && rawReading != surface) rawReading else kanaKanjiEngine.resolvePreferredReading(surface)
+
     private fun updateCandidates() {
         nextPhrasePredictionGeneration++
         if (!arbitrator.isKeyboardComposing()) {
@@ -1639,7 +1643,11 @@ class VoiceInputMethodService : InputMethodService() {
         isCurrentCandidatesReranked = false
         updateDebugSlmBadge(null)
 
-        val baseCandidates = kanaKanjiEngine.getBaseCandidates(reading, contextPrefix = textBeforeCursor)
+        val baseCandidates = kanaKanjiEngine.getBaseCandidates(
+            reading,
+            contextPrefix = textBeforeCursor,
+            lastCommittedPhrase = if (privacy.allowContextPredictionAndWarm) arbitrator.previousCommittedPhrase else ""
+        )
 
         val isRerankEnabled = KeyboardHeightManager.isSlmRerankEnabled(this)
         val isSlmReady = LlmReranker.getInstance(this).isReady()
@@ -2014,7 +2022,7 @@ class VoiceInputMethodService : InputMethodService() {
                 prevPhrase.isNotEmpty() &&
                 reading.isNotEmpty()
             ) {
-                nextPhrasePredictor.recordTransitionWithToken(prevPhrase, reading)
+                nextPhrasePredictor.recordTransitionWithToken(prevPhrase, reading, resolveBigramReading(reading))
             } else {
                 null
             }
@@ -2779,10 +2787,21 @@ class VoiceInputMethodService : InputMethodService() {
             EnglishCapitalizationAnalyzer.CapitalizationResult(EnglishCapitalizationAnalyzer.CapitalizationType.NONE, null)
         }
 
-        // For very short words (length < 2), only show candidates if capitalization or acronym applies (e.g. "i" -> "I")
+        val historyBigramCandidates = if (privacy.allowContextPredictionAndWarm) {
+            EnglishHistoryBigramHelper.suggestPrefixCandidates(
+                precedingContext = extracted.precedingContext,
+                rawWord = rawWord,
+                predictor = nextPhrasePredictor
+            )
+        } else {
+            emptyList()
+        }
+
+        // For very short words (length < 2), allow candidates when capitalization or history bigram prefix applies
         val wordEligibility = EnglishAssistJudgement.judgeWordCandidateEligibility(
             rawWord = rawWord,
-            hasPrimaryCapitalizationCandidate = capResult.primaryCandidate != null || capResult.additionalCandidates.isNotEmpty()
+            hasPrimaryCapitalizationCandidate = capResult.primaryCandidate != null || capResult.additionalCandidates.isNotEmpty(),
+            hasHistoryBigramPrefixCandidate = historyBigramCandidates.isNotEmpty()
         )
         if (!wordEligibility.decision) {
             updateDebugSlmBadge(null)
@@ -2834,7 +2853,8 @@ class VoiceInputMethodService : InputMethodService() {
                 fieldPolicy = fieldPolicy,
                 isShiftActive = isShiftActive,
                 userCandidates = userCandidates,
-                lexiconSuggestions = mergedSuggestions
+                lexiconSuggestions = mergedSuggestions,
+                historyBigramCandidates = historyBigramCandidates
             )
 
             // 6. Contextual Language Model Reranking (SLM)
@@ -3499,7 +3519,7 @@ class VoiceInputMethodService : InputMethodService() {
             }
 
             if (!suppressLearning && hadKeyboardComposing && prevPhrase.isNotEmpty() && readingBefore.isNotEmpty()) {
-                nextPhrasePredictor.recordTransition(prevPhrase, readingBefore)
+                nextPhrasePredictor.recordTransition(prevPhrase, readingBefore, resolveBigramReading(readingBefore))
             }
             if (!suppressLearning && text.length <= 256) {
                 recordEnglishForAdaptiveSwipe(

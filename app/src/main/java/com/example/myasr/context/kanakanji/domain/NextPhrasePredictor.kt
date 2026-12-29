@@ -10,7 +10,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.json.JSONObject
 import java.io.File
 
 /**
@@ -23,7 +22,10 @@ import java.io.File
  * 3. Grammatical Particle & Auxiliary Continuation
  * 4. Contextual & Temporal Sentence-Start Heuristics
  */
-class NextPhrasePredictor internal constructor(private val context: Context? = null) {
+class NextPhrasePredictor internal constructor(
+    private val context: Context? = null,
+    storageDir: File? = context?.filesDir
+) {
 
     data class CollocationEntry(
         val surface: String,
@@ -47,8 +49,9 @@ class NextPhrasePredictor internal constructor(private val context: Context? = n
     private val TAG = "NextPhrasePredictor"
     private val scope = CoroutineScope(Dispatchers.IO)
     private var saveHistoryJob: Job? = null
-    private val cacheFile = context?.let { File(it.filesDir, "next_phrase_cache.json") }
-    private val timestampFile = context?.let { File(it.filesDir, "next_phrase_timestamps.json") }
+    private val cacheFile = storageDir?.let { File(it, "next_phrase_cache.json") }
+    private val timestampFile = storageDir?.let { File(it, "next_phrase_timestamps.json") }
+    private val readingsFile = storageDir?.let { File(it, "next_phrase_readings.json") }
 
     // Constants for 5MB RAM cap:
     // 4,000 prefix keys x 16 continuations = max 32,000 bigram pairs (< 5MB RAM)
@@ -482,6 +485,10 @@ class NextPhrasePredictor internal constructor(private val context: Context? = n
     @Volatile
     private var isHistoryLoaded = false
 
+    @Volatile
+    var historyVersion: Long = 0L
+        private set
+
     init {
         if (cacheFile != null) {
             scope.launch {
@@ -577,6 +584,7 @@ class NextPhrasePredictor internal constructor(private val context: Context? = n
             lastCommittedContentPhrase = curr
         }
 
+        historyVersion++
         scheduleSaveHistory()
         context?.let { ctx ->
             try {
@@ -633,6 +641,7 @@ class NextPhrasePredictor internal constructor(private val context: Context? = n
                 bigramReadings.remove(token.readingKeyAdded)
             }
         }
+        historyVersion++
         scheduleSaveHistory()
     }
 
@@ -767,67 +776,36 @@ class NextPhrasePredictor internal constructor(private val context: Context? = n
             anchor.skipBigramKey
         }
 
-        // 1. User Bigram History Cache (Highest Priority: 2nd-order Skip-Bigram -> 1st-order Bigram)
-        if (effectiveSkipKey != null) {
-            ensureHistoryLoaded()
-            val skipNextMap = bigramHistory[effectiveSkipKey]
-            if (skipNextMap != null) {
-                val tsMap = bigramLastUsed[effectiveSkipKey]
-                for (entry in skipNextMap.entries.sortedByDescending { it.value }) {
-                    val entryReading = bigramReadings[entry.key] ?: entry.key
+        // 1. User Bigram History Cache (Highest Priority: 2nd-order Skip-Bigram -> multi-char suffix / 1st-order Bigram)
+        ensureHistoryLoaded()
+        if (bigramHistory.isNotEmpty()) {
+            fun addUserBigramEntries(mapKey: String, source: String) {
+                val map = bigramHistory[mapKey] ?: return
+                val tsMap = bigramLastUsed[mapKey]
+                for (entry in map.entries.sortedByDescending { it.value }) {
                     addCandidate(
                         ConversionCandidate(
                             surface = entry.key,
-                            reading = entryReading,
+                            reading = bigramReadings[entry.key] ?: entry.key,
                             isPrediction = true,
-                            source = "history_skip_bigram",
+                            source = source,
                             historyCount = entry.value,
                             lastUsedAtMs = tsMap?.get(entry.key) ?: 0L
                         )
                     )
                 }
             }
-        }
-
-        if (cleanLast.isNotEmpty()) {
-            ensureHistoryLoaded()
-            val userNextMap = bigramHistory[cleanLast]
-            if (userNextMap != null) {
-                val tsMap = bigramLastUsed[cleanLast]
-                val sortedUserNext = userNextMap.entries.sortedByDescending { it.value }
-                for (entry in sortedUserNext) {
-                    val entryReading = bigramReadings[entry.key] ?: entry.key
-                    addCandidate(
-                        ConversionCandidate(
-                            surface = entry.key,
-                            reading = entryReading,
-                            isPrediction = true,
-                            source = "history_bigram",
-                            historyCount = entry.value,
-                            lastUsedAtMs = tsMap?.get(entry.key) ?: 0L
-                        )
-                    )
+            if (effectiveSkipKey != null) addUserBigramEntries(effectiveSkipKey, "history_skip_bigram")
+            for (rawKey in BigramPrefixMatcher.extractBigramLookupKeys(lastPhrase, textBeforeCursor)) {
+                if (bigramHistory.containsKey(rawKey)) {
+                    addUserBigramEntries(rawKey, "history_bigram")
                 }
-            }
-        }
-
-        if (trailingParticle != null && trailingParticle != cleanLast) {
-            ensureHistoryLoaded()
-            val particleNextMap = bigramHistory[trailingParticle]
-            if (particleNextMap != null) {
-                val tsMap = bigramLastUsed[trailingParticle]
-                for (entry in particleNextMap.entries.sortedByDescending { it.value }) {
-                    val entryReading = bigramReadings[entry.key] ?: entry.key
-                    addCandidate(
-                        ConversionCandidate(
-                            surface = entry.key,
-                            reading = entryReading,
-                            isPrediction = true,
-                            source = "history_bigram",
-                            historyCount = entry.value,
-                            lastUsedAtMs = tsMap?.get(entry.key) ?: 0L
-                        )
-                    )
+                if (rawKey.any { it in 'a'..'z' || it in 'A'..'Z' }) {
+                    for (variant in BigramPrefixMatcher.resolveAsciiCaseVariants(rawKey)) {
+                        if (variant != rawKey && bigramHistory.containsKey(variant)) {
+                            addUserBigramEntries(variant, "history_bigram")
+                        }
+                    }
                 }
             }
         }
@@ -984,51 +962,126 @@ class NextPhrasePredictor internal constructor(private val context: Context? = n
     }
 
     @Synchronized
+    fun cacheInferredReading(surface: String, reading: String) {
+        ensureHistoryLoaded()
+        val s = surface.trim()
+        val r = reading.trim()
+        if (s.isEmpty() || r.isEmpty() || r == s || bigramReadings[s] == r) return
+        bigramReadings[s] = r
+        historyVersion++
+        scheduleSaveHistory()
+    }
+
+    @Synchronized
+    fun cacheInferredReadings(readings: Map<String, String>) {
+        if (readings.isEmpty()) return
+        ensureHistoryLoaded()
+        var changed = false
+        for ((surface, reading) in readings) {
+            val s = surface.trim()
+            val r = reading.trim()
+            if (s.isNotEmpty() && r.isNotEmpty() && r != s && bigramReadings[s] != r) {
+                bigramReadings[s] = r
+                changed = true
+            }
+        }
+        if (changed) {
+            historyVersion++
+            scheduleSaveHistory()
+        }
+    }
+
+    @Synchronized
+    fun getUnresolvedKanjiTargets(): Set<String> {
+        ensureHistoryLoaded()
+        if (bigramHistory.isEmpty()) return emptySet()
+        val missing = LinkedHashSet<String>()
+        for (map in bigramHistory.values) {
+            for (surface in map.keys) {
+                if (BigramPrefixMatcher.containsKanji(surface) && !bigramReadings.containsKey(surface)) {
+                    missing.add(surface)
+                }
+            }
+        }
+        return missing
+    }
+
+    @Synchronized
+    fun predictUserBigramContinuations(
+        textBeforeCursor: String,
+        lastPhrase: String = ""
+    ): List<ConversionCandidate> {
+        ensureHistoryLoaded()
+        if (bigramHistory.isEmpty()) return emptyList()
+        val result = ArrayList<ConversionCandidate>()
+        val seen = HashSet<String>()
+        fun emit(mapKey: String, source: String) {
+            val map = bigramHistory[mapKey] ?: return
+            val tsMap = bigramLastUsed[mapKey]
+            for (entry in map.entries.sortedByDescending { it.value }) {
+                val surface = entry.key.trim { it.isWhitespace() || it == '\u3000' }
+                if (surface.isEmpty() || !seen.add(surface)) continue
+                result.add(
+                    ConversionCandidate(
+                        surface = surface,
+                        reading = bigramReadings[entry.key] ?: surface,
+                        isPrediction = true,
+                        source = source,
+                        historyCount = entry.value,
+                        lastUsedAtMs = tsMap?.get(entry.key) ?: 0L
+                    )
+                )
+            }
+        }
+        val anchor = JapaneseKanaUtils.extractTrailingContentAndParticle(textBeforeCursor.ifEmpty { lastPhrase })
+        anchor.skipBigramKey?.let { emit(it, "history_skip_bigram") }
+        for (rawKey in BigramPrefixMatcher.extractBigramLookupKeys(lastPhrase, textBeforeCursor)) {
+            if (bigramHistory.containsKey(rawKey)) {
+                emit(rawKey, "history_bigram")
+            } else {
+                for (variant in BigramPrefixMatcher.resolveAsciiCaseVariants(rawKey)) {
+                    if (variant != rawKey && bigramHistory.containsKey(variant)) {
+                        emit(variant, "history_bigram")
+                    }
+                }
+            }
+        }
+        return result
+    }
+
+    @Synchronized
     fun clearHistory() {
         ensureHistoryLoaded()
         bigramHistory.clear()
+        bigramLastUsed.clear()
         bigramReadings.clear()
         totalBigramPairs = 0
         lastCommittedContentPhrase = ""
+        historyVersion++
         scheduleSaveHistory(immediate = true)
     }
 
-    /**
-     * Returns an immutable snapshot copy of the current bigram history.
-     */
     @Synchronized
     fun getHistorySnapshot(): Map<String, Map<String, Int>> {
         ensureHistoryLoaded()
         val copy = LinkedHashMap<String, Map<String, Int>>(bigramHistory.size)
-        for ((k, v) in bigramHistory) {
-            copy[k] = LinkedHashMap(v)
-        }
+        for ((k, v) in bigramHistory) copy[k] = LinkedHashMap(v)
         return copy
     }
 
-    /**
-     * Total number of unique bigram pairs currently held in memory.
-     */
     @Synchronized
     fun getTotalBigramPairs(): Int {
         ensureHistoryLoaded()
         return totalBigramPairs
     }
 
-    /**
-     * Number of unique previous phrase keys in memory.
-     */
     @Synchronized
     fun getPrefixKeyCount(): Int {
         ensureHistoryLoaded()
         return bigramHistory.size
     }
 
-    /**
-     * Safely merges remote bigram history entries using idempotent 3-Way Delta Merge:
-     * Delta_L(prev, curr) = max(0, L - B)
-     * M(prev, curr) = min(100_000, max(R, B) + Delta_L)
-     */
+    /** Safely merges remote bigram history entries using idempotent 3-Way Delta Merge. */
     @Synchronized
     fun mergeHistoryDelta(
         remoteBigram: Map<String, Map<String, Int>>,
@@ -1051,208 +1104,117 @@ class NextPhrasePredictor internal constructor(private val context: Context? = n
             val allCurrKeys = LinkedHashSet<String>()
             allCurrKeys.addAll(localNextMap.keys)
             allCurrKeys.addAll(remoteNextMap.keys)
-            allCurrKeys.addAll(baseCurrKeys(baseNextMap))
+            allCurrKeys.addAll(baseNextMap.keys)
 
             for (curr in allCurrKeys) {
                 if (curr.isBlank()) continue
                 val localCount = localNextMap.getOrDefault(curr, 0)
                 val baseCount = baseNextMap.getOrDefault(curr, 0)
                 val remoteCount = remoteNextMap.getOrDefault(curr, 0)
-
-                val deltaL = maxOf(0, localCount - baseCount)
-                val baseOrRemote = maxOf(remoteCount, baseCount)
-                val merged = (baseOrRemote + deltaL).coerceIn(0, 100_000)
+                val merged = (maxOf(remoteCount, baseCount) + maxOf(0, localCount - baseCount)).coerceIn(0, 100_000)
 
                 val existed = localNextMap.containsKey(curr)
                 if (merged > 0) {
                     localNextMap[curr] = merged
-                    if (!existed) {
-                        totalBigramPairs++
-                    }
+                    if (!existed) totalBigramPairs++
                 } else if (existed) {
                     localNextMap.remove(curr)
                     totalBigramPairs--
                 }
             }
 
-            // Cap continuations for this key
             if (localNextMap.size > MAX_CONTINUATIONS_PER_KEY) {
-                val toRemove = localNextMap.entries.sortedBy { it.value }
-                    .take(localNextMap.size - MAX_CONTINUATIONS_PER_KEY)
-                for (rem in toRemove) {
+                for (rem in localNextMap.entries.sortedBy { it.value }.take(localNextMap.size - MAX_CONTINUATIONS_PER_KEY)) {
                     localNextMap.remove(rem.key)
                     totalBigramPairs--
                 }
             }
         }
-
-        // Cap prefix keys
-        while (bigramHistory.size > MAX_PREFIX_KEYS) {
-            val oldestKey = bigramHistory.keys.firstOrNull() ?: break
-            val removedMap = bigramHistory.remove(oldestKey)
-            if (removedMap != null) totalBigramPairs -= removedMap.size
-        }
-
-        // Cap global total pairs
-        while (totalBigramPairs > MAX_TOTAL_BIGRAM_PAIRS && bigramHistory.isNotEmpty()) {
-            val oldestKey = bigramHistory.keys.firstOrNull() ?: break
-            val removedMap = bigramHistory.remove(oldestKey)
-            if (removedMap != null) totalBigramPairs -= removedMap.size
-        }
-
+        enforceGlobalHistoryCaps()
+        historyVersion++
         scheduleSaveHistory(immediate = true)
     }
 
-    private fun baseCurrKeys(baseNextMap: Map<String, Int>): Set<String> = baseNextMap.keys
-
-    /**
-     * Safely merges remote bigram history entries using idempotent Max-Merge (Fallback).
-     */
+    /** Safely merges remote bigram history entries using idempotent Max-Merge (Fallback). */
     @Synchronized
     fun mergeHistory(remoteBigram: Map<String, Map<String, Int>>) {
         if (remoteBigram.isEmpty()) return
-
         for ((prev, nextMap) in remoteBigram) {
             if (prev.isBlank() || nextMap.isEmpty()) continue
             val localNextMap = bigramHistory.getOrPut(prev) { LinkedHashMap(8, 0.75f, true) }
             for ((curr, remoteCount) in nextMap) {
                 if (curr.isBlank() || remoteCount <= 0) continue
                 val existed = localNextMap.containsKey(curr)
-                val localCount = localNextMap.getOrDefault(curr, 0)
-                val mergedCount = maxOf(localCount, remoteCount).coerceAtMost(100_000)
-                localNextMap[curr] = mergedCount
-                if (!existed) {
-                    totalBigramPairs++
-                }
+                localNextMap[curr] = maxOf(localNextMap.getOrDefault(curr, 0), remoteCount).coerceAtMost(100_000)
+                if (!existed) totalBigramPairs++
             }
-
-            // Cap continuations for this key
             if (localNextMap.size > MAX_CONTINUATIONS_PER_KEY) {
-                val toRemove = localNextMap.entries.sortedBy { it.value }
-                    .take(localNextMap.size - MAX_CONTINUATIONS_PER_KEY)
-                for (rem in toRemove) {
+                for (rem in localNextMap.entries.sortedBy { it.value }.take(localNextMap.size - MAX_CONTINUATIONS_PER_KEY)) {
                     localNextMap.remove(rem.key)
                     totalBigramPairs--
                 }
             }
         }
-
-        // Cap prefix keys
-        while (bigramHistory.size > MAX_PREFIX_KEYS) {
-            val oldestKey = bigramHistory.keys.firstOrNull() ?: break
-            val removedMap = bigramHistory.remove(oldestKey)
-            if (removedMap != null) totalBigramPairs -= removedMap.size
-        }
-
-        // Cap global total pairs
-        while (totalBigramPairs > MAX_TOTAL_BIGRAM_PAIRS && bigramHistory.isNotEmpty()) {
-            val oldestKey = bigramHistory.keys.firstOrNull() ?: break
-            val removedMap = bigramHistory.remove(oldestKey)
-            if (removedMap != null) totalBigramPairs -= removedMap.size
-        }
-
+        enforceGlobalHistoryCaps()
+        historyVersion++
         scheduleSaveHistory(immediate = true)
     }
+
+    private fun enforceGlobalHistoryCaps() {
+        while (bigramHistory.size > MAX_PREFIX_KEYS) {
+            val oldestKey = bigramHistory.keys.firstOrNull() ?: break
+            bigramHistory.remove(oldestKey)?.let { totalBigramPairs -= it.size }
+        }
+        while (totalBigramPairs > MAX_TOTAL_BIGRAM_PAIRS && bigramHistory.isNotEmpty()) {
+            val oldestKey = bigramHistory.keys.firstOrNull() ?: break
+            bigramHistory.remove(oldestKey)?.let { totalBigramPairs -= it.size }
+        }
+    }
+
+    internal fun flushSaveHistoryForTesting() = saveHistory()
 
     private fun scheduleSaveHistory(immediate: Boolean = false) {
         saveHistoryJob?.cancel()
         saveHistoryJob = scope.launch {
-            if (!immediate) {
-                delay(1500L) // 1.5s debounce
-            }
+            if (!immediate) delay(1500L)
             saveHistory()
         }
     }
 
     private fun saveHistory() {
         val file = cacheFile ?: return
-        val (snapshotJson, tsSnapshotJson) = synchronized(this) {
-            val root = JSONObject()
-            for ((key, map) in bigramHistory) {
-                val child = JSONObject()
-                for ((next, count) in map) {
-                    child.put(next, count)
-                }
-                root.put(key, child)
-            }
-            val tsRoot = JSONObject()
-            for ((key, map) in bigramLastUsed) {
-                if (!bigramHistory.containsKey(key)) continue
-                val child = JSONObject()
-                for ((next, ts) in map) {
-                    if (ts > 0L) child.put(next, ts)
-                }
-                if (child.length() > 0) tsRoot.put(key, child)
-            }
-            Pair(root.toString(), tsRoot.toString())
+        val (snapshotJson, tsSnapshotJson, readingsJson) = synchronized(this) {
+            Triple(
+                BigramPrefixMatcher.serializeBigramHistory(bigramHistory),
+                BigramPrefixMatcher.serializeBigramTimestamps(bigramHistory, bigramLastUsed),
+                BigramPrefixMatcher.serializeBigramReadings(bigramHistory, bigramReadings)
+            )
         }
-
-        try {
-            val tempFile = File(file.parentFile, "${file.name}.tmp")
-            tempFile.writeText(snapshotJson, Charsets.UTF_8)
-            if (!tempFile.renameTo(file)) {
-                tempFile.copyTo(file, overwrite = true)
-                tempFile.delete()
-            }
-            timestampFile?.let { tsFile ->
-                val tsTemp = File(tsFile.parentFile, "${tsFile.name}.tmp")
-                tsTemp.writeText(tsSnapshotJson, Charsets.UTF_8)
-                if (!tsTemp.renameTo(tsFile)) {
-                    tsTemp.copyTo(tsFile, overwrite = true)
-                    tsTemp.delete()
-                }
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "Error saving next phrase history: ${com.example.myasr.shared.domain.dmn.LogPrivacyDecisionModel.formatSafeExceptionLabel(e)}")
-        }
+        BigramPrefixMatcher.writeAtomicJsonFile(file, snapshotJson, TAG)
+        timestampFile?.let { BigramPrefixMatcher.writeAtomicJsonFile(it, tsSnapshotJson, TAG) }
+        readingsFile?.let { BigramPrefixMatcher.writeAtomicJsonFile(it, readingsJson, TAG) }
     }
 
     private fun loadHistory() {
         val file = cacheFile ?: return
-        try {
+        val (loadedHistory, loadedPairs) = BigramPrefixMatcher.loadBigramHistory(file, TAG)
+        val loadedTimestamps = timestampFile?.let { BigramPrefixMatcher.loadBigramTimestamps(it, TAG) }
+        val loadedReadings = readingsFile?.let { BigramPrefixMatcher.loadBigramReadings(it, TAG) }
+        synchronized(this) {
             if (file.exists()) {
-                val jsonStr = file.readText(Charsets.UTF_8)
-                val root = JSONObject(jsonStr)
-                val keys = root.keys()
-                synchronized(this) {
-                    bigramHistory.clear()
-                    totalBigramPairs = 0
-                    while (keys.hasNext()) {
-                        val k = keys.next()
-                        val child = root.optJSONObject(k) ?: continue
-                        val childMap = LinkedHashMap<String, Int>(8, 0.75f, true)
-                        val childKeys = child.keys()
-                        while (childKeys.hasNext()) {
-                            val ck = childKeys.next()
-                            childMap[ck] = child.optInt(ck, 1)
-                            totalBigramPairs++
-                        }
-                        bigramHistory[k] = childMap
-                    }
-                }
+                bigramHistory.clear()
+                bigramHistory.putAll(loadedHistory)
+                totalBigramPairs = loadedPairs
             }
-            val tsFile = timestampFile
-            if (tsFile != null && tsFile.exists()) {
-                val tsRoot = JSONObject(tsFile.readText(Charsets.UTF_8))
-                val tsKeys = tsRoot.keys()
-                synchronized(this) {
-                    bigramLastUsed.clear()
-                    while (tsKeys.hasNext()) {
-                        val k = tsKeys.next()
-                        val child = tsRoot.optJSONObject(k) ?: continue
-                        val childMap = LinkedHashMap<String, Long>(8, 0.75f, true)
-                        val childKeys = child.keys()
-                        while (childKeys.hasNext()) {
-                            val ck = childKeys.next()
-                            val ts = child.optLong(ck, 0L)
-                            if (ts > 0L) childMap[ck] = ts
-                        }
-                        if (childMap.isNotEmpty()) bigramLastUsed[k] = childMap
-                    }
-                }
+            if (loadedTimestamps != null && timestampFile?.exists() == true) {
+                bigramLastUsed.clear()
+                bigramLastUsed.putAll(loadedTimestamps)
             }
-        } catch (e: Exception) {
-            Log.w(TAG, "Error loading next phrase history: ${com.example.myasr.shared.domain.dmn.LogPrivacyDecisionModel.formatSafeExceptionLabel(e)}")
+            if (loadedReadings != null && readingsFile?.exists() == true) {
+                bigramReadings.clear()
+                bigramReadings.putAll(loadedReadings)
+            }
+            historyVersion++
         }
     }
 }

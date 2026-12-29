@@ -317,6 +317,161 @@ class MmapDictionary private constructor(
         return true
     }
 
+    /**
+     * Scans the dictionary once to resolve the lowest-cost reading for each surface in
+     * [targetSurfaces], skipping non-matching token byte lengths with zero allocations.
+     */
+    fun resolveReadingsForSurfaces(targetSurfaces: Set<String>): Map<String, String> =
+        scanReadingRangeForSurfaces(0, numReadings, null, targetSurfaces, numReadings)
+
+    /**
+     * Binary-searches readings starting with [prefixReading] and resolves the lowest-cost
+     * reading for each surface in [targetSurfaces] within that prefix range.
+     */
+    fun resolveReadingsForSurfacesWithPrefix(
+        prefixReading: String,
+        targetSurfaces: Set<String>,
+        maxReadingsScanned: Int = 20_000
+    ): Map<String, String> {
+        if (numReadings <= 0 || prefixReading.isEmpty() || targetSurfaces.isEmpty() || maxReadingsScanned <= 0) {
+            return emptyMap()
+        }
+        val queryBytes = prefixReading.toByteArray(Charsets.UTF_8)
+        val queryLen = queryBytes.size
+
+        var low = 0
+        var high = numReadings - 1
+        var startIdx = numReadings
+
+        while (low <= high) {
+            val mid = (low + high) ushr 1
+            val midRecordOffset = readingTableOffset + mid * READING_ENTRY_SIZE
+            val rStrOffset = buffer.getInt(midRecordOffset)
+            val rStrLen = buffer.getShort(midRecordOffset + 4).toInt() and 0xFFFF
+
+            val cmp = compareBytes(queryBytes, queryLen, stringPoolOffset + rStrOffset, rStrLen)
+            if (cmp <= 0) {
+                startIdx = mid
+                high = mid - 1
+            } else {
+                low = mid + 1
+            }
+        }
+
+        if (startIdx >= numReadings) return emptyMap()
+        return scanReadingRangeForSurfaces(startIdx, numReadings, queryBytes, targetSurfaces, maxReadingsScanned)
+    }
+
+    private fun scanReadingRangeForSurfaces(
+        startIdx: Int,
+        endIdx: Int,
+        prefixBytes: ByteArray?,
+        targetSurfaces: Set<String>,
+        maxReadingsScanned: Int
+    ): Map<String, String> {
+        if (numReadings <= 0 || startIdx >= endIdx || targetSurfaces.isEmpty() || maxReadingsScanned <= 0) {
+            return emptyMap()
+        }
+        var minLen = Int.MAX_VALUE
+        var maxLen = Int.MIN_VALUE
+        val entries = ArrayList<Pair<String, ByteArray>>(targetSurfaces.size)
+        for (surface in targetSurfaces) {
+            if (surface.isEmpty()) continue
+            val bytes = surface.toByteArray(Charsets.UTF_8)
+            entries.add(surface to bytes)
+            if (bytes.size < minLen) minLen = bytes.size
+            if (bytes.size > maxLen) maxLen = bytes.size
+        }
+        if (entries.isEmpty()) return emptyMap()
+
+        val useFlatArray = (maxLen - minLen) <= 256
+        val flatBuckets: Array<MutableList<Pair<String, ByteArray>>?>? = if (useFlatArray) {
+            arrayOfNulls(maxLen - minLen + 1)
+        } else {
+            null
+        }
+        val mapBuckets: HashMap<Int, MutableList<Pair<String, ByteArray>>>? = if (!useFlatArray) {
+            HashMap()
+        } else {
+            null
+        }
+        for (entry in entries) {
+            val len = entry.second.size
+            if (flatBuckets != null) {
+                val idx = len - minLen
+                var list = flatBuckets[idx]
+                if (list == null) {
+                    list = ArrayList(2)
+                    flatBuckets[idx] = list
+                }
+                list.add(entry)
+            } else {
+                mapBuckets!!.getOrPut(len) { ArrayList(2) }.add(entry)
+            }
+        }
+
+        val bestBySurface = HashMap<String, Pair<String, Int>>(entries.size)
+        var scanned = 0
+        for (rIdx in startIdx until endIdx) {
+            if (scanned >= maxReadingsScanned) break
+            val rRecordOffset = readingTableOffset + rIdx * READING_ENTRY_SIZE
+            if (prefixBytes != null) {
+                val rStrOffset = buffer.getInt(rRecordOffset)
+                val rStrLen = buffer.getShort(rRecordOffset + 4).toInt() and 0xFFFF
+                if (!hasPrefix(prefixBytes, prefixBytes.size, stringPoolOffset + rStrOffset, rStrLen)) {
+                    break
+                }
+            }
+            scanned++
+            val tokenCount = buffer.getShort(rRecordOffset + 6).toInt() and 0xFFFF
+            val tokenStartIdx = buffer.getInt(rRecordOffset + 8)
+            var cachedReading: String? = null
+
+            for (i in 0 until tokenCount) {
+                val tokOffset = tokenTableOffset + (tokenStartIdx + i) * TOKEN_ENTRY_SIZE
+                val sStrLen = buffer.getShort(tokOffset + 4).toInt() and 0xFFFF
+                if (sStrLen < minLen || sStrLen > maxLen) continue
+                val bucket = if (flatBuckets != null) {
+                    flatBuckets[sStrLen - minLen]
+                } else {
+                    mapBuckets!![sStrLen]
+                } ?: continue
+                val sStrOffset = buffer.getInt(tokOffset)
+                val absOff = stringPoolOffset + sStrOffset
+                val cost = buffer.getShort(tokOffset + 6).toInt()
+
+                for ((surface, targetBytes) in bucket) {
+                    if (!equalsBytes(targetBytes, sStrLen, absOff)) continue
+                    val prev = bestBySurface[surface]
+                    if (prev == null || cost < prev.second) {
+                        if (cachedReading == null) {
+                            val rStrOffset = buffer.getInt(rRecordOffset)
+                            val rStrLen = buffer.getShort(rRecordOffset + 4).toInt() and 0xFFFF
+                            val rBytes = ByteArray(rStrLen)
+                            val rAbs = stringPoolOffset + rStrOffset
+                            for (b in 0 until rStrLen) {
+                                rBytes[b] = buffer.get(rAbs + b)
+                            }
+                            cachedReading = String(rBytes, Charsets.UTF_8)
+                        }
+                        bestBySurface[surface] = cachedReading to cost
+                    }
+                    break
+                }
+            }
+        }
+        return bestBySurface.mapValues { it.value.first }
+    }
+
+    private fun equalsBytes(target: ByteArray, targetLen: Int, poolOffset: Int): Boolean {
+        for (i in 0 until targetLen) {
+            if ((target[i].toInt() and 0xFF) != (buffer.get(poolOffset + i).toInt() and 0xFF)) {
+                return false
+            }
+        }
+        return true
+    }
+
     override fun close() {
         try {
             fileChannel?.close()
