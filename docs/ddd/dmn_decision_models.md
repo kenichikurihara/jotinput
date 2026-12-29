@@ -45,7 +45,7 @@ JotInput では、DDD の `Judgement<in I, out O>` 契約によってドメイ�
 | **BC-2: Neural Reranking** | `CandidateRerankJudgement` | `ExtensionSlot1PromotionPolicy` | `FIRST` | 多文節・予測拡張候補の Slot 1 昇格裁定（SLM 文脈非整合な拡張の Slot 1 乗っ取り抑止と正当文脈コロケーションの保護） |
 | **BC-2: Neural Reranking** | `CandidateRerankJudgement` | `Stage2VerificationPolicy` | `FIRST` | 日本語同音異義語・BPE 1-token vs 2-token 衝突・フルスパンタイポに対する `ADAPTIVE_BNB` Stage-2 厳密対数尤度検証方針の裁定 |
 | **BC-4: English Typing** | `EnglishAssistJudgement` | `EnglishAutoAssistBypass` | `FIRST` | QWERTY モード・対象フィールドによる英語アシストバイパス判定 |
-| **BC-4: English Typing** | `EnglishAssistJudgement` | `EnglishWordCandidateEligibility` | `FIRST` | 英語単語候補生成の適格性判定 |
+| **BC-4: English Typing** | `EnglishAssistJudgement` | `EnglishWordCandidateEligibility` | `FIRST` | 英語単語候補生成の適格性判定（大文字化・1文字履歴バイグラム前方一致の保護を含む） |
 | **BC-4: English Typing** | `EnglishAssistJudgement` | `EnglishGecClauseEligibility` | `FIRST` | GEC（文法/文脈修正）対象節の抽出と適格性判定 |
 | **BC-4: English Typing** | `EnglishAssistJudgement` | `EnglishCandidateBadge` | `PRIORITY` | 候補バッジ選択（`SLM`(100) > `USER`(80) > `CAPS`(60) > `SPELL`） |
 | **BC-4: English Typing** | `EnglishAssistJudgement` | `EnglishPrefixCompletionPolicy` | `FIRST` | 英語プレフィックス補完と既知短語保護（`NONE` / `PROTECT_EXACT_WORD` / `PROMOTE_PREFIX_COMPLETION` / `RAW_AND_TYPO_ONLY`） |

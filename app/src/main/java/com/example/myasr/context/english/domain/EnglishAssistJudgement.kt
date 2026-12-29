@@ -29,7 +29,8 @@ object EnglishAssistJudgement {
 
     data class WordCandidateEligibilityInput(
         val rawWord: String,
-        val hasPrimaryCapitalizationCandidate: Boolean
+        val hasPrimaryCapitalizationCandidate: Boolean,
+        val hasHistoryBigramPrefixCandidate: Boolean = false
     )
 
     data class GecClauseDecision(
@@ -108,8 +109,8 @@ object EnglishAssistJudgement {
                 `when` { it.rawWord.isEmpty() }
                 thenValue(JudgementResult(false, "empty_word"))
             }
-            rule(id = "EN_WORD_R2", description = "Reject 1-char word without primary capitalization candidate") {
-                `when` { it.rawWord.length < 2 && !it.hasPrimaryCapitalizationCandidate }
+            rule(id = "EN_WORD_R2", description = "Reject 1-char word without primary capitalization or history bigram prefix candidate") {
+                `when` { it.rawWord.length < 2 && !it.hasPrimaryCapitalizationCandidate && !it.hasHistoryBigramPrefixCandidate }
                 thenValue(JudgementResult(false, "short_word_without_capitalization"))
             }
             defaultValue(
@@ -262,16 +263,18 @@ object EnglishAssistJudgement {
 
     fun judgeWordCandidateEligibility(
         rawWord: String,
-        hasPrimaryCapitalizationCandidate: Boolean
+        hasPrimaryCapitalizationCandidate: Boolean,
+        hasHistoryBigramPrefixCandidate: Boolean = false
     ): JudgementResult<Boolean> = wordCandidateEligibilityJudgement.judge(
-        WordCandidateEligibilityInput(rawWord, hasPrimaryCapitalizationCandidate)
+        WordCandidateEligibilityInput(rawWord, hasPrimaryCapitalizationCandidate, hasHistoryBigramPrefixCandidate)
     )
 
     fun judgeWordCandidateEligibilityWithTrace(
         rawWord: String,
-        hasPrimaryCapitalizationCandidate: Boolean
+        hasPrimaryCapitalizationCandidate: Boolean,
+        hasHistoryBigramPrefixCandidate: Boolean = false
     ): DecisionTrace<JudgementResult<Boolean>> = wordCandidateEligibilityDecisionTable.evaluateWithTrace(
-        WordCandidateEligibilityInput(rawWord, hasPrimaryCapitalizationCandidate)
+        WordCandidateEligibilityInput(rawWord, hasPrimaryCapitalizationCandidate, hasHistoryBigramPrefixCandidate)
     )
 
     fun judgeGecClause(textBeforeCursor: String): GecClauseDecision =

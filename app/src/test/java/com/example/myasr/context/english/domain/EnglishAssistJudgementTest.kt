@@ -60,6 +60,13 @@ class EnglishAssistJudgementTest {
                 hasPrimaryCapitalizationCandidate = false
             ).decision
         )
+        val bigramTrace = EnglishAssistJudgement.judgeWordCandidateEligibilityWithTrace(
+            rawWord = "d",
+            hasPrimaryCapitalizationCandidate = false,
+            hasHistoryBigramPrefixCandidate = true
+        )
+        assertTrue(bigramTrace.result.decision)
+        assertEquals("EN_WORD_DEFAULT", bigramTrace.selectedRuleId)
     }
 
     @Test

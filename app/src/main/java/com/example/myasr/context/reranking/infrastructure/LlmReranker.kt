@@ -206,31 +206,25 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
             return !cand.isPrediction && cand.source != "viterbi_prefix"
         }
 
-        internal fun hasFullSpanTypoCompetition(topPool: List<ConversionCandidate>): Boolean {
-            val hasTypoFull = topPool.any {
-                isFullSpanScoringTarget(it) && (it.source == "viterbi_typo" || it.obsPenalty > 0.0f)
-            }
-            if (!hasTypoFull) return false
-            val fullCount = topPool.count { isFullSpanScoringTarget(it) }
-            return fullCount >= 2
-        }
+        private fun isUserBigram(c: ConversionCandidate): Boolean =
+            c.source == "history_bigram" || c.source == "history_skip_bigram" ||
+                c.source == "english_history_bigram" || (c.source == "context_collocation" && c.historyCount >= 1)
 
-        internal fun buildBalancedTopPool(
-            scorableCandidates: List<ConversionCandidate>,
-            targetInputLength: Int? = null
-        ): List<ConversionCandidate> {
-            val fullCands = scorableCandidates.filter {
-                !it.isPrediction && (it.reading.isEmpty() || it.source != "viterbi_prefix")
-            }
-            val prefixCands = scorableCandidates.filter {
-                it.source == "viterbi_prefix" || it.isPrediction
-            }
+        internal fun hasFullSpanTypoCompetition(topPool: List<ConversionCandidate>): Boolean =
+            topPool.any { isFullSpanScoringTarget(it) && (it.source == "viterbi_typo" || it.obsPenalty > 0.0f) } &&
+                topPool.count { isFullSpanScoringTarget(it) } >= 2
+
+        internal fun buildBalancedTopPool(scorableCandidates: List<ConversionCandidate>, targetInputLength: Int? = null): List<ConversionCandidate> {
+            val fullCands = scorableCandidates.filter { !it.isPrediction && (it.reading.isEmpty() || it.source != "viterbi_prefix") }
+            val prefixCands = scorableCandidates.filter { it.source == "viterbi_prefix" || it.isPrediction }
             val topPool = mutableListOf<ConversionCandidate>()
             val topPoolSurfaces = HashSet<String>()
-            // Ensure high-frequency history candidates (both full-span and predictions) enter topPool
-            for (c in scorableCandidates.filter { it.historyCount >= 2 }.sortedByDescending { it.historyCount }.take(4)) {
-                if (topPoolSurfaces.add(c.surface)) topPool.add(c)
-            }
+            // Ensure context collocations and user history candidates (including 1-count bigrams) enter topPool
+            val prioritizedHist = scorableCandidates
+                .filter { it.source == "context_collocation" || isUserBigram(it) || it.historyCount >= 2 }
+                .sortedWith(compareByDescending<ConversionCandidate> { it.source == "context_collocation" || isUserBigram(it) }
+                    .thenByDescending { it.historyCount }.thenByDescending { it.priority }).take(4)
+            for (c in prioritizedHist) if (topPoolSurfaces.add(c.surface)) topPool.add(c)
             val prioritizedFullCands = fullCands.filter { it.source != "system" } + fullCands.filter { it.source == "system" }
             for (c in prioritizedFullCands.take(8)) {
                 if (topPool.size >= 16) break
@@ -391,7 +385,7 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
 
             // 1. Detect if candidates are English or Japanese
             val firstCand = topPool.first()
-            val isEnglishPool = firstCand.source in listOf("user_english", "english_typo", "english_cap", "english_gec", "raw") ||
+            val isEnglishPool = firstCand.source in listOf("user_english", "english_typo", "english_cap", "english_gec", "english_history_bigram", "raw") ||
                     (firstCand.reading.isNotEmpty() && firstCand.reading.all { it.code < 128 && (it.isLetter() || it == '\'' || it == '-') })
 
             // 2. Compute effective target input length N
@@ -563,10 +557,8 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                     val tokens = maxOf(1, (mLengths[index] + 1) / 2)
                     rawBaseNll = rawNll / tokens.toFloat().pow(0.85f)
                 } else {
-                    // (c) Uninputted prefix extension cost (waive extension penalty for user history >= 2 or history_bigram)
-                    val waiveExt = candidate.historyCount >= 2 ||
-                        candidate.source == "history_bigram" ||
-                        candidate.source == "history_skip_bigram"
+                    // (c) Uninputted prefix extension cost (waive extension penalty for user history >= 2 or user bigrams)
+                    val waiveExt = candidate.historyCount >= 2 || isUserBigram(candidate)
                     val isEnglishOovPrefixExt = isEnglishPool &&
                         !hasKnownEnglishFullWord &&
                         deltaExt > 0 &&
@@ -580,7 +572,7 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
 
                 // Hybrid-6b History x SLM Fusion (Contextual Bigram Cache + Time-Decay + Coherence Gate + Gated Soft-Clamping + c=1 Damping)
                 val isFullSpanCand = deltaUnconsumed == 0 && deltaExt == 0 && !candidate.isPrediction
-                val isBigram = candidate.source == "history_bigram" || candidate.source == "history_skip_bigram"
+                val isBigram = isUserBigram(candidate)
                 val effectiveNll: Float = if (!isExactUser && (candidate.historyCount > 0 || isBigram) && !isChimeraFull[index]) {
                     val histRefNll = if (hasExactFullSpanStage2 && isFullSpanCand) bestFullNll else bestPoolNll
                     val deltaNll = rawNll - histRefNll
@@ -663,7 +655,8 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                     val countPrior = if (cand.historyCount > 0) minOf(3.0f, cand.historyCount.toFloat()) else 0.0f
                     val bigramPrior = when (cand.source) {
                         "history_skip_bigram" -> 2.5f
-                        "history_bigram" -> 1.8f
+                        "history_bigram", "english_history_bigram" -> 1.8f
+                        "context_collocation" -> if (cand.historyCount >= 1) 1.8f else 1.0f
                         "canonical_collocation" -> 1.0f
                         "canonical_projected" -> 0.5f
                         else -> 0.0f
@@ -959,9 +952,7 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                 topPool[it].priority >= 3.5f && !isContextCollocation(topPool[it])
             }
             val topHistPredIdx = independentExtOrder.firstOrNull {
-                topPool[it].historyCount >= 2 ||
-                    topPool[it].source == "history_bigram" ||
-                    topPool[it].source == "history_skip_bigram"
+                topPool[it].historyCount >= 2 || isUserBigram(topPool[it])
             }
             val bestExtIdx = independentExtOrder.firstOrNull()
 
@@ -1015,7 +1006,7 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                         isEnglishPool = isEnglishPool,
                         readingLength = n,
                         isContextCollocation = isContextCollocation(cand),
-                        isHistoryPreferred = (candidateToPromote == topHistPredIdx),
+                        isHistoryPreferred = (candidateToPromote == topHistPredIdx || isUserBigram(cand)),
                         isStrictCoherent = isStrictCoherent,
                         isDeadEndReading = isDeadEndReading,
                         utilityExceedsMargin = utilities[candidateToPromote] > utilities[topFullIdx] + effectiveSlot1Margin,
@@ -1401,11 +1392,7 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                     (topPool[idx].isPrediction || topPool[idx].reading.length > n)
             }.sortedWith(
                 compareByDescending<Int> { topPool[it].source == "context_collocation" || topPool[it].priority >= 4.5f }
-                    .thenByDescending {
-                        topPool[it].historyCount >= 2 ||
-                            topPool[it].source == "history_bigram" ||
-                            topPool[it].source == "history_skip_bigram"
-                    }
+                    .thenByDescending { topPool[it].historyCount >= 2 || isUserBigram(topPool[it]) }
                     .thenByDescending { topPool[it].priority }
                     .thenBy { topPool[it].dictCost }
             )
@@ -1668,7 +1655,7 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                 val cand = topPool[i]
                 val evalSurf = evalSurfaces[i]
                 val isExactUser = (cand.source == "user" || cand.source == "user_english") && cand.obsPenalty == 0.0f
-                val priorLowerBound = if (isExactUser || cand.historyCount >= 1 || cand.source == "history_bigram" || cand.source == "history_skip_bigram") {
+                val priorLowerBound = if (isExactUser || cand.historyCount >= 1 || isUserBigram(cand) || cand.source == "context_collocation") {
                     0.0f
                 } else {
                     val dictPenalty = if (!isEnglishPool) (cand.dictCost.coerceIn(0, 15000) / 3000.0f) else 0.0f
