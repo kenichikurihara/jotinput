@@ -624,11 +624,7 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                     1.0f
                 }
                 val effectiveObs = lambdaObs * candidate.obsPenalty * 5.0f * obsDiscount
-                val dictCostPenalty = if (!isEnglishPool) {
-                    candidate.dictCost.coerceIn(0, 15000) / 3000.0f
-                } else {
-                    0.0f
-                }
+                val dictCostPenalty = if (!isEnglishPool && !isExactUser) candidate.dictCost.coerceIn(0, 15000) / 3000.0f else 0.0f
                 val rankCost = minOf(4, stratumRanks[index]).toFloat()
 
                 val hysteresisBonus = if (currentShownTop1 != null && candidate.surface == currentShownTop1 && !isExactUser) {
@@ -668,6 +664,7 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                     val bigramPrior = when (cand.source) {
                         "history_skip_bigram" -> 2.5f
                         "history_bigram" -> 1.8f
+                        "canonical_collocation" -> 1.0f
                         "canonical_projected" -> 0.5f
                         else -> 0.0f
                     }
@@ -982,8 +979,8 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                 }
             }
 
-            // Stratum 0: User exact entries
-            for (idx in exactUserIndices) {
+            // Stratum 0: User exact entries (ordered by priority + SLM contextual tie-breaker)
+            for (idx in exactUserIndices.sortedBy { baseScores[it] }) {
                 addCandidate(topPool[idx])
             }
             // Stratum 1: Top full candidates + Prediction / History Promotion (Slot-2 / Conditional Top-1 via DMN)

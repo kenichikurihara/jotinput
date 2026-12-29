@@ -33,6 +33,7 @@ import com.example.myasr.context.kanakanji.domain.NextPhrasePredictor
 import com.example.myasr.context.provisioning.domain.ModelWarmUpManager
 import com.example.myasr.context.reranking.domain.CandidateRerankJudgement
 import com.example.myasr.context.reranking.domain.ContextWindowTrimmer
+import com.example.myasr.context.reranking.domain.ZeroQueryCandidateMerger
 import com.example.myasr.context.reranking.infrastructure.LlmReranker
 import com.example.myasr.context.speech.domain.AsrLanguage
 import com.example.myasr.context.speech.domain.AsrLanguagePolicy
@@ -2178,33 +2179,8 @@ class VoiceInputMethodService : InputMethodService() {
     private fun mergeZeroQueryCandidates(
         fastPredictions: List<ConversionCandidate>,
         slmContinuations: List<ConversionCandidate>
-    ): List<ConversionCandidate> {
-        val combined = mutableListOf<ConversionCandidate>()
-        val seenSurfaces = HashSet<String>()
-        fun addCombinedCandidate(cand: ConversionCandidate) {
-            val trimmedSurface = cand.surface.trim { it.isWhitespace() || it == '\u3000' }
-            if (trimmedSurface.isNotEmpty() && seenSurfaces.add(trimmedSurface)) {
-                combined.add(
-                    if (trimmedSurface == cand.surface) cand else cand.copy(surface = trimmedSurface)
-                )
-            }
-        }
-        // 1. Priority: User history skip-bigrams and bigrams
-        for (cand in fastPredictions) {
-            if (cand.source == "history_skip_bigram" || cand.source == "history_bigram") {
-                addCombinedCandidate(cand)
-            }
-        }
-        // 2. Priority: Contextual SLM generation
-        for (cand in slmContinuations) {
-            addCombinedCandidate(cand)
-        }
-        // 3. Priority: Remaining canonical and particle candidates
-        for (cand in fastPredictions) {
-            addCombinedCandidate(cand)
-        }
-        return combined
-    }
+    ): List<ConversionCandidate> =
+        ZeroQueryCandidateMerger.merge(fastPredictions, slmContinuations)
 
     private fun resolvePostCommitTextBeforeCursor(
         beforeCommitText: String,

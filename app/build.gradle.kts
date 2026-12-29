@@ -265,6 +265,7 @@ androidComponents {
 val perfStrictProp = providers.systemProperty("jotinput.perf.strict")
 val perfMultiplierProp = providers.systemProperty("jotinput.perf.multiplier")
 val exportLiveCuj2Prop = providers.systemProperty("jotinput.exportLiveCuj2")
+val exportLiveSlmPairedProp = providers.systemProperty("jotinput.exportLiveSlmPaired")
 
 tasks.withType<Test>().configureEach {
     val isStrictPerf = perfStrictProp.orNull?.trim()?.equals("true", ignoreCase = true) == true
@@ -274,6 +275,7 @@ tasks.withType<Test>().configureEach {
     perfStrictProp.orNull?.let { systemProperty("jotinput.perf.strict", it) }
     perfMultiplierProp.orNull?.let { systemProperty("jotinput.perf.multiplier", it) }
     exportLiveCuj2Prop.orNull?.let { systemProperty("jotinput.exportLiveCuj2", it) }
+    exportLiveSlmPairedProp.orNull?.let { systemProperty("jotinput.exportLiveSlmPaired", it) }
 }
 
 tasks.matching { it.name == "testDebugUnitTest" }.configureEach {

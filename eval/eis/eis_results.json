@@ -3,49 +3,49 @@
     "reuse_sensitivity": [
       {
         "reuse": 1,
-        "eis_with_dictionary": 103.15376003485994,
-        "eis_without": 109.48875889729752,
-        "delta": 6.334998862437573,
+        "eis_with_dictionary": 108.1474542073648,
+        "eis_without": 115.13142006187026,
+        "delta": 6.983965854505456,
         "eis3_with": 72.62923861626629,
         "eis3_without": 99.70914596870749
       },
       {
         "reuse": 3,
-        "eis_with_dictionary": 112.54314913844502,
-        "eis_without": 109.48875889729752,
-        "delta": -3.0543902411475017,
+        "eis_with_dictionary": 118.51361018243118,
+        "eis_without": 115.13142006187026,
+        "delta": -3.382190120560921,
         "eis3_with": 119.37935053820257,
         "eis3_without": 99.70914596870749
       },
       {
         "reuse": 5,
-        "eis_with_dictionary": 114.6299468934511,
-        "eis_without": 109.48875889729752,
-        "delta": -5.14118799615359,
+        "eis_with_dictionary": 120.82997043175631,
+        "eis_without": 115.13142006187026,
+        "delta": -5.69855036988605,
         "eis3_with": 137.01862716381106,
         "eis3_without": 99.70914596870749
       },
       {
         "reuse": 7,
-        "eis_with_dictionary": 115.54816865022458,
-        "eis_without": 109.48875889729752,
-        "delta": -6.059409752927067,
+        "eis_with_dictionary": 121.85064886067576,
+        "eis_without": 115.13142006187026,
+        "delta": -6.719228798805503,
         "eis3_with": 146.28192073870156,
         "eis3_without": 99.70914596870749
       },
       {
         "reuse": 10,
-        "eis_with_dictionary": 116.24654707291126,
-        "eis_without": 109.48875889729752,
-        "delta": -6.75778817561374,
+        "eis_with_dictionary": 122.62754608222318,
+        "eis_without": 115.13142006187026,
+        "delta": -7.496126020352918,
         "eis3_with": 154.09525388612397,
         "eis3_without": 99.70914596870749
       },
       {
         "reuse": 20,
-        "eis_with_dictionary": 117.07206749954749,
-        "eis_without": 109.48875889729752,
-        "delta": -7.583308602249971,
+        "eis_with_dictionary": 123.54654098464617,
+        "eis_without": 115.13142006187026,
+        "delta": -8.415120922775913,
         "eis3_with": 164.3358388147041,
         "eis3_without": 99.70914596870749
       }
@@ -58,7 +58,7 @@
     },
     "n_items": {
       "CUJ-1": 123,
-      "CUJ-2": 289,
+      "CUJ-2": 263,
       "CUJ-3": 235,
       "CUJ-4": 399
     },
@@ -68,8 +68,7 @@
       },
       "CUJ-2": {
         "live_corpus": 200,
-        "slm_rerank": 26,
-        "lm_first": 63
+        "live_slm_paired": 63
       },
       "CUJ-3": {
         "jp_voice_dict": 171,
@@ -83,10 +82,10 @@
       }
     },
     "eis": {
-      "value": 112.54314913844502,
+      "value": 118.51361018243118,
       "ci95": [
-        105.34763374863778,
-        120.07899566357663
+        111.75969258750409,
+        126.29686445710169
       ]
     },
     "cuj": {
@@ -94,8 +93,8 @@
         "weight": 0.4,
         "eis": 203.74424940068474,
         "ci95": [
-          192.41589912963386,
-          215.44147646818823
+          192.49009167642896,
+          216.3857958456493
         ],
         "status": "OK",
         "notes": [
@@ -107,16 +106,16 @@
       },
       "CUJ-2": {
         "weight": 0.35,
-        "eis": 65.26061831128,
+        "eis": 71.2036190718607,
         "ci95": [
-          60.01234407818984,
-          70.88099699134894
+          66.02043188981528,
+          76.69697791054884
         ],
         "status": "OK",
         "notes": [
-          "live_corpus: 400 zero-leakage stratified items (200 dev / 200 test) from tools/eval_dataset_10000.jsonl x tools/mozc_eval/splits.json via live JVM KanaKanjiEngine + NextPhrasePredictor (50% char share per split).",
-          "slm_rerank: 99 paired Mozc-baseline vs SLM-rerank items from eval/slm_mandatory_rerank_eval_results.json (30% char share per split; powers real no_slm ablation).",
-          "lm_first: 227 items scored with production constants (alpha=0.00, lambda_obs=0.50, gamma_user=3.00, eps=0.05); fabricated half-prefix shortcut removed (20% char share per split).",
+          "live_corpus: 400 zero-leakage stratified items (200 dev / 200 test) from tools/eval_dataset_10000.jsonl x tools/mozc_eval/splits.json via live JVM KanaKanjiEngine + NextPhrasePredictor (50% char share per split; powers no_prediction ablation).",
+          "live_slm_paired: 227 zero-leakage paired items (non-user_dict) from eval/lm_first_nll_cache.json scored via live JVM KanaKanjiEngine + ConnectionMatrix + DMN SlmInvocationGate + LlmReranker.scoreAndRankPool (alpha=0.00, lambda_obs=0.50, gamma_user=3.00; 50% char share per split; powers no_slm ablation).",
+          "Legacy 2026-10-27 pre-Finding-37 slm_mandatory_rerank_eval_results.json (length-normalized NLL/L, alpha=0.05) retired from headline CUJ-2 and retained under diagnostics with full-8 reconstruction.",
           "All sub-bucket character shares are balanced independently within each split (zero dev->test leakage)."
         ]
       },
@@ -124,8 +123,8 @@
         "weight": 0.15,
         "eis": 119.37935053820257,
         "ci95": [
-          95.53161607840441,
-          159.30393765328594
+          94.55557580662975,
+          162.13350461726796
         ],
         "status": "OK",
         "notes": [
@@ -139,8 +138,8 @@
         "weight": 0.1,
         "eis": 330.44234148322005,
         "ci95": [
-          304.90392979697197,
-          358.34360247269814
+          305.20089056200715,
+          356.70034972706475
         ],
         "status": "OK",
         "notes": [
@@ -154,47 +153,47 @@
     "ablations": [
       {
         "name": "予測候補なし (CUJ-2: 変換のみ)",
-        "eis": 109.44243508414097,
-        "delta": -3.1007140543040492,
+        "eis": 115.08019960018382,
+        "delta": -3.4334105822473617,
         "delta_ci95": [
-          -4.308537148996052,
-          -2.145829219956937
+          -4.739592526896928,
+          -2.4246515056233306
         ]
       },
       {
         "name": "予測/変換 SLM OFF (CUJ-2: Mozc 単体)",
-        "eis": 115.37513512451034,
-        "delta": 2.8319859860653196,
+        "eis": 117.42899085975014,
+        "delta": -1.0846193226810357,
         "delta_ci95": [
-          0.4766739248780425,
-          5.826350167731505
+          -1.6929078442613417,
+          -0.5359761884665488
         ]
       },
       {
         "name": "ユーザー辞書・修正学習なし (CUJ-3)",
-        "eis": 109.48875889729752,
-        "delta": -3.0543902411475017,
+        "eis": 115.13142006187026,
+        "delta": -3.382190120560921,
         "delta_ci95": [
-          -4.741461701570785,
-          -0.861894126941948
+          -5.333112975374476,
+          -1.156509606961464
         ]
       },
       {
         "name": "Swipe ContextLM OFF (CUJ-4: 空間モデルのみ)",
-        "eis": 112.53060643304646,
-        "delta": -0.012542705398558951,
+        "eis": 118.49970146822832,
+        "delta": -0.013908714202855776,
         "delta_ci95": [
-          -0.03301955651390642,
-          0.0043943877198699965
+          -0.036501333276746095,
+          0.0046375834033511865
         ]
       },
       {
         "name": "音声に辞書バイアス適用 (CUJ-1: hybrid)",
-        "eis": 112.42094409370772,
-        "delta": -0.12220504473729932,
+        "eis": 118.37810295891043,
+        "delta": -0.1355072235207473,
         "delta_ci95": [
-          -0.4343934452405023,
-          0.1286205120390207
+          -0.4823392969853586,
+          0.14167729764710657
         ]
       }
     ],
@@ -222,6 +221,26 @@
         "corpus_7501_precision_pct": 63.41,
         "corpus_7501_fp": 176,
         "dataset_1000_extra_commas": 24
+      },
+      "slm_mandatory_legacy_2026_10_27": {
+        "suite_1_homophones": {
+          "n": 13,
+          "mozc_eis_cpm": 51.32,
+          "slm_eis_cpm": 51.71,
+          "base_top1_pct": 53.85,
+          "slm_top1_pct": 76.92,
+          "miss_base": 0,
+          "miss_slm": 0
+        },
+        "suite_2_collocations": {
+          "n": 13,
+          "mozc_eis_cpm": 83.05,
+          "slm_eis_cpm": 76.99,
+          "base_top1_pct": 92.31,
+          "slm_top1_pct": 46.15,
+          "miss_base": 1,
+          "miss_slm": 1
+        }
       }
     }
   },
@@ -229,49 +248,49 @@
     "reuse_sensitivity": [
       {
         "reuse": 1,
-        "eis_with_dictionary": 103.1238967817658,
-        "eis_without": 110.56432166571034,
-        "delta": 7.440424883944544,
+        "eis_with_dictionary": 109.54749209742138,
+        "eis_without": 117.98162056980809,
+        "delta": 8.434128472386703,
         "eis3_with": 74.74679334618277,
         "eis3_without": 110.76563768159292
       },
       {
         "reuse": 3,
-        "eis_with_dictionary": 112.65649394853916,
-        "eis_without": 110.56432166571034,
-        "delta": -2.0921722828288267,
+        "eis_with_dictionary": 120.36694694059878,
+        "eis_without": 117.98162056980809,
+        "delta": -2.3853263707906933,
         "eis3_with": 126.44966884950205,
         "eis3_without": 110.76563768159292
       },
       {
         "reuse": 5,
-        "eis_with_dictionary": 114.77847932924278,
-        "eis_without": 110.56432166571034,
-        "delta": -4.214157663532447,
+        "eis_with_dictionary": 122.79246579700792,
+        "eis_without": 117.98162056980809,
+        "delta": -4.8108452271998345,
         "eis3_with": 146.75147095512895,
         "eis3_without": 110.76563768159292
       },
       {
         "reuse": 7,
-        "eis_with_dictionary": 115.71257189935065,
-        "eis_without": 110.56432166571034,
-        "delta": -5.1482502336403115,
+        "eis_with_dictionary": 123.86215908583736,
+        "eis_without": 117.98162056980809,
+        "delta": -5.880538516029276,
         "eis3_with": 157.59531897213878,
         "eis3_without": 110.76563768159292
       },
       {
         "reuse": 10,
-        "eis_with_dictionary": 116.42318002961288,
-        "eis_without": 110.56432166571034,
-        "delta": -5.8588583639025416,
+        "eis_with_dictionary": 124.67674004096344,
+        "eis_without": 117.98162056980809,
+        "delta": -6.695119471155351,
         "eis3_with": 166.8415882647982,
         "eis3_without": 110.76563768159292
       },
       {
         "reuse": 20,
-        "eis_with_dictionary": 117.26333354943456,
-        "eis_without": 110.56432166571034,
-        "delta": -6.699011883724225,
+        "eis_with_dictionary": 125.64073075249473,
+        "eis_without": 117.98162056980809,
+        "delta": -7.659110182686646,
         "eis3_with": 179.10095131869983,
         "eis3_without": 110.76563768159292
       }
@@ -284,7 +303,7 @@
     },
     "n_items": {
       "CUJ-1": 277,
-      "CUJ-2": 437,
+      "CUJ-2": 364,
       "CUJ-3": 575,
       "CUJ-4": 901
     },
@@ -294,8 +313,7 @@
       },
       "CUJ-2": {
         "live_corpus": 200,
-        "slm_rerank": 73,
-        "lm_first": 164
+        "live_slm_paired": 164
       },
       "CUJ-3": {
         "jp_voice_dict": 429,
@@ -309,10 +327,10 @@
       }
     },
     "eis": {
-      "value": 112.65649394853916,
+      "value": 120.36694694059878,
       "ci95": [
-        107.55142798190093,
-        118.1604133172938
+        115.20021381128602,
+        125.98183200747481
       ]
     },
     "cuj": {
@@ -320,8 +338,8 @@
         "weight": 0.4,
         "eis": 211.92605452791508,
         "ci95": [
-          204.58328401870975,
-          219.67520882065367
+          204.55283379631288,
+          219.71587781810865
         ],
         "status": "OK",
         "notes": [
@@ -333,16 +351,16 @@
       },
       "CUJ-2": {
         "weight": 0.35,
-        "eis": 63.621452250831496,
+        "eis": 70.955392329642,
         "ci95": [
-          59.62217126593659,
-          67.80691166238876
+          66.76137380927359,
+          75.83728384339041
         ],
         "status": "OK",
         "notes": [
-          "live_corpus: 400 zero-leakage stratified items (200 dev / 200 test) from tools/eval_dataset_10000.jsonl x tools/mozc_eval/splits.json via live JVM KanaKanjiEngine + NextPhrasePredictor (50% char share per split).",
-          "slm_rerank: 99 paired Mozc-baseline vs SLM-rerank items from eval/slm_mandatory_rerank_eval_results.json (30% char share per split; powers real no_slm ablation).",
-          "lm_first: 227 items scored with production constants (alpha=0.00, lambda_obs=0.50, gamma_user=3.00, eps=0.05); fabricated half-prefix shortcut removed (20% char share per split).",
+          "live_corpus: 400 zero-leakage stratified items (200 dev / 200 test) from tools/eval_dataset_10000.jsonl x tools/mozc_eval/splits.json via live JVM KanaKanjiEngine + NextPhrasePredictor (50% char share per split; powers no_prediction ablation).",
+          "live_slm_paired: 227 zero-leakage paired items (non-user_dict) from eval/lm_first_nll_cache.json scored via live JVM KanaKanjiEngine + ConnectionMatrix + DMN SlmInvocationGate + LlmReranker.scoreAndRankPool (alpha=0.00, lambda_obs=0.50, gamma_user=3.00; 50% char share per split; powers no_slm ablation).",
+          "Legacy 2026-10-27 pre-Finding-37 slm_mandatory_rerank_eval_results.json (length-normalized NLL/L, alpha=0.05) retired from headline CUJ-2 and retained under diagnostics with full-8 reconstruction.",
           "All sub-bucket character shares are balanced independently within each split (zero dev->test leakage)."
         ]
       },
@@ -350,8 +368,8 @@
         "weight": 0.15,
         "eis": 126.44966884950205,
         "ci95": [
-          109.9656638211237,
-          149.898282876602
+          109.5514253268275,
+          149.95707275109064
         ],
         "status": "OK",
         "notes": [
@@ -365,8 +383,8 @@
         "weight": 0.1,
         "eis": 331.61059628429774,
         "ci95": [
-          315.7066571181325,
-          348.002919506154
+          316.2512468481131,
+          347.8038352478971
         ],
         "status": "OK",
         "notes": [
@@ -380,47 +398,47 @@
     "ablations": [
       {
         "name": "予測候補なし (CUJ-2: 変換のみ)",
-        "eis": 109.21485364585695,
-        "delta": -3.4416403026822167,
+        "eis": 116.44627604482284,
+        "delta": -3.9206708957759417,
         "delta_ci95": [
-          -4.631430643271472,
-          -2.4306561692998088
+          -5.271054708626323,
+          -2.8707280424312955
         ]
       },
       {
         "name": "予測/変換 SLM OFF (CUJ-2: Mozc 単体)",
-        "eis": 115.76008200093916,
-        "delta": 3.1035880523999992,
+        "eis": 119.15499827700701,
+        "delta": -1.2119486635917696,
         "delta_ci95": [
-          1.3185497212810304,
-          5.278190626131334
+          -1.596225293138744,
+          -0.8641406881761071
         ]
       },
       {
         "name": "ユーザー辞書・修正学習なし (CUJ-3)",
-        "eis": 110.56432166571034,
-        "delta": -2.0921722828288267,
+        "eis": 117.98162056980809,
+        "delta": -2.3853263707906933,
         "delta_ci95": [
-          -3.1028407283217945,
-          -1.0261524834347426
+          -3.448154978159266,
+          -1.279120639948772
         ]
       },
       {
         "name": "Swipe ContextLM OFF (CUJ-4: 空間モデルのみ)",
-        "eis": 112.62477148047755,
-        "delta": -0.03172246806161638,
+        "eis": 120.33073426396169,
+        "delta": -0.036212676637092045,
         "delta_ci95": [
-          -0.06937803700762402,
-          -0.007071451480470614
+          -0.07610161813423133,
+          -0.005779484883987607
         ]
       },
       {
         "name": "音声に辞書バイアス適用 (CUJ-1: hybrid)",
-        "eis": 113.06075461745536,
-        "delta": 0.4042606689161943,
+        "eis": 120.8285516105459,
+        "delta": 0.46160466994712124,
         "delta_ci95": [
-          0.1649227177400121,
-          0.6982290051316511
+          0.19932311161159078,
+          0.8035225857306187
         ]
       }
     ],
@@ -448,6 +466,26 @@
         "corpus_7501_precision_pct": 63.41,
         "corpus_7501_fp": 176,
         "dataset_1000_extra_commas": 24
+      },
+      "slm_mandatory_legacy_2026_10_27": {
+        "suite_1_homophones": {
+          "n": 36,
+          "mozc_eis_cpm": 49.09,
+          "slm_eis_cpm": 47.37,
+          "base_top1_pct": 44.44,
+          "slm_top1_pct": 77.78,
+          "miss_base": 0,
+          "miss_slm": 0
+        },
+        "suite_2_collocations": {
+          "n": 37,
+          "mozc_eis_cpm": 71.69,
+          "slm_eis_cpm": 68.86,
+          "base_top1_pct": 70.27,
+          "slm_top1_pct": 43.24,
+          "miss_base": 5,
+          "miss_slm": 5
+        }
       }
     }
   }

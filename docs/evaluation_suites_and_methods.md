@@ -12,7 +12,7 @@
 
 | ドメイン | 評価対象 | 主な評価データセット / テストクラス | 主な評価指標 | 実行コマンド / ツール | 詳細レポート |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **0. トップレベル EIS-v2** | 全 CUJ 統合メトリック（文字/分）・階層定義 | [`metrics_hierarchy.json`](metrics_hierarchy.json) / [`LiveCuj2CorpusEvaluationTest.kt`](../app/src/test/java/com/example/myasr/LiveCuj2CorpusEvaluationTest.kt) / [`EisRegressionTest.kt`](../app/src/test/java/com/example/myasr/EisRegressionTest.kt) | EIS-v2, EIS_c, bootstrap 95% CI, ITN/句読点診断, アブレーション Δ | `python3 eval/eis/run_eis.py --report`<br>`just test-eis` | [`eis_baseline_report.md`](eis_baseline_report.md)<br>[`prd_top_level.md`](prd_top_level.md) |
+| **0. トップレベル EIS-v2** | 全 CUJ 統合メトリック（文字/分）・階層定義 | [`metrics_hierarchy.json`](metrics_hierarchy.json) / [`LiveCuj2CorpusEvaluationTest.kt`](../app/src/test/java/com/example/myasr/LiveCuj2CorpusEvaluationTest.kt) / [`LiveSlmPairedEvaluationTest.kt`](../app/src/test/java/com/example/myasr/LiveSlmPairedEvaluationTest.kt) / [`EisRegressionTest.kt`](../app/src/test/java/com/example/myasr/EisRegressionTest.kt) | EIS-v2, EIS_c, bootstrap 95% CI, ITN/句読点診断, アブレーション Δ | `python3 eval/eis/run_eis.py --report`<br>`just test-eis` | [`eis_baseline_report.md`](eis_baseline_report.md)<br>[`prd_top_level.md`](prd_top_level.md) |
 | **1. 日本語 ASR & 音響耐性** | 音響認識・カスタム辞書バイアス・文脈補正・VAD騒音耐性 | `eval/dataset.json` (1,000件)<br>`eval/dataset_with_context.json` (1,000件)<br>`eval/real_speech/manifest.json`<br>[`AcousticRobustnessEvaluationTest.kt`](../app/src/test/java/com/example/myasr/AcousticRobustnessEvaluationTest.kt) | TWRR, FPR, CER, RTF, SNR別捕捉率, 環境雑音誤検知 0% | `python3 eval/evaluate_1000.py`<br>`python3 eval/evaluate_context_aware.py`<br>`python3 eval/evaluate_acoustic_robustness.py` | [`evaluation_report_1000.md`](evaluation_report_1000.md)<br>[`context_aware_evaluation_report.md`](context_aware_evaluation_report.md) |
 | **2. 音声入力 UX・句読点・長尺** | 音声句読点・数値正規化・自然文7,501文・長尺ロールオーバー | [`JapanesePunctuationEvaluationTest.kt`](../app/src/test/java/com/example/myasr/JapanesePunctuationEvaluationTest.kt)<br>`eval/japanese_punctuation_eval_dataset.json` (166診断+7,501文)<br>`eval/voice_numeral_eval_dataset.json` (191件)<br>[`LongUtteranceStreamingEvaluationTest.kt`](../app/src/test/java/com/example/myasr/LongUtteranceStreamingEvaluationTest.kt) (15長文) | 合格率 100%, FPR 0%, 自然文Precision, 重複率 0%, CER <= 2% | `./gradlew testDebugUnitTest`<br>`python3 eval/evaluate_japanese_punctuation.py` | [`punctuation_and_voice_boundary_evaluation_criteria.md`](punctuation_and_voice_boundary_evaluation_criteria.md)<br>[`voice_input_evaluation_report.md`](voice_input_evaluation_report.md)<br>[`streaming_prefix_freeze_solutions_and_evaluation.md`](streaming_prefix_freeze_solutions_and_evaluation.md)<br>[`filler_removal_ideas_and_evaluation.md`](filler_removal_ideas_and_evaluation.md) |
 | **3. 音声×タッチ調停・形式検証** | マルチモーダル競合調停・遅着スワップ0%・Alloy/DDD | [`VoiceInputArbitratorTest.kt`](../app/src/test/java/com/example/myasr/VoiceInputArbitratorTest.kt)<br>[`AntiJitterMistapEvaluationTest.kt`](../app/src/test/java/com/example/myasr/AntiJitterMistapEvaluationTest.kt)<br>[`AlloyVerificationTest.kt`](../app/src/test/java/com/example/myasr/formal/AlloyVerificationTest.kt)<br>[`DddArchitectureKonsistTest.kt`](../app/src/test/java/com/example/myasr/ddd/DddArchitectureKonsistTest.kt) | 不変条件 100%, 遅着スワップ誤タップ 0%, アーキテクチャ純粋性 | `./gradlew testDebugUnitTest` | [`voice_and_touch_interaction_corner_cases.md`](voice_and_touch_interaction_corner_cases.md)<br>[`ddd/alloy_formal_verification.md`](ddd/alloy_formal_verification.md) |
@@ -138,7 +138,8 @@ Qwen2.5-0.5B / 1.5B (GGUF INT4, `llama.cpp`) を用いた条件付き対数尤�
 
 ### 評価スクリプト & C++ ハーネス
 - **Phase 1 / 2 評価**: `tools/eval_benchmark.py` / `tools/eval_benchmark_scale.py`
-- **Mandatory Rerank & 0.5B vs 1.5B 比較**: `eval/evaluate_slm_mandatory_rerank.py` / `eval/evaluate_qwen1_5b.py`
+- **実 JVM ペアード Mozc vs 本番 SLM（EIS-v2 CUJ-2 50%）**: [`LiveSlmPairedEvaluationTest.kt`](../app/src/test/java/com/example/myasr/LiveSlmPairedEvaluationTest.kt) → `eval/eis/live_slm_paired_results.json`（`eval/lm_first_nll_cache.json` の NLL と実 JVM `KanaKanjiEngine` + `ConnectionMatrix` + DMN `SlmInvocationGate` + `LlmReranker.scoreAndRankPool` をゼロリークでペアード比較。非 `user_dict` 227件 + `user_dict` 20件 G8=100%、`no_slm` アブレーションを担当）
+- **Mandatory Rerank & 0.5B vs 1.5B 比較（レガシー診断）**: `eval/evaluate_slm_mandatory_rerank.py` / `eval/evaluate_qwen1_5b.py`（※ `eval/slm_mandatory_rerank_eval_results.json` は 2026-10-27 pre-Finding-37 の長さ正規化 `NLL/L`・`alpha=0.05` キャッシュ。`eval/eis/adapters.py` で `logprobs` から全8候補復元済み、EIS-v2 では診断表示のみ）
 - **LM-First チューニング & 評価**: `eval/tune_and_eval_lm_first.py`（NLLキャッシュ: `eval/lm_first_nll_cache.json`） / [`LmFirstJointEvaluationTest.kt`](../app/src/test/java/com/example/myasr/LmFirstJointEvaluationTest.kt)
 - **未消費スパン評価・多様性**: [`SpanAwareBayesianRerankingEvaluationTest.kt`](../app/src/test/java/com/example/myasr/SpanAwareBayesianRerankingEvaluationTest.kt)
 - **文脈トークン長 & 境界分割トレードオフ**: `eval/evaluate_context_length_tradeoff.py`（予算 0〜128 トークン × 3分割戦略）
@@ -150,11 +151,14 @@ Qwen2.5-0.5B / 1.5B (GGUF INT4, `llama.cpp`) を用いた条件付き対数尤�
 
 ### 実行コマンド
 ```bash
+# 実 JVM ペアード Mozc vs 本番 SLM (EIS-v2 CUJ-2 出力更新)
+./gradlew testDebugUnitTest --tests "com.example.myasr.LiveSlmPairedEvaluationTest" -Djotinput.exportLiveSlmPaired=true
+
 # LM-First パラメータチューニング & 評価 (247件)
 python3 eval/tune_and_eval_lm_first.py
 ./gradlew testDebugUnitTest --tests "com.example.myasr.LmFirstJointEvaluationTest"
 
-# Mandatory SLM Rerank / Qwen 1.5B 比較
+# Mandatory SLM Rerank / Qwen 1.5B 比較 (レガシー)
 python3 eval/evaluate_slm_mandatory_rerank.py
 python3 eval/evaluate_qwen1_5b.py
 
