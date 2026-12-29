@@ -93,18 +93,43 @@ class KlmTests(unittest.TestCase):
 
 
 class AdapterValidityTests(unittest.TestCase):
-    def test_cuj2_no_half_prefix_fabrication_and_real_slm_delta(self):
-        d2 = adapters.cuj2_flick()
-        lm_items = [it for it in d2["items"] if it["bucket"] == "lm_first"]
-        self.assertGreater(len(lm_items), 200)
-        # lm_first no longer fabricates a half-prefix prediction speedup
-        for it in lm_items:
-            self.assertEqual(it["variants"]["shipped"], it["variants"]["no_prediction"])
-
-        slm_items = [it for it in d2["items"] if it["bucket"] == "slm_rerank"]
+    def test_slm_mandatory_items_reconstructs_full_candidate_order_from_logprobs(self):
+        slm_items = adapters._slm_mandatory_items()
         self.assertEqual(len(slm_items), 99)
-        diffs = sum(1 for it in slm_items if abs(it["variants"]["shipped"][1] - it["variants"]["no_slm"][1]) > 1e-6)
+        suite1 = [it for it in slm_items if it["suite"] == "suite_1_homophones"]
+        self.assertEqual(len(suite1), 49)
+        # Reconstructing full order from logprobs must yield 0 false misses (matching baseline miss_base = 0)
+        self.assertEqual(sum(1 for it in suite1 if it["base_rank"] is None), 0)
+        self.assertEqual(sum(1 for it in suite1 if it["slm_rank"] is None), 0)
+        suite2 = [it for it in slm_items if it["suite"] == "suite_2_collocations"]
+        self.assertEqual(
+            sum(1 for it in suite2 if it["slm_rank"] is None),
+            sum(1 for it in suite2 if it["base_rank"] is None),
+        )
+
+    def test_cuj2_no_half_prefix_fabrication_and_real_slm_delta(self):
+        import run_eis
+
+        d2 = adapters.cuj2_flick()
+        self.assertEqual(d2["status"], "OK")
+        live_corpus = [it for it in d2["items"] if it["bucket"] == "live_corpus"]
+        live_slm = [it for it in d2["items"] if it["bucket"] == "live_slm_paired"]
+        self.assertEqual(len(live_corpus), 400)
+        self.assertEqual(len(live_slm), 227)
+        for it in live_slm:
+            self.assertEqual(it["variants"]["shipped"], it["variants"]["no_prediction"])
+        diffs = sum(1 for it in live_slm if abs(it["variants"]["shipped"][1] - it["variants"]["no_slm"][1]) > 1e-6)
         self.assertGreater(diffs, 0, "no_slm ablation must differ from shipped on real paired cases")
+
+        # Turning SLM OFF must strictly degrade EIS on both test and dev splits
+        for split in ("test", "dev"):
+            res = run_eis.run(split)
+            slm_off = next(a for a in res["ablations"] if "SLM OFF" in a["name"])
+            self.assertLess(
+                slm_off["delta"],
+                0.0,
+                f"Expected SLM OFF to degrade EIS on {split}, got {slm_off}",
+            )
 
     def test_cuj3_balanced_four_buckets_per_split(self):
         d3 = adapters.cuj3_vocabulary()

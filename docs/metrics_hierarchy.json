@@ -285,15 +285,25 @@
       "eis_status": "standalone",
       "wired_into_eis": false
     },
+    "live_slm_paired": {
+      "name": "実JVMペアード Mozc vs 本番SLM 評価 (ゼロリーク 227件 + ユーザー辞書20件)",
+      "parent_l1": ["CUJ-2", "CUJ-3"],
+      "time_term": "T_select",
+      "metrics": ["MozcEIS", "SlmEIS", "SLM_OFF_DeltaEIS", "HomophoneTop-1", "UserDict=100%"],
+      "dataset": "eval/eis/live_slm_paired_results.json",
+      "runner": "app/src/test/java/com/example/myasr/LiveSlmPairedEvaluationTest.kt",
+      "eis_status": "live_jvm",
+      "wired_into_eis": true
+    },
     "slm_rerank_quality": {
-      "name": "SLM 文脈リランキング精度 (ペアード Mozc vs SLM 100件)",
+      "name": "SLM 文脈リランキング精度 (レガシー 2026-10-27 pre-Finding-37, 全8候補復元診断)",
       "parent_l1": ["CUJ-2"],
       "time_term": "T_select",
-      "metrics": ["Top-1", "Top-3", "MRR", "WinLoss", "SLM_OFF_DeltaEIS"],
+      "metrics": ["Top-1", "Top-3", "MRR", "WinLoss"],
       "dataset": "tools/eval_1000_cases.tsv",
       "runner": "eval/evaluate_slm_mandatory_rerank.py",
-      "eis_status": "cached",
-      "wired_into_eis": true
+      "eis_status": "standalone",
+      "wired_into_eis": false
     },
     "anti_jitter_mistap": {
       "name": "非同期 SLM 遅着スワップ誤タップ防止 (Anti-Jitter UI ゲート)",
@@ -449,6 +459,8 @@
       "paths": [
         "app/src/main/java/com/example/myasr/context/reranking/",
         "app/src/main/cpp/llm_reranker.cc",
+        "app/src/test/java/com/example/myasr/LiveSlmPairedEvaluationTest.kt",
+        "eval/eis/live_slm_paired_results.json",
         "eval/evaluate_slm_mandatory_rerank.py",
         "eval/evaluate_slm_10x_speedup_profiles.py",
         "eval/evaluate_battery_power.py",
@@ -460,17 +472,18 @@
       "secondary_cujs": ["CUJ-3", "CUJ-4"],
       "primary_time_terms": ["T_select", "T_wait"],
       "focus_l2": [
-        "slm_rerank_quality",
+        "live_slm_paired",
         "anti_jitter_mistap",
         "slm_speedup_latency",
         "lm_first_conversion",
         "history_slm_personalization",
-        "slm_battery_power"
+        "slm_battery_power",
+        "slm_rerank_quality"
       ],
       "mandatory_guardrails": ["G3", "G7", "G8", "G9"],
       "verify_commands": [
         "just test-unit",
-        "./gradlew testDebugUnitTest --tests com.example.myasr.AntiJitterMistapEvaluationTest",
+        "./gradlew testDebugUnitTest --tests com.example.myasr.LiveSlmPairedEvaluationTest --tests com.example.myasr.AntiJitterMistapEvaluationTest",
         "just bench-strict",
         "python3 eval/eis/run_eis.py"
       ],

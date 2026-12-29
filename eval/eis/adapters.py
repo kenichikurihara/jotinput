@@ -40,7 +40,7 @@ SWIPE_LATENCY_S = 0.00419        # on-device ContextLM swipe latency (docs/futo_
 TEST_FRACTION_PERCENT = 30       # frozen test split = 30% of items (stable hash of id)
 SWIPE_SHUFFLE_SEED = 20261115
 
-CUJ2_BUCKET_WEIGHTS = {"live_corpus": 0.50, "slm_rerank": 0.30, "lm_first": 0.20}
+CUJ2_BUCKET_WEIGHTS = {"live_corpus": 0.50, "live_slm_paired": 0.50}
 CUJ3_BUCKET_WEIGHTS = {
     "jp_voice_dict": 0.40,
     "en_voice_dict": 0.20,
@@ -159,7 +159,7 @@ def _lm_first_items(categories, bucket: str, with_user_counterfactual=False, reu
 
 
 def _slm_mandatory_items() -> list[dict]:
-    """Real paired Mozc baseline vs SLM rerank items (100 cases)."""
+    """Legacy pre-Finding-37 paired Mozc vs SLM rerank items (99 valid cases), full order reconstructed."""
     sm = _load("slm_mandatory_rerank_eval_results.json")
     out = []
     for suite_key in ("suite_1_homophones", "suite_2_collocations"):
@@ -169,9 +169,19 @@ def _slm_mandatory_items() -> list[dict]:
             targets = set(det["target"])
             tgt_surface = det["target"][0]
             base_cands = list(det.get("candidates_all", det["baseline"]["candidates"]))
-            slm_cands = list(det["slm_rerank"]["candidates"])
-            if not base_cands or not slm_cands:
+            slm_trunc = list(det["slm_rerank"]["candidates"])
+            if not base_cands or not slm_trunc:
                 continue
+            slm_full = det["slm_rerank"].get("candidates_full")
+            lps = det.get("logprobs", [])
+            if slm_full:
+                slm_cands = list(slm_full)
+            elif len(lps) == len(base_cands):
+                # Reconstruct full SLM ranking aligned to candidates_all (avoids Top-3 truncation bug).
+                slm_cands = [c for c, _ in sorted(zip(base_cands, lps), key=lambda pair: -pair[1])]
+            else:
+                slm_cands = slm_trunc + [c for c in base_cands if c not in slm_trunc]
+
             lat = det.get("latency_ms", {})
             base_lat_s = float(lat.get("viterbi", 0.5)) / 1000.0
             slm_lat_s = float(lat.get("slm", 20.0)) / 1000.0
@@ -184,12 +194,40 @@ def _slm_mandatory_items() -> list[dict]:
                 "id": iid,
                 "split": split_of(iid),
                 "bucket": "slm_rerank",
+                "suite": suite_key,
+                "base_rank": base_rank,
+                "slm_rank": slm_rank,
                 "variants": {
                     "shipped": t_slm,
                     "no_prediction": t_slm,
                     "no_slm": t_base,
                 },
             })
+    return out
+
+
+def _live_slm_paired_items() -> list[dict]:
+    """Zero-leakage 227-case live JVM Mozc vs production SLM paired output."""
+    path = os.path.join(os.path.dirname(__file__), "live_slm_paired_results.json")
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    out = []
+    for it in data["items"]:
+        ch = float(it["target_chars"])
+        mozc_sec = float(it["mozc_sec"])
+        slm_sec = float(it["slm_sec"])
+        out.append({
+            "id": f"live_slm:{it['id']}",
+            "split": it["split"],
+            "bucket": "live_slm_paired",
+            "variants": {
+                "shipped": (ch, slm_sec),
+                "no_prediction": (ch, slm_sec),
+                "no_slm": (ch, mozc_sec),
+            },
+        })
     return out
 
 
@@ -220,20 +258,33 @@ def _live_cuj2_items() -> list[dict]:
 
 def cuj2_flick() -> dict:
     live_items = _live_cuj2_items()
+    live_slm_items = _live_slm_paired_items()
+    if live_items and live_slm_items:
+        return {
+            "cuj": "CUJ-2",
+            "bucket_weights": CUJ2_BUCKET_WEIGHTS,
+            "items": live_items + live_slm_items,
+            "status": "OK",
+            "notes": [
+                f"live_corpus: {len(live_items)} zero-leakage stratified items (200 dev / 200 test) from tools/eval_dataset_10000.jsonl x tools/mozc_eval/splits.json via live JVM KanaKanjiEngine + NextPhrasePredictor (50% char share per split; powers no_prediction ablation).",
+                f"live_slm_paired: {len(live_slm_items)} zero-leakage paired items (non-user_dict) from eval/lm_first_nll_cache.json scored via live JVM KanaKanjiEngine + ConnectionMatrix + DMN SlmInvocationGate + LlmReranker.scoreAndRankPool (alpha={PROD_SLM_WEIGHT_ALPHA:.2f}, lambda_obs={PROD_SLM_LAMBDA_OBS:.2f}, gamma_user={PROD_SLM_GAMMA_USER:.2f}; 50% char share per split; powers no_slm ablation).",
+                "Legacy 2026-10-27 pre-Finding-37 slm_mandatory_rerank_eval_results.json (length-normalized NLL/L, alpha=0.05) retired from headline CUJ-2 and retained under diagnostics with full-8 reconstruction.",
+                "All sub-bucket character shares are balanced independently within each split (zero dev->test leakage).",
+            ],
+        }
     slm_items = _slm_mandatory_items()
     lm_first_items = _lm_first_items(["homophone", "phrase", "diagnostic", "observation", "natural"], bucket="lm_first")
     combined = live_items + slm_items + lm_first_items
-    weights = CUJ2_BUCKET_WEIGHTS if live_items else {"slm_rerank": 0.60, "lm_first": 0.40}
+    weights = {"live_corpus": 0.50, "slm_rerank": 0.30, "lm_first": 0.20} if live_items else {"slm_rerank": 0.60, "lm_first": 0.40}
     return {
         "cuj": "CUJ-2",
         "bucket_weights": weights,
         "items": combined,
-        "status": "OK" if live_items else "DEGRADED (missing live_cuj2_corpus_results.json)",
+        "status": "DEGRADED (missing live_slm_paired_results.json or live_cuj2_corpus_results.json)",
         "notes": [
-            f"live_corpus: {len(live_items)} zero-leakage stratified items (200 dev / 200 test) from tools/eval_dataset_10000.jsonl x tools/mozc_eval/splits.json via live JVM KanaKanjiEngine + NextPhrasePredictor (50% char share per split).",
-            f"slm_rerank: {len(slm_items)} paired Mozc-baseline vs SLM-rerank items from eval/slm_mandatory_rerank_eval_results.json (30% char share per split; powers real no_slm ablation).",
-            f"lm_first: {len(lm_first_items)} items scored with production constants (alpha={PROD_SLM_WEIGHT_ALPHA:.2f}, lambda_obs={PROD_SLM_LAMBDA_OBS:.2f}, gamma_user={PROD_SLM_GAMMA_USER:.2f}, eps={PROD_SLM_EPSILON:.2f}); fabricated half-prefix shortcut removed (20% char share per split).",
-            "All sub-bucket character shares are balanced independently within each split (zero dev->test leakage).",
+            f"live_corpus: {len(live_items)} items.",
+            f"slm_rerank (legacy fallback, full-8 reconstructed): {len(slm_items)} items.",
+            f"lm_first (fallback): {len(lm_first_items)} items.",
         ],
     }
 
@@ -465,6 +516,31 @@ def jp_punctuation_diagnostic() -> dict[str, Any]:
         "corpus_7501_fp": p["eval_corpus_7501"]["morphological_fp"],
         "dataset_1000_extra_commas": p["eval_dataset_1000"]["morphological_extra_commas"],
     }
+
+
+def slm_mandatory_legacy_diagnostic(split: str = "all") -> dict[str, Any]:
+    """Summarize the legacy 2026-10-27 pre-Finding-37 cache with full-8 candidate order reconstructed."""
+    items = _slm_mandatory_items()
+    out: dict[str, Any] = {}
+    for sk in ("suite_1_homophones", "suite_2_collocations"):
+        sub = [it for it in items if it["suite"] == sk and (split == "all" or it["split"] == split)]
+        if not sub:
+            out[sk] = {"n": 0, "mozc_eis_cpm": 0.0, "slm_eis_cpm": 0.0, "miss_base": 0, "miss_slm": 0}
+            continue
+        b_ch = sum(it["variants"]["no_slm"][0] for it in sub)
+        b_s = sum(it["variants"]["no_slm"][1] for it in sub)
+        s_ch = sum(it["variants"]["shipped"][0] for it in sub)
+        s_s = sum(it["variants"]["shipped"][1] for it in sub)
+        out[sk] = {
+            "n": len(sub),
+            "mozc_eis_cpm": round(60.0 * b_ch / b_s, 2) if b_s > 0 else 0.0,
+            "slm_eis_cpm": round(60.0 * s_ch / s_s, 2) if s_s > 0 else 0.0,
+            "base_top1_pct": round(100.0 * sum(1 for it in sub if it["base_rank"] == 1) / len(sub), 2),
+            "slm_top1_pct": round(100.0 * sum(1 for it in sub if it["slm_rank"] == 1) / len(sub), 2),
+            "miss_base": sum(1 for it in sub if it["base_rank"] is None),
+            "miss_slm": sum(1 for it in sub if it["slm_rank"] is None),
+        }
+    return out
 
 
 def compute_correction_error_check() -> dict[str, float]:

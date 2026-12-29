@@ -5,6 +5,7 @@ import com.example.myasr.context.kanakanji.domain.KanaKanjiEngine
 import com.example.myasr.context.kanakanji.domain.NextPhrasePredictor
 import com.example.myasr.context.vocabulary.domain.DictionaryEntry
 import com.example.myasr.context.vocabulary.domain.Priority
+import com.example.myasr.context.reranking.domain.ZeroQueryCandidateMerger
 import com.example.myasr.context.reranking.infrastructure.LlmReranker
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -385,5 +386,114 @@ class Phase3SlmAndContextualPredictionTest {
 
         // 4. Empty input stays safe
         assertTrue(engine.expandZeroDecodeNextPhraseToken("資料を", "   ").isEmpty())
+    }
+
+    @Test
+    fun testZeroQueryCanonicalCollocationPriorHierarchy() {
+        // With identical NLLs, reading lengths, and distinct kanji stems (avoiding kappa=0.80f collision),
+        // verify the strict transitive source prior hierarchy:
+        // history_skip_bigram (2.5f) > history_bigram (1.8f) > canonical_collocation (1.0f) > canonical_projected (0.5f) > slm (0.0f)
+        val equalScores4 = FloatArray(4) { 2.0f }
+        val histPool = listOf(
+            ConversionCandidate(surface = "開始", reading = "かいしー", isPrediction = true, source = "slm"),
+            ConversionCandidate(surface = "連絡", reading = "れんらく", isPrediction = true, source = "canonical_collocation"),
+            ConversionCandidate(surface = "送信", reading = "そうしん", isPrediction = true, source = "history_bigram"),
+            ConversionCandidate(surface = "確認", reading = "かくにん", isPrediction = true, source = "history_skip_bigram")
+        )
+        val histRanked = LlmReranker.Companion.scoreAndRankPool(
+            topPool = histPool,
+            scores = equalScores4,
+            currentShownTop1 = null,
+            weightAlpha = 0.0f,
+            lambdaObs = 0.5f,
+            gammaUser = 3.0f,
+            targetInputLength = 0
+        )
+        assertEquals(
+            listOf("確認", "送信", "連絡", "開始"),
+            histRanked.map { it.surface }
+        )
+
+        // Check canonical_collocation (1.0f) > canonical_projected (0.5f) > slm (0.0f) in worst-case reversed order
+        val equalScores3 = FloatArray(3) { 2.0f }
+        val canonPool = listOf(
+            ConversionCandidate(surface = "開始", reading = "かいしー", isPrediction = true, source = "slm"),
+            ConversionCandidate(surface = "承諾", reading = "しょうだ", isPrediction = true, source = "canonical_projected"),
+            ConversionCandidate(surface = "連絡", reading = "れんらく", isPrediction = true, source = "canonical_collocation")
+        )
+        val canonRanked = LlmReranker.Companion.scoreAndRankPool(
+            topPool = canonPool,
+            scores = equalScores3,
+            currentShownTop1 = null,
+            weightAlpha = 0.0f,
+            lambdaObs = 0.5f,
+            gammaUser = 3.0f,
+            targetInputLength = 0
+        )
+        assertEquals(
+            listOf("連絡", "承諾", "開始"),
+            canonRanked.map { it.surface }
+        )
+    }
+
+    @Test
+    fun testCompetingUserDictionaryEntriesSortedBySlmAndExemptFromDictCost() {
+        val pool = listOf(
+            ConversionCandidate(surface = "記者", reading = "きしゃ", source = "user", dictCost = 3045, priority = 3.0f),
+            ConversionCandidate(surface = "貴社", reading = "きしゃ", source = "user", dictCost = 4996, priority = 3.0f),
+            ConversionCandidate(surface = "汽車", reading = "きしゃ", source = "system", dictCost = 2500)
+        )
+        // Business email context: 貴社 (25.3) strongly beats 記者 (34.5) despite higher Mozc dictCost (4996 > 3045)
+        val scores = floatArrayOf(34.5f, 25.3f, 38.0f)
+
+        val ranked = LlmReranker.Companion.scoreAndRankPool(
+            topPool = pool,
+            scores = scores,
+            currentShownTop1 = null,
+            weightAlpha = 0.0f,
+            lambdaObs = 0.5f,
+            gammaUser = 3.0f,
+            targetInputLength = 3,
+            hysteresisDelta = 0.0f
+        )
+
+        assertEquals(
+            listOf("貴社", "記者", "汽車"),
+            ranked.map { it.surface }
+        )
+    }
+
+    @Test
+    fun testMergeZeroQueryCandidatesPreservesCollocationsAndSlmInTop8() {
+        val fastPredictions = listOf(
+            ConversionCandidate(surface = "履歴1", reading = "りれき1", isPrediction = true, source = "history_skip_bigram"),
+            ConversionCandidate(surface = "履歴2", reading = "りれき2", isPrediction = true, source = "history_bigram"),
+            ConversionCandidate(surface = "履歴3", reading = "りれき3", isPrediction = true, source = "history_bigram"),
+            ConversionCandidate(surface = "履歴4", reading = "りれき4", isPrediction = true, source = "history_bigram"),
+            ConversionCandidate(surface = "共起1", reading = "きょうき1", isPrediction = true, source = "canonical_collocation"),
+            ConversionCandidate(surface = "共起2 ", reading = "きょうき2", isPrediction = true, source = "canonical_collocation"),
+            ConversionCandidate(surface = "共起3", reading = "きょうき3", isPrediction = true, source = "canonical_projected"),
+            ConversionCandidate(surface = "共起4", reading = "きょうき4", isPrediction = true, source = "canonical_collocation"),
+            ConversionCandidate(surface = "は", reading = "は", isPrediction = true, source = "particle")
+        )
+        val slmContinuations = listOf(
+            ConversionCandidate(surface = "共起2", reading = "きょうき2", isPrediction = true, source = "slm"),
+            ConversionCandidate(surface = "生成1", reading = "せいせい1", isPrediction = true, source = "slm"),
+            ConversionCandidate(surface = "生成2", reading = "せいせい2", isPrediction = true, source = "slm"),
+            ConversionCandidate(surface = "生成3", reading = "せいせい3", isPrediction = true, source = "slm"),
+            ConversionCandidate(surface = "生成4", reading = "せいせい4", isPrediction = true, source = "slm")
+        )
+
+        val merged = ZeroQueryCandidateMerger.merge(fastPredictions, slmContinuations)
+        val top8 = merged.take(8).map { it.surface }
+
+        assertEquals(
+            listOf("履歴1", "履歴2", "履歴3", "共起1", "共起2", "共起3", "生成1", "生成2"),
+            top8
+        )
+        // Whitespace-trimmed duplicate ("共起2 " vs "共起2") must appear exactly once, and remaining entries stay in tail
+        assertEquals(1, merged.count { it.surface == "共起2" })
+        assertTrue(merged.map { it.surface }.containsAll(listOf("生成3", "生成4", "履歴4", "共起4", "は")))
+        assertEquals(13, merged.size)
     }
 }

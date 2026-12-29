@@ -14,10 +14,10 @@ Treatment (Mandatory SLM Re-ranking):
 
 import json
 import os
-import re
 import struct
 import subprocess
 import time
+
 
 class TrieNode:
     def __init__(self):
@@ -439,7 +439,12 @@ def run_evaluation():
             "reading": reading,
             "target": targets,
             "baseline": {"top1": cand_surfs[0] if cand_surfs else "", "rank": rank_base, "candidates": cand_surfs[:3]},
-            "slm_rerank": {"top1": reranked_surfs[0] if reranked_surfs else "", "rank": rank_slm, "candidates": reranked_surfs[:3]},
+            "slm_rerank": {
+                "top1": reranked_surfs[0] if reranked_surfs else "",
+                "rank": rank_slm,
+                "candidates": reranked_surfs[:3],
+                "candidates_full": reranked_surfs,
+            },
             "logprobs": logprobs,
             "candidates_all": cand_surfs,
             "latency_ms": {"viterbi": t_base, "slm": t_slm}
@@ -568,7 +573,12 @@ def run_evaluation():
             "reading": reading,
             "target": targets,
             "baseline": {"top1": cand_surfs[0] if cand_surfs else "", "rank": rank_base, "candidates": cand_surfs[:3]},
-            "slm_rerank": {"top1": reranked_surfs[0] if reranked_surfs else "", "rank": rank_slm, "candidates": reranked_surfs[:3]},
+            "slm_rerank": {
+                "top1": reranked_surfs[0] if reranked_surfs else "",
+                "rank": rank_slm,
+                "candidates": reranked_surfs[:3],
+                "candidates_full": reranked_surfs,
+            },
             "logprobs": logprobs,
             "candidates_all": cand_surfs,
             "latency_ms": {"viterbi": t_base, "slm": t_slm}
@@ -598,7 +608,7 @@ def run_evaluation():
     print("-" * 72)
     for a in alpha_values:
         # Suite 1
-        t1_s1, mrr_s1 = 0, 0.0
+        t1_s1, sweep_mrr_s1 = 0, 0.0
         for item in res_suite1:
             cands_with_cost = [(c, 0) for c in item['candidates_all']]
             reranked, _ = rerank_candidates(cands_with_cost, item['logprobs'], alpha=a)
@@ -610,10 +620,10 @@ def run_evaluation():
             if rank == 1:
                 t1_s1 += 1
             if rank > 0:
-                mrr_s1 += 1.0 / rank
+                sweep_mrr_s1 += 1.0 / rank
 
         # Suite 2
-        t1_s2, mrr_s2 = 0, 0.0
+        t1_s2, sweep_mrr_s2 = 0, 0.0
         for item in res_suite2:
             cands_with_cost = [(c, 0) for c in item['candidates_all']]
             reranked, _ = rerank_candidates(cands_with_cost, item['logprobs'], alpha=a)
@@ -625,12 +635,12 @@ def run_evaluation():
             if rank == 1:
                 t1_s2 += 1
             if rank > 0:
-                mrr_s2 += 1.0 / rank
+                sweep_mrr_s2 += 1.0 / rank
 
         p1_s1 = (t1_s1 / n1) * 100.0
-        m1_s1 = mrr_s1 / n1
+        m1_s1 = sweep_mrr_s1 / n1
         p1_s2 = (t1_s2 / n2) * 100.0
-        m1_s2 = mrr_s2 / n2
+        m1_s2 = sweep_mrr_s2 / n2
         alpha_sweep_results.append({
             "alpha": a,
             "suite_1_top1": p1_s1,
@@ -642,11 +652,11 @@ def run_evaluation():
 
     scorer.close()
 
-    # Save full JSON report
+    # Save full JSON report (historical pre-Finding-37 format; EIS-v2 uses LiveSlmPairedEvaluationTest)
     report = {
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "model": "Qwen2.5-0.5B-Instruct-Q4_K_M (on-device SLM)",
-        "rerank_alpha": 0.05,
+        "rerank_alpha": 0.00,
         "alpha_sensitivity": alpha_sweep_results,
         "suite_1_homophones": {
             "total_items": n1,

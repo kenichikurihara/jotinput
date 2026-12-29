@@ -21,6 +21,7 @@ from adapters import (  # noqa: E402
     cuj3_vocabulary,
     english_voice_itn_diagnostic,
     jp_punctuation_diagnostic,
+    slm_mandatory_legacy_diagnostic,
 )
 from klm import CUJ_WEIGHTS, EIS_VERSION  # noqa: E402
 
@@ -155,6 +156,7 @@ def run(split: str):
         "diagnostics": {
             "english_voice_itn": english_voice_itn_diagnostic(split),
             "jp_punctuation": jp_punctuation_diagnostic(),
+            "slm_mandatory_legacy_2026_10_27": slm_mandatory_legacy_diagnostic(split),
         },
     }
     for name, ch in ABLATIONS:
@@ -188,8 +190,8 @@ def render_report(test: dict, dev: dict) -> str:
     a("")
     a("> 自動生成: `python3 eval/eis/run_eis.py --report`。定義は [`prd_top_level.md`](prd_top_level.md)。")
     a("> **EIS-v1 からの主要改善**: CUJ-2 ハードコード予測水増しの撤廃・実エンジン 400 件ゼロリーク統合・")
-    a("> 本番固定パラメータ (`alpha=0.00`) への一致・ペアード SLM OFF アブレーション復旧・CUJ-3 4バケット均衡化・")
-    a("> Swipe 改善/劣化ペア保持・分割内スケーリング（dev→test リーク排除）。**EIS-v1 の数値とは直接比較不可。**")
+    a("> 本番固定パラメータ (`alpha=0.00`) への一致・実 JVM ペアード SLM OFF アブレーション（`LiveSlmPairedEvaluationTest`）・")
+    a("> CUJ-3 4バケット均衡化・Swipe 改善/劣化ペア保持・分割内スケーリング（dev→test リーク排除）。**EIS-v1 の数値とは直接比較不可。**")
     a("")
     a(f"## 1. ヘッドライン（凍結 test 分割, bootstrap B={test['bootstrap']['B']}）")
     a("")
@@ -223,7 +225,7 @@ def render_report(test: dict, dev: dict) -> str:
             f"{s_['eis_with_dictionary']:.1f} | {s_['eis_without']:.1f} | {s_['delta']:+.2f} |"
         )
     a("")
-    a("## 3. 診断内訳（ITN / 句読点）")
+    a("## 3. 診断内訳（ITN / 句読点 / レガシー SLM キャッシュ）")
     a("")
     itn = test["diagnostics"]["english_voice_itn"]
     a("### 3.1 英語音声 ITN 分離診断（test 分割）")
@@ -244,6 +246,22 @@ def render_report(test: dict, dev: dict) -> str:
     a(f"- 診断 166 件: **{jp['diagnostic_166_pct']:.1f}%**")
     a(f"- 自然コーパス 7,501 文 読点 Precision: **{jp['corpus_7501_precision_pct']:.2f}%**（FP {jp['corpus_7501_fp']} 件）")
     a(f"- `eval/dataset.json` 1,000 文 過剰読点: **{jp['dataset_1000_extra_commas']} 件**")
+    a("")
+    leg = test["diagnostics"]["slm_mandatory_legacy_2026_10_27"]
+    a("### 3.3 レガシー SLM キャッシュ診断（2026-10-27 pre-Finding-37, 全8候補復元済み, test 分割）")
+    a("")
+    a("> `eval/slm_mandatory_rerank_eval_results.json` は Finding 37 以前（長さ正規化 `NLL/L`, `alpha=0.05`, `dictCostPenalty` 未適用）の")
+    a("> 古いキャッシュであり、Top-3 切り詰めバグ修正（`logprobs` から全8候補復元）後も `suite_2_collocations` の品質が現行本番と乖離するため、")
+    a("> CUJ-2 ヘッドラインから退役させ実 JVM ペアード評価（`LiveSlmPairedEvaluationTest` / `eval/eis/live_slm_paired_results.json`）へ置換済み。")
+    a("")
+    a("| スイート | n | Mozc Top-1 | Legacy SLM Top-1 | Mozc EIS | Legacy SLM EIS | miss (base/slm) |")
+    a("| :--- | :---: | :---: | :---: | :---: | :---: | :---: |")
+    for sk in ("suite_1_homophones", "suite_2_collocations"):
+        lv = leg[sk]
+        a(
+            f"| `{sk}` | {lv['n']} | {lv.get('base_top1_pct', 0.0):.1f}% | {lv.get('slm_top1_pct', 0.0):.1f}% | "
+            f"{lv['mozc_eis_cpm']:.1f} | {lv['slm_eis_cpm']:.1f} | {lv['miss_base']}/{lv['miss_slm']} |"
+        )
     a("")
     a("## 4. ガードレール（本実行では未検証）")
     a("")
