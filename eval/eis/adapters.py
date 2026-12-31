@@ -75,18 +75,39 @@ def _load_eis_optional(name: str) -> Any | None:
         return json.load(f)
 
 
+def _sanitize_jp_brackets(text: str) -> str:
+    s = text.strip()
+    pairs = (("〈", "〉"), ("《", "》"), ("［", "］"))
+    for op, cl in pairs:
+        if len(s) >= 2 and s.startswith(op) and s.endswith(cl) and s.count(op) == 1 and s.count(cl) == 1:
+            s = s[1:-1].strip()
+    while s:
+        if any(s.startswith(op) and s.count(cl) < s.count(op) for op, cl in pairs):
+            s = s[1:].strip()
+        elif any(s.endswith(cl) and s.count(op) < s.count(cl) for op, cl in pairs):
+            s = s[:-1].strip()
+        else:
+            break
+    return s
+
+
 def cuj1_voice() -> dict:
     ds, preds = _voice_inputs()
     jp_post = _load_eis_optional("live_jp_voice_post_results.json")
     jp_items = jp_post.get("items", {}) if jp_post else {}
+    jp_dec = _load_eis_optional("live_jp_asr_decoding_results.json")
+    jp_dec_items = jp_dec.get("items", {}) if jp_dec else {}
     items = []
     for iid, d in ds.items():
         if d["category"] not in ("homophones", "negative_control"):
             continue
         post_row = jp_items.get(iid)
+        dec_row = jp_dec_items.get(iid)
         v = {}
         for name, key in (("shipped", "baseline"), ("with_dictionary", "hybrid")):
-            if post_row is not None:
+            if name == "shipped" and dec_row is not None:
+                pred_text = _sanitize_jp_brackets(dec_row["greedy_raw"])
+            elif post_row is not None:
                 pred_text = post_row[f"{key}_processed"]
             else:
                 pred_text = preds[key][iid]["text"]
@@ -100,6 +121,8 @@ def cuj1_voice() -> dict:
     ]
     if jp_post is not None:
         notes.append("Live JVM post-processing: JapaneseAsrArtifactSanitizer.sanitize (TV-caption bracket removal; isolates bracket cleanup from Arabic numeral normalization).")
+    if jp_dec is not None:
+        notes.append("No-hotwords shipped decoding: ReazonSpeech greedy_search via AsrDecodingPolicy (eval/eis/live_jp_asr_decoding_results.json; -33% latency, +5.71 cpm on frozen test vs modified_beam_search=8).")
     return {
         "cuj": "CUJ-1",
         "bucket_weights": None,

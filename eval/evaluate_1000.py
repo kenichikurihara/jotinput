@@ -20,7 +20,7 @@ AUDIO_DIR = os.path.join(os.path.dirname(__file__), "audio")
 DATASET_FILE = os.path.join(os.path.dirname(__file__), "dataset.json")
 CHECKPOINT_FILE = os.path.join(os.path.dirname(__file__), "eval_checkpoint.json")
 RESULTS_FILE = os.path.join(os.path.dirname(__file__), "evaluation_results_1000.json")
-ASSETS_DIR = os.path.join(os.path.dirname(__file__), "..", "app", "src", "main", "assets", "reazonspeech")
+ASSETS_DIR = os.path.join(os.path.dirname(__file__), "..", "tools", "models", "reazonspeech")
 
 ENCODER = os.path.join(ASSETS_DIR, "encoder-epoch-99-avg-1.int8.onnx")
 DECODER = os.path.join(ASSETS_DIR, "decoder-epoch-99-avg-1.onnx")
