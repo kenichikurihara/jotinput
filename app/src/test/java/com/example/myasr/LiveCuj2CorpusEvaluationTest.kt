@@ -2,6 +2,7 @@ package com.example.myasr
 
 import com.example.myasr.context.kanakanji.domain.ConnectionMatrix
 import com.example.myasr.context.kanakanji.domain.KanaKanjiEngine
+import com.example.myasr.context.kanakanji.domain.MmapDictionary
 import com.example.myasr.context.kanakanji.domain.NextPhrasePredictor
 import org.json.JSONArray
 import org.json.JSONObject
@@ -170,6 +171,16 @@ class LiveCuj2CorpusEvaluationTest {
             ).first { it.exists() }
             dictFile.inputStream().use { engine.initializeWithStream(it) }
 
+            val sysDictFile = listOf(
+                File(repoRoot, "app/src/test/resources/mozc/system_dictionary.bin"),
+                File(repoRoot, "tools/mozc_dict/system_dictionary.bin")
+            ).firstOrNull { it.exists() && it.length() > 64 }
+            requireNotNull(sysDictFile) { "system_dictionary.bin not found for LiveCuj2CorpusEvaluationTest" }
+            val mmapDict = requireNotNull(MmapDictionary.loadFromFile(sysDictFile)) {
+                "Failed to load system_dictionary.bin"
+            }
+            engine.attachMmapDictionaryForTesting("mozc_general", mmapDict)
+
             val connFile = File(repoRoot, "app/src/main/assets/mozc/connection_data.bin")
             if (connFile.exists() && connFile.length() > 1000) {
                 ConnectionMatrix.loadFromBinaryFile(connFile)?.let { engine.setConnectionMatrix(it) }
@@ -322,6 +333,7 @@ class LiveCuj2CorpusEvaluationTest {
                 put("eis_version", "EIS-v2")
                 put("source_dataset", "tools/eval_dataset_10000.jsonl")
                 put("splits_file", "tools/mozc_eval/splits.json")
+                put("dictionary_mode", "system_dictionary.bin+base_dictionary.tsv")
                 put("total_cases", cases.size)
                 put("dev_cases", devCount)
                 put("test_cases", testCount)

@@ -4,6 +4,7 @@ import com.example.myasr.context.ime.presentation.KeyboardHeightManager
 import com.example.myasr.context.kanakanji.domain.ConnectionMatrix
 import com.example.myasr.context.kanakanji.domain.ConversionCandidate
 import com.example.myasr.context.kanakanji.domain.KanaKanjiEngine
+import com.example.myasr.context.kanakanji.domain.MmapDictionary
 import com.example.myasr.context.kanakanji.domain.NextPhrasePredictor
 import com.example.myasr.context.reranking.domain.CandidateRerankJudgement
 import com.example.myasr.context.reranking.infrastructure.LlmReranker
@@ -74,6 +75,7 @@ class LiveSlmPairedEvaluationTest {
         private lateinit var engine: KanaKanjiEngine
         private lateinit var predictor: NextPhrasePredictor
         private var connectionMatrix: ConnectionMatrix? = null
+        private var mmapDictionary: MmapDictionary? = null
         private lateinit var exactDictMap: Map<String, Map<String, MorphEntry>>
         private lateinit var surfDictMap: Map<String, List<MorphEntry>>
         private lateinit var items: List<PairedItem>
@@ -195,14 +197,15 @@ class LiveSlmPairedEvaluationTest {
 
         private fun surfaceMorphologyCost(surface: String): Int {
             val n = surface.length
-            if (n == 0) return 20000
-            val dp = Array(n + 1) { ArrayList<Pair<Int, Int>>() }
-            dp[0].add(0 to 0)
+            if (n == 0) return 15000
+            data class DpState(val cost: Int, val rid: Int, val segCount: Int)
+            val dp = Array(n + 1) { ArrayList<DpState>() }
+            dp[0].add(DpState(0, 0, 0))
             for (i in 0 until n) {
                 if (dp[i].isEmpty()) continue
-                dp[i].sortBy { it.first }
+                dp[i].sortBy { it.cost }
                 val beam = if (dp[i].size > 4) dp[i].subList(0, 4) else dp[i]
-                for ((pathCost, lastRid) in beam) {
+                for ((pathCost, lastRid, segCount) in beam) {
                     var matchedAny = false
                     val maxJ = minOf(n, i + 12)
                     for (j in (i + 1)..maxJ) {
@@ -214,18 +217,19 @@ class LiveSlmPairedEvaluationTest {
                             for (k in 0 until limit) {
                                 val e = entries[k]
                                 val trans = transitionCost(lastRid, e.lid)
-                                val lengthBonus = (j - i) * 1500
-                                val c = pathCost + maxOf(e.cost - lengthBonus, -50000) + trans
-                                dp[j].add(c to if (e.rid > 0) e.rid else lastRid)
+                                val c = pathCost + e.cost.coerceAtLeast(0) + trans
+                                dp[j].add(DpState(c, if (e.rid > 0) e.rid else lastRid, segCount + 1))
                             }
                         }
                     }
                     val pen = if (matchedAny) 16000 else 12000
-                    dp[i + 1].add((pathCost + pen) to lastRid)
+                    dp[i + 1].add(DpState(pathCost + pen, lastRid, segCount + 1))
                 }
             }
-            if (dp[n].isEmpty()) return 25000
-            return dp[n].minOf { (c, rid) -> c + transitionCost(rid, 0) }
+            if (dp[n].isEmpty()) return 15000
+            val best = dp[n].minByOrNull { it.cost + transitionCost(it.rid, 0) } ?: return 15000
+            val totalCost = best.cost + transitionCost(best.rid, 0)
+            return (totalCost / maxOf(1, best.segCount)).coerceIn(1, 15000)
         }
 
         private fun loadItems(): List<PairedItem> {
@@ -272,11 +276,25 @@ class LiveSlmPairedEvaluationTest {
             val liveBase = engine.getBaseCandidates(item.input, contextPrefix = item.context)
             val liveRankMap = HashMap<String, Int>()
             val liveCostMap = HashMap<String, Int>()
+            var fullSpanBestCost = 5000
+            var hasFullSpanLiveCost = false
             for ((idx, c) in liveBase.withIndex()) {
+                if (c.isPrediction || c.source == "viterbi_prefix" || c.reading.length != item.input.length) continue
                 val key = c.surface.trim()
                 if (key !in liveRankMap) {
                     liveRankMap[key] = idx
                     liveCostMap[key] = c.dictCost
+                    if (c.dictCost > 0 && (!hasFullSpanLiveCost || c.dictCost < fullSpanBestCost)) {
+                        fullSpanBestCost = c.dictCost
+                        hasFullSpanLiveCost = true
+                    }
+                }
+            }
+            val mmapExactCost = HashMap<String, Int>()
+            mmapDictionary?.getExactTokens(item.input, 128)?.forEach { tok ->
+                val prev = mmapExactCost[tok.surface]
+                if (prev == null || tok.cost < prev) {
+                    mmapExactCost[tok.surface] = tok.cost
                 }
             }
             val exactMap = exactDictMap[item.input]
@@ -291,11 +309,10 @@ class LiveSlmPairedEvaluationTest {
             val enriched = candidateOverride.map { rc ->
                 val liveCost = liveCostMap[rc.surface]
                 val dictCost = when {
-                    liveCost != null && liveCost != 0 -> liveCost
-                    exactMap != null && rc.surface in exactMap -> {
-                        val e = exactMap[rc.surface]!!
-                        e.cost + transitionCost(0, e.lid) + transitionCost(e.rid, 0) - item.input.length * 1500
-                    }
+                    liveCost != null && liveCost > 0 -> liveCost
+                    rc.surface in mmapExactCost -> mmapExactCost[rc.surface]!!.coerceIn(1, 15000)
+                    exactMap != null && rc.surface in exactMap -> exactMap[rc.surface]!!.cost.coerceIn(1, 15000)
+                    rc.surface == item.input -> minOf(15000, maxOf(fullSpanBestCost + 2500, 7000))
                     else -> surfaceMorphologyCost(rc.surface)
                 }
                 val isExactUser = rc.source == "user" && rc.obsPenalty == 0.0f
@@ -352,7 +369,8 @@ class LiveSlmPairedEvaluationTest {
                     lambdaObs = KeyboardHeightManager.DEFAULT_SLM_LAMBDA_OBS,
                     gammaUser = KeyboardHeightManager.DEFAULT_SLM_GAMMA_USER,
                     targetInputLength = item.input.length,
-                    hysteresisDelta = 0.0f
+                    hysteresisDelta = 0.0f,
+                    hasContext = item.context.isNotBlank()
                 ).map { it.surface }
             } else {
                 mozcOrder
@@ -403,6 +421,17 @@ class LiveSlmPairedEvaluationTest {
             ).first { it.exists() }
             dictFile.inputStream().use { engine.initializeWithStream(it) }
             loadDictMaps(dictFile)
+
+            val sysDictFile = listOf(
+                File(repoRoot, "app/src/test/resources/mozc/system_dictionary.bin"),
+                File(repoRoot, "tools/mozc_dict/system_dictionary.bin")
+            ).firstOrNull { it.exists() && it.length() > 64 }
+            requireNotNull(sysDictFile) { "system_dictionary.bin not found for LiveSlmPairedEvaluationTest" }
+            val loadedMmap = requireNotNull(MmapDictionary.loadFromFile(sysDictFile)) {
+                "Failed to load system_dictionary.bin"
+            }
+            mmapDictionary = loadedMmap
+            engine.attachMmapDictionaryForTesting("mozc_general", loadedMmap)
 
             val connFile = File(repoRoot, "app/src/main/assets/mozc/connection_data.bin")
             if (connFile.exists() && connFile.length() > 1000) {
@@ -496,6 +525,8 @@ class LiveSlmPairedEvaluationTest {
             val root = JSONObject().apply {
                 put("eis_version", "EIS-v2")
                 put("source_nll_cache", "eval/lm_first_nll_cache.json")
+                put("dictionary_mode", "system_dictionary.bin+base_dictionary.tsv")
+                put("dict_prior_policy", "context_adaptive_rel_hinge_dz3000_div6000")
                 put("scoring", "LlmReranker.scoreAndRankPool + CandidateRerankJudgement.slmInvocationGate")
                 put("prod_alpha", KeyboardHeightManager.DEFAULT_SLM_WEIGHT_ALPHA.toDouble())
                 put("prod_lambda_obs", KeyboardHeightManager.DEFAULT_SLM_LAMBDA_OBS.toDouble())

@@ -53,9 +53,7 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
     }
 
     private val root = TrieNode()
-    private val surfaceToRidMap = HashMap<String, Int>(16384)
-    private val surfaceToLidMap = HashMap<String, Int>(16384)
-    private val surfaceToReadingMap = HashMap<String, String>(16384)
+    private val surfacePosIndex = ContextPosResolver.SurfacePosIndex()
     private val historyMap = LinkedHashMap<String, Int>(256, 0.75f, true)
     private val historyLastUsedMap = LinkedHashMap<String, Long>(256, 0.75f, true)
     private val surfaceToHistoryReadings = HashMap<String, LinkedHashSet<String>>()
@@ -96,56 +94,20 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
 
     fun getConnectionMatrix(): ConnectionMatrix? = connectionMatrix
 
-    fun lookupSurfaceRid(surface: String): Int {
-        surfaceToRidMap[surface]?.let { if (it > 0) return it }
-        for (len in minOf(surface.length - 1, 6) downTo 1) {
-            surfaceToRidMap[surface.substring(surface.length - len)]?.let { if (it > 0) return it }
-        }
-        return 0
-    }
+    fun lookupSurfaceRid(surface: String): Int = surfacePosIndex.lookupSurfaceRid(surface)
 
-    fun lookupLeadingLid(surface: String): Int {
-        surfaceToLidMap[surface]?.let { if (it > 0) return it }
-        for (len in minOf(surface.length - 1, 6) downTo 1) {
-            surfaceToLidMap[surface.substring(0, len)]?.let { if (it > 0) return it }
-        }
-        return 0
-    }
+    fun lookupLeadingLid(surface: String): Int = surfacePosIndex.lookupLeadingLid(surface)
 
     fun resolvePreferredReading(surface: String): String {
         if (surface.isEmpty()) return ""
         val fromHistory = synchronized(historyLock) { surfaceToHistoryReadings[surface]?.firstOrNull() }
         if (!fromHistory.isNullOrBlank()) return fromHistory
-        surfaceToReadingMap[surface]?.let { if (it.isNotBlank()) return it }
+        surfacePosIndex.exactSurfaceReading(surface)?.let { if (it.isNotBlank()) return it }
         return inferReading(surface)
     }
 
     /** Infers Hiragana reading using exact lexicon lookup with greedy longest-prefix fallback. */
-    fun inferReading(surface: String): String {
-        if (surface.isEmpty()) return ""
-        surfaceToReadingMap[surface]?.let { return it }
-        if (JapaneseKanaUtils.isAllHiragana(surface)) return surface
-        val sb = StringBuilder()
-        var i = 0
-        val n = surface.length
-        while (i < n) {
-            var matched = false
-            for (len in minOf(n - i, 8) downTo 1) {
-                val subReading = surfaceToReadingMap[surface.substring(i, i + len)]
-                if (subReading != null) {
-                    sb.append(subReading)
-                    i += len
-                    matched = true
-                    break
-                }
-            }
-            if (!matched) {
-                sb.append(JapaneseKanaUtils.normalizeReading(surface[i].toString()))
-                i++
-            }
-        }
-        return sb.toString()
-    }
+    fun inferReading(surface: String): String = surfacePosIndex.inferReading(surface)
 
     fun setMmapDictionary(dict: MmapDictionary?) {
         this.mmapDictionary = dict
@@ -313,16 +275,8 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
         }
     }
 
-    internal fun resolveContextRid(contextKey: String): Int {
-        if (contextKey.isEmpty()) return 0
-        surfaceToRidMap[contextKey]?.takeIf { it > 0 }?.let { return it }
-        CANONICAL_PARTICLE_RID_MAP[contextKey]?.let { return it }
-        val last = contextKey.last()
-        if (last in '0'..'9' || last in '０'..'９') {
-            return MozcPosCatalog.POS_NUMERAL
-        }
-        return 0
-    }
+    internal fun resolveContextRid(contextKey: String): Int =
+        surfacePosIndex.resolveContextRid(contextKey)
 
     companion object {
         const val MAX_HISTORY_WORDS = 10_000
@@ -347,26 +301,8 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
             else -> 6
         }
 
-        internal val CANONICAL_PARTICLE_RID_MAP: Map<String, Int> = mapOf(
-            "は" to 283,
-            "が" to 369,
-            "を" to 379,
-            "に" to 372,
-            "で" to 370,
-            "と" to 371,
-            "の" to 433,
-            "も" to 284,
-            "か" to 325,
-            "から" to 368,
-            "まで" to 314,
-            "です" to 172,
-            "ます" to 240,
-            "でした" to 172,
-            "ました" to 240,
-            "た" to 142,
-            "だ" to 165,
-            "て" to 348
-        )
+        internal val CANONICAL_PARTICLE_RID_MAP: Map<String, Int>
+            get() = ContextPosResolver.CANONICAL_PARTICLE_RID_MAP
 
         @Volatile
         private var instance: KanaKanjiEngine? = null
@@ -725,9 +661,7 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
         root.children.clear()
         root.words.clear()
         root.minCostInSubtree = Int.MAX_VALUE
-        surfaceToRidMap.clear()
-        surfaceToLidMap.clear()
-        surfaceToReadingMap.clear()
+        surfacePosIndex.clear()
         reloadMmapDictionaries()
         clearMemoryCache()
         initializeIfNeeded()
@@ -804,15 +738,7 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
         rid: Int = 0,
         priority: Float = 0.0f
     ) {
-        if (rid > 0 && !surfaceToRidMap.containsKey(surface)) {
-            surfaceToRidMap[surface] = rid
-        }
-        if (lid > 0 && !surfaceToLidMap.containsKey(surface)) {
-            surfaceToLidMap[surface] = lid
-        }
-        if (reading.isNotEmpty() && !surfaceToReadingMap.containsKey(surface)) {
-            surfaceToReadingMap[surface] = reading
-        }
+        surfacePosIndex.record(reading, surface, cost, lid, rid)
         var node = root
         if (cost < node.minCostInSubtree) node.minCostInSubtree = cost
         for (ch in reading) {
@@ -933,7 +859,7 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
                 historyReadingsForSurface = { surface ->
                     synchronized(historyLock) { surfaceToHistoryReadings[surface]?.toList() ?: emptyList() }
                 },
-                exactSurfaceReading = { surface -> surfaceToReadingMap[surface] },
+                exactSurfaceReading = { surface -> surfacePosIndex.exactSurfaceReading(surface) },
                 inferReading = ::inferReading
             )
             contextSelection = sel
@@ -3183,13 +3109,13 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
 
     private fun isVerbStem(lid: Int, rid: Int): Boolean {
         if (isProperNoun(lid) || isProperNoun(rid)) return false
-        return isPredicatePos(lid) || isPredicatePos(rid)
+        return MozcPosCatalog.isVerbPos(rid) || (rid == 0 && MozcPosCatalog.isVerbPos(lid))
     }
 
     private fun isGeneralNoun(lid: Int, rid: Int): Boolean {
         if (isProperNoun(lid) || isProperNoun(rid)) return false
         if (isSahenNoun(lid, rid)) return false
-        return MozcPosCatalog.isInNounRange(lid) || MozcPosCatalog.isInNounRange(rid) || isContentWord(lid)
+        return MozcPosCatalog.isInNounRange(rid) || (rid == 0 && MozcPosCatalog.isInNounRange(lid))
     }
 
     /**
@@ -3319,15 +3245,10 @@ class KanaKanjiEngine internal constructor(private val context: Context? = null)
                 val fullReading = stemReading + tail.reading
                 if (fullReading.startsWith(normalized) && fullSurface != normalized) {
                     if (matrix != null && stemWord.rid > 0 && tail.reading.isNotEmpty()) {
-                        val tailLid = when (tail.surface) {
-                            "です", "でした", "ですので", "ですが" -> MozcPosCatalog.POS_AUX_DESU
-                            "中", "中ですので" -> MozcPosCatalog.POS_SUFFIX_CHUU
-                            "します", "しました", "いたします" -> MozcPosCatalog.POS_SAHEN_SURU_MASU
-                            else -> 0
-                        }
-                        if (tailLid > 0) {
-                            val transCost = matrix.getTransitionCost(stemWord.rid, tailLid)
-                            if (transCost >= ConnectionMatrix.INVALID_COST) {
+                        val spec = ContextPosResolver.tailValidationSpec(tail.surface)
+                        if (spec != null) {
+                            val transCost = matrix.getTransitionCost(stemWord.rid, spec.first)
+                            if (transCost > spec.second) {
                                 continue
                             }
                         }

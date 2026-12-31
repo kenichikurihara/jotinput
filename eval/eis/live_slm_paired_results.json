@@ -1,17 +1,17 @@
 {
   "summary": {
-    "dev_slm_top1_pct": 75,
-    "dev_mozc_top1_pct": 54.88,
-    "empty_ctx_slm_eis": 72.28,
-    "dev_mozc_eis": 77.55,
-    "test_mozc_eis": 80.02,
-    "dev_slm_eis": 80.57,
-    "test_mozc_top1_pct": 53.97,
-    "test_slm_top1_pct": 74.6,
-    "test_slm_eis": 82.98,
-    "homophone_slm_top1_pct": 64,
-    "homophone_mozc_top1_pct": 40,
-    "empty_ctx_mozc_eis": 72.28,
+    "dev_slm_top1_pct": 86.59,
+    "dev_mozc_top1_pct": 68.9,
+    "empty_ctx_slm_eis": 72.91,
+    "dev_mozc_eis": 79.18,
+    "test_mozc_eis": 82.15,
+    "dev_slm_eis": 81.59,
+    "test_mozc_top1_pct": 71.43,
+    "test_slm_top1_pct": 88.89,
+    "test_slm_eis": 84.4,
+    "homophone_slm_top1_pct": 80,
+    "homophone_mozc_top1_pct": 44,
+    "empty_ctx_mozc_eis": 72.91,
     "user_dict_top1_pct": 100
   },
   "scoring": "LlmReranker.scoreAndRankPool + CandidateRerankJudgement.slmInvocationGate",
@@ -19,9 +19,11 @@
   "prod_gamma_user": 3,
   "total_non_user_cases": 227,
   "test_cases": 63,
+  "dictionary_mode": "system_dictionary.bin+base_dictionary.tsv",
   "slm_p1c_pixel_latency_ms": 32.4,
   "eis_version": "EIS-v2",
   "user_dict_cases": 20,
+  "dict_prior_policy": "context_adaptive_rel_hinge_dz3000_div6000",
   "dev_cases": 164,
   "prod_lambda_obs": 0.5,
   "mozc_latency_ms": 0.55,
@@ -29,10 +31,10 @@
     {
       "slm_invoked": true,
       "target_chars": 2,
-      "slm_sec": 2.3,
+      "slm_sec": 2,
       "has_context": true,
       "target": "異動",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "いどう",
       "split": "dev",
       "id": "homophone_001",
@@ -89,17 +91,17 @@
     {
       "slm_invoked": true,
       "target_chars": 2,
-      "slm_sec": 2.3,
+      "slm_sec": 2,
       "has_context": true,
       "target": "汽車",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "きしゃ",
       "split": "dev",
       "id": "homophone_005",
       "category": "homophone",
-      "mozc_rank": 4,
+      "mozc_rank": 3,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2.9
+      "mozc_sec": 2.6
     },
     {
       "slm_invoked": true,
@@ -112,9 +114,9 @@
       "split": "dev",
       "id": "homophone_006",
       "category": "homophone",
-      "mozc_rank": 3,
+      "mozc_rank": 4,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2.6
+      "mozc_sec": 2.9
     },
     {
       "slm_invoked": true,
@@ -157,9 +159,9 @@
       "split": "dev",
       "id": "homophone_009",
       "category": "homophone",
-      "mozc_rank": 4,
+      "mozc_rank": 3,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2.9
+      "mozc_sec": 2.6
     },
     {
       "slm_invoked": true,
@@ -172,9 +174,9 @@
       "split": "dev",
       "id": "homophone_010",
       "category": "homophone",
-      "mozc_rank": 4,
+      "mozc_rank": 3,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2.9
+      "mozc_sec": 2.6
     },
     {
       "slm_invoked": true,
@@ -202,9 +204,9 @@
       "split": "dev",
       "id": "homophone_012",
       "category": "homophone",
-      "mozc_rank": 2,
+      "mozc_rank": 4,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2.3
+      "mozc_sec": 2.9
     },
     {
       "slm_invoked": true,
@@ -217,9 +219,9 @@
       "split": "dev",
       "id": "homophone_013",
       "category": "homophone",
-      "mozc_rank": 3,
+      "mozc_rank": 2,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2.6
+      "mozc_sec": 2.3
     },
     {
       "slm_invoked": true,
@@ -344,17 +346,17 @@
     {
       "slm_invoked": true,
       "target_chars": 2,
-      "slm_sec": 2.6,
+      "slm_sec": 2,
       "has_context": true,
       "target": "核心",
-      "slm_rank": 3,
+      "slm_rank": 1,
       "input": "かくしん",
       "split": "test",
       "id": "homophone_022",
       "category": "homophone",
-      "mozc_rank": 4,
+      "mozc_rank": 3,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2.9
+      "mozc_sec": 2.6
     },
     {
       "slm_invoked": true,
@@ -389,10 +391,10 @@
     {
       "slm_invoked": true,
       "target_chars": 2,
-      "slm_sec": 3.1,
+      "slm_sec": 2.8,
       "has_context": true,
       "target": "対照",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "たいしょう",
       "split": "dev",
       "id": "homophone_025",
@@ -404,10 +406,10 @@
     {
       "slm_invoked": true,
       "target_chars": 2,
-      "slm_sec": 3.1,
+      "slm_sec": 2.8,
       "has_context": true,
       "target": "対称",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "たいしょう",
       "split": "test",
       "id": "homophone_026",
@@ -449,10 +451,10 @@
     {
       "slm_invoked": true,
       "target_chars": 2,
-      "slm_sec": 3.1,
+      "slm_sec": 2.8,
       "has_context": true,
       "target": "実権",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "じっけん",
       "split": "dev",
       "id": "homophone_029",
@@ -487,9 +489,9 @@
       "split": "dev",
       "id": "homophone_031",
       "category": "homophone",
-      "mozc_rank": 3,
+      "mozc_rank": 2,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 3.4
+      "mozc_sec": 3.1
     },
     {
       "slm_invoked": true,
@@ -517,9 +519,9 @@
       "split": "dev",
       "id": "homophone_033",
       "category": "homophone",
-      "mozc_rank": 4,
+      "mozc_rank": 3,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 3.7
+      "mozc_sec": 3.4
     },
     {
       "slm_invoked": true,
@@ -607,9 +609,9 @@
       "split": "test",
       "id": "homophone_039",
       "category": "homophone",
-      "mozc_rank": 4,
+      "mozc_rank": 2,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2.5
+      "mozc_sec": 1.9
     },
     {
       "slm_invoked": true,
@@ -637,24 +639,24 @@
       "split": "dev",
       "id": "homophone_041",
       "category": "homophone",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2.3
+      "mozc_sec": 2
     },
     {
       "slm_invoked": true,
       "target_chars": 2,
-      "slm_sec": 2.3,
+      "slm_sec": 2,
       "has_context": true,
       "target": "聖典",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "せいてん",
       "split": "dev",
       "id": "homophone_042",
       "category": "homophone",
-      "mozc_rank": 4,
+      "mozc_rank": 3,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2.9
+      "mozc_sec": 2.6
     },
     {
       "slm_invoked": true,
@@ -689,17 +691,17 @@
     {
       "slm_invoked": true,
       "target_chars": 1,
-      "slm_sec": 1.5,
+      "slm_sec": 1.2,
       "has_context": true,
       "target": "針",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "はり",
       "split": "dev",
       "id": "homophone_045",
       "category": "homophone",
-      "mozc_rank": 3,
+      "mozc_rank": 1,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 1.8
+      "mozc_sec": 1.2
     },
     {
       "slm_invoked": true,
@@ -787,9 +789,9 @@
       "split": "dev",
       "id": "phrase_001",
       "category": "phrase",
-      "mozc_rank": 3,
+      "mozc_rank": 2,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 3.4
+      "mozc_sec": 3.1
     },
     {
       "slm_invoked": true,
@@ -817,9 +819,9 @@
       "split": "dev",
       "id": "phrase_003",
       "category": "phrase",
-      "mozc_rank": 1,
+      "mozc_rank": 3,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 3.6
+      "mozc_sec": 4.2
     },
     {
       "slm_invoked": true,
@@ -832,9 +834,9 @@
       "split": "dev",
       "id": "phrase_004",
       "category": "phrase",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2.7
+      "mozc_sec": 2.4
     },
     {
       "slm_invoked": true,
@@ -862,24 +864,24 @@
       "split": "dev",
       "id": "phrase_006",
       "category": "phrase",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2.7
+      "mozc_sec": 2.4
     },
     {
       "slm_invoked": true,
       "target_chars": 5,
-      "slm_sec": 3.3,
+      "slm_sec": 3,
       "has_context": true,
       "target": "代わります",
-      "slm_rank": 4,
+      "slm_rank": 3,
       "input": "かわります",
       "split": "test",
       "id": "phrase_007",
       "category": "phrase",
-      "mozc_rank": 3,
+      "mozc_rank": 2,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 3
+      "mozc_sec": 2.7
     },
     {
       "slm_invoked": true,
@@ -892,9 +894,9 @@
       "split": "dev",
       "id": "phrase_008",
       "category": "phrase",
-      "mozc_rank": 1,
+      "mozc_rank": 2,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2
+      "mozc_sec": 2.3
     },
     {
       "slm_invoked": true,
@@ -907,9 +909,9 @@
       "split": "dev",
       "id": "phrase_009",
       "category": "phrase",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 3.1
+      "mozc_sec": 2.8
     },
     {
       "slm_invoked": true,
@@ -929,17 +931,17 @@
     {
       "slm_invoked": true,
       "target_chars": 5,
-      "slm_sec": 2.7,
+      "slm_sec": 2.4,
       "has_context": true,
       "target": "向かいます",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "むかいます",
       "split": "dev",
       "id": "phrase_011",
       "category": "phrase",
-      "mozc_rank": 3,
+      "mozc_rank": 1,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 3
+      "mozc_sec": 2.4
     },
     {
       "slm_invoked": true,
@@ -952,9 +954,9 @@
       "split": "test",
       "id": "phrase_012",
       "category": "phrase",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2.7
+      "mozc_sec": 2.4
     },
     {
       "slm_invoked": true,
@@ -967,9 +969,9 @@
       "split": "dev",
       "id": "phrase_013",
       "category": "phrase",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2.7
+      "mozc_sec": 2.4
     },
     {
       "slm_invoked": true,
@@ -989,10 +991,10 @@
     {
       "slm_invoked": true,
       "target_chars": 4,
-      "slm_sec": 3,
+      "slm_sec": 2.7,
       "has_context": true,
       "target": "造ります",
-      "slm_rank": 3,
+      "slm_rank": 2,
       "input": "つくります",
       "split": "dev",
       "id": "phrase_015",
@@ -1012,9 +1014,9 @@
       "split": "test",
       "id": "phrase_016",
       "category": "phrase",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2.7
+      "mozc_sec": 2.4
     },
     {
       "slm_invoked": true,
@@ -1087,9 +1089,9 @@
       "split": "dev",
       "id": "phrase_021",
       "category": "phrase",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2.3
+      "mozc_sec": 2
     },
     {
       "slm_invoked": true,
@@ -1124,17 +1126,17 @@
     {
       "slm_invoked": true,
       "target_chars": 4,
-      "slm_sec": 2.3,
+      "slm_sec": 2.6,
       "has_context": true,
       "target": "掻きます",
-      "slm_rank": 2,
+      "slm_rank": 3,
       "input": "かきます",
       "split": "test",
       "id": "phrase_024",
       "category": "phrase",
-      "mozc_rank": 3,
+      "mozc_rank": 2,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2.6
+      "mozc_sec": 2.3
     },
     {
       "slm_invoked": true,
@@ -1147,9 +1149,9 @@
       "split": "dev",
       "id": "phrase_025",
       "category": "phrase",
-      "mozc_rank": 3,
+      "mozc_rank": 2,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 3
+      "mozc_sec": 2.7
     },
     {
       "slm_invoked": true,
@@ -1162,9 +1164,9 @@
       "split": "dev",
       "id": "phrase_026",
       "category": "phrase",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2.7
+      "mozc_sec": 2.4
     },
     {
       "slm_invoked": true,
@@ -1177,9 +1179,9 @@
       "split": "test",
       "id": "phrase_027",
       "category": "phrase",
-      "mozc_rank": 3,
+      "mozc_rank": 2,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2.6
+      "mozc_sec": 2.3
     },
     {
       "slm_invoked": true,
@@ -1192,9 +1194,9 @@
       "split": "dev",
       "id": "phrase_028",
       "category": "phrase",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2.3
+      "mozc_sec": 2
     },
     {
       "slm_invoked": true,
@@ -1207,9 +1209,9 @@
       "split": "dev",
       "id": "phrase_029",
       "category": "phrase",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 3.1
+      "mozc_sec": 2.8
     },
     {
       "slm_invoked": true,
@@ -1237,9 +1239,9 @@
       "split": "dev",
       "id": "phrase_031",
       "category": "phrase",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 3.1
+      "mozc_sec": 2.8
     },
     {
       "slm_invoked": true,
@@ -1252,24 +1254,24 @@
       "split": "dev",
       "id": "phrase_032",
       "category": "phrase",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 3.5
+      "mozc_sec": 3.2
     },
     {
       "slm_invoked": true,
       "target_chars": 4,
-      "slm_sec": 3.1,
+      "slm_sec": 2.8,
       "has_context": true,
       "target": "躍ります",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "おどります",
       "split": "dev",
       "id": "phrase_033",
       "category": "phrase",
-      "mozc_rank": 3,
+      "mozc_rank": 2,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 3.4
+      "mozc_sec": 3.1
     },
     {
       "slm_invoked": true,
@@ -1282,9 +1284,9 @@
       "split": "dev",
       "id": "phrase_034",
       "category": "phrase",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 3.1
+      "mozc_sec": 2.8
     },
     {
       "slm_invoked": true,
@@ -1312,9 +1314,9 @@
       "split": "test",
       "id": "phrase_036",
       "category": "phrase",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 3.1
+      "mozc_sec": 2.8
     },
     {
       "slm_invoked": true,
@@ -1327,9 +1329,9 @@
       "split": "dev",
       "id": "phrase_037",
       "category": "phrase",
-      "mozc_rank": 3,
+      "mozc_rank": 2,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 3.4
+      "mozc_sec": 3.1
     },
     {
       "slm_invoked": true,
@@ -1342,9 +1344,9 @@
       "split": "dev",
       "id": "phrase_038",
       "category": "phrase",
-      "mozc_rank": 4,
+      "mozc_rank": 3,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 3.7
+      "mozc_sec": 3.4
     },
     {
       "slm_invoked": true,
@@ -1357,9 +1359,9 @@
       "split": "test",
       "id": "phrase_039",
       "category": "phrase",
-      "mozc_rank": 3,
+      "mozc_rank": 1,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2.6
+      "mozc_sec": 2
     },
     {
       "slm_invoked": true,
@@ -1372,9 +1374,9 @@
       "split": "test",
       "id": "phrase_040",
       "category": "phrase",
-      "mozc_rank": 2,
+      "mozc_rank": 4,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2.3
+      "mozc_sec": 2.9
     },
     {
       "slm_invoked": true,
@@ -1387,9 +1389,9 @@
       "split": "dev",
       "id": "phrase_041",
       "category": "phrase",
-      "mozc_rank": 4,
+      "mozc_rank": 3,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 2.9
+      "mozc_sec": 2.6
     },
     {
       "slm_invoked": true,
@@ -1462,9 +1464,9 @@
       "split": "test",
       "id": "phrase_046",
       "category": "phrase",
-      "mozc_rank": 3,
+      "mozc_rank": 2,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 3
+      "mozc_sec": 2.7
     },
     {
       "slm_invoked": true,
@@ -1492,9 +1494,9 @@
       "split": "test",
       "id": "phrase_048",
       "category": "phrase",
-      "mozc_rank": 2,
+      "mozc_rank": 3,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 3.5
+      "mozc_sec": 3.8
     },
     {
       "slm_invoked": true,
@@ -1702,9 +1704,9 @@
       "split": "dev",
       "id": "diagnostic_012",
       "category": "diagnostic",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 3.1
+      "mozc_sec": 2.8
     },
     {
       "slm_invoked": true,
@@ -1747,9 +1749,9 @@
       "split": "dev",
       "id": "observation_003",
       "category": "observation",
-      "mozc_rank": 1,
+      "mozc_rank": 2,
       "gate_reason": "typo_observation_candidate",
-      "mozc_sec": 3.2
+      "mozc_sec": 3.5
     },
     {
       "slm_invoked": true,
@@ -1822,9 +1824,9 @@
       "split": "test",
       "id": "observation_008",
       "category": "observation",
-      "mozc_rank": 1,
+      "mozc_rank": 2,
       "gate_reason": "typo_observation_candidate",
-      "mozc_sec": 3.6
+      "mozc_sec": 3.9
     },
     {
       "slm_invoked": true,
@@ -1882,9 +1884,9 @@
       "split": "test",
       "id": "observation_012",
       "category": "observation",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "ambiguous_homophone_race",
-      "mozc_sec": 3.5
+      "mozc_sec": 3.2
     },
     {
       "slm_invoked": true,
@@ -1934,17 +1936,17 @@
     {
       "slm_invoked": false,
       "target_chars": 3,
-      "slm_sec": 3.1,
+      "slm_sec": 2.8,
       "has_context": true,
       "target": "間に、",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "あいだに、",
       "split": "test",
       "id": "natural_001_eval_00001",
       "category": "natural",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "no_kanji_homophone_competition",
-      "mozc_sec": 3.1
+      "mozc_sec": 2.8
     },
     {
       "slm_invoked": false,
@@ -1964,32 +1966,32 @@
     {
       "slm_invoked": false,
       "target_chars": 7,
-      "slm_sec": 4.7,
+      "slm_sec": 4.4,
       "has_context": true,
       "target": "ラ・ベルデまで",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "ら・べるでまで",
       "split": "dev",
       "id": "natural_003_eval_00021",
       "category": "natural",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "no_kanji_homophone_competition",
-      "mozc_sec": 4.7
+      "mozc_sec": 4.4
     },
     {
       "slm_invoked": false,
       "target_chars": 3,
-      "slm_sec": 2.3,
+      "slm_sec": 2,
       "has_context": true,
       "target": "大気は",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "たいきは",
       "split": "dev",
       "id": "natural_004_eval_00031",
       "category": "natural",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "single_effective_candidate",
-      "mozc_sec": 2.3
+      "mozc_sec": 2
     },
     {
       "slm_invoked": false,
@@ -2024,17 +2026,17 @@
     {
       "slm_invoked": false,
       "target_chars": 3,
-      "slm_sec": 1.9,
+      "slm_sec": 1.6,
       "has_context": false,
       "target": "撒いた",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "まいた",
       "split": "test",
       "id": "natural_007_eval_00061",
       "category": "natural",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "single_effective_candidate",
-      "mozc_sec": 1.9
+      "mozc_sec": 1.6
     },
     {
       "slm_invoked": false,
@@ -2084,17 +2086,17 @@
     {
       "slm_invoked": false,
       "target_chars": 14,
-      "slm_sec": 7.5,
+      "slm_sec": 7.2,
       "has_context": true,
       "target": "リラクゼーションサロンです。",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "りらくぜーしょんさろんです。",
       "split": "test",
       "id": "natural_011_eval_00101",
       "category": "natural",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "no_kanji_homophone_competition",
-      "mozc_sec": 7.5
+      "mozc_sec": 7.2
     },
     {
       "slm_invoked": false,
@@ -2114,17 +2116,17 @@
     {
       "slm_invoked": false,
       "target_chars": 2,
-      "slm_sec": 1.9,
+      "slm_sec": 1.6,
       "has_context": true,
       "target": "加え",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "くわえ",
       "split": "test",
       "id": "natural_013_eval_00121",
       "category": "natural",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "single_effective_candidate",
-      "mozc_sec": 1.9
+      "mozc_sec": 1.6
     },
     {
       "slm_invoked": false,
@@ -2279,17 +2281,17 @@
     {
       "slm_invoked": false,
       "target_chars": 2,
-      "slm_sec": 2.8,
+      "slm_sec": 3.1,
       "has_context": true,
       "target": "１匹",
-      "slm_rank": 1,
+      "slm_rank": 2,
       "input": "いっぴき",
       "split": "dev",
       "id": "natural_024_eval_00231",
       "category": "natural",
-      "mozc_rank": 1,
+      "mozc_rank": 2,
       "gate_reason": "single_effective_candidate",
-      "mozc_sec": 2.8
+      "mozc_sec": 3.1
     },
     {
       "slm_invoked": false,
@@ -2339,17 +2341,17 @@
     {
       "slm_invoked": false,
       "target_chars": 5,
-      "slm_sec": 4.7,
+      "slm_sec": 4.4,
       "has_context": true,
       "target": "一緒です。",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "いっしょです。",
       "split": "test",
       "id": "natural_028_eval_00271",
       "category": "natural",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "no_kanji_homophone_competition",
-      "mozc_sec": 4.7
+      "mozc_sec": 4.4
     },
     {
       "slm_invoked": false,
@@ -2534,17 +2536,17 @@
     {
       "slm_invoked": false,
       "target_chars": 3,
-      "slm_sec": 2.7,
+      "slm_sec": 2.4,
       "has_context": true,
       "target": "速さで",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "はやさで",
       "split": "dev",
       "id": "natural_041_eval_00401",
       "category": "natural",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "single_effective_candidate",
-      "mozc_sec": 2.7
+      "mozc_sec": 2.4
     },
     {
       "slm_invoked": false,
@@ -2564,32 +2566,32 @@
     {
       "slm_invoked": false,
       "target_chars": 4,
-      "slm_sec": 8,
+      "slm_sec": 8.3,
       "has_context": false,
       "target": "５９４年",
-      "slm_rank": 1,
+      "slm_rank": 2,
       "input": "ごひゃくきゅうじゅうよんねん",
       "split": "dev",
       "id": "natural_043_eval_00421",
       "category": "natural",
-      "mozc_rank": 1,
+      "mozc_rank": 2,
       "gate_reason": "single_effective_candidate",
-      "mozc_sec": 8
+      "mozc_sec": 8.3
     },
     {
       "slm_invoked": false,
       "target_chars": 8,
-      "slm_sec": 4.3,
+      "slm_sec": 4,
       "has_context": true,
       "target": "造られています。",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "つくられています。",
       "split": "dev",
       "id": "natural_044_eval_00431",
       "category": "natural",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "no_kanji_homophone_competition",
-      "mozc_sec": 4.3
+      "mozc_sec": 4
     },
     {
       "slm_invoked": false,
@@ -2609,17 +2611,17 @@
     {
       "slm_invoked": false,
       "target_chars": 7,
-      "slm_sec": 3.9,
+      "slm_sec": 3.6,
       "has_context": true,
       "target": "延期していた。",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "えんきしていた。",
       "split": "dev",
       "id": "natural_046_eval_00451",
       "category": "natural",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "no_kanji_homophone_competition",
-      "mozc_sec": 3.9
+      "mozc_sec": 3.6
     },
     {
       "slm_invoked": false,
@@ -2714,17 +2716,17 @@
     {
       "slm_invoked": false,
       "target_chars": 2,
-      "slm_sec": 1.9,
+      "slm_sec": 1.6,
       "has_context": true,
       "target": "入る",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "はいる",
       "split": "dev",
       "id": "natural_053_eval_00521",
       "category": "natural",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "single_effective_candidate",
-      "mozc_sec": 1.9
+      "mozc_sec": 1.6
     },
     {
       "slm_invoked": false,
@@ -2744,17 +2746,17 @@
     {
       "slm_invoked": false,
       "target_chars": 4,
-      "slm_sec": 4.3,
+      "slm_sec": 4,
       "has_context": false,
       "target": "魚介類の",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "ぎょかいるいの",
       "split": "test",
       "id": "natural_055_eval_00541",
       "category": "natural",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "single_effective_candidate",
-      "mozc_sec": 4.3
+      "mozc_sec": 4
     },
     {
       "slm_invoked": false,
@@ -2939,17 +2941,17 @@
     {
       "slm_invoked": false,
       "target_chars": 2,
-      "slm_sec": 1.9,
+      "slm_sec": 1.6,
       "has_context": true,
       "target": "贈る",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "おくる",
       "split": "dev",
       "id": "natural_068_eval_00671",
       "category": "natural",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "single_effective_candidate",
-      "mozc_sec": 1.9
+      "mozc_sec": 1.6
     },
     {
       "slm_invoked": false,
@@ -2984,17 +2986,17 @@
     {
       "slm_invoked": false,
       "target_chars": 3,
-      "slm_sec": 3.1,
+      "slm_sec": 2.8,
       "has_context": true,
       "target": "台風が",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "たいふうが",
       "split": "dev",
       "id": "natural_071_eval_00701",
       "category": "natural",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "single_effective_candidate",
-      "mozc_sec": 3.1
+      "mozc_sec": 2.8
     },
     {
       "slm_invoked": false,
@@ -3029,17 +3031,17 @@
     {
       "slm_invoked": false,
       "target_chars": 5,
-      "slm_sec": 4.7,
+      "slm_sec": 4.4,
       "has_context": true,
       "target": "第６番目の",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "だいろくばんめの",
       "split": "dev",
       "id": "natural_074_eval_00731",
       "category": "natural",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "single_effective_candidate",
-      "mozc_sec": 4.7
+      "mozc_sec": 4.4
     },
     {
       "slm_invoked": false,
@@ -3089,17 +3091,17 @@
     {
       "slm_invoked": false,
       "target_chars": 3,
-      "slm_sec": 2.3,
+      "slm_sec": 2,
       "has_context": true,
       "target": "怪しい",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "あやしい",
       "split": "dev",
       "id": "natural_078_eval_00771",
       "category": "natural",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "single_effective_candidate",
-      "mozc_sec": 2.3
+      "mozc_sec": 2
     },
     {
       "slm_invoked": false,
@@ -3119,32 +3121,32 @@
     {
       "slm_invoked": false,
       "target_chars": 3,
-      "slm_sec": 2.7,
+      "slm_sec": 2.4,
       "has_context": true,
       "target": "戻して",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "もどして",
       "split": "dev",
       "id": "natural_080_eval_00791",
       "category": "natural",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "single_effective_candidate",
-      "mozc_sec": 2.7
+      "mozc_sec": 2.4
     },
     {
       "slm_invoked": false,
       "target_chars": 9,
-      "slm_sec": 4.7,
+      "slm_sec": 4.4,
       "has_context": true,
       "target": "遅れております。。",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "おくれております。。",
       "split": "dev",
       "id": "natural_081_eval_00801",
       "category": "natural",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "no_kanji_homophone_competition",
-      "mozc_sec": 4.7
+      "mozc_sec": 4.4
     },
     {
       "slm_invoked": false,
@@ -3224,17 +3226,17 @@
     {
       "slm_invoked": false,
       "target_chars": 3,
-      "slm_sec": 3.9,
+      "slm_sec": 3.6,
       "has_context": false,
       "target": "両者の",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "りょうしゃの",
       "split": "test",
       "id": "natural_087_eval_00861",
       "category": "natural",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "single_effective_candidate",
-      "mozc_sec": 3.9
+      "mozc_sec": 3.6
     },
     {
       "slm_invoked": false,
@@ -3284,17 +3286,17 @@
     {
       "slm_invoked": false,
       "target_chars": 4,
-      "slm_sec": 3.1,
+      "slm_sec": 2.8,
       "has_context": true,
       "target": "行われる",
-      "slm_rank": 2,
+      "slm_rank": 1,
       "input": "おこなわれる",
       "split": "dev",
       "id": "natural_091_eval_00901",
       "category": "natural",
-      "mozc_rank": 2,
+      "mozc_rank": 1,
       "gate_reason": "single_effective_candidate",
-      "mozc_sec": 3.1
+      "mozc_sec": 2.8
     },
     {
       "slm_invoked": false,

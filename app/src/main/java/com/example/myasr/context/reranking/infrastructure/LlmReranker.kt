@@ -9,6 +9,7 @@ import com.example.myasr.context.kanakanji.domain.diversifyByFirstStem
 import com.example.myasr.context.reranking.domain.CandidateRerankJudgement
 import com.example.myasr.context.reranking.domain.CandidateRerankingService
 import com.example.myasr.context.reranking.domain.ContextWindowTrimmer
+import com.example.myasr.context.reranking.domain.DictPriorPolicy
 import com.example.myasr.context.reranking.domain.RerankEngineType
 
 import android.content.Context
@@ -379,9 +380,11 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
             targetInputLength: Int? = null,
             hysteresisDelta: Float = -1.20f,
             nowMs: Long = System.currentTimeMillis(),
-            hasExactFullSpanStage2: Boolean = false
+            hasExactFullSpanStage2: Boolean = false,
+            hasContext: Boolean = false
         ): List<ConversionCandidate> {
             if (topPool.isEmpty()) return emptyList()
+            val minPoolDictCost = DictPriorPolicy.minPoolDictCost(topPool)
 
             // 1. Detect if candidates are English or Japanese
             val firstCand = topPool.first()
@@ -616,7 +619,7 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                     1.0f
                 }
                 val effectiveObs = lambdaObs * candidate.obsPenalty * 5.0f * obsDiscount
-                val dictCostPenalty = if (!isEnglishPool && !isExactUser) candidate.dictCost.coerceIn(0, 15000) / 3000.0f else 0.0f
+                val dictCostPenalty = DictPriorPolicy.computeDictCostPenaltyNats(candidate.dictCost, hasContext, minPoolDictCost, isEnglishPool, isExactUser)
                 val rankCost = minOf(4, stratumRanks[index]).toFloat()
 
                 val hysteresisBonus = if (currentShownTop1 != null && candidate.surface == currentShownTop1 && !isExactUser) {
@@ -651,7 +654,7 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                         isDeadEndReading = isDeadEndReading
                     )
                     val obsEff = lambdaObs * cand.obsPenalty * 5.0f * obsDiscount
-                    val dictCostNats = cand.dictCost.coerceIn(0, 15000) / 3000.0f
+                    val dictCostNats = DictPriorPolicy.computeDictCostPenaltyNats(cand.dictCost, hasContext, minPoolDictCost, isEnglishPool, isExactUser)
                     val countPrior = if (cand.historyCount > 0) minOf(3.0f, cand.historyCount.toFloat()) else 0.0f
                     val bigramPrior = when (cand.source) {
                         "history_skip_bigram" -> 2.5f
@@ -1577,7 +1580,8 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                 gammaUser = gammaUser,
                 targetInputLength = targetInputLength,
                 hysteresisDelta = -0.35f,
-                hasExactFullSpanStage2 = needsExactStage2
+                hasExactFullSpanStage2 = needsExactStage2,
+                hasContext = trimmedContext.isNotBlank()
             )
 
             val mergedCandidates = JapaneseDateCandidateGenerator.insertDateCandidates(sortedPool + restPool, dateCands)
@@ -1650,21 +1654,15 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                 .maxOfOrNull { it.reading.length } ?: 0
             val isEnglishPool = isEnglishCandidatePool(topPool)
             val muSpan = if (isEnglishPool) DEFAULT_MU_SPAN_EN else DEFAULT_MU_SPAN_JA
+            val trimmedContext = ContextWindowTrimmer.trimToOptimalContextSticky(contextPrefix)
+            val effectiveContext = if (trimmedContext.isBlank()) "<s>" else trimmedContext
+            val hasContext = trimmedContext.isNotBlank()
+            val minPoolDictCost = DictPriorPolicy.minPoolDictCost(topPool)
             val surfaceMinPriorMap = HashMap<String, Float>()
             for (i in topPool.indices) {
                 val cand = topPool[i]
                 val evalSurf = evalSurfaces[i]
-                val isExactUser = (cand.source == "user" || cand.source == "user_english") && cand.obsPenalty == 0.0f
-                val priorLowerBound = if (isExactUser || cand.historyCount >= 1 || isUserBigram(cand) || cand.source == "context_collocation") {
-                    0.0f
-                } else {
-                    val dictPenalty = if (!isEnglishPool) (cand.dictCost.coerceIn(0, 15000) / 3000.0f) else 0.0f
-                    val minObsPenalty = lambdaObs * cand.obsPenalty * 5.0f * 0.07f
-                    val mLen = if (cand.reading.isNotEmpty()) cand.reading.length else cand.surface.length
-                    val deltaUnc = maxOf(0, n - mLen)
-                    val spanPenalty = if (deltaUnc > 0 && cand.completedSurface.isEmpty()) (muSpan * deltaUnc) else 0.0f
-                    dictPenalty + minObsPenalty + spanPenalty
-                }
+                val priorLowerBound = DictPriorPolicy.computePriorLowerBound(cand, hasContext, minPoolDictCost, isEnglishPool, lambdaObs, muSpan, n)
                 val prev = surfaceMinPriorMap[evalSurf]
                 if (prev == null || priorLowerBound < prev) {
                     surfaceMinPriorMap[evalSurf] = priorLowerBound
@@ -1700,8 +1698,6 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
             val uniquePriors = FloatArray(uniqueSurfaces.size) { idx ->
                 surfaceMinPriorMap[uniqueSurfaces[idx]] ?: 0.0f
             }
-            val trimmedContext = ContextWindowTrimmer.trimToOptimalContextSticky(contextPrefix)
-            val effectiveContext = if (trimmedContext.isBlank()) "<s>" else trimmedContext
             val uniqueScores = nativeScoreCandidatesWithPriorsForceStage2(
                 effectiveContext,
                 uniqueSurfaces,
@@ -1753,7 +1749,8 @@ class LlmReranker private constructor(private val context: Context) : CandidateR
                 gammaUser = gammaUser,
                 targetInputLength = targetInputLength,
                 hysteresisDelta = -1.20f,
-                hasExactFullSpanStage2 = needsExactStage2
+                hasExactFullSpanStage2 = needsExactStage2,
+                hasContext = hasContext
             )
 
             return Pair(JapaneseDateCandidateGenerator.insertDateCandidates(sortedPool + restPool, dateCands), true)
