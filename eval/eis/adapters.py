@@ -67,28 +67,45 @@ def _voice_inputs():
     return ds, preds
 
 
+def _load_eis_optional(name: str) -> Any | None:
+    path = os.path.join(os.path.dirname(__file__), name)
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
 def cuj1_voice() -> dict:
     ds, preds = _voice_inputs()
+    jp_post = _load_eis_optional("live_jp_voice_post_results.json")
+    jp_items = jp_post.get("items", {}) if jp_post else {}
     items = []
     for iid, d in ds.items():
         if d["category"] not in ("homophones", "negative_control"):
             continue
+        post_row = jp_items.get(iid)
         v = {}
         for name, key in (("shipped", "baseline"), ("with_dictionary", "hybrid")):
-            p = preds[key][iid]
-            v[name] = voice_item_time(d["sentence"], p["text"], VOICE_TAIL_LATENCY_S)
+            if post_row is not None:
+                pred_text = post_row[f"{key}_processed"]
+            else:
+                pred_text = preds[key][iid]["text"]
+            v[name] = voice_item_time(d["sentence"], pred_text, VOICE_TAIL_LATENCY_S)
         items.append({"id": iid, "split": split_of(iid), "bucket": "jp_voice", "variants": v})
+    notes = [
+        "Source: eval/dataset.json (homophones 250 + negative_control 150) x eval_checkpoint.json predictions.",
+        "Audio is synthetic TTS (eval/audio); real-speech gap is unmeasured (manifest ready in eval/real_speech/manifest.json).",
+        "Punctuation stripped before alignment; punctuation precision on 7,501 natural sentences is tracked in diagnostics and guardrail G2.",
+        "VAD stress robustness across SNR 0-15dB and ambient controls is tracked in eval/acoustic_robustness_results.json.",
+    ]
+    if jp_post is not None:
+        notes.append("Live JVM post-processing: JapaneseAsrArtifactSanitizer.sanitize (TV-caption bracket removal; isolates bracket cleanup from Arabic numeral normalization).")
     return {
         "cuj": "CUJ-1",
         "bucket_weights": None,
         "items": items,
         "status": "OK",
-        "notes": [
-            "Source: eval/dataset.json (homophones 250 + negative_control 150) x eval_checkpoint.json predictions.",
-            "Audio is synthetic TTS (eval/audio); real-speech gap is unmeasured (manifest ready in eval/real_speech/manifest.json).",
-            "Punctuation stripped before alignment; punctuation precision on 7,501 natural sentences is tracked in diagnostics and guardrail G2.",
-            "VAD stress robustness across SNR 0-15dB and ambient controls is tracked in eval/acoustic_robustness_results.json.",
-        ],
+        "notes": notes,
     }
 
 
@@ -357,13 +374,18 @@ def _voice_correction_items() -> list[dict]:
 def cuj3_vocabulary(reuse: int | None = None) -> dict:
     reuse = reuse or KLM.reuse_count
     ds, preds = _voice_inputs()
+    jp_post = _load_eis_optional("live_jp_voice_post_results.json")
+    jp_items = jp_post.get("items", {}) if jp_post else {}
     R = KLM.register_cost / reuse
     jp_voice = []
     for iid, d in ds.items():
         if d["category"] not in ("people_names", "place_names", "tech_terms"):
             continue
-        reg = voice_item_time(d["sentence"], preds["hybrid"][iid]["text"], VOICE_TAIL_LATENCY_S)
-        unreg = voice_item_time(d["sentence"], preds["baseline"][iid]["text"], VOICE_TAIL_LATENCY_S)
+        post_row = jp_items.get(iid)
+        hyb_text = post_row["hybrid_processed"] if post_row is not None else preds["hybrid"][iid]["text"]
+        base_text = post_row["baseline_processed"] if post_row is not None else preds["baseline"][iid]["text"]
+        reg = voice_item_time(d["sentence"], hyb_text, VOICE_TAIL_LATENCY_S)
+        unreg = voice_item_time(d["sentence"], base_text, VOICE_TAIL_LATENCY_S)
         jp_voice.append({
             "id": iid,
             "split": split_of(iid),
@@ -374,17 +396,20 @@ def cuj3_vocabulary(reuse: int | None = None) -> dict:
     vcorr = _voice_correction_items()
     jp_flick = _lm_first_items(["user_dict"], bucket="jp_flick_dict", with_user_counterfactual=True, reuse=reuse)
 
+    notes = [
+        "Balanced per-split character shares: jp_voice_dict=40%, en_voice_dict=20%, voice_correction=20%, jp_flick_dict=20% (replaces EIS-v1 99.3% voice / 0.7% flick skew).",
+        f"Explicit dictionary registration cost {KLM.register_cost:.0f}s amortised over {reuse} uses (jp_voice_dict, en_voice_dict positives, jp_flick_dict).",
+        "voice_correction (0s registration cost; passive learning from user edits) is rate-reconstructed from eval/voice_correction_eval_results.json Method_D_FullHybrid vs Baseline.",
+        "jp_flick_dict scored with production constants (alpha=0.00, lambda_obs=0.50, gamma_user=3.00, eps=0.05).",
+    ]
+    if jp_post is not None:
+        notes.append("jp_voice_dict includes live JVM JapaneseAsrArtifactSanitizer.sanitize TV-caption bracket removal.")
     return {
         "cuj": "CUJ-3",
         "bucket_weights": CUJ3_BUCKET_WEIGHTS,
         "items": jp_voice + en_voice + vcorr + jp_flick,
         "status": "OK",
-        "notes": [
-            "Balanced per-split character shares: jp_voice_dict=40%, en_voice_dict=20%, voice_correction=20%, jp_flick_dict=20% (replaces EIS-v1 99.3% voice / 0.7% flick skew).",
-            f"Explicit dictionary registration cost {KLM.register_cost:.0f}s amortised over {reuse} uses (jp_voice_dict, en_voice_dict positives, jp_flick_dict).",
-            "voice_correction (0s registration cost; passive learning from user edits) is rate-reconstructed from eval/voice_correction_eval_results.json Method_D_FullHybrid vs Baseline.",
-            "jp_flick_dict scored with production constants (alpha=0.00, lambda_obs=0.50, gamma_user=3.00, eps=0.05).",
-        ],
+        "notes": notes,
     }
 
 
@@ -432,13 +457,23 @@ def cuj4_english() -> dict:
 
     # 1. English Voice (NVIDIA Parakeet TDT-CTC 110M across 300 benchmark samples)
     v_res = _load("english_voice/english_voice_eval_results.json")
+    en_post = _load_eis_optional("live_en_voice_itn_results.json")
+    en_post_items = en_post.get("items", {}) if en_post else {}
     for iid, it in v_res["items"].items():
-        ch, sec = voice_item_time_en(it["ground_truth"], it["prediction"], it["latency_s"])
+        post_row = en_post_items.get(iid)
+        raw_pred = post_row["raw_prediction"] if post_row is not None else it["prediction"]
+        shipped_pred = post_row["formatted_prediction"] if post_row is not None else it["prediction"]
+        ch_ship, sec_ship = voice_item_time_en(it["ground_truth"], shipped_pred, it["latency_s"])
+        ch_raw, sec_raw = voice_item_time_en(it["ground_truth"], raw_pred, it["latency_s"])
         items.append({
             "id": f"voice:{iid}",
             "split": split_of(iid),
             "bucket": "en_voice",
-            "variants": {"shipped": (ch, sec), "spatial_only": (ch, sec)},
+            "variants": {
+                "shipped": (ch_ship, sec_ship),
+                "spatial_only": (ch_ship, sec_ship),
+                "no_en_itn": (ch_raw, sec_raw),
+            },
         })
 
     # 2. English Touch (FUTO Swipe + ContextLM across 1,000 samples, discordance-preserving pairing)
@@ -456,24 +491,39 @@ def cuj4_english() -> dict:
     paired = _swipe_paired_ranks(r)
     for i, (cx_rank, sp_rank) in enumerate(paired):
         iid = f"swipe:{i:04d}"
+        cx_pair = (chars, word_time(cx_rank))
         items.append({
             "id": iid,
             "split": split_of(iid),
             "bucket": "en_swipe",
             "variants": {
-                "shipped": (chars, word_time(cx_rank)),
+                "shipped": cx_pair,
                 "spatial_only": (chars, word_time(sp_rank)),
+                "no_en_itn": cx_pair,
             },
         })
 
     mode = "per-item" if r.get("items") else "discordance-preserving contingency"
+    voice_note = (
+        f"English VOICE: 300 benchmark samples evaluated on NVIDIA Parakeet TDT-CTC 110M "
+        f"(raw WER {v_res['summary']['avg_wer_pct']}%, RTF {v_res['summary']['overall_rtf']}); "
+        f"ITN-separated diagnostic reported separately."
+    )
+    if en_post is not None:
+        s_test = en_post["summary"]["test"]
+        voice_note = (
+            f"English VOICE: 300 benchmark samples evaluated on NVIDIA Parakeet TDT-CTC 110M + "
+            f"live JVM EnglishVoicePostProcessor ITN/PnC (test WER {s_test['wer_raw_pct']}% -> "
+            f"{s_test['wer_formatted_pct']}%, numbers_dates WER {s_test['numbers_dates_wer_raw_pct']}% -> "
+            f"{s_test['numbers_dates_wer_formatted_pct']}%, RTF {v_res['summary']['overall_rtf']})."
+        )
     return {
         "cuj": "CUJ-4",
         "bucket_weights": CUJ4_BUCKET_WEIGHTS,
         "items": items,
         "status": "OK",
         "notes": [
-            f"English VOICE: 300 benchmark samples evaluated on NVIDIA Parakeet TDT-CTC 110M (WER {v_res['summary']['avg_wer_pct']}%, RTF {v_res['summary']['overall_rtf']}); ITN-separated diagnostic reported separately.",
+            voice_note,
             f"English TOUCH: 1,000 FUTO Swipe samples ({mode}; improved={r['comparison']['improved_count']}, degraded={r['comparison']['degraded_count']}).",
             "Voice and swipe are balanced 50:50 by character share independently inside each split (zero dev->test leakage).",
             "Gap noted: QWERTY normal tap typing, spell correction, and bilingual code-switching are not yet inside EIS-v2.",
@@ -484,13 +534,26 @@ def cuj4_english() -> dict:
 def english_voice_itn_diagnostic(split: str = "all") -> dict[str, Any]:
     """Separate English ASR lexical accuracy from ITN/PnC formatting cost on numbers_dates."""
     v_res = _load("english_voice/english_voice_eval_results.json")
+    en_post = _load_eis_optional("live_en_voice_itn_results.json")
+    en_post_items = en_post.get("items", {}) if en_post else {}
     eds = {x["id"]: x for x in _load("english_voice/dataset.json")}
-    buckets = {"all": [0.0, 0.0, 0], "numbers_dates": [0.0, 0.0, 0], "excl_numbers_dates": [0.0, 0.0, 0], "lexical_all": [0.0, 0.0, 0]}
+    buckets = {
+        "all": [0.0, 0.0, 0],
+        "numbers_dates": [0.0, 0.0, 0],
+        "excl_numbers_dates": [0.0, 0.0, 0],
+        "raw_all": [0.0, 0.0, 0],
+        "raw_numbers_dates": [0.0, 0.0, 0],
+        "lexical_all": [0.0, 0.0, 0],
+    }
     for iid, it in v_res["items"].items():
         if split != "all" and split_of(iid) != split:
             continue
         cat = eds.get(iid, {}).get("category", "other")
-        ch, sec = voice_item_time_en(it["ground_truth"], it["prediction"], it["latency_s"])
+        post_row = en_post_items.get(iid)
+        raw_pred = post_row["raw_prediction"] if post_row is not None else it["prediction"]
+        shipped_pred = post_row["formatted_prediction"] if post_row is not None else it["prediction"]
+
+        ch, sec = voice_item_time_en(it["ground_truth"], shipped_pred, it["latency_s"])
         buckets["all"][0] += ch
         buckets["all"][1] += sec
         buckets["all"][2] += 1
@@ -498,7 +561,17 @@ def english_voice_itn_diagnostic(split: str = "all") -> dict[str, Any]:
         buckets[key][0] += ch
         buckets[key][1] += sec
         buckets[key][2] += 1
-        lch, lsec = voice_item_time_en_lexical(it["ground_truth"], it["prediction"], it["latency_s"])
+
+        rch, rsec = voice_item_time_en(it["ground_truth"], raw_pred, it["latency_s"])
+        buckets["raw_all"][0] += rch
+        buckets["raw_all"][1] += rsec
+        buckets["raw_all"][2] += 1
+        if cat == "numbers_dates":
+            buckets["raw_numbers_dates"][0] += rch
+            buckets["raw_numbers_dates"][1] += rsec
+            buckets["raw_numbers_dates"][2] += 1
+
+        lch, lsec = voice_item_time_en_lexical(it["ground_truth"], shipped_pred, it["latency_s"])
         buckets["lexical_all"][0] += lch
         buckets["lexical_all"][1] += lsec
         buckets["lexical_all"][2] += 1

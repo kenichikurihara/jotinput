@@ -935,7 +935,8 @@ class VoiceInputMethodService : InputMethodService() {
                 slmCoherenceDeltaProvider = slmDeltaProvider,
                 userDictionaryEntries = activeEntries,
                 wordLogFreqProvider = EnglishCaseModel::getWordLogFreq,
-                suppressedPairs = suppressedPairs
+                suppressedPairs = suppressedPairs,
+                isFinal = true
             )
             deletePreceding = 0
         } else {
