@@ -131,7 +131,7 @@ class ContextAwareProcessor(
             return ContextAwareVoiceResult(rawText, 0, emptyList(), emptyList())
         }
 
-        var result = rawText
+        var result = JapaneseAsrArtifactSanitizer.sanitize(rawText)
         val activeEntries = entries.filter { it.isEnabled && it.word.isNotBlank() }
         val protectedReplacements = mutableListOf<String>()
 

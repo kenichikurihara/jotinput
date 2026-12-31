@@ -1,0 +1,3026 @@
+{
+  "summary": {
+    "dev": {
+      "eis_formatted_cpm": 595.53,
+      "eis_raw_cpm": 433.73,
+      "numbers_dates_wer_formatted_pct": 3.22,
+      "wer_raw_pct": 20.96,
+      "numbers_dates_wer_raw_pct": 47.45,
+      "wer_formatted_pct": 6.38
+    },
+    "test": {
+      "eis_formatted_cpm": 607.84,
+      "eis_raw_cpm": 416.34,
+      "numbers_dates_wer_formatted_pct": 5.19,
+      "wer_raw_pct": 23.4,
+      "numbers_dates_wer_raw_pct": 60.39,
+      "wer_formatted_pct": 6.41
+    }
+  },
+  "eis_version": "EIS-v2",
+  "source_eval": "eval/english_voice/english_voice_eval_results.json",
+  "processor": "EnglishVoicePostProcessor.format(applyItn=true, isFinal=true)",
+  "total_items": 300,
+  "items": {
+    "en_voice_0260": {
+      "formatted_prediction": "The company was founded on September 15th, 1998 in California.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "The company was founded on september fifteenth, nineteen hundred ninety eight in California",
+      "ground_truth": "The company was founded on September 15th, 1998 in California.",
+      "latency_s": 0.1264,
+      "category": "numbers_dates",
+      "wer_raw": 0.6
+    },
+    "en_voice_0018": {
+      "formatted_prediction": "I'm having lunch with my colleagues right now.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "I'm having lunch with my colleagues right now",
+      "ground_truth": "I'm having lunch with my colleagues right now.",
+      "latency_s": 0.0723,
+      "category": "conversational",
+      "wer_raw": 0.125
+    },
+    "en_voice_0139": {
+      "formatted_prediction": "Please sign off on the productdion release checklist by end of day.",
+      "wer_formatted": 0.0833,
+      "split": "test",
+      "raw_prediction": "Please sign off on the productdion release checklist by end of day",
+      "ground_truth": "Please sign off on the production release checklist by end of day.",
+      "latency_s": 0.1003,
+      "category": "business_tech",
+      "wer_raw": 0.1667
+    },
+    "en_voice_0019": {
+      "formatted_prediction": "Let's meet at the station around noon.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Let's meet at the station around noon.",
+      "ground_truth": "Let's meet at the station around noon.",
+      "latency_s": 0.0613,
+      "category": "conversational",
+      "wer_raw": 0
+    },
+    "en_voice_0016": {
+      "formatted_prediction": "Don't worry about it, everything will be fine.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Don't worry about it, everything will be fine.",
+      "ground_truth": "Don't worry about it, everything will be fine.",
+      "latency_s": 0.0756,
+      "category": "conversational",
+      "wer_raw": 0
+    },
+    "en_voice_0137": {
+      "formatted_prediction": "We added comprehensive integration tests for edge cases and fail saafes.",
+      "wer_formatted": 0.2,
+      "split": "dev",
+      "raw_prediction": "We added comprehensive integration tests for edge cases and fail saafes",
+      "ground_truth": "We added comprehensive integration tests for edge cases and fail-safes.",
+      "latency_s": 0.1232,
+      "category": "business_tech",
+      "wer_raw": 0.2
+    },
+    "en_voice_0258": {
+      "formatted_prediction": "The train leaves at every 15 minutes between 7:00 AM and 10:00 PM.",
+      "wer_formatted": 0.0833,
+      "split": "test",
+      "raw_prediction": "The train leaves at every fifteen minutes between seven zero zero AM and ten zero zero PM",
+      "ground_truth": "The train leaves every 15 minutes between 7:00 AM and 10:00 PM.",
+      "latency_s": 0.152,
+      "category": "numbers_dates",
+      "wer_raw": 0.75
+    },
+    "en_voice_0017": {
+      "formatted_prediction": "Can you pick up some milk on your way back?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Can you pick up some milk on your way back",
+      "ground_truth": "Can you pick up some milk on your way back?",
+      "latency_s": 0.0585,
+      "category": "conversational",
+      "wer_raw": 0.1
+    },
+    "en_voice_0138": {
+      "formatted_prediction": "The analytics pipeline aggregates anonymized usage telemetry locally.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "The analytics pipeline aggregates anonymized usage telemetry locally",
+      "ground_truth": "The analytics pipeline aggregates anonymized usage telemetry locally.",
+      "latency_s": 0.122,
+      "category": "business_tech",
+      "wer_raw": 0.125
+    },
+    "en_voice_0259": {
+      "formatted_prediction": "We collected 10,000 samples for the empirical benchmark evaluation.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "We collected ten thousand samples for the empirical benchmark evaluation",
+      "ground_truth": "We collected 10,000 samples for the empirical benchmark evaluation.",
+      "latency_s": 0.1169,
+      "category": "numbers_dates",
+      "wer_raw": 0.3333
+    },
+    "en_voice_0010": {
+      "formatted_prediction": "We should definitely catch up soon.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "We should definitely catch up soon",
+      "ground_truth": "We should definitely catch up soon.",
+      "latency_s": 0.0596,
+      "category": "conversational",
+      "wer_raw": 0.1667
+    },
+    "en_voice_0131": {
+      "formatted_prediction": "Our speech recognition engine runs completely on device without network calls.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Our speech recognition engine runs completely on device without network calls.",
+      "ground_truth": "Our speech recognition engine runs completely on device without network calls.",
+      "latency_s": 0.1258,
+      "category": "business_tech",
+      "wer_raw": 0
+    },
+    "en_voice_0252": {
+      "formatted_prediction": "Our flight departs at 6:45 AM from gate 24.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Our flight departs at six forty five AM from gate twenty four",
+      "ground_truth": "Our flight departs at 6:45 AM from Gate 24.",
+      "latency_s": 0.0973,
+      "category": "numbers_dates",
+      "wer_raw": 0.5556
+    },
+    "en_voice_0011": {
+      "formatted_prediction": "I'm heading out the door right now.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I'm heading out the door right now",
+      "ground_truth": "I'm heading out the door right now.",
+      "latency_s": 0.0519,
+      "category": "conversational",
+      "wer_raw": 0.1429
+    },
+    "en_voice_0132": {
+      "formatted_prediction": "The neural swwipe keyboard leverages spatial one D convolutional layers.",
+      "wer_formatted": 0.3333,
+      "split": "test",
+      "raw_prediction": "The neural swwipe keyboard leverages spatial one D convolutional layers.",
+      "ground_truth": "The neural swipe keyboard leverages spatial 1D convolutional layers.",
+      "latency_s": 0.1204,
+      "category": "business_tech",
+      "wer_raw": 0.3333
+    },
+    "en_voice_0253": {
+      "formatted_prediction": "The project deadline has been extended to November 30th, 2026.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The project deadline has been extended to november thirtieth, twenty twenty six.",
+      "ground_truth": "The project deadline has been extended to November 30th, 2026.",
+      "latency_s": 0.1233,
+      "category": "numbers_dates",
+      "wer_raw": 0.4
+    },
+    "en_voice_0250": {
+      "formatted_prediction": "Congratulations on completing your Master of science degree at Stanford.",
+      "wer_formatted": 0.1,
+      "split": "dev",
+      "raw_prediction": "Congratulations on completing your Master of science degree at Stanford",
+      "ground_truth": "Congratulations on completing your Master of Science degree at Stanford!",
+      "latency_s": 0.0996,
+      "category": "punctuation_casing",
+      "wer_raw": 0.1
+    },
+    "en_voice_0130": {
+      "formatted_prediction": "Please coordinate with the infrastructure team regarding firewall rules.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Please coordinate with the infrastructure team regarding firewall rules",
+      "ground_truth": "Please coordinate with the infrastructure team regarding firewall rules.",
+      "latency_s": 0.1092,
+      "category": "business_tech",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0251": {
+      "formatted_prediction": "The total invoice came to $1,450.75 including tax.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The total invoice came to dollar one thousand four hundred and fifty point seven five including tax",
+      "ground_truth": "The total invoice came to $1,450.75 including tax.",
+      "latency_s": 0.1353,
+      "category": "numbers_dates",
+      "wer_raw": 1.375
+    },
+    "en_voice_0014": {
+      "formatted_prediction": "It was really nice seeing you again after so long.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "It was really nice seeing you again after so long",
+      "ground_truth": "It was really nice seeing you again after so long.",
+      "latency_s": 0.0811,
+      "category": "conversational",
+      "wer_raw": 0.1
+    },
+    "en_voice_0135": {
+      "formatted_prediction": "User dictionary entries are synchronized with the native triructure.",
+      "wer_formatted": 0.2,
+      "split": "dev",
+      "raw_prediction": "User dictionary entries are synchronized with the native triructure",
+      "ground_truth": "User dictionary entries are synchronized with the native trie structure.",
+      "latency_s": 0.1023,
+      "category": "business_tech",
+      "wer_raw": 0.2
+    },
+    "en_voice_0256": {
+      "formatted_prediction": "The temperature dropped to -5 degrees Celsius overnight.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The temperature dropped to minus five degrees Celsius overnight",
+      "ground_truth": "The temperature dropped to -5 degrees Celsius overnight.",
+      "latency_s": 0.095,
+      "category": "numbers_dates",
+      "wer_raw": 0.375
+    },
+    "en_voice_0015": {
+      "formatted_prediction": "What time does the movie start tonight?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "What time does the movie start tonight",
+      "ground_truth": "What time does the movie start tonight?",
+      "latency_s": 0.0584,
+      "category": "conversational",
+      "wer_raw": 0.1429
+    },
+    "en_voice_0136": {
+      "formatted_prediction": "The design system components ensure consistent visual styling across platforms.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The design system components ensure consistent visual styling across platforms",
+      "ground_truth": "The design system components ensure consistent visual styling across platforms.",
+      "latency_s": 0.1278,
+      "category": "business_tech",
+      "wer_raw": 0.1
+    },
+    "en_voice_0257": {
+      "formatted_prediction": "Please submit your expense receipts by Friday, October 23rd.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Please submit your expense receipts by Friday, october twenty third",
+      "ground_truth": "Please submit your expense receipts by Friday, October 23rd.",
+      "latency_s": 0.1127,
+      "category": "numbers_dates",
+      "wer_raw": 0.2222
+    },
+    "en_voice_0012": {
+      "formatted_prediction": "How did your interview go yesterday?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "How did your interview go yesterday",
+      "ground_truth": "How did your interview go yesterday?",
+      "latency_s": 0.0587,
+      "category": "conversational",
+      "wer_raw": 0.1667
+    },
+    "en_voice_0133": {
+      "formatted_prediction": "We implemented a two stage candidate retrieval and reranking pipeline.",
+      "wer_formatted": 0.3333,
+      "split": "dev",
+      "raw_prediction": "We implemented a two stage candidate retrieval and reranking pipeline",
+      "ground_truth": "We implemented a two-stage candidate retrieval and re-ranking pipeline.",
+      "latency_s": 0.1196,
+      "category": "business_tech",
+      "wer_raw": 0.4444
+    },
+    "en_voice_0254": {
+      "formatted_prediction": "We observed a 15% increase in user engagement over 90 days.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "We observed a fifteen percent increase in user engagement over ninety days",
+      "ground_truth": "We observed a 15% increase in user engagement over 90 days.",
+      "latency_s": 0.1252,
+      "category": "numbers_dates",
+      "wer_raw": 0.3636
+    },
+    "en_voice_0013": {
+      "formatted_prediction": "I'll call you back as soon as I can.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I'll call you back as soon as I can",
+      "ground_truth": "I'll call you back as soon as I can.",
+      "latency_s": 0.0596,
+      "category": "conversational",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0134": {
+      "formatted_prediction": "The profiler showed significant CPU savings through SIMD veector instructions.",
+      "wer_formatted": 0.1,
+      "split": "dev",
+      "raw_prediction": "The profiler showed significant CPU savings through SIMD veector instructions.",
+      "ground_truth": "The profiler showed significant CPU savings through SIMD vector instructions.",
+      "latency_s": 0.1253,
+      "category": "business_tech",
+      "wer_raw": 0.1
+    },
+    "en_voice_0255": {
+      "formatted_prediction": "The apartment has 3 bedrooms, 2 bathrooms and 1,200 square feet.",
+      "wer_formatted": 0.0909,
+      "split": "dev",
+      "raw_prediction": "The apartment has three bedrooms, two bathrooms and one thousand two hundred square feet",
+      "ground_truth": "The apartment has 3 bedrooms, 2 bathrooms, and 1,200 square feet.",
+      "latency_s": 0.133,
+      "category": "numbers_dates",
+      "wer_raw": 0.7273
+    },
+    "en_voice_0007": {
+      "formatted_prediction": "I completely forgot to turn off the lights.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "I completely forgot to turn off the lights",
+      "ground_truth": "I completely forgot to turn off the lights.",
+      "latency_s": 0.0654,
+      "category": "conversational",
+      "wer_raw": 0.125
+    },
+    "en_voice_0128": {
+      "formatted_prediction": "We achieved 99.9% uptime over the past quarter.",
+      "wer_formatted": 0.3636,
+      "split": "dev",
+      "raw_prediction": "We achieved ninety nine point nine percent uptime over the past quarter",
+      "ground_truth": "We achieved ninety-nine point nine percent uptime over the past quarter.",
+      "latency_s": 0.1119,
+      "category": "business_tech",
+      "wer_raw": 0.2727
+    },
+    "en_voice_0249": {
+      "formatted_prediction": "Here's the summary. Phase one is complete, and Phase two begins next week.",
+      "wer_formatted": 0.2308,
+      "split": "test",
+      "raw_prediction": "Here's the summary. Phase one is complete, and Phase two begins next week",
+      "ground_truth": "Here's the summary: Phase 1 is complete, and Phase 2 begins next week.",
+      "latency_s": 0.1207,
+      "category": "punctuation_casing",
+      "wer_raw": 0.3077
+    },
+    "en_voice_0008": {
+      "formatted_prediction": "That sounds like a wonderful idea to me.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "That sounds like a wonderful idea to me",
+      "ground_truth": "That sounds like a wonderful idea to me.",
+      "latency_s": 0.0648,
+      "category": "conversational",
+      "wer_raw": 0.125
+    },
+    "en_voice_0129": {
+      "formatted_prediction": "The distributed cash and validation strategy needs further optimization.",
+      "wer_formatted": 0.375,
+      "split": "dev",
+      "raw_prediction": "The distributed cash and validation strategy needs further optimization",
+      "ground_truth": "The distributed cache invalidation strategy needs further optimization.",
+      "latency_s": 0.1189,
+      "category": "business_tech",
+      "wer_raw": 0.5
+    },
+    "en_voice_0005": {
+      "formatted_prediction": "I'm really looking forward to the weekend.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I'm really looking forward to the weekend",
+      "ground_truth": "I'm really looking forward to the weekend.",
+      "latency_s": 0.0615,
+      "category": "conversational",
+      "wer_raw": 0.1429
+    },
+    "en_voice_0126": {
+      "formatted_prediction": "Let's discuss the proposed schema changes during tomorrow's Sninkc.",
+      "wer_formatted": 0.1111,
+      "split": "dev",
+      "raw_prediction": "Let's discuss the proposed schema changes during tomorrow's Sninkc",
+      "ground_truth": "Let's discuss the proposed schema changes during tomorrow's sync.",
+      "latency_s": 0.0952,
+      "category": "business_tech",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0247": {
+      "formatted_prediction": "They've established new research facilities in Zurich, Switzerland.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "They've established new research facilities in Zurich, Switzerland",
+      "ground_truth": "They've established new research facilities in Zurich, Switzerland.",
+      "latency_s": 0.0993,
+      "category": "punctuation_casing",
+      "wer_raw": 0.125
+    },
+    "en_voice_0006": {
+      "formatted_prediction": "Could you please send me the address again?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Could you please send me the address again",
+      "ground_truth": "Could you please send me the address again?",
+      "latency_s": 0.0645,
+      "category": "conversational",
+      "wer_raw": 0.125
+    },
+    "en_voice_0127": {
+      "formatted_prediction": "The continuous delivery workflow automatically pushes to the task track.",
+      "wer_formatted": 0.1,
+      "split": "test",
+      "raw_prediction": "The continuous delivery workflow automatically pushes to the task track",
+      "ground_truth": "The continuous delivery workflow automatically pushes to the test track.",
+      "latency_s": 0.1111,
+      "category": "business_tech",
+      "wer_raw": 0.2
+    },
+    "en_voice_0248": {
+      "formatted_prediction": "I'm certain that MS, Clarark, will provide valuable insights during the panel.",
+      "wer_formatted": 0.1667,
+      "split": "dev",
+      "raw_prediction": "I'm certain that MS, Clarark, will provide valuable insights during the panel",
+      "ground_truth": "I'm certain that Ms. Clark will provide valuable insights during the panel.",
+      "latency_s": 0.1271,
+      "category": "punctuation_casing",
+      "wer_raw": 0.25
+    },
+    "en_voice_0009": {
+      "formatted_prediction": "Sorry, for the late reply, I was in a meeting.",
+      "wer_formatted": 0.1,
+      "split": "dev",
+      "raw_prediction": "Sorry, for the late reply, I was in a meeting",
+      "ground_truth": "Sorry for the late reply, I was in a meeting.",
+      "latency_s": 0.0808,
+      "category": "conversational",
+      "wer_raw": 0.2
+    },
+    "en_voice_0120": {
+      "formatted_prediction": "The quarterly technical roadmap will be presented next Tuesday.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "The quarterly technical roadmap will be presented next Tuesday",
+      "ground_truth": "The quarterly technical roadmap will be presented next Tuesday.",
+      "latency_s": 0.0961,
+      "category": "business_tech",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0241": {
+      "formatted_prediction": "Don't forget. Tomorrow's All Hs meeting starts promptly at 9:30 AM.",
+      "wer_formatted": 0.3,
+      "split": "dev",
+      "raw_prediction": "Don't forget. Tomorrow's All Hs meeting starts promptly at nine thirty AM.",
+      "ground_truth": "Don't forget: tomorrow's all-hands meeting starts promptly at 9:30 AM.",
+      "latency_s": 0.125,
+      "category": "punctuation_casing",
+      "wer_raw": 0.5
+    },
+    "en_voice_0121": {
+      "formatted_prediction": "We noticed a slight regression in cold start application latency.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "We noticed a slight regression in cold start application latency",
+      "ground_truth": "We noticed a slight regression in cold start application latency.",
+      "latency_s": 0.1111,
+      "category": "business_tech",
+      "wer_raw": 0.1
+    },
+    "en_voice_0242": {
+      "formatted_prediction": "Is there any difference between effect and effect in this context?",
+      "wer_formatted": 0.1818,
+      "split": "test",
+      "raw_prediction": "Is there any difference between effect and effect in this context",
+      "ground_truth": "Is there any difference between 'affect' and 'effect' in this context?",
+      "latency_s": 0.0928,
+      "category": "punctuation_casing",
+      "wer_raw": 0.2727
+    },
+    "en_voice_0240": {
+      "formatted_prediction": "Please welcome our keynote speaker, Dror, Elizabeth Turner from MIT.",
+      "wer_formatted": 0.1,
+      "split": "test",
+      "raw_prediction": "Please welcome our keynote speaker, Dror, Elizabeth Turner from MIT",
+      "ground_truth": "Please welcome our keynote speaker, Dr. Elizabeth Turner from MIT.",
+      "latency_s": 0.1204,
+      "category": "punctuation_casing",
+      "wer_raw": 0.2
+    },
+    "en_voice_0003": {
+      "formatted_prediction": "Are you free to grab coffee this afternoon?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Are you free to grab coffee this afternoon",
+      "ground_truth": "Are you free to grab coffee this afternoon?",
+      "latency_s": 0.0695,
+      "category": "conversational",
+      "wer_raw": 0.125
+    },
+    "en_voice_0124": {
+      "formatted_prediction": "We established an automated monitoring alert for server memory usage.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "We established an automated monitoring alert for server memory usage",
+      "ground_truth": "We established an automated monitoring alert for server memory usage.",
+      "latency_s": 0.1186,
+      "category": "business_tech",
+      "wer_raw": 0.1
+    },
+    "en_voice_0245": {
+      "formatted_prediction": "As expected, the team delivered outstanding results ahead of schedule.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "As expected, the team delivered outstanding results ahead of schedule",
+      "ground_truth": "As expected, the team delivered outstanding results ahead of schedule.",
+      "latency_s": 0.1021,
+      "category": "punctuation_casing",
+      "wer_raw": 0.1
+    },
+    "en_voice_0004": {
+      "formatted_prediction": "Thanks so much for helping me out today.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Thanks so much for helping me out today",
+      "ground_truth": "Thanks so much for helping me out today.",
+      "latency_s": 0.0633,
+      "category": "conversational",
+      "wer_raw": 0.125
+    },
+    "en_voice_0125": {
+      "formatted_prediction": "The documentation has been updated to reflect the new API endpoints.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The documentation has been updated to reflect the new API endpoints",
+      "ground_truth": "The documentation has been updated to reflect the new API endpoints.",
+      "latency_s": 0.1138,
+      "category": "business_tech",
+      "wer_raw": 0.0909
+    },
+    "en_voice_0246": {
+      "formatted_prediction": "Stop, please do not delete any files inside the shared repository.",
+      "wer_formatted": 0.0909,
+      "split": "dev",
+      "raw_prediction": "Stop, please do not delete any files inside the shared repository",
+      "ground_truth": "Stop! Please do not delete any files inside the shared repository.",
+      "latency_s": 0.1108,
+      "category": "punctuation_casing",
+      "wer_raw": 0.1818
+    },
+    "en_voice_0001": {
+      "formatted_prediction": "I'll be there in about 10 minutes.",
+      "wer_formatted": 0.1429,
+      "split": "test",
+      "raw_prediction": "I'll be there in about ten minutes",
+      "ground_truth": "I'll be there in about ten minutes.",
+      "latency_s": 0.0559,
+      "category": "conversational",
+      "wer_raw": 0.1429
+    },
+    "en_voice_0122": {
+      "formatted_prediction": "The asynchronous background worker handles heavy data processing.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "The asynchronous background worker handles heavy data processing",
+      "ground_truth": "The asynchronous background worker handles heavy data processing.",
+      "latency_s": 0.0969,
+      "category": "business_tech",
+      "wer_raw": 0.125
+    },
+    "en_voice_0243": {
+      "formatted_prediction": "We'll review the architectural blueprints with Mr. Tanaka from Tokyo.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "We'll review the architectural blueprints with Mr. Tanaka from Tokyo.",
+      "ground_truth": "We'll review the architectural blueprints with Mr. Tanaka from Tokyo.",
+      "latency_s": 0.1176,
+      "category": "punctuation_casing",
+      "wer_raw": 0
+    },
+    "en_voice_0002": {
+      "formatted_prediction": "Let me know when you get home safely.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Let me know when you get home safely",
+      "ground_truth": "Let me know when you get home safely.",
+      "latency_s": 0.0664,
+      "category": "conversational",
+      "wer_raw": 0.125
+    },
+    "en_voice_0123": {
+      "formatted_prediction": "All sensitive user information is encrypted at R usings AES 256.",
+      "wer_formatted": 0.4,
+      "split": "dev",
+      "raw_prediction": "All sensitive user information is encrypted at R usings AES two hundred and fifty six",
+      "ground_truth": "All sensitive user information is encrypted at rest using AES-256.",
+      "latency_s": 0.1919,
+      "category": "business_tech",
+      "wer_raw": 0.8
+    },
+    "en_voice_0244": {
+      "formatted_prediction": "Amazing. The inference latency dropped from 100 MS down to just 15 MS.",
+      "wer_formatted": 0.4545,
+      "split": "dev",
+      "raw_prediction": "Amazing. The inference latency dropped from one hundred MS down to just fifteen MS",
+      "ground_truth": "Amazing! The inference latency dropped from 100ms down to just 15ms.",
+      "latency_s": 0.1365,
+      "category": "punctuation_casing",
+      "wer_raw": 0.5455
+    },
+    "en_voice_0117": {
+      "formatted_prediction": "The backend API response time averages under 50 milliseconds.",
+      "wer_formatted": 0.1111,
+      "split": "dev",
+      "raw_prediction": "The backend API response time averages under fifty milliseconds",
+      "ground_truth": "The backend API response time averages under fifty milliseconds.",
+      "latency_s": 0.1504,
+      "category": "business_tech",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0238": {
+      "formatted_prediction": "The company's headquarters are located in Austin, Texas, United States.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The company's headquarters are located in Austin, Texas, United States",
+      "ground_truth": "The company's headquarters are located in Austin, Texas, United States.",
+      "latency_s": 0.1209,
+      "category": "punctuation_casing",
+      "wer_raw": 0.1
+    },
+    "en_voice_0118": {
+      "formatted_prediction": "We migrated our container cluster to the latest Kubernetes release.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "We migrated our container cluster to the latest Kubernetes release",
+      "ground_truth": "We migrated our container cluster to the latest Kubernetes release.",
+      "latency_s": 0.1031,
+      "category": "business_tech",
+      "wer_raw": 0.1
+    },
+    "en_voice_0239": {
+      "formatted_prediction": "Whatever you decide, we're fully confident in your leadership abilities.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Whatever you decide, we're fully confident in your leadership abilities",
+      "ground_truth": "Whatever you decide, we're fully confident in your leadership abilities.",
+      "latency_s": 0.1136,
+      "category": "punctuation_casing",
+      "wer_raw": 0.1
+    },
+    "en_voice_0115": {
+      "formatted_prediction": "The O device model achieves high throughput within eight quantization.",
+      "wer_formatted": 0.4444,
+      "split": "dev",
+      "raw_prediction": "The O device model achieves high throughput within eight quantization",
+      "ground_truth": "The on-device model achieves high throughput with int8 quantization.",
+      "latency_s": 0.1036,
+      "category": "business_tech",
+      "wer_raw": 0.5556
+    },
+    "en_voice_0236": {
+      "formatted_prediction": "Indeed, it's essential to maintain 100% test pass rates across all suites.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Indeed, it's essential to maintain one hundred percent test pass rates across all suites",
+      "ground_truth": "Indeed, it's essential to maintain 100% test pass rates across all suites.",
+      "latency_s": 0.1424,
+      "category": "punctuation_casing",
+      "wer_raw": 0.3333
+    },
+    "en_voice_0116": {
+      "formatted_prediction": "Let's prioritize resolving the high severity bug in the checkout flow.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Let's prioritize resolving the high severity bug in the checkout flow",
+      "ground_truth": "Let's prioritize resolving the high severity bug in the checkout flow.",
+      "latency_s": 0.1705,
+      "category": "business_tech",
+      "wer_raw": 0.0909
+    },
+    "en_voice_0237": {
+      "formatted_prediction": "Pardon me, could you direct me to Wward Grand Central Terminal.",
+      "wer_formatted": 0.3,
+      "split": "test",
+      "raw_prediction": "Pardon me, could you direct me to Wward Grand Central Terminal",
+      "ground_truth": "Pardon me, could you direct me toward Grand Central Terminal?",
+      "latency_s": 0.102,
+      "category": "punctuation_casing",
+      "wer_raw": 0.3
+    },
+    "en_voice_0119": {
+      "formatted_prediction": "Please ensure all commit messages follow the conventional commit format.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Please ensure all commit messages follow the conventional commit format",
+      "ground_truth": "Please ensure all commit messages follow the conventional commit format.",
+      "latency_s": 0.1098,
+      "category": "business_tech",
+      "wer_raw": 0.1
+    },
+    "en_voice_0230": {
+      "formatted_prediction": "We're testing the application on both Google Pixel and Samsung Galaxy phones.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "We're testing the application on both Google Pixel and Samsung Galaxy phones.",
+      "ground_truth": "We're testing the application on both Google Pixel and Samsung Galaxy phones.",
+      "latency_s": 0.124,
+      "category": "punctuation_casing",
+      "wer_raw": 0
+    },
+    "en_voice_0110": {
+      "formatted_prediction": "The customer feedback indicates strong demand for offline features.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The customer feedback indicates strong demand for offline features",
+      "ground_truth": "The customer feedback indicates strong demand for offline features.",
+      "latency_s": 0.1054,
+      "category": "business_tech",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0231": {
+      "formatted_prediction": "Remember to bring your passport, boarding pass, and driver's license.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Remember to bring your passport, boarding pass, and driver's license.",
+      "ground_truth": "Remember to bring your passport, boarding pass, and driver's license.",
+      "latency_s": 0.1036,
+      "category": "punctuation_casing",
+      "wer_raw": 0
+    },
+    "en_voice_0113": {
+      "formatted_prediction": "The mobile app bundle size was reduced by 15 megabytes.",
+      "wer_formatted": 0.1,
+      "split": "test",
+      "raw_prediction": "The mobile app bundle size was reduced by fifteen megabytes",
+      "ground_truth": "The mobile app bundle size was reduced by fifteen megabytes.",
+      "latency_s": 0.1023,
+      "category": "business_tech",
+      "wer_raw": 0.1
+    },
+    "en_voice_0234": {
+      "formatted_prediction": "The software supports English, Japanese, French, German, and Spanish.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The software supports English, Japanese, French, German, and Spanish.",
+      "ground_truth": "The software supports English, Japanese, French, German, and Spanish.",
+      "latency_s": 0.1282,
+      "category": "punctuation_casing",
+      "wer_raw": 0
+    },
+    "en_voice_0114": {
+      "formatted_prediction": "We are optimizing the neural network inference for mobile processors.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "We are optimizing the neural network inference for mobile processors",
+      "ground_truth": "We are optimizing the neural network inference for mobile processors.",
+      "latency_s": 0.0965,
+      "category": "business_tech",
+      "wer_raw": 0.1
+    },
+    "en_voice_0235": {
+      "formatted_prediction": "Let's consult with Chief architect Robert before finalizing the design.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Let's consult with Chief architect Robert before finalizing the design",
+      "ground_truth": "Let's consult with Chief Architect Robert before finalizing the design.",
+      "latency_s": 0.1145,
+      "category": "punctuation_casing",
+      "wer_raw": 0.1
+    },
+    "en_voice_0111": {
+      "formatted_prediction": "Our continuous integration pipeline passed all regression tests.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Our continuous integration pipeline passed all regression tests.",
+      "ground_truth": "Our continuous integration pipeline passed all regression tests.",
+      "latency_s": 0.1027,
+      "category": "business_tech",
+      "wer_raw": 0
+    },
+    "en_voice_0232": {
+      "formatted_prediction": "According to Bloomberg, tech stocks rebounded sharply during morning trading.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "According to Bloomberg, tech stocks rebounded sharply during morning trading",
+      "ground_truth": "According to Bloomberg, tech stocks rebounded sharply during morning trading.",
+      "latency_s": 0.1154,
+      "category": "punctuation_casing",
+      "wer_raw": 0.1
+    },
+    "en_voice_0112": {
+      "formatted_prediction": "Please verify that the security token expires after 24 hours.",
+      "wer_formatted": 0.1,
+      "split": "test",
+      "raw_prediction": "Please verify that the security token expires after twenty four hours",
+      "ground_truth": "Please verify that the security token expires after twenty-four hours.",
+      "latency_s": 0.1135,
+      "category": "business_tech",
+      "wer_raw": 0.3
+    },
+    "en_voice_0233": {
+      "formatted_prediction": "Oh, by the way, did you receive the package from Amazon this morning?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Oh, by the way, did you receive the package from Amazon this morning",
+      "ground_truth": "Oh, by the way, did you receive the package from Amazon this morning?",
+      "latency_s": 0.1175,
+      "category": "punctuation_casing",
+      "wer_raw": 0.0769
+    },
+    "en_voice_0106": {
+      "formatted_prediction": "We need to update our unit test coverage for the payment gateway.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "We need to update our unit test coverage for the payment gateway",
+      "ground_truth": "We need to update our unit test coverage for the payment gateway.",
+      "latency_s": 0.0992,
+      "category": "business_tech",
+      "wer_raw": 0.0833
+    },
+    "en_voice_0227": {
+      "formatted_prediction": "Have you spoken with Doctor, Patel regarding the clinical trial results?",
+      "wer_formatted": 0.0909,
+      "split": "dev",
+      "raw_prediction": "Have you spoken with Doctor, Patel regarding the clinical trial results",
+      "ground_truth": "Have you spoken with Dr. Patel regarding the clinical trial results?",
+      "latency_s": 0.1195,
+      "category": "punctuation_casing",
+      "wer_raw": 0.1818
+    },
+    "en_voice_0107": {
+      "formatted_prediction": "Let's schedule a Srint retrospective for Thursday morning.",
+      "wer_formatted": 0.125,
+      "split": "dev",
+      "raw_prediction": "Let's schedule a Srint retrospective for Thursday morning",
+      "ground_truth": "Let's schedule a sprint retrospective for Thursday morning.",
+      "latency_s": 0.0817,
+      "category": "business_tech",
+      "wer_raw": 0.25
+    },
+    "en_voice_0228": {
+      "formatted_prediction": "Sure, I'll send the PDF document to Sarah, David, and Michael right away.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Sure, I'll send the PDF document to Sarah, David, and Michael right away",
+      "ground_truth": "Sure, I'll send the PDF document to Sarah, David, and Michael right away.",
+      "latency_s": 0.1258,
+      "category": "punctuation_casing",
+      "wer_raw": 0.0769
+    },
+    "en_voice_0104": {
+      "formatted_prediction": "Our team achieved a 20% latency reduction.",
+      "wer_formatted": 0.25,
+      "split": "dev",
+      "raw_prediction": "Our team achieved a twenty percent latency reduction",
+      "ground_truth": "Our team achieved a twenty percent latency reduction.",
+      "latency_s": 0.0855,
+      "category": "business_tech",
+      "wer_raw": 0.125
+    },
+    "en_voice_0225": {
+      "formatted_prediction": "Doctor, Anderson presented a paper titled Advances in Fast Conformer speech models.",
+      "wer_formatted": 0.4545,
+      "split": "test",
+      "raw_prediction": "Doctor, Anderson presented a paper titled Advances in Fast Conformer speech models",
+      "ground_truth": "Dr. Anderson presented a paper titled 'Advances in FastConformer Speech Models'.",
+      "latency_s": 0.136,
+      "category": "punctuation_casing",
+      "wer_raw": 0.4545
+    },
+    "en_voice_0105": {
+      "formatted_prediction": "The database migration completed without any data loss.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The database migration completed without any data loss",
+      "ground_truth": "The database migration completed without any data loss.",
+      "latency_s": 0.0849,
+      "category": "business_tech",
+      "wer_raw": 0.125
+    },
+    "en_voice_0226": {
+      "formatted_prediction": "No matter what happens, we'll continue to support our open source users.",
+      "wer_formatted": 0.1818,
+      "split": "test",
+      "raw_prediction": "no matter what happens, we'll continue to support our open source users",
+      "ground_truth": "No matter what happens, we'll continue to support our open-source users.",
+      "latency_s": 0.1191,
+      "category": "punctuation_casing",
+      "wer_raw": 0.2727
+    },
+    "en_voice_0108": {
+      "formatted_prediction": "The microservices communicate over lightweight GRPC protocols.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "The microservices communicate over lightweight GRPC protocols",
+      "ground_truth": "The microservices communicate over lightweight gRPC protocols.",
+      "latency_s": 0.115,
+      "category": "business_tech",
+      "wer_raw": 0.1429
+    },
+    "en_voice_0229": {
+      "formatted_prediction": "That's fantastic news. Congratulations to everyone involved in the launch.",
+      "wer_formatted": 0.1,
+      "split": "dev",
+      "raw_prediction": "That's fantastic news. Congratulations to everyone involved in the launch",
+      "ground_truth": "That's fantastic news! Congratulations to everyone involved in the launch.",
+      "latency_s": 0.1245,
+      "category": "punctuation_casing",
+      "wer_raw": 0.2
+    },
+    "en_voice_0109": {
+      "formatted_prediction": "We should conduct an end to end load tests before production launch.",
+      "wer_formatted": 0.0833,
+      "split": "dev",
+      "raw_prediction": "We should conduct an end to end load tests before production launch",
+      "ground_truth": "We should conduct an end to end load test before production launch.",
+      "latency_s": 0.0992,
+      "category": "business_tech",
+      "wer_raw": 0.1667
+    },
+    "en_voice_0220": {
+      "formatted_prediction": "We visited Paris, Rome, and Barcelona during our European tour last year.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "We visited Paris, Rome, and Barcelona during our European tour last year",
+      "ground_truth": "We visited Paris, Rome, and Barcelona during our European tour last year.",
+      "latency_s": 0.1308,
+      "category": "punctuation_casing",
+      "wer_raw": 0.0833
+    },
+    "en_voice_0102": {
+      "formatted_prediction": "The poll request has been approved and merged into main.",
+      "wer_formatted": 0.1,
+      "split": "dev",
+      "raw_prediction": "The poll request has been approved and merged into main",
+      "ground_truth": "The pull request has been approved and merged into main.",
+      "latency_s": 0.0904,
+      "category": "business_tech",
+      "wer_raw": 0.2
+    },
+    "en_voice_0223": {
+      "formatted_prediction": "The report stated, user engagement increased by 35%.",
+      "wer_formatted": 0.4444,
+      "split": "dev",
+      "raw_prediction": "The report stated, user engagement increased by thirty five percent",
+      "ground_truth": "The report stated: 'User engagement increased by thirty-five percent.'",
+      "latency_s": 0.1144,
+      "category": "punctuation_casing",
+      "wer_raw": 0.5556
+    },
+    "en_voice_0103": {
+      "formatted_prediction": "Please review the arrchitectural desesign document by Noon.",
+      "wer_formatted": 0.25,
+      "split": "dev",
+      "raw_prediction": "Please review the arrchitectural desesign document by Noon.",
+      "ground_truth": "Please review the architectural design document by noon.",
+      "latency_s": 0.0905,
+      "category": "business_tech",
+      "wer_raw": 0.25
+    },
+    "en_voice_0224": {
+      "formatted_prediction": "It's a high priority ticket, so please address it as soon as possible.",
+      "wer_formatted": 0.1667,
+      "split": "dev",
+      "raw_prediction": "It's a high priority ticket, so please address it as soon as possible",
+      "ground_truth": "It's a high-priority ticket, so please address it as soon as possible.",
+      "latency_s": 0.1059,
+      "category": "punctuation_casing",
+      "wer_raw": 0.25
+    },
+    "en_voice_0100": {
+      "formatted_prediction": "Looking forward to hearing from you soon.",
+      "wer_formatted": 0.1429,
+      "split": "test",
+      "raw_prediction": "Looking forward to hearing from you soon",
+      "ground_truth": "Looking forward to hearing from you soon!",
+      "latency_s": 0.0617,
+      "category": "conversational",
+      "wer_raw": 0.1429
+    },
+    "en_voice_0221": {
+      "formatted_prediction": "Good morning, everyone. Let's kick off today's standup meeeting on T.",
+      "wer_formatted": 0.2727,
+      "split": "dev",
+      "raw_prediction": "Good morning, everyone. Let's kick off today's standup meeeting on T",
+      "ground_truth": "Good morning, everyone! Let's kick off today's standup meeting on time.",
+      "latency_s": 0.1197,
+      "category": "punctuation_casing",
+      "wer_raw": 0.2727
+    },
+    "en_voice_0101": {
+      "formatted_prediction": "We deployed the latest build to our staging environment.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "We deployed the latest build to our staging environment",
+      "ground_truth": "We deployed the latest build to our staging environment.",
+      "latency_s": 0.0833,
+      "category": "business_tech",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0222": {
+      "formatted_prediction": "Wait a second, are you certain that the backup archive isn int haact?",
+      "wer_formatted": 0.4545,
+      "split": "dev",
+      "raw_prediction": "Wait a second, are you certain that the backup archive isn int haact?",
+      "ground_truth": "Wait a second\u2014are you certain that the backup archive is intact?",
+      "latency_s": 0.0866,
+      "category": "punctuation_casing",
+      "wer_raw": 0.4545
+    },
+    "en_voice_0061": {
+      "formatted_prediction": "I'll make sure to leave a note on the kitchen table.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I'll make sure to leave a note on the kitchen table",
+      "ground_truth": "I'll make sure to leave a note on the kitchen table.",
+      "latency_s": 0.0755,
+      "category": "conversational",
+      "wer_raw": 0.0909
+    },
+    "en_voice_0182": {
+      "formatted_prediction": "How does the model perform under noisy acoustic environments?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "How does the model perform under noisy acoustic environments",
+      "ground_truth": "How does the model perform under noisy acoustic environments?",
+      "latency_s": 0.0901,
+      "category": "questions_commands",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0062": {
+      "formatted_prediction": "We are planning a small get together this Saturday.",
+      "wer_formatted": 0.25,
+      "split": "dev",
+      "raw_prediction": "We are planning a small get together this Saturday",
+      "ground_truth": "We are planning a small get-together this Saturday.",
+      "latency_s": 0.0678,
+      "category": "conversational",
+      "wer_raw": 0.375
+    },
+    "en_voice_0183": {
+      "formatted_prediction": "Is the custom dictionary saved and persistent internal storage?",
+      "wer_formatted": 0.1111,
+      "split": "dev",
+      "raw_prediction": "Is the custom dictionary saved and persistent internal storage?",
+      "ground_truth": "Is the custom dictionary saved in persistent internal storage?",
+      "latency_s": 0.0901,
+      "category": "questions_commands",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0180": {
+      "formatted_prediction": "Can you share your screen and walk us through the demo?",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Can you share your screen and walk us through the demo",
+      "ground_truth": "Can you share your screen and walk us through the demo?",
+      "latency_s": 0.0744,
+      "category": "questions_commands",
+      "wer_raw": 0.0909
+    },
+    "en_voice_0060": {
+      "formatted_prediction": "Have a wonderful weekend with your family.",
+      "wer_formatted": 0.1429,
+      "split": "dev",
+      "raw_prediction": "Have a wonderful weekend with your family",
+      "ground_truth": "Have a wonderful weekend with your family!",
+      "latency_s": 0.064,
+      "category": "conversational",
+      "wer_raw": 0.1429
+    },
+    "en_voice_0181": {
+      "formatted_prediction": "Please update the release notes with the latest bug fixes.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Please update the release notes with the latest bug fixes",
+      "ground_truth": "Please update the release notes with the latest bug fixes.",
+      "latency_s": 0.083,
+      "category": "questions_commands",
+      "wer_raw": 0.1
+    },
+    "en_voice_0054": {
+      "formatted_prediction": "I haven't heard from them since Tuesday morning.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "I haven't heard from them since Tuesday morning",
+      "ground_truth": "I haven't heard from them since Tuesday morning.",
+      "latency_s": 0.0735,
+      "category": "conversational",
+      "wer_raw": 0.125
+    },
+    "en_voice_0175": {
+      "formatted_prediction": "How can we minimize battery consumption during background sink?",
+      "wer_formatted": 0.1111,
+      "split": "test",
+      "raw_prediction": "How can we minimize battery consumption during background sink",
+      "ground_truth": "How can we minimize battery consumption during background sync?",
+      "latency_s": 0.1463,
+      "category": "questions_commands",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0296": {
+      "formatted_prediction": "Our experimental trial lasted for 6 consecutive weeks without interruption.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Our experimental trial lasted for six consecutive weeks without interruption",
+      "ground_truth": "Our experimental trial lasted for 6 consecutive weeks without interruption.",
+      "latency_s": 0.1273,
+      "category": "numbers_dates",
+      "wer_raw": 0.2
+    },
+    "en_voice_0055": {
+      "formatted_prediction": "Can we talk about this a little later tonight?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Can we talk about this a little later tonight",
+      "ground_truth": "Can we talk about this a little later tonight?",
+      "latency_s": 0.0625,
+      "category": "conversational",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0176": {
+      "formatted_prediction": "Check the system logs for any uncught exceptions or errors.",
+      "wer_formatted": 0.1,
+      "split": "dev",
+      "raw_prediction": "Check the system logs for any uncught exceptions or errors",
+      "ground_truth": "Check the system logs for any uncaught exceptions or errors.",
+      "latency_s": 0.0918,
+      "category": "questions_commands",
+      "wer_raw": 0.2
+    },
+    "en_voice_0297": {
+      "formatted_prediction": "The data center operates with 99.99% network availability.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "The data center operates with ninety nine point nine nine percent network availability",
+      "ground_truth": "The data center operates with 99.99% network availability.",
+      "latency_s": 0.1304,
+      "category": "numbers_dates",
+      "wer_raw": 0.875
+    },
+    "en_voice_0052": {
+      "formatted_prediction": "Let me know if you need any assistance with that.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Let me know if you need any assistance with that.",
+      "ground_truth": "Let me know if you need any assistance with that.",
+      "latency_s": 0.0736,
+      "category": "conversational",
+      "wer_raw": 0
+    },
+    "en_voice_0173": {
+      "formatted_prediction": "Fes ensure the audio recording permission is granted.",
+      "wer_formatted": 0.125,
+      "split": "test",
+      "raw_prediction": "Fes ensure the audio recording permission is granted",
+      "ground_truth": "Please ensure the audio recording permission is granted.",
+      "latency_s": 0.0997,
+      "category": "questions_commands",
+      "wer_raw": 0.25
+    },
+    "en_voice_0294": {
+      "formatted_prediction": "The exchange rate was 152 yen per US dollar on Friday afternoon.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The exchange rate was one hundred and fifty two yen per US dollar on Friday afternoon",
+      "ground_truth": "The exchange rate was 152 yen per US dollar on Friday afternoon.",
+      "latency_s": 0.1324,
+      "category": "numbers_dates",
+      "wer_raw": 0.5
+    },
+    "en_voice_0053": {
+      "formatted_prediction": "The view from the top of the hill was breathtaking.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The view from the top of the hill was breathtaking",
+      "ground_truth": "The view from the top of the hill was breathtaking.",
+      "latency_s": 0.0708,
+      "category": "conversational",
+      "wer_raw": 0.1
+    },
+    "en_voice_0174": {
+      "formatted_prediction": "Can we proceed with the phased rollout strategy as planned?",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Can we proceed with the phased rollout strategy as planned",
+      "ground_truth": "Can we proceed with the phased rollout strategy as planned?",
+      "latency_s": 0.0971,
+      "category": "questions_commands",
+      "wer_raw": 0.1
+    },
+    "en_voice_0295": {
+      "formatted_prediction": "The hotel room rate is $180 nineents per night plus an 8% municipal tax.",
+      "wer_formatted": 0.1538,
+      "split": "test",
+      "raw_prediction": "The hotel room rate is dollar one hundred and eighty nineents per night plus an eight percent municipal tax",
+      "ground_truth": "The hotel room rate is $189 per night plus an 8% municipal tax.",
+      "latency_s": 0.1441,
+      "category": "numbers_dates",
+      "wer_raw": 0.6923
+    },
+    "en_voice_0058": {
+      "formatted_prediction": "Let me double check the reservation details.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Let me double check the reservation details",
+      "ground_truth": "Let me double check the reservation details.",
+      "latency_s": 0.079,
+      "category": "conversational",
+      "wer_raw": 0.1429
+    },
+    "en_voice_0179": {
+      "formatted_prediction": "Who will be presenting the quarterly businessiness review to morrow?",
+      "wer_formatted": 0.3333,
+      "split": "test",
+      "raw_prediction": "who will be presenting the quarterly businessiness review to morrow",
+      "ground_truth": "Who will be presenting the quarterly business review tomorrow?",
+      "latency_s": 0.0829,
+      "category": "questions_commands",
+      "wer_raw": 0.3333
+    },
+    "en_voice_0059": {
+      "formatted_prediction": "I'm looking for a quiet place to work this afternoon.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I'm looking for a quiet place to work this afternoon",
+      "ground_truth": "I'm looking for a quiet place to work this afternoon.",
+      "latency_s": 0.0774,
+      "category": "conversational",
+      "wer_raw": 0.1
+    },
+    "en_voice_0056": {
+      "formatted_prediction": "I'm excited to share some great news with you.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I'm excited to share some great news with you.",
+      "ground_truth": "I'm excited to share some great news with you.",
+      "latency_s": 0.0675,
+      "category": "conversational",
+      "wer_raw": 0
+    },
+    "en_voice_0177": {
+      "formatted_prediction": "Please add unit test coverage for the boundary conditions.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Please add unit test coverage for the boundary conditions",
+      "ground_truth": "Please add unit test coverage for the boundary conditions.",
+      "latency_s": 0.084,
+      "category": "questions_commands",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0298": {
+      "formatted_prediction": "Please dial Extension 4,102 to reach the customer Billing department.",
+      "wer_formatted": 0.1,
+      "split": "test",
+      "raw_prediction": "Please dial Extension four thousand one hundred two to reach the customer Billing department",
+      "ground_truth": "Please dial extension 4102 to reach the customer billing department.",
+      "latency_s": 0.1276,
+      "category": "numbers_dates",
+      "wer_raw": 0.6
+    },
+    "en_voice_0057": {
+      "formatted_prediction": "That really brightened up my whole day.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "That really brightened up my whole day",
+      "ground_truth": "That really brightened up my whole day.",
+      "latency_s": 0.0679,
+      "category": "conversational",
+      "wer_raw": 0.1429
+    },
+    "en_voice_0178": {
+      "formatted_prediction": "Where can I find the official API documentation for this service?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Where can I find the official API documentation for this service",
+      "ground_truth": "Where can I find the official API documentation for this service?",
+      "latency_s": 0.0993,
+      "category": "questions_commands",
+      "wer_raw": 0.0909
+    },
+    "en_voice_0299": {
+      "formatted_prediction": "We achieved a top one accuracy of 93.3% across 60 evaluation cases.",
+      "wer_formatted": 0.1818,
+      "split": "dev",
+      "raw_prediction": "we achieved a top one accuracy of ninety three point three percent across sixty evaluation cases",
+      "ground_truth": "We achieved a Top-1 accuracy of 93.3% across 60 evaluation cases.",
+      "latency_s": 0.1573,
+      "category": "numbers_dates",
+      "wer_raw": 0.8182
+    },
+    "en_voice_0050": {
+      "formatted_prediction": "Everything went smoothly according to plan.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Everything went smoothly according to plan.",
+      "ground_truth": "Everything went smoothly according to plan.",
+      "latency_s": 0.0698,
+      "category": "conversational",
+      "wer_raw": 0
+    },
+    "en_voice_0171": {
+      "formatted_prediction": "Did you receive confirmation from the seecurity Review Board?",
+      "wer_formatted": 0.1111,
+      "split": "dev",
+      "raw_prediction": "Did you receive confirmation from the seecurity Review Board",
+      "ground_truth": "Did you receive confirmation from the security review board?",
+      "latency_s": 0.0927,
+      "category": "questions_commands",
+      "wer_raw": 0.2222
+    },
+    "en_voice_0292": {
+      "formatted_prediction": "The vehicle accelerates from 0 to 60 miles per hour in 3.8 seconds.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The vehicle accelerates from zero to sixty miles per hour in three point eight seconds",
+      "ground_truth": "The vehicle accelerates from 0 to 60 miles per hour in 3.8 seconds.",
+      "latency_s": 0.126,
+      "category": "numbers_dates",
+      "wer_raw": 0.4615
+    },
+    "en_voice_0051": {
+      "formatted_prediction": "I'm about to step into another conference call.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I'm about to step into another conference call",
+      "ground_truth": "I'm about to step into another conference call.",
+      "latency_s": 0.0733,
+      "category": "conversational",
+      "wer_raw": 0.125
+    },
+    "en_voice_0172": {
+      "formatted_prediction": "What are the main advantages of on device neural processing?",
+      "wer_formatted": 0.2222,
+      "split": "dev",
+      "raw_prediction": "What are the main advantages of on device neural processing",
+      "ground_truth": "What are the main advantages of on-device neural processing?",
+      "latency_s": 0.1068,
+      "category": "questions_commands",
+      "wer_raw": 0.3333
+    },
+    "en_voice_0293": {
+      "formatted_prediction": "We distributed 5,000 copies of the documentation to community members.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "We distributed five thousand copies of the documentation to community members",
+      "ground_truth": "We distributed 5,000 copies of the documentation to community members.",
+      "latency_s": 0.1289,
+      "category": "numbers_dates",
+      "wer_raw": 0.3
+    },
+    "en_voice_0290": {
+      "formatted_prediction": "The event will take place on Saturday, July 4th at 7:30 PM.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "The event will take place on Saturday, july fourth at seven thirty PM",
+      "ground_truth": "The event will take place on Saturday, July 4th at 7:30 PM.",
+      "latency_s": 0.118,
+      "category": "numbers_dates",
+      "wer_raw": 0.3333
+    },
+    "en_voice_0170": {
+      "formatted_prediction": "Could you forward me the invitation link for the seminar?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Could you forward me the invitation link for the seminar",
+      "ground_truth": "Could you forward me the invitation link for the seminar?",
+      "latency_s": 0.0746,
+      "category": "questions_commands",
+      "wer_raw": 0.1
+    },
+    "en_voice_0291": {
+      "formatted_prediction": "Our customer support team answers 98% of inquiries within 24 hours.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Our customer support team answers ninety eight percent of inquiries within twenty four hours",
+      "ground_truth": "Our customer support team answers 98% of inquiries within 24 hours.",
+      "latency_s": 0.1346,
+      "category": "numbers_dates",
+      "wer_raw": 0.5455
+    },
+    "en_voice_0049": {
+      "formatted_prediction": "I need to recharge my phone before we head out.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I need to recharge my phone before we head out",
+      "ground_truth": "I need to recharge my phone before we head out.",
+      "latency_s": 0.0723,
+      "category": "conversational",
+      "wer_raw": 0.1
+    },
+    "en_voice_0043": {
+      "formatted_prediction": "That was one of the best books I have ever read.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "That was one of the best books I have ever read",
+      "ground_truth": "That was one of the best books I have ever read.",
+      "latency_s": 0.0665,
+      "category": "conversational",
+      "wer_raw": 0.0909
+    },
+    "en_voice_0164": {
+      "formatted_prediction": "Double check the input validation logic before committing.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Double check the input validation logic before committing",
+      "ground_truth": "Double check the input validation logic before committing.",
+      "latency_s": 0.0873,
+      "category": "questions_commands",
+      "wer_raw": 0.125
+    },
+    "en_voice_0285": {
+      "formatted_prediction": "The flight duration from Tokyo to San Francisco is roughly 9 hours.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The flight duration from Tokyo to San Francisco is roughly nine hours",
+      "ground_truth": "The flight duration from Tokyo to San Francisco is roughly 9 hours.",
+      "latency_s": 0.1113,
+      "category": "numbers_dates",
+      "wer_raw": 0.1667
+    },
+    "en_voice_0044": {
+      "formatted_prediction": "Let's take a short break before we continue.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Let's take a short break before we continue",
+      "ground_truth": "Let's take a short break before we continue.",
+      "latency_s": 0.0691,
+      "category": "conversational",
+      "wer_raw": 0.125
+    },
+    "en_voice_0165": {
+      "formatted_prediction": "Restart the local development server after pulling the branch.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Restart the local development server after pulling the branch",
+      "ground_truth": "Restart the local development server after pulling the branch.",
+      "latency_s": 0.089,
+      "category": "questions_commands",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0286": {
+      "formatted_prediction": "We save $12,000 doll annually by migrating to local offline processing.",
+      "wer_formatted": 0.2,
+      "split": "dev",
+      "raw_prediction": "We save dollar twelve thousand doll annually by migrating to local offline processing",
+      "ground_truth": "We saved $12,000 annually by migrating to local offline processing.",
+      "latency_s": 0.1213,
+      "category": "numbers_dates",
+      "wer_raw": 0.6
+    },
+    "en_voice_0041": {
+      "formatted_prediction": "I just arrived at the airport terminal.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I just arrived at the airport terminal",
+      "ground_truth": "I just arrived at the airport terminal.",
+      "latency_s": 0.0664,
+      "category": "conversational",
+      "wer_raw": 0.1429
+    },
+    "en_voice_0162": {
+      "formatted_prediction": "Please make sure all conference room doors are locked.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Please make sure all conference room doors are locked",
+      "ground_truth": "Please make sure all conference room doors are locked.",
+      "latency_s": 0.0759,
+      "category": "questions_commands",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0283": {
+      "formatted_prediction": "We conducted five fold cross validation across 1,000 stratified samples.",
+      "wer_formatted": 0.5,
+      "split": "test",
+      "raw_prediction": "We conducted five fold cross validation across one thousand stratified samples",
+      "ground_truth": "We conducted 5-fold cross-validation across 1,000 stratified samples.",
+      "latency_s": 0.127,
+      "category": "numbers_dates",
+      "wer_raw": 0.875
+    },
+    "en_voice_0042": {
+      "formatted_prediction": "Could you give me a hand with these boxes?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Could you give me a hand with these boxes",
+      "ground_truth": "Could you give me a hand with these boxes?",
+      "latency_s": 0.0615,
+      "category": "conversational",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0163": {
+      "formatted_prediction": "Send the summary email to all stakeholders by five o'clock.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Send the summary email to all stakeholders by five o'clock",
+      "ground_truth": "Send the summary email to all stakeholders by five o'clock.",
+      "latency_s": 0.0895,
+      "category": "questions_commands",
+      "wer_raw": 0.1
+    },
+    "en_voice_0284": {
+      "formatted_prediction": "The store is open 7 days a week from 8:00 AM until 9:00 PM.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The store is open seven days a week from eight zero zero AM until nine zero zero PM.",
+      "ground_truth": "The store is open 7 days a week from 8:00 AM until 9:00 PM.",
+      "latency_s": 0.1421,
+      "category": "numbers_dates",
+      "wer_raw": 0.5
+    },
+    "en_voice_0047": {
+      "formatted_prediction": "I'll be waiting for you right outside the lobby.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I'll be waiting for you right outside the lobby.",
+      "ground_truth": "I'll be waiting for you right outside the lobby.",
+      "latency_s": 0.0695,
+      "category": "conversational",
+      "wer_raw": 0
+    },
+    "en_voice_0168": {
+      "formatted_prediction": "How do we handle network errors when downloading Lexicon assets?",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "How do we handle network errors when downloading Lexicon assets",
+      "ground_truth": "How do we handle network errors when downloading lexicon assets?",
+      "latency_s": 0.0969,
+      "category": "questions_commands",
+      "wer_raw": 0.1
+    },
+    "en_voice_0289": {
+      "formatted_prediction": "The team resolved 95 bugs out of 100 reported during testing.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "The team resolved ninety five bugs out of one hundred reported during testing",
+      "ground_truth": "The team resolved 95 bugs out of 100 reported during testing.",
+      "latency_s": 0.1203,
+      "category": "numbers_dates",
+      "wer_raw": 0.4545
+    },
+    "en_voice_0048": {
+      "formatted_prediction": "We have fantastic time at the concert last night.",
+      "wer_formatted": 0.2,
+      "split": "test",
+      "raw_prediction": "We have fantastic time at the concert last night",
+      "ground_truth": "We had a fantastic time at the concert last night.",
+      "latency_s": 0.0795,
+      "category": "conversational",
+      "wer_raw": 0.3
+    },
+    "en_voice_0169": {
+      "formatted_prediction": "Please archive the obsolete documentation from the Wiki page.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Please archive the obsolete documentation from the Wiki page",
+      "ground_truth": "Please archive the obsolete documentation from the wiki page.",
+      "latency_s": 0.094,
+      "category": "questions_commands",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0045": {
+      "formatted_prediction": "I'm feeling much better today. Thank you for asking.",
+      "wer_formatted": 0.1111,
+      "split": "test",
+      "raw_prediction": "I'm feeling much better today. Thank you for asking.",
+      "ground_truth": "I'm feeling much better today, thank you for asking.",
+      "latency_s": 0.0827,
+      "category": "conversational",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0166": {
+      "formatted_prediction": "What is the expected delivery date for the hardware prototypes?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "What is the expected delivery date for the hardware prototypes",
+      "ground_truth": "What is the expected delivery date for the hardware prototypes?",
+      "latency_s": 0.0924,
+      "category": "questions_commands",
+      "wer_raw": 0.1
+    },
+    "en_voice_0287": {
+      "formatted_prediction": "The survey received 1,250 responses with an 88% satisfaction rating.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The survey received one thousand two hundred and fifty responses with an eighty eight percent satisfaction rating",
+      "ground_truth": "The survey received 1,250 responses with an 88% satisfaction rating.",
+      "latency_s": 0.1542,
+      "category": "numbers_dates",
+      "wer_raw": 1
+    },
+    "en_voice_0046": {
+      "formatted_prediction": "Did you get a chance to look at my message?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Did you get a chance to look at my message",
+      "ground_truth": "Did you get a chance to look at my message?",
+      "latency_s": 0.0628,
+      "category": "conversational",
+      "wer_raw": 0.1
+    },
+    "en_voice_0167": {
+      "formatted_prediction": "Can you verify the benchmark numbers on the physical device?",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Can you verify the benchmark numbers on the physical device",
+      "ground_truth": "Can you verify the benchmark numbers on the physical device?",
+      "latency_s": 0.0839,
+      "category": "questions_commands",
+      "wer_raw": 0.1
+    },
+    "en_voice_0288": {
+      "formatted_prediction": "The download completed in 4.2 seconds over a 100 MVPS connection.",
+      "wer_formatted": 0.0909,
+      "split": "dev",
+      "raw_prediction": "The download completed in four point two seconds over a one hundred MVPS connection",
+      "ground_truth": "The download completed in 4.2 seconds over a 100 Mbps connection.",
+      "latency_s": 0.1337,
+      "category": "numbers_dates",
+      "wer_raw": 0.6364
+    },
+    "en_voice_0160": {
+      "formatted_prediction": "Should be scheduled an urgent alignment meeting today.",
+      "wer_formatted": 0.375,
+      "split": "dev",
+      "raw_prediction": "should be scheduled an urgent alignment meeting today",
+      "ground_truth": "Should we schedule an urgent alignment meeting today?",
+      "latency_s": 0.0737,
+      "category": "questions_commands",
+      "wer_raw": 0.375
+    },
+    "en_voice_0281": {
+      "formatted_prediction": "The system detected 3 potential security warnings in the audit log.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The system detected three potential security warnings in the audit log",
+      "ground_truth": "The system detected 3 potential security warnings in the audit log.",
+      "latency_s": 0.1093,
+      "category": "numbers_dates",
+      "wer_raw": 0.1818
+    },
+    "en_voice_0040": {
+      "formatted_prediction": "Take your time, there is no rush at all.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Take your time, there is no rush at all",
+      "ground_truth": "Take your time, there is no rush at all.",
+      "latency_s": 0.0588,
+      "category": "conversational",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0161": {
+      "formatted_prediction": "Turn off the air conditioning before leaving the office.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Turn off the air conditioning before leaving the office.",
+      "ground_truth": "Turn off the air conditioning before leaving the office.",
+      "latency_s": 0.0775,
+      "category": "questions_commands",
+      "wer_raw": 0
+    },
+    "en_voice_0282": {
+      "formatted_prediction": "The model weights require 126 megabytes of flash storage space.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The model weights require one hundred and twenty six megabytes of flash storage space",
+      "ground_truth": "The model weights require 126 megabytes of flash storage space.",
+      "latency_s": 0.1209,
+      "category": "numbers_dates",
+      "wer_raw": 0.6
+    },
+    "en_voice_0280": {
+      "formatted_prediction": "Our office will be closed on December 25th and January 1st.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Our office will be closed on december twenty fifth and january first.",
+      "ground_truth": "Our office will be closed on December 25th and January 1st.",
+      "latency_s": 0.1032,
+      "category": "numbers_dates",
+      "wer_raw": 0.2727
+    },
+    "en_voice_0038": {
+      "formatted_prediction": "The traffic on the highway was surprisingly lightate today.",
+      "wer_formatted": 0.1111,
+      "split": "test",
+      "raw_prediction": "The traffic on the highway was surprisingly lightate today",
+      "ground_truth": "The traffic on the highway was surprisingly light today.",
+      "latency_s": 0.0781,
+      "category": "conversational",
+      "wer_raw": 0.2222
+    },
+    "en_voice_0159": {
+      "formatted_prediction": "Is there any update regarding the client contract?",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Is there any update regarding the client contract",
+      "ground_truth": "Is there any update regarding the client contract?",
+      "latency_s": 0.0839,
+      "category": "questions_commands",
+      "wer_raw": 0.125
+    },
+    "en_voice_0039": {
+      "formatted_prediction": "I couldn't agree with you more on that point.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I couldn't agree with you more on that point",
+      "ground_truth": "I couldn't agree with you more on that point.",
+      "latency_s": 0.0644,
+      "category": "conversational",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0032": {
+      "formatted_prediction": "I'm running a few minutes behind schedule.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I'm running a few minutes behind schedule",
+      "ground_truth": "I'm running a few minutes behind schedule.",
+      "latency_s": 0.0638,
+      "category": "conversational",
+      "wer_raw": 0.1429
+    },
+    "en_voice_0153": {
+      "formatted_prediction": "Can you send me the revised budget spreadsheet?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Can you send me the revised budget spreadsheet",
+      "ground_truth": "Can you send me the revised budget spreadsheet?",
+      "latency_s": 0.0685,
+      "category": "questions_commands",
+      "wer_raw": 0.125
+    },
+    "en_voice_0274": {
+      "formatted_prediction": "The warranty period covers parts and labor for up to 3 years.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The warranty period covers parts and labor for up to three years.",
+      "ground_truth": "The warranty period covers parts and labor for up to 3 years.",
+      "latency_s": 0.0947,
+      "category": "numbers_dates",
+      "wer_raw": 0.0833
+    },
+    "en_voice_0033": {
+      "formatted_prediction": "Do you want me to bring anything for the party?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Do you want me to bring anything for the party",
+      "ground_truth": "Do you want me to bring anything for the party?",
+      "latency_s": 0.0669,
+      "category": "conversational",
+      "wer_raw": 0.1
+    },
+    "en_voice_0154": {
+      "formatted_prediction": "How much memory does the background service consume?",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "How much memory does the background service consume?",
+      "ground_truth": "How much memory does the background service consume?",
+      "latency_s": 0.0791,
+      "category": "questions_commands",
+      "wer_raw": 0
+    },
+    "en_voice_0275": {
+      "formatted_prediction": "We celebrated the 10th anniversary of the openen source Foundation.",
+      "wer_formatted": 0.1,
+      "split": "dev",
+      "raw_prediction": "We celebrated the tenth anniversary of the openen source Foundation",
+      "ground_truth": "We celebrated the 10th anniversary of the open source foundation.",
+      "latency_s": 0.0929,
+      "category": "numbers_dates",
+      "wer_raw": 0.3
+    },
+    "en_voice_0030": {
+      "formatted_prediction": "I have a quick question regarding our dinner plans.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I have a quick question regarding our dinner plans",
+      "ground_truth": "I have a quick question regarding our dinner plans.",
+      "latency_s": 0.0743,
+      "category": "conversational",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0151": {
+      "formatted_prediction": "What time does the conference call begin?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "What time does the conference call begin",
+      "ground_truth": "What time does the conference call begin?",
+      "latency_s": 0.0622,
+      "category": "questions_commands",
+      "wer_raw": 0.1429
+    },
+    "en_voice_0272": {
+      "formatted_prediction": "The highway speed limit is 65 miles per hour in this zone.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The highway speed limit is sixty five miles per hour in this zone.",
+      "ground_truth": "The highway speed limit is 65 miles per hour in this zone.",
+      "latency_s": 0.0995,
+      "category": "numbers_dates",
+      "wer_raw": 0.1667
+    },
+    "en_voice_0031": {
+      "formatted_prediction": "Just wanted to say congratulations on your promotion.",
+      "wer_formatted": 0.125,
+      "split": "dev",
+      "raw_prediction": "just wanted to say congratulations on your promotion",
+      "ground_truth": "Just wanted to say congratulations on your promotion!",
+      "latency_s": 0.084,
+      "category": "conversational",
+      "wer_raw": 0.125
+    },
+    "en_voice_0152": {
+      "formatted_prediction": "Where did you leave the presentation slides?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Where did you leave the presentation slides",
+      "ground_truth": "Where did you leave the presentation slides?",
+      "latency_s": 0.0653,
+      "category": "questions_commands",
+      "wer_raw": 0.1429
+    },
+    "en_voice_0273": {
+      "formatted_prediction": "A total of 450 engineers attended the annual Developer Summit.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "A total of four hundred and fifty engineers attended the annual Developer Summit",
+      "ground_truth": "A total of 450 engineers attended the annual developer summit.",
+      "latency_s": 0.1122,
+      "category": "numbers_dates",
+      "wer_raw": 0.5
+    },
+    "en_voice_0036": {
+      "formatted_prediction": "I am almost done with my chores for today.",
+      "wer_formatted": 0.25,
+      "split": "dev",
+      "raw_prediction": "I am almost done with my chores for today",
+      "ground_truth": "I'm almost done with my chores for today.",
+      "latency_s": 0.0695,
+      "category": "conversational",
+      "wer_raw": 0.375
+    },
+    "en_voice_0157": {
+      "formatted_prediction": "When will the new feature be available for testing?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "When will the new feature be available for testing",
+      "ground_truth": "When will the new feature be available for testing?",
+      "latency_s": 0.0693,
+      "category": "questions_commands",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0278": {
+      "formatted_prediction": "The presentation slides contain 42 pages and 18 technical diagrams.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "The presentation slides contain forty two pages and eighteen technical diagrams",
+      "ground_truth": "The presentation slides contain 42 pages and 18 technical diagrams.",
+      "latency_s": 0.1312,
+      "category": "numbers_dates",
+      "wer_raw": 0.4
+    },
+    "en_voice_0037": {
+      "formatted_prediction": "Let's get together sometime next week if possible.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Let's get together sometime next week if possible.",
+      "ground_truth": "Let's get together sometime next week if possible.",
+      "latency_s": 0.0816,
+      "category": "conversational",
+      "wer_raw": 0
+    },
+    "en_voice_0158": {
+      "formatted_prediction": "Who is responsible for managing the cloud infrastructure?",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "who is responsible for managing the cloud infrastructure,",
+      "ground_truth": "Who is responsible for managing the cloud infrastructure?",
+      "latency_s": 0.0819,
+      "category": "questions_commands",
+      "wer_raw": 0.125
+    },
+    "en_voice_0279": {
+      "formatted_prediction": "The marathon core spans exactly 26.2 miles or 42.195 kilometers.",
+      "wer_formatted": 0.1,
+      "split": "dev",
+      "raw_prediction": "The marathon core spans exactly twenty six point two miles or forty two point one nine five kilometers",
+      "ground_truth": "The marathon course spans exactly 26.2 miles or 42.195 kilometers.",
+      "latency_s": 0.1563,
+      "category": "numbers_dates",
+      "wer_raw": 1.2
+    },
+    "en_voice_0034": {
+      "formatted_prediction": "I'll send you the photos as soon as I get home.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I'll send you the photos as soon as I get home.",
+      "ground_truth": "I'll send you the photos as soon as I get home.",
+      "latency_s": 0.0791,
+      "category": "conversational",
+      "wer_raw": 0
+    },
+    "en_voice_0155": {
+      "formatted_prediction": "Could you please review the attached contract proposal?",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Could you please review the attached contract proposal?",
+      "ground_truth": "Could you please review the attached contract proposal?",
+      "latency_s": 0.0818,
+      "category": "questions_commands",
+      "wer_raw": 0
+    },
+    "en_voice_0276": {
+      "formatted_prediction": "The price of gasoline rose by $0.15 per gallon this week.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The price of gasoline rose by dollar zero point one five per gallon this week.",
+      "ground_truth": "The price of gasoline rose by $0.15 per gallon this week.",
+      "latency_s": 0.1201,
+      "category": "numbers_dates",
+      "wer_raw": 0.4545
+    },
+    "en_voice_0035": {
+      "formatted_prediction": "It was an absolute pleasure speaking with you.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "It was an absolute pleasure speaking with you",
+      "ground_truth": "It was an absolute pleasure speaking with you.",
+      "latency_s": 0.0709,
+      "category": "conversational",
+      "wer_raw": 0.125
+    },
+    "en_voice_0156": {
+      "formatted_prediction": "Why did the build fail on the continuous intntegration server?",
+      "wer_formatted": 0.1,
+      "split": "test",
+      "raw_prediction": "Why did the build fail on the continuous intntegration server",
+      "ground_truth": "Why did the build fail on the continuous integration server?",
+      "latency_s": 0.092,
+      "category": "questions_commands",
+      "wer_raw": 0.2
+    },
+    "en_voice_0277": {
+      "formatted_prediction": "Please transfer $350 directly to account number 849201.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Please transfer dollar three hundred fifty directly to account number eight hundred forty nine thousand two hundred one",
+      "ground_truth": "Please transfer $350 directly to account number 849201.",
+      "latency_s": 0.166,
+      "category": "numbers_dates",
+      "wer_raw": 1.5
+    },
+    "en_voice_0270": {
+      "formatted_prediction": "The package weighs approximately 4.5 kilograms or 10 pounds.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The package weighs approximately four point five kilograms or ten pounds",
+      "ground_truth": "The package weighs approximately 4.5 kilograms or 10 pounds.",
+      "latency_s": 0.1178,
+      "category": "numbers_dates",
+      "wer_raw": 0.5556
+    },
+    "en_voice_0150": {
+      "formatted_prediction": "The production deployment went smoothly with zero reported incidents.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "The production deployment went smoothly with zero reported incidents",
+      "ground_truth": "The production deployment went smoothly with zero reported incidents.",
+      "latency_s": 0.0965,
+      "category": "business_tech",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0271": {
+      "formatted_prediction": "We invested $2.5 million into research and development this quarter.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "We invested dollar two point five million into research and development this quarter",
+      "ground_truth": "We invested $2.5 million into research and development this quarter.",
+      "latency_s": 0.1191,
+      "category": "numbers_dates",
+      "wer_raw": 0.5
+    },
+    "en_voice_0029": {
+      "formatted_prediction": "Let's see how the weather turns out tomorrow.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Let's see how the weather turns out tomorrow",
+      "ground_truth": "Let's see how the weather turns out tomorrow.",
+      "latency_s": 0.0692,
+      "category": "conversational",
+      "wer_raw": 0.125
+    },
+    "en_voice_0027": {
+      "formatted_prediction": "That restaurant has the best pizza in town.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "That restaurant has the best pizza in town",
+      "ground_truth": "That restaurant has the best pizza in town.",
+      "latency_s": 0.0709,
+      "category": "conversational",
+      "wer_raw": 0.125
+    },
+    "en_voice_0148": {
+      "formatted_prediction": "Please check the staging server logs to diagnose the network timeout.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Please check the staging server logs to diagnose the network timeout",
+      "ground_truth": "Please check the staging server logs to diagnose the network timeout.",
+      "latency_s": 0.1047,
+      "category": "business_tech",
+      "wer_raw": 0.0909
+    },
+    "en_voice_0269": {
+      "formatted_prediction": "The meeting is scheduled from twozero zero PM to 3:30 PM on August 14th.",
+      "wer_formatted": 0.1538,
+      "split": "dev",
+      "raw_prediction": "The meeting is scheduled from twozero zero PM to three thirty PM on august fourteenth",
+      "ground_truth": "The meeting is scheduled from 2:00 PM to 3:30 PM on August 14th.",
+      "latency_s": 0.1247,
+      "category": "numbers_dates",
+      "wer_raw": 0.3846
+    },
+    "en_voice_0028": {
+      "formatted_prediction": "I really appreciate your quick response.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I really appreciate your quick response",
+      "ground_truth": "I really appreciate your quick response.",
+      "latency_s": 0.0638,
+      "category": "conversational",
+      "wer_raw": 0.1667
+    },
+    "en_voice_0149": {
+      "formatted_prediction": "Our offline language model provides instant contextual disambiguation.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Our offline language model provides instant contextual disambiguation.",
+      "ground_truth": "Our offline language model provides instant contextual disambiguation.",
+      "latency_s": 0.122,
+      "category": "business_tech",
+      "wer_raw": 0
+    },
+    "en_voice_0021": {
+      "formatted_prediction": "Have a safe trip and enjoy your vacation.",
+      "wer_formatted": 0.125,
+      "split": "test",
+      "raw_prediction": "Have a safe trip and enjoy your vacation",
+      "ground_truth": "Have a safe trip and enjoy your vacation!",
+      "latency_s": 0.0625,
+      "category": "conversational",
+      "wer_raw": 0.125
+    },
+    "en_voice_0142": {
+      "formatted_prediction": "We validated the memory footprint on devices with limited RAM capacity.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "We validated the memory footprint on devices with limited RAM capacity.",
+      "ground_truth": "We validated the memory footprint on devices with limited RAM capacity.",
+      "latency_s": 0.1156,
+      "category": "business_tech",
+      "wer_raw": 0
+    },
+    "en_voice_0263": {
+      "formatted_prediction": "There are 52 weeks in a standard year and 365 days.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "There are fifty two weeks in a standard year and three hundred and sixty five days",
+      "ground_truth": "There are 52 weeks in a standard year and 365 days.",
+      "latency_s": 0.1084,
+      "category": "numbers_dates",
+      "wer_raw": 0.7273
+    },
+    "en_voice_0022": {
+      "formatted_prediction": "I'm not sure if I can make it on time.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I'm not sure if I can make it on time",
+      "ground_truth": "I'm not sure if I can make it on time.",
+      "latency_s": 0.0628,
+      "category": "conversational",
+      "wer_raw": 0.1
+    },
+    "en_voice_0143": {
+      "formatted_prediction": "The realal time audio pipeline captures Mono's sixteen KHC audio stream seamlessly.",
+      "wer_formatted": 0.6,
+      "split": "dev",
+      "raw_prediction": "The realal time audio pipeline captures Mono's sixteen KHC audio stream seamlessly.",
+      "ground_truth": "The real-time audio pipeline captures mono 16kHz audio streams seamlessly.",
+      "latency_s": 0.1443,
+      "category": "business_tech",
+      "wer_raw": 0.6
+    },
+    "en_voice_0264": {
+      "formatted_prediction": "The engine processes 16,000 samples per second of audio input.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "The engine processes sixteen thousand samples per second of audio input.",
+      "ground_truth": "The engine processes 16,000 samples per second of audio input.",
+      "latency_s": 0.1158,
+      "category": "numbers_dates",
+      "wer_raw": 0.2
+    },
+    "en_voice_0140": {
+      "formatted_prediction": "We refactored the legacy service into clean domain driven architecture.",
+      "wer_formatted": 0.2222,
+      "split": "test",
+      "raw_prediction": "We refactored the legacy service into clean domain driven architecture",
+      "ground_truth": "We refactored the legacy service into clean domain-driven architecture.",
+      "latency_s": 0.1012,
+      "category": "business_tech",
+      "wer_raw": 0.3333
+    },
+    "en_voice_0261": {
+      "formatted_prediction": "Each participant received a $50 gift card for completing the survey.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Each participant received a dollar fifty gift card for completing the survey.",
+      "ground_truth": "Each participant received a $50 gift card for completing the survey.",
+      "latency_s": 0.115,
+      "category": "numbers_dates",
+      "wer_raw": 0.1818
+    },
+    "en_voice_0020": {
+      "formatted_prediction": "I think we might need to take an umbrella today.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I think we might need to take an umbrella today.",
+      "ground_truth": "I think we might need to take an umbrella today.",
+      "latency_s": 0.0692,
+      "category": "conversational",
+      "wer_raw": 0
+    },
+    "en_voice_0141": {
+      "formatted_prediction": "The automated builduild artifact is archived directly on GitHub actctions.",
+      "wer_formatted": 0.2,
+      "split": "dev",
+      "raw_prediction": "The automated builduild artifact is archived directly on GitHub actctions.",
+      "ground_truth": "The automated build artifact is archived directly on GitHub Actions.",
+      "latency_s": 0.1202,
+      "category": "business_tech",
+      "wer_raw": 0.2
+    },
+    "en_voice_0262": {
+      "formatted_prediction": "The battery life lasted for 14 hours and 30 minutes of continuous use.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The battery life lasted for fourteen hours and thirty minutes of continuous use",
+      "ground_truth": "The battery life lasted for 14 hours and 30 minutes of continuous use.",
+      "latency_s": 0.1205,
+      "category": "numbers_dates",
+      "wer_raw": 0.2308
+    },
+    "en_voice_0025": {
+      "formatted_prediction": "I'll check my schedule and get back to you.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I'll check my schedule and get back to you",
+      "ground_truth": "I'll check my schedule and get back to you.",
+      "latency_s": 0.0764,
+      "category": "conversational",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0146": {
+      "formatted_prediction": "We established strict non regression benchmarks for all core algorithms.",
+      "wer_formatted": 0.2222,
+      "split": "test",
+      "raw_prediction": "We established strict non regression benchmarks for all core algorithms",
+      "ground_truth": "We established strict non-regression benchmarks for all core algorithms.",
+      "latency_s": 0.1217,
+      "category": "business_tech",
+      "wer_raw": 0.3333
+    },
+    "en_voice_0267": {
+      "formatted_prediction": "The discount code offers 20% off all purchases over $100.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The discount code offers twenty per cent off all purchases over dollar one hundred",
+      "ground_truth": "The discount code offers 20% off all purchases over $100.",
+      "latency_s": 0.1213,
+      "category": "numbers_dates",
+      "wer_raw": 0.6
+    },
+    "en_voice_0026": {
+      "formatted_prediction": "Hope you are having a productive day so far.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Hope you are having a productive day so far",
+      "ground_truth": "Hope you are having a productive day so far.",
+      "latency_s": 0.0708,
+      "category": "conversational",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0147": {
+      "formatted_prediction": "The team resolved twenty open issues during the sprint hardening phase.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The team resolved twenty open issues during the sprint hardening phase.",
+      "ground_truth": "The team resolved twenty open issues during the sprint hardening phase.",
+      "latency_s": 0.1027,
+      "category": "business_tech",
+      "wer_raw": 0
+    },
+    "en_voice_0268": {
+      "formatted_prediction": "Our server responded to 25,000 requests per minute during peak hours.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Our server responded to twenty five thousand requests per minute during peak hours",
+      "ground_truth": "Our server responded to 25,000 requests per minute during peak hours.",
+      "latency_s": 0.1266,
+      "category": "numbers_dates",
+      "wer_raw": 0.3636
+    },
+    "en_voice_0023": {
+      "formatted_prediction": "Please let me know if anything changes.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Please let me know if anything changes",
+      "ground_truth": "Please let me know if anything changes.",
+      "latency_s": 0.0686,
+      "category": "conversational",
+      "wer_raw": 0.1429
+    },
+    "en_voice_0144": {
+      "formatted_prediction": "We observe zero memory leaks during extended stress test execution.",
+      "wer_formatted": 0.1,
+      "split": "dev",
+      "raw_prediction": "We observe zero memory leaks during extended stress test execution.",
+      "ground_truth": "We observed zero memory leaks during extended stress test execution.",
+      "latency_s": 0.1172,
+      "category": "business_tech",
+      "wer_raw": 0.1
+    },
+    "en_voice_0265": {
+      "formatted_prediction": "We achieved an average real time factor of 0.045 on 2 CPU cores.",
+      "wer_formatted": 0.1667,
+      "split": "dev",
+      "raw_prediction": "We achieved an average real time factor of zero point zero four five on two CPU cores",
+      "ground_truth": "We achieved an average real-time factor of 0.045 on 2 CPU cores.",
+      "latency_s": 0.1448,
+      "category": "numbers_dates",
+      "wer_raw": 0.75
+    },
+    "en_voice_0024": {
+      "formatted_prediction": "It's been quite a long and busy week.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "It's been quite a long and busy week",
+      "ground_truth": "It's been quite a long and busy week.",
+      "latency_s": 0.0643,
+      "category": "conversational",
+      "wer_raw": 0.125
+    },
+    "en_voice_0145": {
+      "formatted_prediction": "The pull request introduces a graceful fallback when models are missing.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The pull request introduces a graceful fallback when models are missing",
+      "ground_truth": "The pull request introduces a graceful fallback when models are missing.",
+      "latency_s": 0.1104,
+      "category": "business_tech",
+      "wer_raw": 0.0909
+    },
+    "en_voice_0266": {
+      "formatted_prediction": "The building is located at 742 Evergreen Terrace, Springfield.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The building is located at seven hundred and forty two Evergreen Terrace, Springfield.",
+      "ground_truth": "The building is located at 742 Evergreen Terrace, Springfield.",
+      "latency_s": 0.124,
+      "category": "numbers_dates",
+      "wer_raw": 0.5556
+    },
+    "en_voice_0098": {
+      "formatted_prediction": "We should leave early to avoid the rush hour traffic.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "we should leave early to avoid the rush hour traffic",
+      "ground_truth": "We should leave early to avoid the rush hour traffic.",
+      "latency_s": 0.0846,
+      "category": "conversational",
+      "wer_raw": 0.1
+    },
+    "en_voice_0099": {
+      "formatted_prediction": "I'm truly grateful for all of your kind support.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "I'm truly grateful for all of your kind support",
+      "ground_truth": "I'm truly grateful for all of your kind support.",
+      "latency_s": 0.0688,
+      "category": "conversational",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0096": {
+      "formatted_prediction": "I'll leave the keys under the front door met.",
+      "wer_formatted": 0.25,
+      "split": "dev",
+      "raw_prediction": "I'll leave the keys under the front door met",
+      "ground_truth": "I'll leave the keys under the front doormat.",
+      "latency_s": 0.0655,
+      "category": "conversational",
+      "wer_raw": 0.25
+    },
+    "en_voice_0097": {
+      "formatted_prediction": "Hope your presentation goes smoothly and successfully.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Hope your presentation goes smoothly and successfully",
+      "ground_truth": "Hope your presentation goes smoothly and successfully.",
+      "latency_s": 0.0838,
+      "category": "conversational",
+      "wer_raw": 0.1429
+    },
+    "en_voice_0090": {
+      "formatted_prediction": "Thanks again for your warm hospitality yesterday.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Thanks again for your warm hospitality yesterday.",
+      "ground_truth": "Thanks again for your warm hospitality yesterday.",
+      "latency_s": 0.0732,
+      "category": "conversational",
+      "wer_raw": 0
+    },
+    "en_voice_0091": {
+      "formatted_prediction": "Let's try that new cafe downtown this Friday.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Let's try that new cafe downtown this Friday",
+      "ground_truth": "Let's try that new cafe downtown this Friday.",
+      "latency_s": 0.078,
+      "category": "conversational",
+      "wer_raw": 0.125
+    },
+    "en_voice_0094": {
+      "formatted_prediction": "I will keep you updated throughout the afternoon.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I will keep you updated throughout the afternoon",
+      "ground_truth": "I will keep you updated throughout the afternoon.",
+      "latency_s": 0.0706,
+      "category": "conversational",
+      "wer_raw": 0.125
+    },
+    "en_voice_0095": {
+      "formatted_prediction": "That sounds like a very promising opportunity.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "That sounds like a very promising opportunity",
+      "ground_truth": "That sounds like a very promising opportunity.",
+      "latency_s": 0.0656,
+      "category": "conversational",
+      "wer_raw": 0.1429
+    },
+    "en_voice_0092": {
+      "formatted_prediction": "I'm just finishing up a few remaining errands.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I'm just finishing up a few remaining errands",
+      "ground_truth": "I'm just finishing up a few remaining errands.",
+      "latency_s": 0.0687,
+      "category": "conversational",
+      "wer_raw": 0.125
+    },
+    "en_voice_0093": {
+      "formatted_prediction": "Please drive carefully, the roads might be slippery.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "please drive carefully, the roads might be slippery",
+      "ground_truth": "Please drive carefully, the roads might be slippery.",
+      "latency_s": 0.0776,
+      "category": "conversational",
+      "wer_raw": 0.125
+    },
+    "en_voice_0087": {
+      "formatted_prediction": "We had such a lovely walk in the botanical garden.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "We had such a lovely walk in the botanical garden",
+      "ground_truth": "We had such a lovely walk in the botanical garden.",
+      "latency_s": 0.0756,
+      "category": "conversational",
+      "wer_raw": 0.1
+    },
+    "en_voice_0088": {
+      "formatted_prediction": "Can you believe how fast this year has gone by?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Can you believe how fast this year has gone by",
+      "ground_truth": "Can you believe how fast this year has gone by?",
+      "latency_s": 0.0738,
+      "category": "conversational",
+      "wer_raw": 0.1
+    },
+    "en_voice_0085": {
+      "formatted_prediction": "Let's make sure we have all the supplies we need.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Let's make sure we have all the supplies we need.",
+      "ground_truth": "Let's make sure we have all the supplies we need.",
+      "latency_s": 0.0744,
+      "category": "conversational",
+      "wer_raw": 0
+    },
+    "en_voice_0086": {
+      "formatted_prediction": "I'm heading to bed early tonight because I'm exhausted.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I'm heading to bed early tonight because I'm exhausted",
+      "ground_truth": "I'm heading to bed early tonight because I'm exhausted.",
+      "latency_s": 0.0768,
+      "category": "conversational",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0089": {
+      "formatted_prediction": "I'll be online if you want to jump on a quick call.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I'll be online if you want to jump on a quick call",
+      "ground_truth": "I'll be online if you want to jump on a quick call.",
+      "latency_s": 0.0791,
+      "category": "conversational",
+      "wer_raw": 0.0833
+    },
+    "en_voice_0080": {
+      "formatted_prediction": "I'll be available all morning if you want to chat.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I'll be available all morning if you want to chat",
+      "ground_truth": "I'll be available all morning if you want to chat.",
+      "latency_s": 0.0761,
+      "category": "conversational",
+      "wer_raw": 0.1
+    },
+    "en_voice_0083": {
+      "formatted_prediction": "It was great running into you at the bookstore.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "It was great running into you at the bookstore",
+      "ground_truth": "It was great running into you at the bookstore.",
+      "latency_s": 0.0677,
+      "category": "conversational",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0084": {
+      "formatted_prediction": "I'll send over the Ierrary as soon as it's ready.",
+      "wer_formatted": 0.1,
+      "split": "dev",
+      "raw_prediction": "I'll send over the Ierrary as soon as it's ready",
+      "ground_truth": "I'll send over the itinerary as soon as it's ready.",
+      "latency_s": 0.0776,
+      "category": "conversational",
+      "wer_raw": 0.2
+    },
+    "en_voice_0081": {
+      "formatted_prediction": "Let me review the notes before making a final decision.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Let me review the notes before making a final decision",
+      "ground_truth": "Let me review the notes before making a final decision.",
+      "latency_s": 0.0867,
+      "category": "conversational",
+      "wer_raw": 0.1
+    },
+    "en_voice_0082": {
+      "formatted_prediction": "I hope you feel better and recover quickly.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "I hope you feel better and recover quickly",
+      "ground_truth": "I hope you feel better and recover quickly.",
+      "latency_s": 0.0648,
+      "category": "conversational",
+      "wer_raw": 0.125
+    },
+    "en_voice_0076": {
+      "formatted_prediction": "I'll let you know as soon as the package arrives.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I'll let you know as soon as the package arrives",
+      "ground_truth": "I'll let you know as soon as the package arrives.",
+      "latency_s": 0.068,
+      "category": "conversational",
+      "wer_raw": 0.1
+    },
+    "en_voice_0197": {
+      "formatted_prediction": "When should we schedule the next release planning session?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "When should we schedule the next release planning session",
+      "ground_truth": "When should we schedule the next release planning session?",
+      "latency_s": 0.0843,
+      "category": "questions_commands",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0077": {
+      "formatted_prediction": "That was such a delicious meal, thanks for recommending it.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "That was such a delicious meal, thanks for recommending it",
+      "ground_truth": "That was such a delicious meal, thanks for recommending it.",
+      "latency_s": 0.0826,
+      "category": "conversational",
+      "wer_raw": 0.1
+    },
+    "en_voice_0198": {
+      "formatted_prediction": "Please review the poull request comments and address the feedback.",
+      "wer_formatted": 0.1,
+      "split": "dev",
+      "raw_prediction": "Please review the poull request comments and address the feedback",
+      "ground_truth": "Please review the pull request comments and address the feedback.",
+      "latency_s": 0.091,
+      "category": "questions_commands",
+      "wer_raw": 0.2
+    },
+    "en_voice_0074": {
+      "formatted_prediction": "I need to stop by the grocery store on the way.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I need to stop by the grocery store on the way",
+      "ground_truth": "I need to stop by the grocery store on the way.",
+      "latency_s": 0.0736,
+      "category": "conversational",
+      "wer_raw": 0.0909
+    },
+    "en_voice_0195": {
+      "formatted_prediction": "Why is the CPU utilization higher on the secondary test target?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Why is the CPU utilization higher on the secondary test target",
+      "ground_truth": "Why is the CPU utilization higher on the secondary test target?",
+      "latency_s": 0.1046,
+      "category": "questions_commands",
+      "wer_raw": 0.0909
+    },
+    "en_voice_0075": {
+      "formatted_prediction": "We should plan our next trip sometime soon.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "We should plan our next trip sometime soon",
+      "ground_truth": "We should plan our next trip sometime soon.",
+      "latency_s": 0.0773,
+      "category": "conversational",
+      "wer_raw": 0.125
+    },
+    "en_voice_0196": {
+      "formatted_prediction": "Could you verify the tokenization output for contracted words?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Could you verify the tokenization output for contracted words",
+      "ground_truth": "Could you verify the tokenization output for contracted words?",
+      "latency_s": 0.092,
+      "category": "questions_commands",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0078": {
+      "formatted_prediction": "I'm heading over to the gym for an hour.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "I'm heading over to the gym for an hour",
+      "ground_truth": "I'm heading over to the gym for an hour.",
+      "latency_s": 0.0578,
+      "category": "conversational",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0199": {
+      "formatted_prediction": "How do we configure the optimal thread count for mobile devices?",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "How do we configure the optimal thread count for mobile devices",
+      "ground_truth": "How do we configure the optimal thread count for mobile devices?",
+      "latency_s": 0.0992,
+      "category": "questions_commands",
+      "wer_raw": 0.0909
+    },
+    "en_voice_0079": {
+      "formatted_prediction": "Could you remind me of the password for the guest Wi Fi?",
+      "wer_formatted": 0.1818,
+      "split": "dev",
+      "raw_prediction": "Could you remind me of the password for the guest Wi Fi",
+      "ground_truth": "Could you remind me of the password for the guest wifi?",
+      "latency_s": 0.0799,
+      "category": "conversational",
+      "wer_raw": 0.1818
+    },
+    "en_voice_0190": {
+      "formatted_prediction": "Please format the source code according to the style guidelines.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Please format the source code according to the style guidelines",
+      "ground_truth": "Please format the source code according to the style guidelines.",
+      "latency_s": 0.0839,
+      "category": "questions_commands",
+      "wer_raw": 0.1
+    },
+    "en_voice_0072": {
+      "formatted_prediction": "I'm really glad we had the chance to discuss this.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I'm really glad we had the chance to discuss this",
+      "ground_truth": "I'm really glad we had the chance to discuss this.",
+      "latency_s": 0.0794,
+      "category": "conversational",
+      "wer_raw": 0.1
+    },
+    "en_voice_0193": {
+      "formatted_prediction": "Can you demonstrate how the swipe typing algorithm handles typos?",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Can you demonstrate how the swipe typing algorithm handles typos",
+      "ground_truth": "Can you demonstrate how the swipe typing algorithm handles typos?",
+      "latency_s": 0.0987,
+      "category": "questions_commands",
+      "wer_raw": 0.1
+    },
+    "en_voice_0073": {
+      "formatted_prediction": "Please say hello to everyone for me.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Please say hello to everyone for me",
+      "ground_truth": "Please say hello to everyone for me.",
+      "latency_s": 0.0619,
+      "category": "conversational",
+      "wer_raw": 0.1429
+    },
+    "en_voice_0194": {
+      "formatted_prediction": "Please grant storage permission before launching the audio recorder.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Please grant storage permission before launching the audio recorder",
+      "ground_truth": "Please grant storage permission before launching the audio recorder.",
+      "latency_s": 0.0935,
+      "category": "questions_commands",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0070": {
+      "formatted_prediction": "I just finished reading that fascinating article.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I just finished reading that fascinating article",
+      "ground_truth": "I just finished reading that fascinating article.",
+      "latency_s": 0.0775,
+      "category": "conversational",
+      "wer_raw": 0.1429
+    },
+    "en_voice_0191": {
+      "formatted_prediction": "Didid the automated regression test suite finish successfully.",
+      "wer_formatted": 0.25,
+      "split": "dev",
+      "raw_prediction": "didid the automated regression test suite finish successfully",
+      "ground_truth": "Did the automated regression test suite finish successfully?",
+      "latency_s": 0.0946,
+      "category": "questions_commands",
+      "wer_raw": 0.25
+    },
+    "en_voice_0071": {
+      "formatted_prediction": "Is there anything else I can help you with right now?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Is there anything else I can help you with right now",
+      "ground_truth": "Is there anything else I can help you with right now?",
+      "latency_s": 0.0674,
+      "category": "conversational",
+      "wer_raw": 0.0909
+    },
+    "en_voice_0192": {
+      "formatted_prediction": "What is the target latency budget for single key stroke processing?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "What is the target latency budget for single key stroke processing?",
+      "ground_truth": "What is the target latency budget for single key stroke processing?",
+      "latency_s": 0.0966,
+      "category": "questions_commands",
+      "wer_raw": 0
+    },
+    "en_voice_0065": {
+      "formatted_prediction": "I'll follow up with them first thing in the morning.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "I'll follow up with them first thing in the morning",
+      "ground_truth": "I'll follow up with them first thing in the morning.",
+      "latency_s": 0.0682,
+      "category": "conversational",
+      "wer_raw": 0.1
+    },
+    "en_voice_0186": {
+      "formatted_prediction": "What is the recommended hyper parameter setting for this dataset?",
+      "wer_formatted": 0.2222,
+      "split": "dev",
+      "raw_prediction": "What is the recommended hyper parameter setting for this dataset?",
+      "ground_truth": "What is the recommended hyperparameter setting for this dataset?",
+      "latency_s": 0.0872,
+      "category": "questions_commands",
+      "wer_raw": 0.2222
+    },
+    "en_voice_0066": {
+      "formatted_prediction": "That seems like the most reasonable approach.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "That seems like the most reasonable approach",
+      "ground_truth": "That seems like the most reasonable approach.",
+      "latency_s": 0.0637,
+      "category": "conversational",
+      "wer_raw": 0.1429
+    },
+    "en_voice_0187": {
+      "formatted_prediction": "Please confirm that the privacy policy link is working properly.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Please confirm that the privacy policy link is working properly",
+      "ground_truth": "Please confirm that the privacy policy link is working properly.",
+      "latency_s": 0.0917,
+      "category": "questions_commands",
+      "wer_raw": 0.1
+    },
+    "en_voice_0063": {
+      "formatted_prediction": "Can you send me a link to that video you mentioned?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Can you send me a link to that video you mentioned",
+      "ground_truth": "Can you send me a link to that video you mentioned?",
+      "latency_s": 0.076,
+      "category": "conversational",
+      "wer_raw": 0.0909
+    },
+    "en_voice_0184": {
+      "formatted_prediction": "Please notify the Kuwa team as soon as the test build is ready.",
+      "wer_formatted": 0.0769,
+      "split": "dev",
+      "raw_prediction": "Please notify the Kuwa team as soon as the test build is ready.",
+      "ground_truth": "Please notify the QA team as soon as the test build is ready.",
+      "latency_s": 0.0906,
+      "category": "questions_commands",
+      "wer_raw": 0.0769
+    },
+    "en_voice_0064": {
+      "formatted_prediction": "It looks like rain is coming later this evening.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "It looks like rain is coming later this evening",
+      "ground_truth": "It looks like rain is coming later this evening.",
+      "latency_s": 0.0702,
+      "category": "conversational",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0185": {
+      "formatted_prediction": "Can we export the benchmark evaluation results to CSV format?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Can we export the benchmark evaluation results to CSV format?",
+      "ground_truth": "Can we export the benchmark evaluation results to CSV format?",
+      "latency_s": 0.1018,
+      "category": "questions_commands",
+      "wer_raw": 0
+    },
+    "en_voice_0069": {
+      "formatted_prediction": "Let's keep each other posted on any updates.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Let's keep each other posted on any updates",
+      "ground_truth": "Let's keep each other posted on any updates.",
+      "latency_s": 0.0675,
+      "category": "conversational",
+      "wer_raw": 0.125
+    },
+    "en_voice_0067": {
+      "formatted_prediction": "I'll do my best to arrive before seven o'clock.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "I'll do my best to arrive before seven o'clock",
+      "ground_truth": "I'll do my best to arrive before seven o'clock.",
+      "latency_s": 0.0778,
+      "category": "conversational",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0188": {
+      "formatted_prediction": "Could you check whether the Bluetooth microphone is connected?",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Could you check whether the Bluetooth microphone is connected",
+      "ground_truth": "Could you check whether the Bluetooth microphone is connected?",
+      "latency_s": 0.0787,
+      "category": "questions_commands",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0068": {
+      "formatted_prediction": "Thank you for being so patient with me today.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Thank you for being so patient with me today",
+      "ground_truth": "Thank you for being so patient with me today.",
+      "latency_s": 0.0635,
+      "category": "conversational",
+      "wer_raw": 0.1111
+    },
+    "en_voice_0189": {
+      "formatted_prediction": "How long does it take to download the language model files?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "How long does it take to download the language model files",
+      "ground_truth": "How long does it take to download the language model files?",
+      "latency_s": 0.0841,
+      "category": "questions_commands",
+      "wer_raw": 0.0909
+    },
+    "en_voice_0216": {
+      "formatted_prediction": "The users' preferences are saved securely in the Android shared preferences.",
+      "wer_formatted": 0.3,
+      "split": "dev",
+      "raw_prediction": "The users' preferences are saved securely in the Android shared preferences",
+      "ground_truth": "The user's preferences are saved securely in the Android SharedPreferences.",
+      "latency_s": 0.1161,
+      "category": "punctuation_casing",
+      "wer_raw": 0.3
+    },
+    "en_voice_0217": {
+      "formatted_prediction": "Look, here's the deal. We need to deliver the project by December 1st.",
+      "wer_formatted": 0.0769,
+      "split": "test",
+      "raw_prediction": "Look, here's the deal. We need to deliver the project by december first",
+      "ground_truth": "Look, here's the deal: we need to deliver the project by December 1st.",
+      "latency_s": 0.1116,
+      "category": "punctuation_casing",
+      "wer_raw": 0.1538
+    },
+    "en_voice_0214": {
+      "formatted_prediction": "Professor Williams published his groundbreaking research in Nature.",
+      "wer_formatted": 0,
+      "split": "test",
+      "raw_prediction": "Professor Williams published his groundbreaking research in Nature",
+      "ground_truth": "Professor Williams published his groundbreaking research in Nature.",
+      "latency_s": 0.0937,
+      "category": "punctuation_casing",
+      "wer_raw": 0.125
+    },
+    "en_voice_0215": {
+      "formatted_prediction": "Can we meet at the Starbucks on Fifth Avenue or do you prefer Blue Bottle?",
+      "wer_formatted": 0.1333,
+      "split": "test",
+      "raw_prediction": "Can we meet at the Starbucks on Fifth Avenue or do you prefer Blue Bottle",
+      "ground_truth": "Can we meet at the Starbucks on 5th Avenue, or do you prefer Blue Bottle?",
+      "latency_s": 0.1153,
+      "category": "punctuation_casing",
+      "wer_raw": 0.2
+    },
+    "en_voice_0218": {
+      "formatted_prediction": "Ist it fascinating how on device AI preserves complete user privacy.",
+      "wer_formatted": 0.4,
+      "split": "dev",
+      "raw_prediction": "Ist it fascinating how on device AI preserves complete user privacy",
+      "ground_truth": "Isn't it fascinating how on-device AI preserves complete user privacy?",
+      "latency_s": 0.1188,
+      "category": "punctuation_casing",
+      "wer_raw": 0.4
+    },
+    "en_voice_0219": {
+      "formatted_prediction": "Yes, mister, Davis will represent our company at the Annual CES exhibition.",
+      "wer_formatted": 0.0833,
+      "split": "dev",
+      "raw_prediction": "Yes, mister, Davis will represent our company at the Annual CES exhibition",
+      "ground_truth": "Yes, Mr. Davis will represent our company at the annual CES exhibition.",
+      "latency_s": 0.1341,
+      "category": "punctuation_casing",
+      "wer_raw": 0.1667
+    },
+    "en_voice_0212": {
+      "formatted_prediction": "They haven't received the shipment yet. It's scheduled for Wednesday.",
+      "wer_formatted": 0.1,
+      "split": "dev",
+      "raw_prediction": "They haven't received the shipment yet. It's scheduled for Wednesday",
+      "ground_truth": "They haven't received the shipment yet; it's scheduled for Wednesday.",
+      "latency_s": 0.1037,
+      "category": "punctuation_casing",
+      "wer_raw": 0.2
+    },
+    "en_voice_0213": {
+      "formatted_prediction": "Well, I believe we've found the root cause of the performance bottleneck.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Well, I believe we've found the root cause of the performance bottleneck",
+      "ground_truth": "Well, I believe we've found the root cause of the performance bottleneck.",
+      "latency_s": 0.1057,
+      "category": "punctuation_casing",
+      "wer_raw": 0.0833
+    },
+    "en_voice_0210": {
+      "formatted_prediction": "Although it was raining heavily, we enjoyed our visit to Central Park.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Although it was raining heavily, we enjoyed our visit to Central Park.",
+      "ground_truth": "Although it was raining heavily, we enjoyed our visit to Central Park.",
+      "latency_s": 0.103,
+      "category": "punctuation_casing",
+      "wer_raw": 0
+    },
+    "en_voice_0211": {
+      "formatted_prediction": "Please contact TS, Miller at her office in downtown Chicago, Illinois.",
+      "wer_formatted": 0.0909,
+      "split": "dev",
+      "raw_prediction": "Please contact TS, Miller at her office in downtown Chicago, Illinois",
+      "ground_truth": "Please contact Ms. Miller at her office in downtown Chicago, Illinois.",
+      "latency_s": 0.1331,
+      "category": "punctuation_casing",
+      "wer_raw": 0.1818
+    },
+    "en_voice_0205": {
+      "formatted_prediction": "It's true, however, we shouldn't overlook the potential risks involved.",
+      "wer_formatted": 0.1,
+      "split": "test",
+      "raw_prediction": "It's true, however, we shouldn't overlook the potential risks involved",
+      "ground_truth": "It's true; however, we shouldn't overlook the potential risks involved.",
+      "latency_s": 0.1207,
+      "category": "punctuation_casing",
+      "wer_raw": 0.2
+    },
+    "en_voice_0206": {
+      "formatted_prediction": "Hello, doctor. Smith. How was your recent trip to San Francisco, California?",
+      "wer_formatted": 0.1667,
+      "split": "test",
+      "raw_prediction": "Hello, doctor. Smith. How was your recent trip to San Francisco, California?",
+      "ground_truth": "Hello, Dr. Smith! How was your recent trip to San Francisco, California?",
+      "latency_s": 0.1911,
+      "category": "punctuation_casing",
+      "wer_raw": 0.1667
+    },
+    "en_voice_0203": {
+      "formatted_prediction": "Wait, didnidn't you mention that the meeting was postponed until three zer zero PM.",
+      "wer_formatted": 0.4167,
+      "split": "dev",
+      "raw_prediction": "Wait, didnidn't you mention that the meeting was postponed until three zer zero PM",
+      "ground_truth": "Wait, didn't you mention that the meeting was postponed until 3:00 PM?",
+      "latency_s": 0.1288,
+      "category": "punctuation_casing",
+      "wer_raw": 0.4167
+    },
+    "en_voice_0204": {
+      "formatted_prediction": "The CEO announced, our quarterly revenue exceeded all expectations.",
+      "wer_formatted": 0.3333,
+      "split": "dev",
+      "raw_prediction": "The CEO announced, our quarterly revenue exceeded all expectations",
+      "ground_truth": "The CEO announced: 'Our quarterly revenue exceeded all expectations.'",
+      "latency_s": 0.1248,
+      "category": "punctuation_casing",
+      "wer_raw": 0.3333
+    },
+    "en_voice_0209": {
+      "formatted_prediction": "She exclaimed, What an extraordinary achievement for the entire team.",
+      "wer_formatted": 0.2,
+      "split": "dev",
+      "raw_prediction": "She exclaimed, What an extraordinary achievement for the entire team.",
+      "ground_truth": "She exclaimed, 'What an extraordinary achievement for the entire team!'",
+      "latency_s": 0.1071,
+      "category": "punctuation_casing",
+      "wer_raw": 0.2
+    },
+    "en_voice_0207": {
+      "formatted_prediction": "We're looking forward to visiting the British Museum next summer.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "We're looking forward to visiting the British Museum next summer",
+      "ground_truth": "We're looking forward to visiting the British Museum next summer.",
+      "latency_s": 0.1475,
+      "category": "punctuation_casing",
+      "wer_raw": 0.1
+    },
+    "en_voice_0208": {
+      "formatted_prediction": "No, that's not what I meant at all. let me clarify my perspective.",
+      "wer_formatted": 0.1667,
+      "split": "dev",
+      "raw_prediction": "No, that's not what I meant at all. let me clarify my perspective",
+      "ground_truth": "No, that's not what I meant at all\u2014let me clarify my perspective.",
+      "latency_s": 0.1584,
+      "category": "punctuation_casing",
+      "wer_raw": 0.25
+    },
+    "en_voice_0201": {
+      "formatted_prediction": "Yes, we'll definitely attend doctor, Johnson's lecture on Monday.",
+      "wer_formatted": 0.1111,
+      "split": "dev",
+      "raw_prediction": "Yes, we'll definitely attend doctor, Johnson's lecture on Monday",
+      "ground_truth": "Yes, we'll definitely attend Dr. Johnson's lecture on Monday.",
+      "latency_s": 0.118,
+      "category": "punctuation_casing",
+      "wer_raw": 0.2222
+    },
+    "en_voice_0202": {
+      "formatted_prediction": "Don't worry, they've already arrived at JFK International Airport.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Don't worry, they've already arrived at JFK International Airport.",
+      "ground_truth": "Don't worry, they've already arrived at JFK International Airport.",
+      "latency_s": 0.1107,
+      "category": "punctuation_casing",
+      "wer_raw": 0
+    },
+    "en_voice_0200": {
+      "formatted_prediction": "Can you explain the mathematical foundation of this scoring formula?",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "Can you explain the mathematical foundation of this scoring formula",
+      "ground_truth": "Can you explain the mathematical foundation of this scoring formula?",
+      "latency_s": 0.0936,
+      "category": "questions_commands",
+      "wer_raw": 0.1
+    },
+    "en_voice_0300": {
+      "formatted_prediction": "The project Roadmap spans 4 quarters ending in December 2027.",
+      "wer_formatted": 0,
+      "split": "dev",
+      "raw_prediction": "The project Roadmap spans four quarters ending in december twenty twenty seven",
+      "ground_truth": "The project roadmap spans 4 quarters ending in December 2027.",
+      "latency_s": 0.1328,
+      "category": "numbers_dates",
+      "wer_raw": 0.4
+    }
+  }
+}

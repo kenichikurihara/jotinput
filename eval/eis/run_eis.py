@@ -30,6 +30,7 @@ ABLATIONS = [
     ("予測候補なし (CUJ-2: 変換のみ)", {"CUJ-2": "no_prediction"}),
     ("予測/変換 SLM OFF (CUJ-2: Mozc 単体)", {"CUJ-2": "no_slm"}),
     ("ユーザー辞書・修正学習なし (CUJ-3)", {"CUJ-3": "no_dictionary"}),
+    ("英語音声 ITN/PnC OFF (CUJ-4: Parakeet 生出力)", {"CUJ-4": "no_en_itn"}),
     ("Swipe ContextLM OFF (CUJ-4: 空間モデルのみ)", {"CUJ-4": "spatial_only"}),
     ("音声に辞書バイアス適用 (CUJ-1: hybrid)", {"CUJ-1": "with_dictionary"}),
 ]
@@ -235,10 +236,13 @@ def render_report(test: dict, dev: dict) -> str:
     for k, label in (
         ("all", "全体（PnC+ITN 込み）"),
         ("excl_numbers_dates", "numbers_dates 除外"),
-        ("numbers_dates", "numbers_dates のみ（ITN 影響）"),
+        ("numbers_dates", "numbers_dates のみ（ITN 後）"),
+        ("raw_all", "全体（Parakeet 生出力）"),
+        ("raw_numbers_dates", "numbers_dates のみ（Parakeet 生出力）"),
         ("lexical_all", "全体（小文字・記号除去・対称比較）"),
     ):
-        a(f"| {label} | {itn[k]['n']} | {itn[k]['eis_cpm']:.1f} |")
+        if k in itn:
+            a(f"| {label} | {itn[k]['n']} | {itn[k]['eis_cpm']:.1f} |")
     a("")
     jp = test["diagnostics"]["jp_punctuation"]
     a("### 3.2 日本語音声句読点 自然コーパス診断")

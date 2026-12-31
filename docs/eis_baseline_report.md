@@ -7,37 +7,38 @@
 
 ## 1. ヘッドライン（凍結 test 分割, bootstrap B=1000）
 
-**EIS = 127.9 文字/分**（95% CI 121.0 – 135.5）
+**EIS = 130.1 文字/分**（95% CI 122.9 – 137.8）
 
 | CUJ | 重み | EIS_c (文字/分) | 95% CI | dev EIS_c | n (test) | 状態 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| CUJ-1 | 0.40 | 203.7 | 192.5 – 216.4 | 211.9 | 123 | OK |
+| CUJ-1 | 0.40 | 211.3 | 200.1 – 223.1 | 212.9 | 123 | OK |
 | CUJ-2 | 0.35 | 81.5 | 76.4 – 86.8 | 78.4 | 263 | OK |
-| CUJ-3 | 0.15 | 119.4 | 94.6 – 162.1 | 126.4 | 235 | OK |
-| CUJ-4 | 0.10 | 330.4 | 305.2 – 356.7 | 331.6 | 399 | OK |
+| CUJ-3 | 0.15 | 119.8 | 94.9 – 162.7 | 126.9 | 235 | OK |
+| CUJ-4 | 0.10 | 399.5 | 368.7 – 434.6 | 390.0 | 399 | OK |
 
-dev 分割の全体 EIS = 127.5（参考。チューニングは dev のみで行う）。
+dev 分割の全体 EIS = 128.5（参考。チューニングは dev のみで行う）。
 
 ## 2. アブレーション（EIS の感度確認）
 
 | 変更 | 全体 EIS | Δ | Δ 95% CI |
 | :--- | :---: | :---: | :---: |
-| 予測候補なし (CUJ-2: 変換のみ) | 123.9 | -3.99 | -5.42 … -2.81 |
-| 予測/変換 SLM OFF (CUJ-2: Mozc 単体) | 127.0 | -0.92 | -1.64 … -0.32 |
-| ユーザー辞書・修正学習なし (CUJ-3) | 124.0 | -3.93 | -6.12 … -1.30 |
-| Swipe ContextLM OFF (CUJ-4: 空間モデルのみ) | 127.9 | -0.02 | -0.04 … +0.01 |
-| 音声に辞書バイアス適用 (CUJ-1: hybrid) | 127.8 | -0.16 | -0.56 … +0.16 |
+| 予測候補なし (CUJ-2: 変換のみ) | 125.9 | -4.12 | -5.62 … -2.90 |
+| 予測/変換 SLM OFF (CUJ-2: Mozc 単体) | 129.1 | -0.95 | -1.71 … -0.33 |
+| ユーザー辞書・修正学習なし (CUJ-3) | 126.0 | -4.06 | -6.29 … -1.34 |
+| 英語音声 ITN/PnC OFF (CUJ-4: Parakeet 生出力) | 129.2 | -0.88 | -1.17 … -0.64 |
+| Swipe ContextLM OFF (CUJ-4: 空間モデルのみ) | 130.0 | -0.02 | -0.04 … +0.01 |
+| 音声に辞書バイアス適用 (CUJ-1: hybrid) | 129.8 | -0.25 | -0.63 … +0.00 |
 
 ### 2.1 辞書登録の効果は「登録語の再利用回数」の仮定に依存する
 
 | 再利用回数 n | EIS_3 辞書あり | EIS_3 辞書なし | 全体 EIS 辞書あり | 全体 EIS 辞書なし | delta |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| 1 | 72.6 | 99.7 | 115.9 | 124.0 | +8.06 |
-| 3 | 119.4 | 99.7 | 127.9 | 124.0 | -3.93 |
-| 5 | 137.0 | 99.7 | 130.6 | 124.0 | -6.64 |
-| 7 | 146.3 | 99.7 | 131.8 | 124.0 | -7.83 |
-| 10 | 154.1 | 99.7 | 132.7 | 124.0 | -8.74 |
-| 20 | 164.3 | 99.7 | 133.8 | 124.0 | -9.82 |
+| 1 | 72.8 | 100.0 | 117.7 | 126.0 | +8.32 |
+| 3 | 119.8 | 100.0 | 130.1 | 126.0 | -4.06 |
+| 5 | 137.6 | 100.0 | 132.8 | 126.0 | -6.86 |
+| 7 | 146.9 | 100.0 | 134.1 | 126.0 | -8.09 |
+| 10 | 154.8 | 100.0 | 135.0 | 126.0 | -9.03 |
+| 20 | 165.2 | 100.0 | 136.1 | 126.0 | -10.15 |
 
 ## 3. 診断内訳（ITN / 句読点 / レガシー SLM キャッシュ）
 
@@ -45,10 +46,12 @@ dev 分割の全体 EIS = 127.5（参考。チューニングは dev のみで�
 
 | サブセット | n | EIS (文字/分) |
 | :--- | :---: | :---: |
-| 全体（PnC+ITN 込み） | 89 | 350.7 |
-| numbers_dates 除外 | 74 | 432.1 |
-| numbers_dates のみ（ITN 影響） | 15 | 184.7 |
-| 全体（小文字・記号除去・対称比較） | 89 | 458.6 |
+| 全体（PnC+ITN 込み） | 89 | 554.0 |
+| numbers_dates 除外 | 74 | 555.1 |
+| numbers_dates のみ（ITN 後） | 15 | 549.1 |
+| 全体（Parakeet 生出力） | 89 | 350.7 |
+| numbers_dates のみ（Parakeet 生出力） | 15 | 184.7 |
+| 全体（小文字・記号除去・対称比較） | 89 | 597.8 |
 
 ### 3.2 日本語音声句読点 自然コーパス診断
 
@@ -87,6 +90,7 @@ dev 分割の全体 EIS = 127.5（参考。チューニングは dev のみで�
 - **CUJ-1**: Audio is synthetic TTS (eval/audio); real-speech gap is unmeasured (manifest ready in eval/real_speech/manifest.json).
 - **CUJ-1**: Punctuation stripped before alignment; punctuation precision on 7,501 natural sentences is tracked in diagnostics and guardrail G2.
 - **CUJ-1**: VAD stress robustness across SNR 0-15dB and ambient controls is tracked in eval/acoustic_robustness_results.json.
+- **CUJ-1**: Live JVM post-processing: JapaneseAsrArtifactSanitizer.sanitize (TV-caption bracket removal; isolates bracket cleanup from Arabic numeral normalization).
 - **CUJ-2**: live_corpus: 400 zero-leakage stratified items (200 dev / 200 test) from tools/eval_dataset_10000.jsonl x tools/mozc_eval/splits.json via live JVM KanaKanjiEngine + NextPhrasePredictor (50% char share per split; powers no_prediction ablation).
 - **CUJ-2**: live_slm_paired: 227 zero-leakage paired items (non-user_dict) from eval/lm_first_nll_cache.json scored via live JVM KanaKanjiEngine + ConnectionMatrix + DMN SlmInvocationGate + LlmReranker.scoreAndRankPool (alpha=0.00, lambda_obs=0.50, gamma_user=3.00; 50% char share per split; powers no_slm ablation).
 - **CUJ-2**: Legacy 2026-10-27 pre-Finding-37 slm_mandatory_rerank_eval_results.json (length-normalized NLL/L, alpha=0.05) retired from headline CUJ-2 and retained under diagnostics with full-8 reconstruction.
@@ -95,7 +99,8 @@ dev 分割の全体 EIS = 127.5（参考。チューニングは dev のみで�
 - **CUJ-3**: Explicit dictionary registration cost 12s amortised over 3 uses (jp_voice_dict, en_voice_dict positives, jp_flick_dict).
 - **CUJ-3**: voice_correction (0s registration cost; passive learning from user edits) is rate-reconstructed from eval/voice_correction_eval_results.json Method_D_FullHybrid vs Baseline.
 - **CUJ-3**: jp_flick_dict scored with production constants (alpha=0.00, lambda_obs=0.50, gamma_user=3.00, eps=0.05).
-- **CUJ-4**: English VOICE: 300 benchmark samples evaluated on NVIDIA Parakeet TDT-CTC 110M (WER 10.26%, RTF 0.0281); ITN-separated diagnostic reported separately.
+- **CUJ-3**: jp_voice_dict includes live JVM JapaneseAsrArtifactSanitizer.sanitize TV-caption bracket removal.
+- **CUJ-4**: English VOICE: 300 benchmark samples evaluated on NVIDIA Parakeet TDT-CTC 110M + live JVM EnglishVoicePostProcessor ITN/PnC (test WER 23.4% -> 6.41%, numbers_dates WER 60.39% -> 5.19%, RTF 0.0281).
 - **CUJ-4**: English TOUCH: 1,000 FUTO Swipe samples (discordance-preserving contingency; improved=13, degraded=5).
 - **CUJ-4**: Voice and swipe are balanced 50:50 by character share independently inside each split (zero dev->test leakage).
 - **CUJ-4**: Gap noted: QWERTY normal tap typing, spell correction, and bilingual code-switching are not yet inside EIS-v2.

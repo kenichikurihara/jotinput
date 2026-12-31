@@ -157,6 +157,22 @@ class AdapterValidityTests(unittest.TestCase):
         self.assertGreater(improved, 0)
         self.assertGreater(degraded, 0)
 
+    def test_cuj4_en_itn_improves_eis_and_has_300_items(self):
+        import run_eis
+
+        en_post = adapters._load_eis_optional("live_en_voice_itn_results.json")
+        self.assertIsNotNone(en_post, "live_en_voice_itn_results.json must be exported")
+        self.assertEqual(len(en_post["items"]), 300)
+
+        for split in ("test", "dev"):
+            res = run_eis.run(split)
+            no_itn = next(a for a in res["ablations"] if "ITN/PnC OFF" in a["name"])
+            self.assertLess(
+                no_itn["delta"],
+                0.0,
+                f"Expected disabling English ITN/PnC to degrade EIS on {split}, got {no_itn}",
+            )
+
 
 class AggregationTests(unittest.TestCase):
     def test_global_is_total_chars_over_total_time_when_weights_are_char_shares(self):

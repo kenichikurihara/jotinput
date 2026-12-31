@@ -3,51 +3,51 @@
     "reuse_sensitivity": [
       {
         "reuse": 1,
-        "eis_with_dictionary": 115.93318120458673,
-        "eis_without": 123.99640655969876,
-        "delta": 8.063225355112024,
-        "eis3_with": 72.62923861626629,
-        "eis3_without": 99.70914596870749
+        "eis_with_dictionary": 117.67289196721576,
+        "eis_without": 125.98860798822801,
+        "delta": 8.31571602101225,
+        "eis3_with": 72.79260013673719,
+        "eis3_without": 100.01729524007493
       },
       {
         "reuse": 3,
-        "eis_with_dictionary": 127.92839262370654,
-        "eis_without": 123.99640655969876,
-        "delta": -3.9319860640077877,
-        "eis3_with": 119.37935053820257,
-        "eis3_without": 99.70914596870749
+        "eis_with_dictionary": 130.0500255921707,
+        "eis_without": 125.98860798822801,
+        "delta": -4.061417603942687,
+        "eis3_with": 119.82134256618146,
+        "eis3_without": 100.01729524007493
       },
       {
         "reuse": 5,
-        "eis_with_dictionary": 130.63159384690954,
-        "eis_without": 123.99640655969876,
-        "delta": -6.635187287210783,
-        "eis3_with": 137.01862716381106,
-        "eis3_without": 99.70914596870749
+        "eis_with_dictionary": 132.84461233294408,
+        "eis_without": 125.98860798822801,
+        "delta": -6.8560043447160695,
+        "eis3_with": 137.6012035636467,
+        "eis3_without": 100.01729524007493
       },
       {
         "reuse": 7,
-        "eis_with_dictionary": 131.8253998103466,
-        "eis_without": 123.99640655969876,
-        "delta": -7.828993250647841,
-        "eis3_with": 146.28192073870156,
-        "eis3_without": 99.70914596870749
+        "eis_with_dictionary": 134.07940040627003,
+        "eis_without": 125.98860798822801,
+        "delta": -8.090792418042014,
+        "eis3_with": 146.9461222003063,
+        "eis3_without": 100.01729524007493
       },
       {
         "reuse": 10,
-        "eis_with_dictionary": 132.7351722986564,
-        "eis_without": 123.99640655969876,
-        "delta": -8.738765738957653,
-        "eis3_with": 154.09525388612397,
-        "eis3_without": 99.70914596870749
+        "eis_with_dictionary": 135.02066121007817,
+        "eis_without": 125.98860798822801,
+        "delta": -9.032053221850163,
+        "eis3_with": 154.83248284061264,
+        "eis3_without": 100.01729524007493
       },
       {
         "reuse": 20,
-        "eis_with_dictionary": 133.81257339928686,
-        "eis_without": 123.99640655969876,
-        "delta": -9.816166839588107,
-        "eis3_with": 164.3358388147041,
-        "eis3_without": 99.70914596870749
+        "eis_with_dictionary": 136.13563983434108,
+        "eis_without": 125.98860798822801,
+        "delta": -10.147031846113066,
+        "eis3_with": 165.17457722615416,
+        "eis3_without": 100.01729524007493
       }
     ],
     "version": "EIS-v2",
@@ -82,26 +82,27 @@
       }
     },
     "eis": {
-      "value": 127.92839262370654,
+      "value": 130.0500255921707,
       "ci95": [
-        121.04326616681567,
-        135.53631596754613
+        122.94199565914269,
+        137.77887068261003
       ]
     },
     "cuj": {
       "CUJ-1": {
         "weight": 0.4,
-        "eis": 203.74424940068474,
+        "eis": 211.33892360577318,
         "ci95": [
-          192.49009167642896,
-          216.3857958456493
+          200.08959546605254,
+          223.05117425852004
         ],
         "status": "OK",
         "notes": [
           "Source: eval/dataset.json (homophones 250 + negative_control 150) x eval_checkpoint.json predictions.",
           "Audio is synthetic TTS (eval/audio); real-speech gap is unmeasured (manifest ready in eval/real_speech/manifest.json).",
           "Punctuation stripped before alignment; punctuation precision on 7,501 natural sentences is tracked in diagnostics and guardrail G2.",
-          "VAD stress robustness across SNR 0-15dB and ambient controls is tracked in eval/acoustic_robustness_results.json."
+          "VAD stress robustness across SNR 0-15dB and ambient controls is tracked in eval/acoustic_robustness_results.json.",
+          "Live JVM post-processing: JapaneseAsrArtifactSanitizer.sanitize (TV-caption bracket removal; isolates bracket cleanup from Arabic numeral normalization)."
         ]
       },
       "CUJ-2": {
@@ -121,29 +122,30 @@
       },
       "CUJ-3": {
         "weight": 0.15,
-        "eis": 119.37935053820257,
+        "eis": 119.82134256618146,
         "ci95": [
-          94.55557580662975,
-          162.13350461726796
+          94.91790017712324,
+          162.7226348634883
         ],
         "status": "OK",
         "notes": [
           "Balanced per-split character shares: jp_voice_dict=40%, en_voice_dict=20%, voice_correction=20%, jp_flick_dict=20% (replaces EIS-v1 99.3% voice / 0.7% flick skew).",
           "Explicit dictionary registration cost 12s amortised over 3 uses (jp_voice_dict, en_voice_dict positives, jp_flick_dict).",
           "voice_correction (0s registration cost; passive learning from user edits) is rate-reconstructed from eval/voice_correction_eval_results.json Method_D_FullHybrid vs Baseline.",
-          "jp_flick_dict scored with production constants (alpha=0.00, lambda_obs=0.50, gamma_user=3.00, eps=0.05)."
+          "jp_flick_dict scored with production constants (alpha=0.00, lambda_obs=0.50, gamma_user=3.00, eps=0.05).",
+          "jp_voice_dict includes live JVM JapaneseAsrArtifactSanitizer.sanitize TV-caption bracket removal."
         ]
       },
       "CUJ-4": {
         "weight": 0.1,
-        "eis": 330.44234148322005,
+        "eis": 399.5421551940019,
         "ci95": [
-          305.20089056200715,
-          356.70034972706475
+          368.7100947564194,
+          434.59355595223775
         ],
         "status": "OK",
         "notes": [
-          "English VOICE: 300 benchmark samples evaluated on NVIDIA Parakeet TDT-CTC 110M (WER 10.26%, RTF 0.0281); ITN-separated diagnostic reported separately.",
+          "English VOICE: 300 benchmark samples evaluated on NVIDIA Parakeet TDT-CTC 110M + live JVM EnglishVoicePostProcessor ITN/PnC (test WER 23.4% -> 6.41%, numbers_dates WER 60.39% -> 5.19%, RTF 0.0281).",
           "English TOUCH: 1,000 FUTO Swipe samples (discordance-preserving contingency; improved=13, degraded=5).",
           "Voice and swipe are balanced 50:50 by character share independently inside each split (zero dev->test leakage).",
           "Gap noted: QWERTY normal tap typing, spell correction, and bilingual code-switching are not yet inside EIS-v2."
@@ -153,47 +155,56 @@
     "ablations": [
       {
         "name": "予測候補なし (CUJ-2: 変換のみ)",
-        "eis": 123.9369966232342,
-        "delta": -3.991396000472349,
+        "eis": 125.92727415597233,
+        "delta": -4.122751436198371,
         "delta_ci95": [
-          -5.4245273570743535,
-          -2.8135279892835143
+          -5.61753735671499,
+          -2.8978641376880034
         ]
       },
       {
         "name": "予測/変換 SLM OFF (CUJ-2: Mozc 単体)",
-        "eis": 127.00746126664244,
-        "delta": -0.9209313570641058,
+        "eis": 129.09840811078598,
+        "delta": -0.9516174813847158,
         "delta_ci95": [
-          -1.6408691899527241,
-          -0.3214953854469371
+          -1.7105195551243924,
+          -0.32924826796271134
         ]
       },
       {
         "name": "ユーザー辞書・修正学習なし (CUJ-3)",
-        "eis": 123.99640655969876,
-        "delta": -3.9319860640077877,
+        "eis": 125.98860798822801,
+        "delta": -4.061417603942687,
         "delta_ci95": [
-          -6.1214511602368304,
-          -1.3044863851077935
+          -6.293745963279264,
+          -1.3425030957814101
+        ]
+      },
+      {
+        "name": "英語音声 ITN/PnC OFF (CUJ-4: Parakeet 生出力)",
+        "eis": 129.17081397865658,
+        "delta": -0.8792116135141157,
+        "delta_ci95": [
+          -1.1695056781408937,
+          -0.6423888189786169
         ]
       },
       {
         "name": "Swipe ContextLM OFF (CUJ-4: 空間モデルのみ)",
-        "eis": 127.91218645465294,
-        "delta": -0.016206169053603503,
+        "eis": 130.0332774572771,
+        "delta": -0.016748134893589395,
         "delta_ci95": [
-          -0.043603684181960034,
-          0.005560877381839191
+          -0.044717819780743184,
+          0.005729039549976278
         ]
       },
       {
         "name": "音声に辞書バイアス適用 (CUJ-1: hybrid)",
-        "eis": 127.77051505429604,
-        "delta": -0.1578775694105019,
+        "eis": 129.8019097039767,
+        "delta": -0.24811588819400754,
         "delta_ci95": [
-          -0.5556185155119238,
-          0.16374705225960895
+          -0.6250430464805277,
+          0.0
         ]
       }
     ],
@@ -201,19 +212,27 @@
       "english_voice_itn": {
         "all": {
           "n": 89,
-          "eis_cpm": 350.67
+          "eis_cpm": 554.04
         },
         "numbers_dates": {
           "n": 15,
-          "eis_cpm": 184.73
+          "eis_cpm": 549.14
         },
         "excl_numbers_dates": {
           "n": 74,
-          "eis_cpm": 432.07
+          "eis_cpm": 555.08
+        },
+        "raw_all": {
+          "n": 89,
+          "eis_cpm": 350.67
+        },
+        "raw_numbers_dates": {
+          "n": 15,
+          "eis_cpm": 184.73
         },
         "lexical_all": {
           "n": 89,
-          "eis_cpm": 458.59
+          "eis_cpm": 597.78
         }
       },
       "jp_punctuation": {
@@ -248,51 +267,51 @@
     "reuse_sensitivity": [
       {
         "reuse": 1,
-        "eis_with_dictionary": 115.43692896185254,
-        "eis_without": 124.84122287789006,
-        "delta": 9.404293916037517,
-        "eis3_with": 74.74679334618277,
-        "eis3_without": 110.76563768159292
+        "eis_with_dictionary": 116.21374202582706,
+        "eis_without": 125.74677828684925,
+        "delta": 9.53303626102219,
+        "eis3_with": 74.89290478378919,
+        "eis3_without": 111.06868900534256
       },
       {
         "reuse": 3,
-        "eis_with_dictionary": 127.5151276191442,
-        "eis_without": 124.84122287789006,
-        "delta": -2.673904741254134,
-        "eis3_with": 126.44966884950205,
-        "eis3_without": 110.76563768159292
+        "eis_with_dictionary": 128.46366904426742,
+        "eis_without": 125.74677828684925,
+        "delta": -2.71689075741817,
+        "eis3_with": 126.86838729022733,
+        "eis3_without": 111.06868900534256
       },
       {
         "reuse": 5,
-        "eis_with_dictionary": 130.24054873879592,
-        "eis_without": 124.84122287789006,
-        "delta": -5.399325860905861,
-        "eis3_with": 146.75147095512895,
-        "eis3_without": 110.76563768159292
+        "eis_with_dictionary": 131.23022777446164,
+        "eis_without": 125.74677828684925,
+        "delta": -5.48344948761239,
+        "eis3_with": 147.31573525387026,
+        "eis3_without": 111.06868900534256
       },
       {
         "reuse": 7,
-        "eis_with_dictionary": 131.44458011722597,
-        "eis_without": 124.84122287789006,
-        "delta": -6.603357239335907,
-        "eis3_with": 157.59531897213878,
-        "eis3_without": 110.76563768159292
+        "eis_with_dictionary": 132.4527130746271,
+        "eis_without": 125.74677828684925,
+        "delta": -6.705934787777849,
+        "eis3_with": 158.2462390732078,
+        "eis3_without": 111.06868900534256
       },
       {
         "reuse": 10,
-        "eis_with_dictionary": 132.3623149281493,
-        "eis_without": 124.84122287789006,
-        "delta": -7.521092050259227,
-        "eis3_with": 166.8415882647982,
-        "eis3_without": 110.76563768159292
+        "eis_with_dictionary": 133.38462916891635,
+        "eis_without": 125.74677828684925,
+        "delta": -7.637850882067099,
+        "eis3_with": 167.5713060688002,
+        "eis3_without": 111.06868900534256
       },
       {
         "reuse": 20,
-        "eis_with_dictionary": 133.44933540911566,
-        "eis_without": 124.84122287789006,
-        "delta": -8.6081125312256,
-        "eis3_with": 179.10095131869983,
-        "eis3_without": 110.76563768159292
+        "eis_with_dictionary": 134.48857595192055,
+        "eis_without": 125.74677828684925,
+        "delta": -8.741797665071303,
+        "eis3_with": 179.94211728227438,
+        "eis3_without": 111.06868900534256
       }
     ],
     "version": "EIS-v2",
@@ -327,26 +346,27 @@
       }
     },
     "eis": {
-      "value": 127.5151276191442,
+      "value": 128.46366904426742,
       "ci95": [
-        122.03820609975666,
-        133.06162333332873
+        122.88148703284621,
+        134.07055864803675
       ]
     },
     "cuj": {
       "CUJ-1": {
         "weight": 0.4,
-        "eis": 211.92605452791508,
+        "eis": 212.92410074488538,
         "ci95": [
-          204.55283379631288,
-          219.71587781810865
+          205.35535424132482,
+          220.60059173104247
         ],
         "status": "OK",
         "notes": [
           "Source: eval/dataset.json (homophones 250 + negative_control 150) x eval_checkpoint.json predictions.",
           "Audio is synthetic TTS (eval/audio); real-speech gap is unmeasured (manifest ready in eval/real_speech/manifest.json).",
           "Punctuation stripped before alignment; punctuation precision on 7,501 natural sentences is tracked in diagnostics and guardrail G2.",
-          "VAD stress robustness across SNR 0-15dB and ambient controls is tracked in eval/acoustic_robustness_results.json."
+          "VAD stress robustness across SNR 0-15dB and ambient controls is tracked in eval/acoustic_robustness_results.json.",
+          "Live JVM post-processing: JapaneseAsrArtifactSanitizer.sanitize (TV-caption bracket removal; isolates bracket cleanup from Arabic numeral normalization)."
         ]
       },
       "CUJ-2": {
@@ -366,29 +386,30 @@
       },
       "CUJ-3": {
         "weight": 0.15,
-        "eis": 126.44966884950205,
+        "eis": 126.86838729022733,
         "ci95": [
-          109.5514253268275,
-          149.95707275109064
+          109.8153863241874,
+          150.39524602477903
         ],
         "status": "OK",
         "notes": [
           "Balanced per-split character shares: jp_voice_dict=40%, en_voice_dict=20%, voice_correction=20%, jp_flick_dict=20% (replaces EIS-v1 99.3% voice / 0.7% flick skew).",
           "Explicit dictionary registration cost 12s amortised over 3 uses (jp_voice_dict, en_voice_dict positives, jp_flick_dict).",
           "voice_correction (0s registration cost; passive learning from user edits) is rate-reconstructed from eval/voice_correction_eval_results.json Method_D_FullHybrid vs Baseline.",
-          "jp_flick_dict scored with production constants (alpha=0.00, lambda_obs=0.50, gamma_user=3.00, eps=0.05)."
+          "jp_flick_dict scored with production constants (alpha=0.00, lambda_obs=0.50, gamma_user=3.00, eps=0.05).",
+          "jp_voice_dict includes live JVM JapaneseAsrArtifactSanitizer.sanitize TV-caption bracket removal."
         ]
       },
       "CUJ-4": {
         "weight": 0.1,
-        "eis": 331.61059628429774,
+        "eis": 389.99132099261556,
         "ci95": [
-          316.2512468481131,
-          347.8038352478971
+          369.13344367245986,
+          411.3519985353551
         ],
         "status": "OK",
         "notes": [
-          "English VOICE: 300 benchmark samples evaluated on NVIDIA Parakeet TDT-CTC 110M (WER 10.26%, RTF 0.0281); ITN-separated diagnostic reported separately.",
+          "English VOICE: 300 benchmark samples evaluated on NVIDIA Parakeet TDT-CTC 110M + live JVM EnglishVoicePostProcessor ITN/PnC (test WER 23.4% -> 6.41%, numbers_dates WER 60.39% -> 5.19%, RTF 0.0281).",
           "English TOUCH: 1,000 FUTO Swipe samples (discordance-preserving contingency; improved=13, degraded=5).",
           "Voice and swipe are balanced 50:50 by character share independently inside each split (zero dev->test leakage).",
           "Gap noted: QWERTY normal tap typing, spell correction, and bilingual code-switching are not yet inside EIS-v2."
@@ -398,47 +419,56 @@
     "ablations": [
       {
         "name": "予測候補なし (CUJ-2: 変換のみ)",
-        "eis": 123.12224513174213,
-        "delta": -4.392882487402062,
+        "eis": 124.00633142340686,
+        "delta": -4.457337620860557,
         "delta_ci95": [
-          -5.910239106430637,
-          -3.219532411728167
+          -6.001475852225724,
+          -3.264884891293576
         ]
       },
       {
         "name": "予測/変換 SLM OFF (CUJ-2: Mozc 単体)",
-        "eis": 126.46018271852124,
-        "delta": -1.0549449006229565,
+        "eis": 127.39303690853154,
+        "delta": -1.0706321357358775,
         "delta_ci95": [
-          -1.4756714011296879,
-          -0.6859187002708609
+          -1.4979243945026894,
+          -0.6963525489976234
         ]
       },
       {
         "name": "ユーザー辞書・修正学習なし (CUJ-3)",
-        "eis": 124.84122287789006,
-        "delta": -2.673904741254134,
+        "eis": 125.74677828684925,
+        "delta": -2.71689075741817,
         "delta_ci95": [
-          -3.863451064766849,
-          -1.4254244844293709
+          -3.9256378268981678,
+          -1.4480826138031375
+        ]
+      },
+      {
+        "name": "英語音声 ITN/PnC OFF (CUJ-4: Parakeet 生出力)",
+        "eis": 127.7229807059382,
+        "delta": -0.7406883383292211,
+        "delta_ci95": [
+          -0.8945154161605728,
+          -0.5938028802062405
         ]
       },
       {
         "name": "Swipe ContextLM OFF (CUJ-4: 空間モデルのみ)",
-        "eis": 127.4744868613614,
-        "delta": -0.0406407577827963,
+        "eis": 128.42242151007684,
+        "delta": -0.0412475341905747,
         "delta_ci95": [
-          -0.08414208324538208,
-          -0.006381115970768292
+          -0.08571703032588118,
+          -0.006476407067452783
         ]
       },
       {
         "name": "音声に辞書バイアス適用 (CUJ-1: hybrid)",
-        "eis": 128.03330451361222,
-        "delta": 0.5181768944680272,
+        "eis": 128.95280982828257,
+        "delta": 0.4891407840151487,
         "delta_ci95": [
-          0.2227346998371047,
-          0.8834971663266344
+          0.18829304920814138,
+          0.8357035301145714
         ]
       }
     ],
@@ -446,19 +476,27 @@
       "english_voice_itn": {
         "all": {
           "n": 211,
-          "eis_cpm": 366.84
+          "eis_cpm": 548.5
         },
         "numbers_dates": {
           "n": 35,
-          "eis_cpm": 223.32
+          "eis_cpm": 592.55
         },
         "excl_numbers_dates": {
           "n": 176,
-          "eis_cpm": 427.55
+          "eis_cpm": 539.63
+        },
+        "raw_all": {
+          "n": 211,
+          "eis_cpm": 366.84
+        },
+        "raw_numbers_dates": {
+          "n": 35,
+          "eis_cpm": 223.32
         },
         "lexical_all": {
           "n": 211,
-          "eis_cpm": 476.62
+          "eis_cpm": 589.14
         }
       },
       "jp_punctuation": {

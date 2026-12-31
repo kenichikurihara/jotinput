@@ -17,15 +17,25 @@ object EnglishVoicePostProcessor {
      * Normalizes whitespace and prepends a single space if [contextBefore] ends with
      * an alphanumeric character or sentence/clause punctuation without trailing whitespace.
      */
-    fun format(rawText: String, contextBefore: String = ""): String {
-        val trimmed = rawText.trim().replace(Regex("\\s+"), " ")
-        if (trimmed.isEmpty()) return ""
+    fun format(
+        rawText: String,
+        contextBefore: String = "",
+        applyItn: Boolean = true,
+        isFinal: Boolean = false
+    ): String {
+        val normalized = EnglishItnNormalizer.normalize(
+            text = rawText,
+            contextBefore = contextBefore,
+            applyItn = applyItn,
+            isFinal = isFinal
+        )
+        if (normalized.isEmpty()) return ""
 
-        if (contextBefore.isEmpty()) return trimmed
+        if (contextBefore.isEmpty()) return normalized
 
         val lastChar = contextBefore.last()
         val needsLeadingSpace = lastChar.isLetterOrDigit() || lastChar in BOUNDARY_PRECEDING_CHARS
-        return if (needsLeadingSpace) " $trimmed" else trimmed
+        return if (needsLeadingSpace) " $normalized" else normalized
     }
 
     /**
@@ -40,9 +50,16 @@ object EnglishVoicePostProcessor {
         slmCoherenceDeltaProvider: ((origSentence: String, corrSentence: String) -> Float?)? = null,
         userDictionaryEntries: List<DictionaryEntry> = emptyList(),
         wordLogFreqProvider: ((String) -> Float?)? = null,
-        suppressedPairs: Set<Pair<String, String>> = emptySet()
+        suppressedPairs: Set<Pair<String, String>> = emptySet(),
+        applyItn: Boolean = true,
+        isFinal: Boolean = false
     ): VoiceCorrectionApplyResult {
-        val baseFormatted = format(rawText, contextBefore)
+        val baseFormatted = format(
+            rawText = rawText,
+            contextBefore = contextBefore,
+            applyItn = applyItn,
+            isFinal = isFinal
+        )
         if (baseFormatted.isEmpty()) {
             return VoiceCorrectionApplyResult(baseFormatted, emptyList(), emptyList())
         }
