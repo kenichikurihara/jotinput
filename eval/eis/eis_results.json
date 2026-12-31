@@ -3,49 +3,49 @@
     "reuse_sensitivity": [
       {
         "reuse": 1,
-        "eis_with_dictionary": 117.67289196721576,
-        "eis_without": 125.98860798822801,
-        "delta": 8.31571602101225,
+        "eis_with_dictionary": 117.54045974517807,
+        "eis_without": 125.83680901694851,
+        "delta": 8.296349271770438,
         "eis3_with": 72.79260013673719,
         "eis3_without": 100.01729524007493
       },
       {
         "reuse": 3,
-        "eis_with_dictionary": 130.0500255921707,
-        "eis_without": 125.98860798822801,
-        "delta": -4.061417603942687,
+        "eis_with_dictionary": 129.88828825471114,
+        "eis_without": 125.83680901694851,
+        "delta": -4.051479237762635,
         "eis3_with": 119.82134256618146,
         "eis3_without": 100.01729524007493
       },
       {
         "reuse": 5,
-        "eis_with_dictionary": 132.84461233294408,
-        "eis_without": 125.98860798822801,
-        "delta": -6.8560043447160695,
+        "eis_with_dictionary": 132.67585381957568,
+        "eis_without": 125.83680901694851,
+        "delta": -6.839044802627171,
         "eis3_with": 137.6012035636467,
         "eis3_without": 100.01729524007493
       },
       {
         "reuse": 7,
-        "eis_with_dictionary": 134.07940040627003,
-        "eis_without": 125.98860798822801,
-        "delta": -8.090792418042014,
+        "eis_with_dictionary": 133.90749212843178,
+        "eis_without": 125.83680901694851,
+        "delta": -8.070683111483277,
         "eis3_with": 146.9461222003063,
         "eis3_without": 100.01729524007493
       },
       {
         "reuse": 10,
-        "eis_with_dictionary": 135.02066121007817,
-        "eis_without": 125.98860798822801,
-        "delta": -9.032053221850163,
+        "eis_with_dictionary": 134.84633237695616,
+        "eis_without": 125.83680901694851,
+        "delta": -9.009523360007648,
         "eis3_with": 154.83248284061264,
         "eis3_without": 100.01729524007493
       },
       {
         "reuse": 20,
-        "eis_with_dictionary": 136.13563983434108,
-        "eis_without": 125.98860798822801,
-        "delta": -10.147031846113066,
+        "eis_with_dictionary": 135.95842184468432,
+        "eis_without": 125.83680901694851,
+        "delta": -10.121612827735817,
         "eis3_with": 165.17457722615416,
         "eis3_without": 100.01729524007493
       }
@@ -82,19 +82,19 @@
       }
     },
     "eis": {
-      "value": 130.0500255921707,
+      "value": 129.88828825471114,
       "ci95": [
-        122.94199565914269,
-        137.77887068261003
+        122.75538557804613,
+        137.53362888969022
       ]
     },
     "cuj": {
       "CUJ-1": {
         "weight": 0.4,
-        "eis": 211.33892360577318,
+        "eis": 210.27517901379593,
         "ci95": [
-          200.08959546605254,
-          223.05117425852004
+          198.77377770790747,
+          222.17087401074465
         ],
         "status": "OK",
         "notes": [
@@ -102,7 +102,8 @@
           "Audio is synthetic TTS (eval/audio); real-speech gap is unmeasured (manifest ready in eval/real_speech/manifest.json).",
           "Punctuation stripped before alignment; punctuation precision on 7,501 natural sentences is tracked in diagnostics and guardrail G2.",
           "VAD stress robustness across SNR 0-15dB and ambient controls is tracked in eval/acoustic_robustness_results.json.",
-          "Live JVM post-processing: JapaneseAsrArtifactSanitizer.sanitize (TV-caption bracket removal; isolates bracket cleanup from Arabic numeral normalization)."
+          "Live JVM post-processing: JapaneseAsrArtifactSanitizer.sanitize (TV-caption bracket removal; isolates bracket cleanup from Arabic numeral normalization).",
+          "No-hotwords shipped decoding: ReazonSpeech greedy_search via AsrDecodingPolicy (eval/eis/live_jp_asr_decoding_results.json; -33% latency, +5.71 cpm on frozen test vs modified_beam_search=8)."
         ]
       },
       "CUJ-2": {
@@ -155,56 +156,56 @@
     "ablations": [
       {
         "name": "予測候補なし (CUJ-2: 変換のみ)",
-        "eis": 125.92727415597233,
-        "delta": -4.122751436198371,
+        "eis": 125.77562285745641,
+        "delta": -4.11266539725473,
         "delta_ci95": [
-          -5.61753735671499,
-          -2.8978641376880034
+          -5.622539100567337,
+          -2.917859656350373
         ]
       },
       {
         "name": "予測/変換 SLM OFF (CUJ-2: Mozc 単体)",
-        "eis": 129.09840811078598,
-        "delta": -0.9516174813847158,
+        "eis": 128.93902763028305,
+        "delta": -0.9492606244280921,
         "delta_ci95": [
-          -1.7105195551243924,
-          -0.32924826796271134
+          -1.6929658812382087,
+          -0.3283343455802452
         ]
       },
       {
         "name": "ユーザー辞書・修正学習なし (CUJ-3)",
-        "eis": 125.98860798822801,
-        "delta": -4.061417603942687,
+        "eis": 125.83680901694851,
+        "delta": -4.051479237762635,
         "delta_ci95": [
-          -6.293745963279264,
-          -1.3425030957814101
+          -6.268155632845421,
+          -1.3434306079902285
         ]
       },
       {
         "name": "英語音声 ITN/PnC OFF (CUJ-4: Parakeet 生出力)",
-        "eis": 129.17081397865658,
-        "delta": -0.8792116135141157,
+        "eis": 129.0112547788825,
+        "delta": -0.8770334758286538,
         "delta_ci95": [
-          -1.1695056781408937,
-          -0.6423888189786169
+          -1.173156545640353,
+          -0.6369895675558723
         ]
       },
       {
         "name": "Swipe ContextLM OFF (CUJ-4: 空間モデルのみ)",
-        "eis": 130.0332774572771,
-        "delta": -0.016748134893589395,
+        "eis": 129.87158174903428,
+        "delta": -0.016706505676864936,
         "delta_ci95": [
-          -0.044717819780743184,
-          0.005729039549976278
+          -0.044898060128303996,
+          0.005707105217879871
         ]
       },
       {
         "name": "音声に辞書バイアス適用 (CUJ-1: hybrid)",
         "eis": 129.8019097039767,
-        "delta": -0.24811588819400754,
+        "delta": -0.08637855073445166,
         "delta_ci95": [
-          -0.6250430464805277,
-          0.0
+          -0.7016680018167847,
+          0.5505487230571191
         ]
       }
     ],
@@ -267,49 +268,49 @@
     "reuse_sensitivity": [
       {
         "reuse": 1,
-        "eis_with_dictionary": 116.21374202582706,
-        "eis_without": 125.74677828684925,
-        "delta": 9.53303626102219,
+        "eis_with_dictionary": 116.66605684011785,
+        "eis_without": 126.27651278185736,
+        "delta": 9.610455941739517,
         "eis3_with": 74.89290478378919,
         "eis3_without": 111.06868900534256
       },
       {
         "reuse": 3,
-        "eis_with_dictionary": 128.46366904426742,
-        "eis_without": 125.74677828684925,
-        "delta": -2.71689075741817,
+        "eis_with_dictionary": 129.01659209405568,
+        "eis_without": 126.27651278185736,
+        "delta": -2.7400793121983185,
         "eis3_with": 126.86838729022733,
         "eis3_without": 111.06868900534256
       },
       {
         "reuse": 5,
-        "eis_with_dictionary": 131.23022777446164,
-        "eis_without": 125.74677828684925,
-        "delta": -5.48344948761239,
+        "eis_with_dictionary": 131.8072759527041,
+        "eis_without": 126.27651278185736,
+        "delta": -5.5307631708467255,
         "eis3_with": 147.31573525387026,
         "eis3_without": 111.06868900534256
       },
       {
         "reuse": 7,
-        "eis_with_dictionary": 132.4527130746271,
-        "eis_without": 125.74677828684925,
-        "delta": -6.705934787777849,
+        "eis_with_dictionary": 133.04058648349428,
+        "eis_without": 126.27651278185736,
+        "delta": -6.764073701636917,
         "eis3_with": 158.2462390732078,
         "eis3_without": 111.06868900534256
       },
       {
         "reuse": 10,
-        "eis_with_dictionary": 133.38462916891635,
-        "eis_without": 125.74677828684925,
-        "delta": -7.637850882067099,
+        "eis_with_dictionary": 133.98082266348004,
+        "eis_without": 126.27651278185736,
+        "delta": -7.704309881622677,
         "eis3_with": 167.5713060688002,
         "eis3_without": 111.06868900534256
       },
       {
         "reuse": 20,
-        "eis_with_dictionary": 134.48857595192055,
-        "eis_without": 125.74677828684925,
-        "delta": -8.741797665071303,
+        "eis_with_dictionary": 135.0947013994896,
+        "eis_without": 126.27651278185736,
+        "delta": -8.81818861763223,
         "eis3_with": 179.94211728227438,
         "eis3_without": 111.06868900534256
       }
@@ -346,19 +347,19 @@
       }
     },
     "eis": {
-      "value": 128.46366904426742,
+      "value": 129.01659209405568,
       "ci95": [
-        122.88148703284621,
-        134.07055864803675
+        123.31761541554421,
+        134.7867535230464
       ]
     },
     "cuj": {
       "CUJ-1": {
         "weight": 0.4,
-        "eis": 212.92410074488538,
+        "eis": 216.77365222807512,
         "ci95": [
-          205.35535424132482,
-          220.60059173104247
+          209.50406482240535,
+          224.46741358521655
         ],
         "status": "OK",
         "notes": [
@@ -366,7 +367,8 @@
           "Audio is synthetic TTS (eval/audio); real-speech gap is unmeasured (manifest ready in eval/real_speech/manifest.json).",
           "Punctuation stripped before alignment; punctuation precision on 7,501 natural sentences is tracked in diagnostics and guardrail G2.",
           "VAD stress robustness across SNR 0-15dB and ambient controls is tracked in eval/acoustic_robustness_results.json.",
-          "Live JVM post-processing: JapaneseAsrArtifactSanitizer.sanitize (TV-caption bracket removal; isolates bracket cleanup from Arabic numeral normalization)."
+          "Live JVM post-processing: JapaneseAsrArtifactSanitizer.sanitize (TV-caption bracket removal; isolates bracket cleanup from Arabic numeral normalization).",
+          "No-hotwords shipped decoding: ReazonSpeech greedy_search via AsrDecodingPolicy (eval/eis/live_jp_asr_decoding_results.json; -33% latency, +5.71 cpm on frozen test vs modified_beam_search=8)."
         ]
       },
       "CUJ-2": {
@@ -419,56 +421,56 @@
     "ablations": [
       {
         "name": "予測候補なし (CUJ-2: 変換のみ)",
-        "eis": 124.00633142340686,
-        "delta": -4.457337620860557,
+        "eis": 124.52147337317304,
+        "delta": -4.495118720882644,
         "delta_ci95": [
-          -6.001475852225724,
-          -3.264884891293576
+          -6.0504533532136975,
+          -3.290284615751432
         ]
       },
       {
         "name": "予測/変換 SLM OFF (CUJ-2: Mozc 単体)",
-        "eis": 127.39303690853154,
-        "delta": -1.0706321357358775,
+        "eis": 127.93676260059834,
+        "delta": -1.0798294934573391,
         "delta_ci95": [
-          -1.4979243945026894,
-          -0.6963525489976234
+          -1.5177736502266015,
+          -0.6985039855599666
         ]
       },
       {
         "name": "ユーザー辞書・修正学習なし (CUJ-3)",
-        "eis": 125.74677828684925,
-        "delta": -2.71689075741817,
+        "eis": 126.27651278185736,
+        "delta": -2.7400793121983185,
         "delta_ci95": [
-          -3.9256378268981678,
-          -1.4480826138031375
+          -3.957969881980773,
+          -1.4607350522064166
         ]
       },
       {
         "name": "英語音声 ITN/PnC OFF (CUJ-4: Parakeet 生出力)",
-        "eis": 127.7229807059382,
-        "delta": -0.7406883383292211,
+        "eis": 128.26953255049267,
+        "delta": -0.7470595435630116,
         "delta_ci95": [
-          -0.8945154161605728,
-          -0.5938028802062405
+          -0.9015192454105261,
+          -0.5999385970068971
         ]
       },
       {
         "name": "Swipe ContextLM OFF (CUJ-4: 空間モデルのみ)",
-        "eis": 128.42242151007684,
-        "delta": -0.0412475341905747,
+        "eis": 128.97498878455562,
+        "delta": -0.041603309500061414,
         "delta_ci95": [
-          -0.08571703032588118,
-          -0.006476407067452783
+          -0.08709130050831959,
+          -0.006504424924955288
         ]
       },
       {
         "name": "音声に辞書バイアス適用 (CUJ-1: hybrid)",
         "eis": 128.95280982828257,
-        "delta": 0.4891407840151487,
+        "delta": -0.06378226577311352,
         "delta_ci95": [
-          0.18829304920814138,
-          0.8357035301145714
+          -0.75190789269314,
+          0.5285420332806439
         ]
       }
     ],

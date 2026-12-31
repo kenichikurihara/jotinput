@@ -2,6 +2,7 @@ package com.example.myasr.context.speech.infrastructure
 
 import android.content.Context
 import android.util.Log
+import com.example.myasr.context.speech.domain.AsrDecodingPolicy
 import com.example.myasr.context.speech.domain.AsrLanguage
 import com.k2fsa.sherpa.onnx.OfflineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineNemoEncDecCtcModelConfig
@@ -14,6 +15,8 @@ class AsrManager(private val context: Context) {
     private val TAG = "AsrManager"
     private var japaneseRecognizer: OfflineRecognizer? = null
     private var englishRecognizer: OfflineRecognizer? = null
+    @Volatile
+    private var japaneseHasHotwords: Boolean = false
 
     companion object {
         // Japanese ReazonSpeech (Zipformer Transducer)
@@ -24,8 +27,6 @@ class AsrManager(private val context: Context) {
         const val JOINER_INT8 = "joiner-epoch-99-avg-1.int8.onnx"
         const val JOINER_FP32 = "joiner-epoch-99-avg-1.onnx"
         const val TOKENS = "tokens.txt"
-        private const val DEFAULT_MAX_ACTIVE_PATHS = 8
-        private const val DEFAULT_HOTWORDS_SCORE = 3.5f
 
         // English NVIDIA Parakeet TDT-CTC 110M (FastConformer NeMo CTC, CC-BY-4.0)
         const val ENGLISH_MODEL_DIR_NAME = "parakeet-en-110m"
@@ -128,15 +129,17 @@ class AsrManager(private val context: Context) {
                 )
                 // Note: when assetManager != null, hotwordsFile must not be a filesystem path.
                 // We enable "modified_beam_search" here so per-stream hotwords can be passed dynamically.
+                val assetDecoding = AsrDecodingPolicy.resolveJapanese(hasHotwords = true)
                 val config = OfflineRecognizerConfig(
                     modelConfig = modelConfig,
-                    decodingMethod = "modified_beam_search",
-                    maxActivePaths = DEFAULT_MAX_ACTIVE_PATHS,
+                    decodingMethod = assetDecoding.decodingMethod,
+                    maxActivePaths = assetDecoding.maxActivePaths,
                     hotwordsFile = "",
-                    hotwordsScore = DEFAULT_HOTWORDS_SCORE
+                    hotwordsScore = assetDecoding.hotwordsScore
                 )
                 japaneseRecognizer = OfflineRecognizer(context.assets, config)
-                Log.i(TAG, "ReazonSpeech model successfully loaded from assets with modified_beam_search")
+                japaneseHasHotwords = true
+                Log.i(TAG, "ReazonSpeech model successfully loaded from assets (${assetDecoding.decodingMethod})")
                 true
             } else if (isModelInStorage()) {
                 val dir = getStorageModelDir(AsrLanguage.JAPANESE)
@@ -144,7 +147,12 @@ class AsrManager(private val context: Context) {
                     ?: File(context.filesDir, "hotwords.txt").takeIf { it.exists() && it.length() > 0 }
                 val hasHotwords = effectiveHotwordsFile != null && effectiveHotwordsFile.exists() && effectiveHotwordsFile.length() > 0
                 val hotwordsPath = if (hasHotwords) effectiveHotwordsFile!!.absolutePath else ""
-                Log.i(TAG, "Initializing ReazonSpeech model from storage: ${dir.absolutePath} (hotwords=$hotwordsPath)")
+                val decoding = AsrDecodingPolicy.resolveJapanese(hasHotwords = hasHotwords)
+                Log.i(
+                    TAG,
+                    "Initializing ReazonSpeech model from storage: ${dir.absolutePath} " +
+                        "(method=${decoding.decodingMethod}, paths=${decoding.maxActivePaths}, hotwords=$hotwordsPath)"
+                )
                 val encoderFile = if (File(dir, ENCODER_INT8).exists()) File(dir, ENCODER_INT8) else File(dir, ENCODER_FP32)
                 val joinerFile = if (File(dir, JOINER_INT8).exists()) File(dir, JOINER_INT8) else File(dir, JOINER_FP32)
                 val decoderFile = File(dir, DECODER)
@@ -164,13 +172,14 @@ class AsrManager(private val context: Context) {
                 )
                 val config = OfflineRecognizerConfig(
                     modelConfig = modelConfig,
-                    decodingMethod = "modified_beam_search",
-                    maxActivePaths = DEFAULT_MAX_ACTIVE_PATHS,
+                    decodingMethod = decoding.decodingMethod,
+                    maxActivePaths = decoding.maxActivePaths,
                     hotwordsFile = hotwordsPath,
-                    hotwordsScore = DEFAULT_HOTWORDS_SCORE
+                    hotwordsScore = decoding.hotwordsScore
                 )
                 japaneseRecognizer = OfflineRecognizer(null, config)
-                Log.i(TAG, "ReazonSpeech model successfully loaded from storage with hotwords: $hasHotwords")
+                japaneseHasHotwords = hasHotwords
+                Log.i(TAG, "ReazonSpeech model successfully loaded from storage (method=${decoding.decodingMethod}, hotwords=$hasHotwords)")
                 true
             } else {
                 Log.w(TAG, "No ReazonSpeech model files found in assets or storage")
@@ -288,7 +297,7 @@ class AsrManager(private val context: Context) {
 
         if (samples.isEmpty()) return ""
 
-        val stream = if (language == AsrLanguage.JAPANESE && hotwords.isNotBlank()) {
+        val stream = if (language == AsrLanguage.JAPANESE && AsrDecodingPolicy.shouldPassDynamicHotwords(japaneseHasHotwords, hotwords)) {
             try {
                 Log.d(TAG, "Creating OfflineStream with dynamic hotwords (${hotwords.length} chars)")
                 rec.createStream(hotwords)
@@ -316,6 +325,7 @@ class AsrManager(private val context: Context) {
             AsrLanguage.JAPANESE -> {
                 japaneseRecognizer?.release()
                 japaneseRecognizer = null
+                japaneseHasHotwords = false
             }
             AsrLanguage.ENGLISH -> {
                 englishRecognizer?.release()
@@ -324,6 +334,7 @@ class AsrManager(private val context: Context) {
             null -> {
                 japaneseRecognizer?.release()
                 japaneseRecognizer = null
+                japaneseHasHotwords = false
                 englishRecognizer?.release()
                 englishRecognizer = null
             }

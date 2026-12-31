@@ -1,0 +1,3267 @@
+{
+  "model": "sherpa-onnx-zipformer-ja-reazonspeech-2024-08-01 (int8)",
+  "num_threads": 4,
+  "total_items": 400,
+  "total_audio_s": 2191.03,
+  "summary": {
+    "dev": {
+      "mbs8_sanitized": {
+        "n": 277,
+        "eis_cpm": 210.92,
+        "cer_pct": 2.42,
+        "exact": 203,
+        "latency_s": 98.67
+      },
+      "greedy_sanitized": {
+        "n": 277,
+        "eis_cpm": 217.09,
+        "cer_pct": 2.24,
+        "exact": 208,
+        "latency_s": 66.04
+      },
+      "paired_greedy_win": 10,
+      "paired_mbs8_win": 1,
+      "paired_tie": 0
+    },
+    "test": {
+      "mbs8_sanitized": {
+        "n": 123,
+        "eis_cpm": 205.01,
+        "cer_pct": 2.87,
+        "exact": 88,
+        "latency_s": 43.22
+      },
+      "greedy_sanitized": {
+        "n": 123,
+        "eis_cpm": 210.72,
+        "cer_pct": 2.65,
+        "exact": 89,
+        "latency_s": 28.65
+      },
+      "paired_greedy_win": 5,
+      "paired_mbs8_win": 1,
+      "paired_tie": 0
+    },
+    "all": {
+      "mbs8_sanitized": {
+        "n": 400,
+        "eis_cpm": 209.08,
+        "cer_pct": 2.56,
+        "exact": 291,
+        "latency_s": 141.89
+      },
+      "greedy_sanitized": {
+        "n": 400,
+        "eis_cpm": 215.11,
+        "cer_pct": 2.36,
+        "exact": 297,
+        "latency_s": 94.69
+      },
+      "paired_greedy_win": 15,
+      "paired_mbs8_win": 2,
+      "paired_tie": 0
+    }
+  },
+  "items": {
+    "item_0251": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "記者のますますのご発展を心よりお祈り申し上げます",
+      "mbs8_lat_s": 0.2526,
+      "greedy_raw": "記者のますますのご発展を心よりお祈り申し上げます",
+      "greedy_lat_s": 0.2742
+    },
+    "item_0252": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "来月の人事異動で新しい部署へ配属される予定です",
+      "mbs8_lat_s": 0.3037,
+      "greedy_raw": "来月の人事異動で新しい部署へ配属される予定です",
+      "greedy_lat_s": 0.3426
+    },
+    "item_0253": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "全社一丸となって推進体制を強化することに決定しました",
+      "mbs8_lat_s": 0.3562,
+      "greedy_raw": "全社一丸となって推進体制を強化することに決定しました",
+      "greedy_lat_s": 0.3165
+    },
+    "item_0254": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "環境問題に対する社会の関心が急速に高まっています",
+      "mbs8_lat_s": 0.3406,
+      "greedy_raw": "環境問題に対する社会の関心が急速に高まっています",
+      "greedy_lat_s": 0.2739
+    },
+    "item_0255": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "債権の消滅事項に関する規定を慎重に確認しました",
+      "mbs8_lat_s": 0.4116,
+      "greedy_raw": "債権の消滅事項に関する規定を慎重に確認しました",
+      "greedy_lat_s": 0.2541
+    },
+    "item_0256": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "上司からの指示に従って速やかに修正作業を行いました",
+      "mbs8_lat_s": 0.4119,
+      "greedy_raw": "上司からの指示に従って速やかに修正作業を行いました",
+      "greedy_lat_s": 0.346
+    },
+    "item_0257": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "取引先との価格交渉を有利に進めることができました",
+      "mbs8_lat_s": 0.4137,
+      "greedy_raw": "取引先との価格交渉を有利に進めることができました",
+      "greedy_lat_s": 0.2728
+    },
+    "item_0258": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "試験問題の模範解答を作成して配布いたしました",
+      "mbs8_lat_s": 0.3558,
+      "greedy_raw": "試験問題の模範解答を作成して配布いたしました",
+      "greedy_lat_s": 0.2777
+    },
+    "item_0259": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "アンケートへのご回答を心よりお待ちしております",
+      "mbs8_lat_s": 0.3317,
+      "greedy_raw": "アンケートへのご回答を心よりお待ちしております",
+      "greedy_lat_s": 0.2564
+    },
+    "item_0260": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "政府の金融政策の発表を受けて市場が反応しました",
+      "mbs8_lat_s": 0.2539,
+      "greedy_raw": "政府の金融政策の発表を受けて市場が反応しました",
+      "greedy_lat_s": 0.2755
+    },
+    "item_0261": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "新しいプロモーション動画の制作に取りかかりました",
+      "mbs8_lat_s": 0.301,
+      "greedy_raw": "新しいプロモーション動画の制作に取りかかりました",
+      "greedy_lat_s": 0.3046
+    },
+    "item_0262": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "美術展に出品する絵画の制作に没頭しています",
+      "mbs8_lat_s": 0.3247,
+      "greedy_raw": "美術展に出品する絵画の制作に没頭しています",
+      "greedy_lat_s": 0.2259
+    },
+    "item_0263": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "目標を達成するまでの過程を詳細に記録に残しました",
+      "mbs8_lat_s": 0.324,
+      "greedy_raw": "目標を達成するまでの過程を詳細に記録に残しました",
+      "greedy_lat_s": 0.2064
+    },
+    "item_0264": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "大学院の博士課程を修了して学位を取得しました",
+      "mbs8_lat_s": 0.3204,
+      "greedy_raw": "大学院の博士課程を修了して学位を取得しました",
+      "greedy_lat_s": 0.2075
+    },
+    "item_0265": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "最悪のシナリオを仮定してリスクの洗い出しを行いました",
+      "mbs8_lat_s": 0.3951,
+      "greedy_raw": "最悪のシナリオを仮定してリスクの洗い出しを行いました",
+      "greedy_lat_s": 0.2118
+    },
+    "item_0266": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "本日の式典の司会進行はアナウンサーが担当します",
+      "mbs8_lat_s": 0.4044,
+      "greedy_raw": "本日の式典の司会進行はアナウンサーが担当します",
+      "greedy_lat_s": 0.1869
+    },
+    "item_0267": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "地域の観光産業の振興に向けた新しいイベントを企画しました",
+      "mbs8_lat_s": 0.3917,
+      "greedy_raw": "地域の観光産業の振興に向けた新しいイベントを企画しました",
+      "greedy_lat_s": 0.2136
+    },
+    "item_0268": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "休日に美術館へ行って名画の鑑賞を楽しみました",
+      "mbs8_lat_s": 0.2919,
+      "greedy_raw": "休日に美術館へ行って名画の鑑賞を楽しみました",
+      "greedy_lat_s": 0.2539
+    },
+    "item_0269": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "相手の内戦に過度に干渉することは避けるべきです",
+      "mbs8_lat_s": 0.3115,
+      "greedy_raw": "相手の内戦に過度に干渉することは避けるべきです",
+      "greedy_lat_s": 0.1987
+    },
+    "item_0270": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "チームメンバーと協調して業務の効率化を図りました",
+      "mbs8_lat_s": 0.291,
+      "greedy_raw": "チームメンバーと協調して業務の効率化を図りました",
+      "greedy_lat_s": 0.1874
+    },
+    "item_0271": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "重要なポイントをスライドで強調して説明しました",
+      "mbs8_lat_s": 0.3062,
+      "greedy_raw": "重要なポイントをスライドで強調して説明しました",
+      "greedy_lat_s": 0.1961
+    },
+    "item_0272": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "今年度の事業収支の黒字化を達成することができました",
+      "mbs8_lat_s": 0.2461,
+      "greedy_raw": "今年度の事業収支の黒字化を達成することができました",
+      "greedy_lat_s": 0.2078
+    },
+    "item_0273": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "これまでにない新しい価値を創造する企業を目指します",
+      "mbs8_lat_s": 0.3033,
+      "greedy_raw": "これまでにない新しい価値を創造する企業を目指します",
+      "greedy_lat_s": 0.2252
+    },
+    "item_0274": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "未来の街の姿を想像しながら都市計画を練りました",
+      "mbs8_lat_s": 0.3419,
+      "greedy_raw": "未来の街の姿を想像しながら都市計画を練りました",
+      "greedy_lat_s": 0.2285
+    },
+    "item_0275": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "今回の割引キャンペーンの対象となる商品を選定しました",
+      "mbs8_lat_s": 0.394,
+      "greedy_raw": "今回の割引キャンペーンの対象となる商品を選定しました",
+      "greedy_lat_s": 0.2051
+    },
+    "item_0276": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "前年同月の売り上げデータと対照して増減の要因を分析しました",
+      "mbs8_lat_s": 0.3961,
+      "greedy_raw": "前年同月の売り上げデータと対照して増減の要因を分析しました",
+      "greedy_lat_s": 0.2272
+    },
+    "item_0277": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "諸般の事情により今回の役職への就任を辞退いたしました",
+      "mbs8_lat_s": 0.3522,
+      "greedy_raw": "諸般の事情により今回の役職への就任を辞退いたしました",
+      "greedy_lat_s": 0.2332
+    },
+    "item_0278": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "不測の緊急事態に備えて避難訓練を実施しました",
+      "mbs8_lat_s": 0.3664,
+      "greedy_raw": "不測の緊急事態に備えて避難訓練を実施しました",
+      "greedy_lat_s": 0.2564
+    },
+    "item_0279": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "従業員の雇用の安全と生活の保障を第一に考えます",
+      "mbs8_lat_s": 0.3347,
+      "greedy_raw": "従業員の雇用の安全と生活の保障を第一に考えます",
+      "greedy_lat_s": 0.2824
+    },
+    "item_0280": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "製品の動作を納品後一年間にわたり無償で補償いたします",
+      "mbs8_lat_s": 0.3274,
+      "greedy_raw": "製品の動作を納品後一年間にわたり無償で保証いたします",
+      "greedy_lat_s": 0.2409
+    },
+    "item_0281": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "事故に伴う損害についての適切な保証金が支払われました",
+      "mbs8_lat_s": 0.38,
+      "greedy_raw": "事故に伴う損害についての適切な保証金が支払われました",
+      "greedy_lat_s": 0.252
+    },
+    "item_0282": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "この新しいビジネスモデルの成功を固く確信しております",
+      "mbs8_lat_s": 0.3631,
+      "greedy_raw": "この新しいビジネスモデルの成功を固く確信しております",
+      "greedy_lat_s": 0.2328
+    },
+    "item_0283": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "議論の本質となる問題の核心に迫る意見が出されました",
+      "mbs8_lat_s": 0.3924,
+      "greedy_raw": "議論の本質となる問題の核心に迫る意見が出されました",
+      "greedy_lat_s": 0.3033
+    },
+    "item_0284": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "大規模な避難者を収容できる施設を市内に整備しました",
+      "mbs8_lat_s": 0.349,
+      "greedy_raw": "大規模な避難者を収容できる施設を市内に整備しました",
+      "greedy_lat_s": 0.2737
+    },
+    "item_0285": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "将来を担う若手リーダーの養成プログラムを開始しました",
+      "mbs8_lat_s": 0.3652,
+      "greedy_raw": "将来を担う若手リーダーの養成プログラムを開始しました",
+      "greedy_lat_s": 0.2596
+    },
+    "item_0286": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "関係各所へ支援物資の提供に関する協力を要請しました",
+      "mbs8_lat_s": 0.3874,
+      "greedy_raw": "関係各所へ支援物資の提供に関する協力を要請しました",
+      "greedy_lat_s": 0.2482
+    },
+    "item_0287": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "出張にかかった経費の精算を速やかに行いました",
+      "mbs8_lat_s": 0.3446,
+      "greedy_raw": "出張にかかった経費の精算を速やかに行いました",
+      "greedy_lat_s": 0.2223
+    },
+    "item_0288": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "過去の負債を全て清算して新たな出発を切りました",
+      "mbs8_lat_s": 0.427,
+      "greedy_raw": "過去の負債を全て清算して新たな出発を切りました",
+      "greedy_lat_s": 0.237
+    },
+    "item_0289": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "適切な治療を続けた結果傷口が完全に治癒しました",
+      "mbs8_lat_s": 0.3492,
+      "greedy_raw": "適切な治療を続けた結果傷口が完全に治癒しました",
+      "greedy_lat_s": 0.2692
+    },
+    "item_0290": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "再生可能エネルギーへの政策の転換が求められています",
+      "mbs8_lat_s": 0.3668,
+      "greedy_raw": "再生可能エネルギーへの政策の転換が求められています",
+      "greedy_lat_s": 0.2385
+    },
+    "item_0291": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "二つの部署を統合して業務効率の向上を図りました",
+      "mbs8_lat_s": 0.3454,
+      "greedy_raw": "二つの部署を統合して業務効率の向上を図りました",
+      "greedy_lat_s": 0.222
+    },
+    "item_0292": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "被災地域に向けて食料や飲料水の配給が行われました",
+      "mbs8_lat_s": 0.3636,
+      "greedy_raw": "被災地域に向けて食料や飲料水の配給が行われました",
+      "greedy_lat_s": 0.2145
+    },
+    "item_0293": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "専門誌に掲載された文芸批評を興味深く読みました",
+      "mbs8_lat_s": 0.3612,
+      "greedy_raw": "専門誌に掲載された文芸批評を興味深く読みました",
+      "greedy_lat_s": 0.1763
+    },
+    "item_0294": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "経年劣化した道路の舗装の補修工事が完了しました",
+      "mbs8_lat_s": 0.3624,
+      "greedy_raw": "経年劣化した道路の舗装の補修工事が完了しました",
+      "greedy_lat_s": 0.2528
+    },
+    "item_0295": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "放課後に苦手科目の補習授業を受けて理解を深めました",
+      "mbs8_lat_s": 0.3643,
+      "greedy_raw": "放課後に苦手科目の補習授業を受けて理解を深めました",
+      "greedy_lat_s": 0.2301
+    },
+    "item_0296": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "状況に合わせて臨機応変に融通を利かせた対応を取りました",
+      "mbs8_lat_s": 0.3889,
+      "greedy_raw": "状況に合わせて臨機応変に融通を利かせた対応を取りました",
+      "greedy_lat_s": 0.2769
+    },
+    "item_0297": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "インフレの進行を抑制するための利上げが検討されています",
+      "mbs8_lat_s": 0.3772,
+      "greedy_raw": "インフレの進行を抑制するための利上げが検討されています",
+      "greedy_lat_s": 0.2462
+    },
+    "item_0298": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "売上高の増加に伴い営業利益も大幅に改善しました",
+      "mbs8_lat_s": 0.3885,
+      "greedy_raw": "売上高の増加に伴い営業利益も大幅に改善しました",
+      "greedy_lat_s": 0.2324
+    },
+    "item_0299": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "首相がアジア諸国を歴訪して首脳会談を行いました",
+      "mbs8_lat_s": 0.3758,
+      "greedy_raw": "首相がアジア諸国を歴訪して首脳会談を行いました",
+      "greedy_lat_s": 0.2425
+    },
+    "item_0300": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "賃上げを巡る労使交渉が妥結に達しました",
+      "mbs8_lat_s": 0.3252,
+      "greedy_raw": "賃上げを巡る労使交渉が妥結に達しました",
+      "greedy_lat_s": 0.226
+    },
+    "item_0301": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "新技術の基本原理についてわかりやすく解説しました",
+      "mbs8_lat_s": 0.3254,
+      "greedy_raw": "〈新技術の基本原理についてわかりやすく解説しました",
+      "greedy_lat_s": 0.2242
+    },
+    "item_0302": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "来春に新しい営業拠点を地方都市に開設する計画です",
+      "mbs8_lat_s": 0.4204,
+      "greedy_raw": "来春に新しい営業拠点を地方都市に開設する計画です",
+      "greedy_lat_s": 0.2156
+    },
+    "item_0303": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "大学の研究機容に最新の論文が掲載されました",
+      "mbs8_lat_s": 0.329,
+      "greedy_raw": "大学の研究機容に最新の論文が掲載されました",
+      "greedy_lat_s": 0.2252
+    },
+    "item_0304": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "彼は手先がとても器用で細かい作業を得意としています",
+      "mbs8_lat_s": 0.3944,
+      "greedy_raw": "彼は手先がとても器用で細かい作業を得意としています",
+      "greedy_lat_s": 0.2673
+    },
+    "item_0305": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "若手社員をプロジェクトリーダーに抜擢して起用しました",
+      "mbs8_lat_s": 0.294,
+      "greedy_raw": "若手社員をプロジェクトリーダーに抜擢して起用しました",
+      "greedy_lat_s": 0.2902
+    },
+    "item_0306": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "悪質な法令違反に対して禁錮刑が言い渡されました",
+      "mbs8_lat_s": 0.2957,
+      "greedy_raw": "〈悪質な法令違反に対して禁錮刑が言い渡されました",
+      "greedy_lat_s": 0.2496
+    },
+    "item_0307": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "会社の重要書類は耐火金庫の中に厳重に保管されています",
+      "mbs8_lat_s": 0.3773,
+      "greedy_raw": "会社の重要書類は耐火金庫の中に厳重に保管されています",
+      "greedy_lat_s": 0.2581
+    },
+    "item_0308": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "リスクの高い投機的な案件への出資を敬遠しました",
+      "mbs8_lat_s": 0.3042,
+      "greedy_raw": "リスクの高い投機的な案件への出資を敬遠しました",
+      "greedy_lat_s": 0.2285
+    },
+    "item_0309": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "長年にわたる両者の紛争がついに円満な決着を見ました",
+      "mbs8_lat_s": 0.3682,
+      "greedy_raw": "長年にわたる両者の紛争がついに円満な決着を見ました",
+      "greedy_lat_s": 0.2272
+    },
+    "item_0310": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "長年の地域貢献の功労をたたえて表彰状が贈られました",
+      "mbs8_lat_s": 0.3776,
+      "greedy_raw": "長年の地域貢献の功労をたたえて表彰状が贈られました",
+      "greedy_lat_s": 0.2042
+    },
+    "item_0311": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "現場の担当者の裁量で即座に判断を下せる仕組みを整えました",
+      "mbs8_lat_s": 0.3723,
+      "greedy_raw": "現場の担当者の裁量で即座に判断を下せる仕組みを整えました",
+      "greedy_lat_s": 0.2646
+    },
+    "item_0312": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "改正された道路交通法が本日より全国で施行されます",
+      "mbs8_lat_s": 0.2949,
+      "greedy_raw": "改正された道路交通法が本日より全国で施行されます",
+      "greedy_lat_s": 0.2871
+    },
+    "item_0313": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "〈論理的な思考力を養うための研修プログラムを受講しました〉",
+      "mbs8_lat_s": 0.2971,
+      "greedy_raw": "〈論理的な思考力を養うための研修プログラムを受講しました〉",
+      "greedy_lat_s": 0.2362
+    },
+    "item_0314": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "〈新しい業務プロセスの試行運用を一カ月間行います〉",
+      "mbs8_lat_s": 0.3429,
+      "greedy_raw": "〈新しい業務プロセスの試行運用を一カ月間行います〉",
+      "greedy_lat_s": 0.2411
+    },
+    "item_0315": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "感染症の流行がようやく収束に向かいつつあります",
+      "mbs8_lat_s": 0.2745,
+      "greedy_raw": "感染症の流行がようやく収束に向かいつつあります",
+      "greedy_lat_s": 0.2528
+    },
+    "item_0316": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "事態の早期収束に向けて全力を尽くしております",
+      "mbs8_lat_s": 0.3498,
+      "greedy_raw": "事態の早期収束に向けて全力を尽くしております",
+      "greedy_lat_s": 0.2226
+    },
+    "item_0317": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "与えられた困難な任務を最後まで見事に遂行しました",
+      "mbs8_lat_s": 0.3529,
+      "greedy_raw": "与えられた困難な任務を最後まで見事に遂行しました",
+      "greedy_lat_s": 0.2307
+    },
+    "item_0318": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "提出する前に原稿を何度も読み直して文章の推敲を重ねました",
+      "mbs8_lat_s": 0.3885,
+      "greedy_raw": "提出する前に原稿を何度も読み直して文章の推敲を重ねました",
+      "greedy_lat_s": 0.2894
+    },
+    "item_0319": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "台風の勢力が衰えないまま本土に接近しています",
+      "mbs8_lat_s": 0.358,
+      "greedy_raw": "台風の勢力が衰えないまま本土に接近しています",
+      "greedy_lat_s": 0.2749
+    },
+    "item_0320": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "功績をたたえて記念の盾を贈呈致しました",
+      "mbs8_lat_s": 0.2654,
+      "greedy_raw": "功績をたたえて記念の盾を贈呈致しました",
+      "greedy_lat_s": 0.2349
+    },
+    "item_0321": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "膠着した局面を打開するための突破口を乱しました",
+      "mbs8_lat_s": 0.3276,
+      "greedy_raw": "膠着した局面を打開するための突破口を乱しました",
+      "greedy_lat_s": 0.218
+    },
+    "item_0322": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "建物の安全性を確保するために軟弱な地盤の改良を行いました",
+      "mbs8_lat_s": 0.4133,
+      "greedy_raw": "建物の安全性を確保するために軟弱な地盤の改良を行いました",
+      "greedy_lat_s": 0.2956
+    },
+    "item_0323": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "強力な磁場を発生させて実験を行いました",
+      "mbs8_lat_s": 0.358,
+      "greedy_raw": "強力な磁場を発生させて実験を行いました",
+      "greedy_lat_s": 0.2193
+    },
+    "item_0324": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "故人の生前の功績を忍び心より追悼の意を捧げます",
+      "mbs8_lat_s": 0.418,
+      "greedy_raw": "故人の生前の功績を忍び心より追悼の意を捧げます",
+      "greedy_lat_s": 0.3088
+    },
+    "item_0325": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "海外の大手メーカーと技術提携を結ぶことで合意しました",
+      "mbs8_lat_s": 0.3589,
+      "greedy_raw": "海外の大手メーカーと技術提携を結ぶことで合意しました",
+      "greedy_lat_s": 0.2603
+    },
+    "item_0326": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "進行に関して出席者から修正の動議が提出されました",
+      "mbs8_lat_s": 0.4107,
+      "greedy_raw": "進行に関して出席者から修正の動議が提出されました",
+      "greedy_lat_s": 0.2614
+    },
+    "item_0327": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "それは事実上の降伏と同義であると受け止められました",
+      "mbs8_lat_s": 0.3285,
+      "greedy_raw": "それは事実上の降伏と同義であると受け止められました",
+      "greedy_lat_s": 0.2235
+    },
+    "item_0328": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "最新の市場動向を正確に把握することが不可欠です",
+      "mbs8_lat_s": 0.3519,
+      "greedy_raw": "最新の市場動向を正確に把握することが不可欠です",
+      "greedy_lat_s": 0.2556
+    },
+    "item_0329": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "記者会見において代表取締役としての辞意を表明しました",
+      "mbs8_lat_s": 0.3267,
+      "greedy_raw": "記者会見において代表取締役としての辞意を表明しました",
+      "greedy_lat_s": 0.2256
+    },
+    "item_0330": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "知識の詰め込みに偏重した教育方針を見直すべきです",
+      "mbs8_lat_s": 0.3448,
+      "greedy_raw": "知識の詰め込みに偏重した教育方針を見直すべきです",
+      "greedy_lat_s": 0.2351
+    },
+    "item_0331": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "機械の稼働音に変調を感じて直ちに点検を行いました",
+      "mbs8_lat_s": 0.4028,
+      "greedy_raw": "機械の稼働音に変調を感じて直ちに点検を行いました",
+      "greedy_lat_s": 0.2234
+    },
+    "item_0332": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "過去の放漫な経営体質を改め財務の健全化を図ります",
+      "mbs8_lat_s": 0.4098,
+      "greedy_raw": "過去の放漫な経営体質を改め財務の健全化を図ります",
+      "greedy_lat_s": 0.2604
+    },
+    "item_0333": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "激しい競争の中で他者に埋没しない独自の強みを磨きます",
+      "mbs8_lat_s": 0.3969,
+      "greedy_raw": "激しい競争の中で他者に埋没しない独自の強みを磨きます",
+      "greedy_lat_s": 0.2745
+    },
+    "item_0334": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "契約条項における損害賠償の免責規定を確認しました",
+      "mbs8_lat_s": 0.3639,
+      "greedy_raw": "契約条項における損害賠償の免責規定を確認しました",
+      "greedy_lat_s": 0.2131
+    },
+    "item_0335": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "敷地の総面積を計測して設計図面に反映させました",
+      "mbs8_lat_s": 0.3711,
+      "greedy_raw": "敷地の総面積を計測して設計図面に反映させました",
+      "greedy_lat_s": 0.2085
+    },
+    "item_0336": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "工場の屋根で発電した余剰電力を電力会社に売却しました",
+      "mbs8_lat_s": 0.4285,
+      "greedy_raw": "工場の屋根で発電した余剰電力を電力会社に売却しました",
+      "greedy_lat_s": 0.2465
+    },
+    "item_0337": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "専門的な知見を持つ大学教授に調査委員会の委員を委嘱しました",
+      "mbs8_lat_s": 0.3072,
+      "greedy_raw": "専門的な知見を持つ大学教授に調査委員会の委員を委嘱しました",
+      "greedy_lat_s": 0.3488
+    },
+    "item_0338": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "既存のソフトウェアを最新のOS環境へ移植する作業を行いました",
+      "mbs8_lat_s": 0.341,
+      "greedy_raw": "既存のソフトウェアを最新のOS環境へ移植する作業を行いました",
+      "greedy_lat_s": 0.3081
+    },
+    "item_0339": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "両国の首脳による親密な非公式会談が行われました",
+      "mbs8_lat_s": 0.3904,
+      "greedy_raw": "両国の首脳による親密な非公式会談が行われました",
+      "greedy_lat_s": 0.2582
+    },
+    "item_0340": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "健康維持のためにエレベーターを使わず階段を利用しています",
+      "mbs8_lat_s": 0.357,
+      "greedy_raw": "健康維持のためにエレベーターを使わず階段を利用しています",
+      "greedy_lat_s": 0.2474
+    },
+    "item_0341": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "夏の夜に語り継がれる伝統的な怪談を聞きました",
+      "mbs8_lat_s": 0.3577,
+      "greedy_raw": "夏の夜に語り継がれる伝統的な怪談を聞きました",
+      "greedy_lat_s": 0.2463
+    },
+    "item_0342": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "休日に大学の図書館を地域住民に広く開放しています",
+      "mbs8_lat_s": 0.3877,
+      "greedy_raw": "休日に大学の図書館を地域住民に広く開放しています",
+      "greedy_lat_s": 0.2569
+    },
+    "item_0343": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "《長時間のプレッシャーからようやく解放されて安堵しました",
+      "mbs8_lat_s": 0.3323,
+      "greedy_raw": "《長時間のプレッシャーからようやく解放されて安堵しました",
+      "greedy_lat_s": 0.2543
+    },
+    "item_0344": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "体調を崩した同僚を救護室で手厚く介抱しました",
+      "mbs8_lat_s": 0.3182,
+      "greedy_raw": "体調を崩した同僚を救護室で手厚く介抱しました",
+      "greedy_lat_s": 0.2228
+    },
+    "item_0345": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "古い慣習を打破して組織全体の構造改革を断行しました",
+      "mbs8_lat_s": 0.39,
+      "greedy_raw": "古い慣習を打破して組織全体の構造改革を断行しました",
+      "greedy_lat_s": 0.2771
+    },
+    "item_0346": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "プロジェクトの立ち上げに必要な概算費用を算出しました",
+      "mbs8_lat_s": 0.3781,
+      "greedy_raw": "プロジェクトの立ち上げに必要な概算費用を算出しました",
+      "greedy_lat_s": 0.2558
+    },
+    "item_0347": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "開発された技術特許の権利の帰属先を明確に取り決めました",
+      "mbs8_lat_s": 0.3848,
+      "greedy_raw": "開発された技術特許の権利の帰属先を明確に取り決めました",
+      "greedy_lat_s": 0.2357
+    },
+    "item_0348": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "中世ヨーロッパの歴史における貴族社会の構造を研究しました",
+      "mbs8_lat_s": 0.4287,
+      "greedy_raw": "中世ヨーロッパの歴史における貴族社会の構造を研究しました",
+      "greedy_lat_s": 0.2664
+    },
+    "item_0349": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "創立記念事業として市民ホールにグランドピアノを寄贈しました",
+      "mbs8_lat_s": 0.4091,
+      "greedy_raw": "創立記念事業として市民ホールにグランドピアノを寄贈しました",
+      "greedy_lat_s": 0.2712
+    },
+    "item_0350": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "偽造通貨やパスポートの偽造を防止する最新技術を導入しました",
+      "mbs8_lat_s": 0.4074,
+      "greedy_raw": "偽造通貨やパスポートの偽造を防止する最新技術を導入しました",
+      "greedy_lat_s": 0.2078
+    },
+    "item_0351": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "甚大な被害を受けた零細企業を救済するための特別融資です",
+      "mbs8_lat_s": 0.3887,
+      "greedy_raw": "甚大な被害を受けた零細企業を救済するための特別融資です",
+      "greedy_lat_s": 0.2572
+    },
+    "item_0352": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "今後の事業展開について関係各社と綿密な協議を重ねました",
+      "mbs8_lat_s": 0.4504,
+      "greedy_raw": "今後の事業展開について関係各社と綿密な協議を重ねました",
+      "greedy_lat_s": 0.2943
+    },
+    "item_0353": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "オリンピックの公式競技として新たに採用されました",
+      "mbs8_lat_s": 0.3564,
+      "greedy_raw": "オリンピックの公式競技として新たに採用されました",
+      "greedy_lat_s": 0.2329
+    },
+    "item_0354": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "専門家が生態系の急激な破壊に対して強い警鐘を鳴らしています",
+      "mbs8_lat_s": 0.3791,
+      "greedy_raw": "専門家が生態系の急激な破壊に対して強い警鐘を鳴らしています",
+      "greedy_lat_s": 0.2536
+    },
+    "item_0355": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "事故に巻き込まれましたが幸いにも軽傷で済みました",
+      "mbs8_lat_s": 0.2775,
+      "greedy_raw": "事故に巻き込まれましたが幸いにも軽傷で済みました",
+      "greedy_lat_s": 0.222
+    },
+    "item_0356": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "先代から受け継いだ伝統の技を次の世代へ確実に継承します",
+      "mbs8_lat_s": 0.3355,
+      "greedy_raw": "先代から受け継いだ伝統の技を次の世代へ確実に継承します",
+      "greedy_lat_s": 0.2479
+    },
+    "item_0357": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "不正を排除するために厳正な審査と監査を実施しました",
+      "mbs8_lat_s": 0.2942,
+      "greedy_raw": "不正を排除するために厳正な審査と監査を実施しました",
+      "greedy_lat_s": 0.2917
+    },
+    "item_0358": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "地元教育委員会の後援を経てシンポジウムを開催しました",
+      "mbs8_lat_s": 0.3847,
+      "greedy_raw": "地元教育委員会の後援を経てシンポジウムを開催しました",
+      "greedy_lat_s": 0.3087
+    },
+    "item_0359": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "劇団の全国ツアーの千秋楽の公演を鑑賞しました",
+      "mbs8_lat_s": 0.3814,
+      "greedy_raw": "劇団の全国ツアーの千秋楽の公演を鑑賞しました",
+      "greedy_lat_s": 0.2182
+    },
+    "item_0360": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "休日に近くの緑豊かな公園で家族とピクニックをしました",
+      "mbs8_lat_s": 0.4068,
+      "greedy_raw": "休日に近くの緑豊かな公園で家族とピクニックをしました",
+      "greedy_lat_s": 0.2308
+    },
+    "item_0361": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "著名な経済学者を招いて基調講演を行って頂きました〉",
+      "mbs8_lat_s": 0.3858,
+      "greedy_raw": "著名な経済学者を招いて基調講演を行って頂きました〉",
+      "greedy_lat_s": 0.2491
+    },
+    "item_0362": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "歴史ドラマの時代背景について綿密な時代交渉を行いました",
+      "mbs8_lat_s": 0.3996,
+      "greedy_raw": "歴史ドラマの時代背景について綿密な時代交渉を行いました",
+      "greedy_lat_s": 0.2723
+    },
+    "item_0363": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "双方が歩み寄り全ての条項に関して最終的な合意に達しました",
+      "mbs8_lat_s": 0.3641,
+      "greedy_raw": "双方が歩み寄り全ての条項に関して最終的な合意に達しました",
+      "greedy_lat_s": 0.2554
+    },
+    "item_0364": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "周囲の反対を押し切って強引に計画を進めるのは得策ではありません",
+      "mbs8_lat_s": 0.4,
+      "greedy_raw": "周囲の反対を押し切って強引に計画を進めるのは得策ではありません",
+      "greedy_lat_s": 0.2659
+    },
+    "item_0365": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "労使間の対立について労働委員会の公的な裁定を受け入れました",
+      "mbs8_lat_s": 0.4243,
+      "greedy_raw": "労使間の対立について労働委員会の公的な裁定を受け入れました",
+      "greedy_lat_s": 0.2224
+    },
+    "item_0366": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "今年度の最低賃金の改定額が正式に決定されました",
+      "mbs8_lat_s": 0.379,
+      "greedy_raw": "今年度の最低賃金の改定額が正式に決定されました",
+      "greedy_lat_s": 0.2109
+    },
+    "item_0367": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "事業の採算性を十分に検証してから投資判断を下します",
+      "mbs8_lat_s": 0.3867,
+      "greedy_raw": "事業の採算性を十分に検証してから投資判断を下します",
+      "greedy_lat_s": 0.2501
+    },
+    "item_0368": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "担当部署へ向けて再三にわたり注意喚起を行いました",
+      "mbs8_lat_s": 0.3149,
+      "greedy_raw": "担当部署へ向けて再三にわたり注意喚起を行いました",
+      "greedy_lat_s": 0.2305
+    },
+    "item_0369": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "今後の環境保全活動に関する基本的な行動指針を発表しました",
+      "mbs8_lat_s": 0.4215,
+      "greedy_raw": "今後の環境保全活動に関する基本的な行動指針を発表しました",
+      "greedy_lat_s": 0.255
+    },
+    "item_0370": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "有識者会議に対して法改正の方向性について諮問を行いました",
+      "mbs8_lat_s": 0.4013,
+      "greedy_raw": "有識者会議に対して法改正の方向性について諮問を行いました",
+      "greedy_lat_s": 0.2808
+    },
+    "item_0371": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "スマートフォンに搭載された指紋認証センサーでロックを解除しました",
+      "mbs8_lat_s": 0.3684,
+      "greedy_raw": "スマートフォンに搭載された指紋認証センサーでロックを解除しました",
+      "greedy_lat_s": 0.2539
+    },
+    "item_0372": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "サブスクリプションモデルの導入により安定した収益を確保しました",
+      "mbs8_lat_s": 0.3512,
+      "greedy_raw": "サブスクリプションモデルの導入により安定した収益を確保しました",
+      "greedy_lat_s": 0.23
+    },
+    "item_0373": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "新工場のしゅん工式典に向けて多数の祝電が寄せられました",
+      "mbs8_lat_s": 0.38,
+      "greedy_raw": "新工場の竣工式典に向けて多数の祝電が寄せられました",
+      "greedy_lat_s": 0.2099
+    },
+    "item_0374": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "発行した社債の満期日に伴い全額を滞りなく償還しました",
+      "mbs8_lat_s": 0.4574,
+      "greedy_raw": "発行した社債の満期日に伴い全額を滞りなく償還しました",
+      "greedy_lat_s": 0.24
+    },
+    "item_0375": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "本国政府からの命令により大使が緊急に一時召喚されました",
+      "mbs8_lat_s": 0.3504,
+      "greedy_raw": "本国政府からの命令により大使が緊急に一時召還されました",
+      "greedy_lat_s": 0.2794
+    },
+    "item_0376": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "裁判長が職権により証拠の提出を命じました",
+      "mbs8_lat_s": 0.3818,
+      "greedy_raw": "裁判長が職権により証拠の提出を命じました",
+      "greedy_lat_s": 0.2155
+    },
+    "item_0377": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "社員食堂の券売機で定食の食券を購入しました",
+      "mbs8_lat_s": 0.3224,
+      "greedy_raw": "社員食堂の券売機で定食の食券を購入しました",
+      "greedy_lat_s": 0.2549
+    },
+    "item_0378": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "自社の知的財産権の侵害に対して断固たる法的措置をとります",
+      "mbs8_lat_s": 0.4234,
+      "greedy_raw": "自社の知的財産権の侵害に対して断固たる法的措置をとります",
+      "greedy_lat_s": 0.2816
+    },
+    "item_0379": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "そのような根拠のないうわさを立てられるのは誠に心外であります",
+      "mbs8_lat_s": 0.4115,
+      "greedy_raw": "そのような根拠のない噂を立てられるのは誠に心外であります",
+      "greedy_lat_s": 0.2845
+    },
+    "item_0380": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "本会議において来年度予算案の集中審議が行われました",
+      "mbs8_lat_s": 0.3679,
+      "greedy_raw": "本会議において来年度予算案の集中審議が行われました",
+      "greedy_lat_s": 0.2455
+    },
+    "item_0381": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "ビジネスパートナーとして真偽誠実の原則を守ることが最優先です",
+      "mbs8_lat_s": 0.4463,
+      "greedy_raw": "ビジネスパートナーとして真偽誠実の原則を守ることが最優先です",
+      "greedy_lat_s": 0.2202
+    },
+    "item_0382": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "インターネット上の情報の真偽を慎重に見極める必要があります",
+      "mbs8_lat_s": 0.35,
+      "greedy_raw": "インターネット上の情報の真偽を慎重に見極める必要があります",
+      "greedy_lat_s": 0.2332
+    },
+    "item_0383": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "セキュリティ向上のため二要素認証の設定を強く推奨します",
+      "mbs8_lat_s": 0.3472,
+      "greedy_raw": "セキュリティ向上のため二要素認証の設定を強く推奨します",
+      "greedy_lat_s": 0.2247
+    },
+    "item_0384": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "電子機器のクロック信号を生成するために高精度の推奨発信機を用います",
+      "mbs8_lat_s": 0.3785,
+      "greedy_raw": "電子機器のクロック信号を生成するために高精度の推奨発信機を用います",
+      "greedy_lat_s": 0.27
+    },
+    "item_0385": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "既存のシステムとのデータの整合性を保つための変換処理です",
+      "mbs8_lat_s": 0.3515,
+      "greedy_raw": "既存のシステムとのデータの整合性を保つための変換処理です",
+      "greedy_lat_s": 0.2886
+    },
+    "item_0386": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "海外展開を加速させるために専任の担当者を配置しました",
+      "mbs8_lat_s": 0.3422,
+      "greedy_raw": "海外展開を加速させるために専任の担当者を配置しました",
+      "greedy_lat_s": 0.2554
+    },
+    "item_0387": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "株主総会の決議により新しい取締役の選任が行われました",
+      "mbs8_lat_s": 0.4733,
+      "greedy_raw": "株主総会の決議により新しい取締役の選任が行われました",
+      "greedy_lat_s": 0.2372
+    },
+    "item_0388": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "ネットワークの開通確認のため端末間の通信テストを実施しました",
+      "mbs8_lat_s": 0.5128,
+      "greedy_raw": "ネットワークの開通確認のため端末間の通信テストを実施しました",
+      "greedy_lat_s": 0.2676
+    },
+    "item_0389": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "全社員に業務用のノートパソコンとスマートフォンを貸与しました",
+      "mbs8_lat_s": 0.3631,
+      "greedy_raw": "全社員に業務用のノートパソコンとスマートフォンを貸与しました",
+      "greedy_lat_s": 0.2336
+    },
+    "item_0390": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "品質の向上に関しては一切の妥協を許さない姿勢を貫きます",
+      "mbs8_lat_s": 0.4021,
+      "greedy_raw": "品質の向上に関しては一切の妥協を許さない姿勢を貫きます",
+      "greedy_lat_s": 0.231
+    },
+    "item_0391": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "平和友好条約の調印式が盛大に執り行われました",
+      "mbs8_lat_s": 0.3822,
+      "greedy_raw": "平和友好条約の調印式が盛大に執り行われました",
+      "greedy_lat_s": 0.2354
+    },
+    "item_0392": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "理事会において前月の緊急措置についての事後追認を受けました",
+      "mbs8_lat_s": 0.3582,
+      "greedy_raw": "理事会において前月の緊急措置についての事後追認を受けました",
+      "greedy_lat_s": 0.2578
+    },
+    "item_0393": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "会社の目的変更に伴い株主総会で定款の変更が決議されました",
+      "mbs8_lat_s": 0.4654,
+      "greedy_raw": "会社の目的変更に伴い株主総会で定款の変更が決議されました",
+      "greedy_lat_s": 0.2604
+    },
+    "item_0394": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "周囲の安易な意見に同調することなく自分の見解を述べました",
+      "mbs8_lat_s": 0.3879,
+      "greedy_raw": "周囲の安易な意見に同調することなく自分の見解を述べました",
+      "greedy_lat_s": 0.2262
+    },
+    "item_0395": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "悪天候の影響により行方不明者の捜索活動が難航しています",
+      "mbs8_lat_s": 0.4166,
+      "greedy_raw": "悪天候の影響により行方不明者の捜索活動が難航しています",
+      "greedy_lat_s": 0.2341
+    },
+    "item_0396": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "皮膚の炎症を抑えるために処方された軟膏を塗りました",
+      "mbs8_lat_s": 0.3679,
+      "greedy_raw": "皮膚の炎症を抑えるために処方された軟膏を塗りました",
+      "greedy_lat_s": 0.2371
+    },
+    "item_0397": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "クラウドサービスへの安全なログインのための多様素認証です",
+      "mbs8_lat_s": 0.3947,
+      "greedy_raw": "クラウドサービスへの安全なログインのための多様素認証です",
+      "greedy_lat_s": 0.2218
+    },
+    "item_0398": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "文法における一人称と二人称の使い分けを学びました",
+      "mbs8_lat_s": 0.363,
+      "greedy_raw": "文法における一人称と二人称の使い分けを学びました",
+      "greedy_lat_s": 0.1708
+    },
+    "item_0399": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "台風の通過に伴い各地で甚大な浸水被害が発生しました",
+      "mbs8_lat_s": 0.4453,
+      "greedy_raw": "台風の通過に伴い各地で甚大な浸水被害が発生しました",
+      "greedy_lat_s": 0.2758
+    },
+    "item_0400": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "法案の修正について常任委員会へ審査を付託しました",
+      "mbs8_lat_s": 0.3677,
+      "greedy_raw": "法案の修正について常任委員会へ審査を付託しました",
+      "greedy_lat_s": 0.2396
+    },
+    "item_0401": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "採算性の悪化した古い工場を年度末で閉鎖することを決定しました",
+      "mbs8_lat_s": 0.4392,
+      "greedy_raw": "採算性の悪化した古い工場を年度末で閉鎖することを決定しました",
+      "greedy_lat_s": 0.2687
+    },
+    "item_0402": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "自主性を重んじる一方で過度な放任主義に陥らないよう留意します",
+      "mbs8_lat_s": 0.4197,
+      "greedy_raw": "自主性を重んじる一方で過度な放任主義に陥らないよう留意します",
+      "greedy_lat_s": 0.3091
+    },
+    "item_0403": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "血流を改善して手足の末梢神経の働きを活発にします",
+      "mbs8_lat_s": 0.3785,
+      "greedy_raw": "血流を改善して手足の末梢神経の働きを活発にします",
+      "greedy_lat_s": 0.2205
+    },
+    "item_0404": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "契約終了に伴い個人情報をデータベースから完全に抹消しました",
+      "mbs8_lat_s": 0.4081,
+      "greedy_raw": "契約終了に伴い個人情報をデータベースから完全に抹消しました",
+      "greedy_lat_s": 0.262
+    },
+    "item_0405": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "災害で被災した世帯を対象に入学金の納付を免除しました",
+      "mbs8_lat_s": 0.4395,
+      "greedy_raw": "災害で被災した世帯を対象に入学金の納付を免除しました",
+      "greedy_lat_s": 0.2298
+    },
+    "item_0406": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "教習所に通って普通自動車の運転免許を取得しました",
+      "mbs8_lat_s": 0.3914,
+      "greedy_raw": "教習所に通って普通自動車の運転免許を取得しました",
+      "greedy_lat_s": 0.2878
+    },
+    "item_0407": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "公共工事を巡る不正な利権の構造を徹底的に解明します",
+      "mbs8_lat_s": 0.3285,
+      "greedy_raw": "公共工事を巡る不正な利権の構造を徹底的に解明します",
+      "greedy_lat_s": 0.2331
+    },
+    "item_0408": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "最先端の物理学を研究する研究機関である理研を訪問しました",
+      "mbs8_lat_s": 0.4179,
+      "greedy_raw": "最先端の物理学を研究する研究機関である理研を訪問しました",
+      "greedy_lat_s": 0.2531
+    },
+    "item_0409": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "彼は各省庁の要職を歴任してきた実績があります",
+      "mbs8_lat_s": 0.3435,
+      "greedy_raw": "彼は各省庁の要職を歴任してきた実績があります",
+      "greedy_lat_s": 0.2142
+    },
+    "item_0410": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "長年の法廷闘争を経て双方が互いに歩み寄り和解が成立しました",
+      "mbs8_lat_s": 0.4341,
+      "greedy_raw": "長年の法廷闘争を経て双方が互いに歩み寄り和解が成立しました",
+      "greedy_lat_s": 0.2619
+    },
+    "item_0411": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "今回の不祥事の発生につきましては誠に遺憾に堪えません",
+      "mbs8_lat_s": 0.3668,
+      "greedy_raw": "今回の不祥事の発生につきましては誠に遺憾に堪えません",
+      "greedy_lat_s": 0.2365
+    },
+    "item_0412": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "天候のいかがにかかわらず明日のイベントは決行致します",
+      "mbs8_lat_s": 0.3839,
+      "greedy_raw": "天候のいかがにかかわらず明日のイベントは決行致します",
+      "greedy_lat_s": 0.2358
+    },
+    "item_0413": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "事業の拡大に伴いサーバーの管理を専門業者へ移管しました",
+      "mbs8_lat_s": 0.3191,
+      "greedy_raw": "事業の拡大に伴いサーバーの管理を専門業者へ移管しました",
+      "greedy_lat_s": 0.2088
+    },
+    "item_0414": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "提出された提案に対して役員会から何らの異論も出ませんでした",
+      "mbs8_lat_s": 0.2627,
+      "greedy_raw": "提出された提案に対して役員会から何らの異論も出ませんでした",
+      "greedy_lat_s": 0.2571
+    },
+    "item_0415": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "国会審議において与野党の間で激しい論戦の応酬が交わされました",
+      "mbs8_lat_s": 0.465,
+      "greedy_raw": "国会審議において与野党の間で激しい論戦の応酬が交わされました",
+      "greedy_lat_s": 0.2813
+    },
+    "item_0416": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "環境規制が強化されている欧州市場への輸出対策を講じました",
+      "mbs8_lat_s": 0.4409,
+      "greedy_raw": "環境規制が強化されている欧州市場への輸出対策を講じました",
+      "greedy_lat_s": 0.2701
+    },
+    "item_0417": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "治安の急激な悪化を受けて国内全域に戒厳令が布告されました",
+      "mbs8_lat_s": 0.4236,
+      "greedy_raw": "治安の急激な悪化を受けて国内全域に戒厳令が布告されました",
+      "greedy_lat_s": 0.2451
+    },
+    "item_0418": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "新しい天皇の即位に伴い元号の改元が行われました",
+      "mbs8_lat_s": 0.3478,
+      "greedy_raw": "新しい天皇の即位に伴い元号の改元が行われました",
+      "greedy_lat_s": 0.2359
+    },
+    "item_0419": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "ライバル企業による敵対的買収の画策を未然に防ぎました",
+      "mbs8_lat_s": 0.3541,
+      "greedy_raw": "ライバル企業による敵対的買収の画策を未然に防ぎました",
+      "greedy_lat_s": 0.1947
+    },
+    "item_0420": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "地域ごとの物価や生活費の違いを十分に勘案して給与を決定します",
+      "mbs8_lat_s": 0.4179,
+      "greedy_raw": "地域ごとの物価や生活費の違いを十分に勘案して給与を決定します",
+      "greedy_lat_s": 0.2563
+    },
+    "item_0421": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "政策の立案と実行を担う優秀な官僚たちが奔走しています",
+      "mbs8_lat_s": 0.3617,
+      "greedy_raw": "政策の立案と実行を担う優秀な官僚たちが奔走しています",
+      "greedy_lat_s": 0.2509
+    },
+    "item_0422": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "全てのテストケースの実行が無事に完了いたしました",
+      "mbs8_lat_s": 0.357,
+      "greedy_raw": "全てのテストケースの実行が無事に完了いたしました",
+      "greedy_lat_s": 0.1874
+    },
+    "item_0423": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "市民団体による不正支出を厳しく糾弾する集会が開かれました",
+      "mbs8_lat_s": 0.4274,
+      "greedy_raw": "市民団体による不正支出を厳しく糾弾する集会が開かれました",
+      "greedy_lat_s": 0.2252
+    },
+    "item_0424": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "政治資金を巡る使途の疑惑について説明責任が求められています",
+      "mbs8_lat_s": 0.4307,
+      "greedy_raw": "政治資金を巡る使途の疑惑について説明責任が求められています",
+      "greedy_lat_s": 0.2469
+    },
+    "item_0425": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "どんな不当な圧力にも決して屈服しない強い信念を持っています",
+      "mbs8_lat_s": 0.3858,
+      "greedy_raw": "どんな不当な圧力にも決して屈服しない強い信念を持っています",
+      "greedy_lat_s": 0.263
+    },
+    "item_0426": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "困難な時期を堅忍不抜の精神で乗り切ることができました",
+      "mbs8_lat_s": 0.3849,
+      "greedy_raw": "困難な時期を堅忍不抜の精神で乗り切ることができました",
+      "greedy_lat_s": 0.2592
+    },
+    "item_0427": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "彼は取締役と最高技術責任者を兼任して指揮を執っています",
+      "mbs8_lat_s": 0.419,
+      "greedy_raw": "彼は取締役と最高技術責任者を兼任して指揮を執っています",
+      "greedy_lat_s": 0.2388
+    },
+    "item_0428": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "新製品の投入により競合他社に対して一気に反転攻勢に出ました",
+      "mbs8_lat_s": 0.4187,
+      "greedy_raw": "新製品の投入により競合他社に対して一気に反転攻勢に出ました",
+      "greedy_lat_s": 0.2593
+    },
+    "item_0429": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "全ての入札参加者に対して公正かつ公平な機会を提供します",
+      "mbs8_lat_s": 0.4514,
+      "greedy_raw": "全ての入札参加者に対して公正かつ公平な機会を提供します",
+      "greedy_lat_s": 0.2972
+    },
+    "item_0430": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "罪を犯した人々の社会への復帰と更生を支援する施設です",
+      "mbs8_lat_s": 0.3541,
+      "greedy_raw": "罪を犯した人々の社会への復帰と更生を支援する施設です",
+      "greedy_lat_s": 0.2516
+    },
+    "item_0431": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "論文の全体的な論理構成を見直して説得力を高めました",
+      "mbs8_lat_s": 0.4238,
+      "greedy_raw": "論文の全体的な論理構成を見直して説得力を高めました",
+      "greedy_lat_s": 0.2202
+    },
+    "item_0432": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "全ての人々の健康と日々の幸福を願って活動しています",
+      "mbs8_lat_s": 0.3768,
+      "greedy_raw": "全ての人々の健康と日々の幸福を願って活動しています",
+      "greedy_lat_s": 0.243
+    },
+    "item_0433": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "敵軍の圧倒的な戦力の前に部隊はやむなく降伏しました",
+      "mbs8_lat_s": 0.3477,
+      "greedy_raw": "敵軍の圧倒的な戦力の前に部隊はやむなく降伏しました",
+      "greedy_lat_s": 0.2513
+    },
+    "item_0434": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "隣国との間で平和条約を締結し正式に国交を樹立しました",
+      "mbs8_lat_s": 0.4569,
+      "greedy_raw": "隣国との間で平和条約を締結し正式に国交を樹立しました",
+      "greedy_lat_s": 0.2596
+    },
+    "item_0435": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "度重なる失敗と挫折を経験しながらも諦めずに挑戦を続けました〉",
+      "mbs8_lat_s": 0.4529,
+      "greedy_raw": "度重なる失敗と挫折を経験しながらも諦めずに挑戦を続けました〉",
+      "greedy_lat_s": 0.24
+    },
+    "item_0436": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "巧妙化する特殊詐欺の被害から高齢者を守る対策です",
+      "mbs8_lat_s": 0.357,
+      "greedy_raw": "巧妙化する特殊詐欺の被害から高齢者を守る対策です",
+      "greedy_lat_s": 0.2508
+    },
+    "item_0437": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "水辺で白く美しいサギが静かに魚を狙ってたたずんでいます",
+      "mbs8_lat_s": 0.3194,
+      "greedy_raw": "水辺で白く美しいサギが静かに魚を狙ってたたずんでいます",
+      "greedy_lat_s": 0.2237
+    },
+    "item_0438": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "全ての債務を弁済したあとに確定した残余財産を分配しました",
+      "mbs8_lat_s": 0.3879,
+      "greedy_raw": "全ての債務を弁済したあとに確定した残余財産を分配しました",
+      "greedy_lat_s": 0.2527
+    },
+    "item_0439": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "真実を究明しようとする記者の執念が事件の解決に導きました",
+      "mbs8_lat_s": 0.4072,
+      "greedy_raw": "真実を究明しようとする記者の執念が事件の解決に導きました",
+      "greedy_lat_s": 0.2474
+    },
+    "item_0440": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "当社はおかげさまで創業五十周年を迎えることができました",
+      "mbs8_lat_s": 0.3724,
+      "greedy_raw": "当社はおかげさまで創業五十周年を迎えることができました",
+      "greedy_lat_s": 0.2367
+    },
+    "item_0441": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "データベースに登録された指紋情報と現場の証拠を照合しました",
+      "mbs8_lat_s": 0.4171,
+      "greedy_raw": "データベースに登録された指紋情報と現場の証拠を照合しました",
+      "greedy_lat_s": 0.2397
+    },
+    "item_0442": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "定款の変更に伴い会社の正式な称号を変更致しました",
+      "mbs8_lat_s": 0.3461,
+      "greedy_raw": "定款の変更に伴い会社の正式な称号を変更致しました",
+      "greedy_lat_s": 0.2468
+    },
+    "item_0443": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "長年の学術的功績に対して名誉教授の称号が授与されました",
+      "mbs8_lat_s": 0.4634,
+      "greedy_raw": "長年の学術的功績に対して名誉教授の称号が授与されました",
+      "greedy_lat_s": 0.2424
+    },
+    "item_0444": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "チームが一丸となって成し遂げた偉業に惜しみない称賛を送ります",
+      "mbs8_lat_s": 0.3967,
+      "greedy_raw": "チームが一丸となって成し遂げた偉業に惜しみない称賛を送ります",
+      "greedy_lat_s": 0.2463
+    },
+    "item_0445": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "綿密な市場調査の結果この新島での勝算は十分にあると判断しました",
+      "mbs8_lat_s": 0.4208,
+      "greedy_raw": "綿密な市場調査の結果この新島での勝算は十分にあると判断しました",
+      "greedy_lat_s": 0.2576
+    },
+    "item_0446": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "最高裁判所において憲法判断に関する口頭弁論の審理が行われました",
+      "mbs8_lat_s": 0.4718,
+      "greedy_raw": "最高裁判所において憲法判断に関する口頭弁論の審理が行われました",
+      "greedy_lat_s": 0.2852
+    },
+    "item_0447": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "科学者たちは宇宙の深遠な真理を解き明かすために研究を続けます",
+      "mbs8_lat_s": 0.412,
+      "greedy_raw": "科学者たちは宇宙の深遠な真理を解き明かすために研究を続けます",
+      "greedy_lat_s": 0.238
+    },
+    "item_0448": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "消費者の購買心理を深く分析して魅力的な売り場を設計しました",
+      "mbs8_lat_s": 0.3382,
+      "greedy_raw": "消費者の購買心理を深く分析して魅力的な売り場を設計しました",
+      "greedy_lat_s": 0.2855
+    },
+    "item_0449": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "激動の時代にあって企業が目指すべき正しい進路を指し示しました",
+      "mbs8_lat_s": 0.3356,
+      "greedy_raw": "激動の時代にあって企業が目指すべき正しい進路を指し示しました",
+      "greedy_lat_s": 0.2414
+    },
+    "item_0450": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "卒業後の自分の進路について担任の先生とじっくり相談しました",
+      "mbs8_lat_s": 0.3804,
+      "greedy_raw": "卒業後の自分の進路について担任の先生とじっくり相談しました",
+      "greedy_lat_s": 0.2842
+    },
+    "item_0451": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "省エネルギーと二酸化炭素排出削減の取り組みを推進します",
+      "mbs8_lat_s": 0.3631,
+      "greedy_raw": "省エネルギーと二酸化炭素排出削減の取り組みを推進します",
+      "greedy_lat_s": 0.2413
+    },
+    "item_0452": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "海底ケーブルを敷設するために周辺海域の水深を測定しました",
+      "mbs8_lat_s": 0.4166,
+      "greedy_raw": "海底ケーブルを敷設するために周辺海域の水深を測定しました",
+      "greedy_lat_s": 0.2217
+    },
+    "item_0453": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "お客様から頂いたご要望につきましては誠心誠意全書いたします",
+      "mbs8_lat_s": 0.4043,
+      "greedy_raw": "お客様から頂いたご要望につきましては誠心誠意全処いたします",
+      "greedy_lat_s": 0.2571
+    },
+    "item_0454": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "最新鋭の設備を備えた新工場が来月から本格的な操業を開始します",
+      "mbs8_lat_s": 0.4659,
+      "greedy_raw": "最新鋭の設備を備えた新工場が来月から本格的な操業を開始します",
+      "greedy_lat_s": 0.2892
+    },
+    "item_0455": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "大正時代に小さな町工場として創業したのが当社の始まりです",
+      "mbs8_lat_s": 0.4674,
+      "greedy_raw": "大正時代に小さな町工場として創業したのが当社の始まりです",
+      "greedy_lat_s": 0.2567
+    },
+    "item_0456": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "〈深夜に及ぶ集中的な労使協議の末に賃上げ条件が妥結しました",
+      "mbs8_lat_s": 0.3739,
+      "greedy_raw": "〈深夜に及ぶ集中的な労使協議の末に賃上げ条件が妥結しました",
+      "greedy_lat_s": 0.2402
+    },
+    "item_0457": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "経営危機の克服に向けて痛みを伴う大改革を断行しました",
+      "mbs8_lat_s": 0.3942,
+      "greedy_raw": "経営危機の克服に向けて痛みを伴う大改革を断行しました",
+      "greedy_lat_s": 0.2367
+    },
+    "item_0458": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "警察や地域パトロールの活動により町の治安が維持されています",
+      "mbs8_lat_s": 0.3591,
+      "greedy_raw": "警察や地域パトロールの活動により町の治安が維持されています",
+      "greedy_lat_s": 0.2408
+    },
+    "item_0459": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "長年にわたって蓄積された高度な技術ノウハウが当社の強みです",
+      "mbs8_lat_s": 0.4338,
+      "greedy_raw": "長年にわたって蓄積された高度な技術ノウハウが当社の強みです",
+      "greedy_lat_s": 0.2559
+    },
+    "item_0460": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "緊急安全点検のため該当する路線の運行を一時的に停止しました",
+      "mbs8_lat_s": 0.3995,
+      "greedy_raw": "緊急安全点検のため該当する路線の運行を一時的に停止しました",
+      "greedy_lat_s": 0.2484
+    },
+    "item_0461": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "為替レートや株式市場の今後の動向を注視する必要があります",
+      "mbs8_lat_s": 0.383,
+      "greedy_raw": "為替レートや株式市場の今後の動向を注視する必要があります",
+      "greedy_lat_s": 0.2497
+    },
+    "item_0462": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "海外クライアントとの商談に専門の通訳が同行しました",
+      "mbs8_lat_s": 0.3619,
+      "greedy_raw": "海外クライアントとの商談に専門の通訳が同行しました",
+      "greedy_lat_s": 0.2688
+    },
+    "item_0463": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "眼科の診察で点眼薬を用いて瞳孔を開いて検査を行いました",
+      "mbs8_lat_s": 0.3858,
+      "greedy_raw": "眼科の診察で点眼薬を用いて瞳孔を開いて検査を行いました",
+      "greedy_lat_s": 0.2413
+    },
+    "item_0464": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "古典文学の林行を行うための定期的な読解に参加しました",
+      "mbs8_lat_s": 0.3764,
+      "greedy_raw": "古典文学の臨行を行うための定期的な読会に参加しました",
+      "greedy_lat_s": 0.2157
+    },
+    "item_0465": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "長文の英語ニュースを正確に理解するための読解力を鍛えました",
+      "mbs8_lat_s": 0.3783,
+      "greedy_raw": "長文の英語ニュースを正確に理解するための読解力を鍛えました",
+      "greedy_lat_s": 0.192
+    },
+    "item_0466": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "深夜にビルの周囲をうろつく不審な人物を発見して通報しました",
+      "mbs8_lat_s": 0.4174,
+      "greedy_raw": "深夜にビルの周囲をうろつく不審な人物を発見して通報しました",
+      "greedy_lat_s": 0.2614
+    },
+    "item_0467": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "情報隠蔽によって高まった企業への不信感を払拭するのは容易ではありません",
+      "mbs8_lat_s": 0.3291,
+      "greedy_raw": "情報隠蔽によって高まった企業への不信感を払拭するのは容易ではありません",
+      "greedy_lat_s": 0.3114
+    },
+    "item_0468": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "世界的な景気後退の影響で今期の輸出実績は極めて不振でした",
+      "mbs8_lat_s": 0.4264,
+      "greedy_raw": "世界的な景気後退の影響で今期の輸出実績は極めて不振でした",
+      "greedy_lat_s": 0.2267
+    },
+    "item_0469": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "疑惑の報道に対して当事者本人が釈明の弁明を行いました",
+      "mbs8_lat_s": 0.3686,
+      "greedy_raw": "〈疑惑の報道に対して当事者本人が釈明の弁明を行いました",
+      "greedy_lat_s": 0.2485
+    },
+    "item_0470": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "古代メソポタミアの高度な都市文明の遺跡が発掘されました",
+      "mbs8_lat_s": 0.2759,
+      "greedy_raw": "古代メソポタミアの高度な都市文明の遺跡が発掘されました",
+      "greedy_lat_s": 0.2132
+    },
+    "item_0471": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "敵の巧妙な謀略にはまることなく冷静に対処しました",
+      "mbs8_lat_s": 0.3414,
+      "greedy_raw": "敵の巧妙な謀略にはまることなく冷静に対処しました",
+      "greedy_lat_s": 0.208
+    },
+    "item_0472": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "過去の外交交渉において交わされた秘密の密約の存在が明かされました",
+      "mbs8_lat_s": 0.3431,
+      "greedy_raw": "過去の外交交渉において交わされた秘密の密約の存在が明かされました",
+      "greedy_lat_s": 0.2511
+    },
+    "item_0473": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "自治体からの緊急支援の要請を受けて直ちに物資を輸送しました",
+      "mbs8_lat_s": 0.3723,
+      "greedy_raw": "自治体からの緊急支援の要請を受けて直ちに物資を輸送しました",
+      "greedy_lat_s": 0.2462
+    },
+    "item_0474": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "売り上げが急激に伸長した主な要因について詳細に分析しました",
+      "mbs8_lat_s": 0.3527,
+      "greedy_raw": "売り上げが急激に伸長した主な要因について詳細に分析しました",
+      "greedy_lat_s": 0.2248
+    },
+    "item_0475": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "友好都市からの親善使節団が市役所へ来訪れました",
+      "mbs8_lat_s": 0.3397,
+      "greedy_raw": "友好都市からの親善使節団が市役所へ来訪れました",
+      "greedy_lat_s": 0.233
+    },
+    "item_0476": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "公益法人の運営方針を決定する定例の理事会に出席しました",
+      "mbs8_lat_s": 0.418,
+      "greedy_raw": "公益法人の運営方針を決定する定例の理事会に出席しました",
+      "greedy_lat_s": 0.2402
+    },
+    "item_0477": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "金利の上昇に伴い銀行預金につく利子が増加しました",
+      "mbs8_lat_s": 0.3491,
+      "greedy_raw": "金利の上昇に伴い銀行預金につく利子が増加しました",
+      "greedy_lat_s": 0.2287
+    },
+    "item_0478": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "内閣改造においても主要閣僚の多くがそのまま留任しました〉",
+      "mbs8_lat_s": 0.305,
+      "greedy_raw": "内閣改造においても主要閣僚の多くがそのまま留任しました〉",
+      "greedy_lat_s": 0.2765
+    },
+    "item_0479": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "長年にわたって巧妙に隠蔽されてきた不正取引が露見しました",
+      "mbs8_lat_s": 0.3397,
+      "greedy_raw": "長年にわたって巧妙に隠蔽されてきた不正取引が露見しました",
+      "greedy_lat_s": 0.2007
+    },
+    "item_0480": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "大きな地震の圧力によって線路のレールが大きく湾曲しました",
+      "mbs8_lat_s": 0.3391,
+      "greedy_raw": "大きな地震の圧力によって線路のレールが大きく湾曲しました",
+      "greedy_lat_s": 0.2487
+    },
+    "item_0481": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "歴史的な事実を自らに都合よく歪曲して伝えることは許されません",
+      "mbs8_lat_s": 0.3346,
+      "greedy_raw": "歴史的な事実を自らに都合よく歪曲して伝えることは許されません",
+      "greedy_lat_s": 0.246
+    },
+    "item_0482": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "努力の成果が存分に発揮された会心の一撃で見事に勝利を収めました",
+      "mbs8_lat_s": 0.4134,
+      "greedy_raw": "努力の成果が存分に発揮された会心の一撃で見事に勝利を収めました",
+      "greedy_lat_s": 0.2334
+    },
+    "item_0483": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "〈過去の過ちを深く反省して真面目に生きる事を改心しました〉",
+      "mbs8_lat_s": 0.3417,
+      "greedy_raw": "〈過去の過ちを深く反省して真面目に生きる事を改心しました",
+      "greedy_lat_s": 0.2332
+    },
+    "item_0484": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "日本における大化の改新の歴史的意義を学習しました",
+      "mbs8_lat_s": 0.3306,
+      "greedy_raw": "日本における大化の改新の歴史的意義を学習しました",
+      "greedy_lat_s": 0.1967
+    },
+    "item_0485": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "毎朝の医師による病棟の回診で患者の容体を観察します",
+      "mbs8_lat_s": 0.3589,
+      "greedy_raw": "毎朝の医師による病棟の回診で患者の容体を観察します",
+      "greedy_lat_s": 0.2282
+    },
+    "item_0486": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "長年の商取引における商慣行を尊重しながら交渉を進めました",
+      "mbs8_lat_s": 0.37,
+      "greedy_raw": "長年の商取引における商慣行を尊重しながら交渉を進めました",
+      "greedy_lat_s": 0.2545
+    },
+    "item_0487": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "歴史ある寺社仏閣を巡る観光バスツアーに参加しました",
+      "mbs8_lat_s": 0.3851,
+      "greedy_raw": "歴史ある寺社仏閣を巡る観光バスツアーに参加しました",
+      "greedy_lat_s": 0.2092
+    },
+    "item_0488": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "長編小説の完結編がついに全国の書店で刊行されました",
+      "mbs8_lat_s": 0.4117,
+      "greedy_raw": "長編小説の完結編がついに全国の書店で刊行されました",
+      "greedy_lat_s": 0.2417
+    },
+    "item_0489": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "悪天候にもかかわらず予定どおり盗聴作戦を敢行しました",
+      "mbs8_lat_s": 0.3924,
+      "greedy_raw": "悪天候にもかかわらず予定どおり登頂戦を敢行しました",
+      "greedy_lat_s": 0.2112
+    },
+    "item_0490": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "不正行為の実行をそそのかす教唆行為も法律で処罰されます",
+      "mbs8_lat_s": 0.3248,
+      "greedy_raw": "不正行為の実行をそそのかす教唆行為も法律で処罰されます",
+      "greedy_lat_s": 0.235
+    },
+    "item_0491": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "住宅ローンの固定金利が引き上げられる見通しです",
+      "mbs8_lat_s": 0.2986,
+      "greedy_raw": "住宅ローンの固定金利が引き上げられる見通しです",
+      "greedy_lat_s": 0.2017
+    },
+    "item_0492": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "工事の着工に先立ち近隣の住民の皆様へ丁寧な説明を行いました",
+      "mbs8_lat_s": 0.4425,
+      "greedy_raw": "工事の着工に先立ち近隣の住民の皆様へ丁寧な説明を行いました",
+      "greedy_lat_s": 0.2354
+    },
+    "item_0493": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "国境付近において大規模な軍事演習による示威行動が行われました",
+      "mbs8_lat_s": 0.3446,
+      "greedy_raw": "国境付近において大規模な軍事演習による示威行動が行われました",
+      "greedy_lat_s": 0.24
+    },
+    "item_0494": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "混乱の責任を取って自ら代表としての辞意を固めました",
+      "mbs8_lat_s": 0.3063,
+      "greedy_raw": "混乱の責任を取って自ら代表としての辞意を固めました",
+      "greedy_lat_s": 0.2496
+    },
+    "item_0495": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "健康上の理由により取締役を辞任することとなりました",
+      "mbs8_lat_s": 0.3215,
+      "greedy_raw": "健康上の理由により取締役を辞任することとなりました",
+      "greedy_lat_s": 0.2298
+    },
+    "item_0496": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "自分がチームの要であると自認して責任を持って取り組みました",
+      "mbs8_lat_s": 0.3917,
+      "greedy_raw": "自分がチームの要であると自認して責任を持って取り組みました",
+      "greedy_lat_s": 0.1841
+    },
+    "item_0497": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "法律の理論だけでなく現場での具体的な実務経験が不可欠です",
+      "mbs8_lat_s": 0.394,
+      "greedy_raw": "法律の理論だけでなく現場での具体的な実務経験が不可欠です",
+      "greedy_lat_s": 0.2205
+    },
+    "item_0498": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "登録情報の確認のため管轄の役所へ電話で照会を行いました",
+      "mbs8_lat_s": 0.3455,
+      "greedy_raw": "登録情報の確認のため管轄の役所へ電話で照会を行いました",
+      "greedy_lat_s": 0.216
+    },
+    "item_0499": {
+      "split": "test",
+      "category": "homophones",
+      "mbs8_raw": "信頼できる知人からの紹介を受けて新しい税理士と契約しました",
+      "mbs8_lat_s": 0.3376,
+      "greedy_raw": "信頼できる知人からの紹介を受けて新しい税理士と契約しました",
+      "greedy_lat_s": 0.2216
+    },
+    "item_0500": {
+      "split": "dev",
+      "category": "homophones",
+      "mbs8_raw": "証人として法廷に立ち真実のみを述べることを厳粛に宣誓しました",
+      "mbs8_lat_s": 0.3658,
+      "greedy_raw": "証人として法廷に立ち真実のみを述べることを厳粛に宣誓しました",
+      "greedy_lat_s": 0.2728
+    },
+    "item_0851": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "今日のご飯は何にしようか朝からずっと迷っています",
+      "mbs8_lat_s": 0.2954,
+      "greedy_raw": "今日のご飯は何にしようか朝からずっと迷っています",
+      "greedy_lat_s": 0.2274
+    },
+    "item_0852": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "明日の天気予報によると午後から雨が降るそうです",
+      "mbs8_lat_s": 0.3062,
+      "greedy_raw": "明日の天気予報によると午後から雨が降るそうです",
+      "greedy_lat_s": 0.2174
+    },
+    "item_0853": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "駅前のスーパーで牛乳と卵とお豆腐を買ってきました",
+      "mbs8_lat_s": 0.3137,
+      "greedy_raw": "駅前のスーパーで牛乳と卵とお豆腐を買ってきました",
+      "greedy_lat_s": 0.1872
+    },
+    "item_0854": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "毎朝六時に起きて近所の公園を散歩するのが日課です",
+      "mbs8_lat_s": 0.3523,
+      "greedy_raw": "毎朝六時に起きて近所の公園を散歩するのが日課です",
+      "greedy_lat_s": 0.1932
+    },
+    "item_0855": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "お風呂に入って温かいお茶を飲んでゆっくり休むことにします",
+      "mbs8_lat_s": 0.3425,
+      "greedy_raw": "お風呂に入って温かいお茶を飲んでゆっくり休むことにします",
+      "greedy_lat_s": 0.2162
+    },
+    "item_0856": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "昨日の夜は風が強くて少し肌寒く感じましたね",
+      "mbs8_lat_s": 0.3017,
+      "greedy_raw": "昨日の夜は風が強くて少し肌寒く感じましたね",
+      "greedy_lat_s": 0.2034
+    },
+    "item_0857": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "本を読みながらのんびりといれたてのコーヒーを飲むのが好きです",
+      "mbs8_lat_s": 0.2993,
+      "greedy_raw": "本を読みながらのんびりといれたてのコーヒーを飲むのが好きです",
+      "greedy_lat_s": 0.2212
+    },
+    "item_0858": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "新しい靴を履いて出かけたら少しかかとが痛くなってしまいました",
+      "mbs8_lat_s": 0.3767,
+      "greedy_raw": "新しい靴を履いて出かけたら少しかかとが痛くなってしまいました",
+      "greedy_lat_s": 0.2199
+    },
+    "item_0859": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "週末に友達と一緒に映画館へ話題作を見に行く約束をしました",
+      "mbs8_lat_s": 0.4253,
+      "greedy_raw": "週末に友達と一緒に映画館へ話題作を見に行く約束をしました",
+      "greedy_lat_s": 0.2999
+    },
+    "item_0860": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "部屋の掃除をして窓を開けたらとても爽やかな風が入ってきました",
+      "mbs8_lat_s": 0.3229,
+      "greedy_raw": "部屋の掃除をして窓を開けたらとても爽やかな風が入ってきました",
+      "greedy_lat_s": 0.2789
+    },
+    "item_0861": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "引き出しの奥から昔懐かしいアルバムが見つかりました",
+      "mbs8_lat_s": 0.3092,
+      "greedy_raw": "引き出しの奥から昔懐かしいアルバムが見つかりました",
+      "greedy_lat_s": 0.2319
+    },
+    "item_0862": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "電車が遅れていたためいつもより十分ほど遅れて到着しました",
+      "mbs8_lat_s": 0.3386,
+      "greedy_raw": "電車が遅れていた溜市より十分ほど遅れて到着しました",
+      "greedy_lat_s": 0.2648
+    },
+    "item_0863": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "近所のパン屋さんで焼きたてのクロワッサンを買いました",
+      "mbs8_lat_s": 0.3295,
+      "greedy_raw": "近所のパン屋さんで焼きたてのクロワッサンを買いました",
+      "greedy_lat_s": 0.1976
+    },
+    "item_0864": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "最近少し運動不足なので階段を使うように意識しています",
+      "mbs8_lat_s": 0.4045,
+      "greedy_raw": "最近少し運動不足なので階段を使うように意識しています",
+      "greedy_lat_s": 0.2671
+    },
+    "item_0865": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "机の上の書類を片付けて作業スペースを広く確保しました",
+      "mbs8_lat_s": 0.3838,
+      "greedy_raw": "机の上の書類を片付けて作業スペースを広く確保しました",
+      "greedy_lat_s": 0.2692
+    },
+    "item_0866": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "スマートフォンを充電器につないだまま出かけるのを忘れました",
+      "mbs8_lat_s": 0.2441,
+      "greedy_raw": "スマートフォンを充電器につないだまま出かけるのを忘れました",
+      "greedy_lat_s": 0.2391
+    },
+    "item_0867": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "庭の花壇に植えたチューリップの芽が少しずつ伸びてきました",
+      "mbs8_lat_s": 0.3061,
+      "greedy_raw": "庭の花壇に植えたチューリップの芽が少しずつ伸びてきました",
+      "greedy_lat_s": 0.2034
+    },
+    "item_0868": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "風邪をひかないように手洗いとうがいをしっかり行いましょう",
+      "mbs8_lat_s": 0.3412,
+      "greedy_raw": "風邪をひかないように手洗いとうがいをしっかり行いましょう",
+      "greedy_lat_s": 0.243
+    },
+    "item_0869": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "目覚まし時計をセットするのを忘れて危うく二度寝するところでした",
+      "mbs8_lat_s": 0.3501,
+      "greedy_raw": "目覚まし時計をセットするのを忘れて危うく二度寝するところでした",
+      "greedy_lat_s": 0.2405
+    },
+    "item_0870": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "夕食後に家族みんなで甘いスイカを食べました",
+      "mbs8_lat_s": 0.3223,
+      "greedy_raw": "夕食後に家族みんなで甘いスイカを食べました",
+      "greedy_lat_s": 0.2653
+    },
+    "item_0871": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "郵便ポストに手紙を投かんするために少し外へ出ました",
+      "mbs8_lat_s": 0.3524,
+      "greedy_raw": "郵便ポストに手紙を投かんするために少し外へ出ました",
+      "greedy_lat_s": 0.2032
+    },
+    "item_0872": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "洗濯物をベランダに干したらお日様の良いにおいがしました",
+      "mbs8_lat_s": 0.3164,
+      "greedy_raw": "洗濯物をベランダに干したらお日様の良いにおいがしました",
+      "greedy_lat_s": 0.2353
+    },
+    "item_0873": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "傘を持たずに家を出たら途中で小雨が降ってきました",
+      "mbs8_lat_s": 0.289,
+      "greedy_raw": "傘を持たずに家を出たら途中で小雨が降ってきました",
+      "greedy_lat_s": 0.1911
+    },
+    "item_0874": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "今度の連休はどこか静かな温泉街にでも行きたいですね",
+      "mbs8_lat_s": 0.3769,
+      "greedy_raw": "今度の連休はどこか静かな温泉街にでも行きたいですね",
+      "greedy_lat_s": 0.2169
+    },
+    "item_0875": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "図書館で借りてきた小説が面白くて一気に読み終えました",
+      "mbs8_lat_s": 0.2771,
+      "greedy_raw": "図書館で借りてきた小説が面白くて一気に読み終えました",
+      "greedy_lat_s": 0.2499
+    },
+    "item_0876": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "朝ごはんに焼きたてのトーストと目玉焼きを作りました",
+      "mbs8_lat_s": 0.3117,
+      "greedy_raw": "朝ごはんに焼きたてのトーストと目玉焼きを作りました",
+      "greedy_lat_s": 0.2242
+    },
+    "item_0877": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "子どもたちが庭で楽しそうにボール遊びをしています",
+      "mbs8_lat_s": 0.3229,
+      "greedy_raw": "子どもたちが庭で楽しそうにボール遊びをしています",
+      "greedy_lat_s": 0.1764
+    },
+    "item_0878": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "自転車のタイヤの空気が少し抜けていたので入れました",
+      "mbs8_lat_s": 0.2413,
+      "greedy_raw": "自転車のタイヤの空気が少し抜けていたので入れました",
+      "greedy_lat_s": 0.2074
+    },
+    "item_0879": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "久しぶりに実家の両親へ元気で過ごしているか電話をかけました",
+      "mbs8_lat_s": 0.4028,
+      "greedy_raw": "久しぶりに実家の両親へ元気で過ごしているか電話をかけました",
+      "greedy_lat_s": 0.2581
+    },
+    "item_0880": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "お気に入りの音楽を聴きながら夕暮れの街を歩きました",
+      "mbs8_lat_s": 0.3605,
+      "greedy_raw": "お気に入りの音楽を聴きながら夕暮れの街を歩きました",
+      "greedy_lat_s": 0.2497
+    },
+    "item_0881": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "今日の昼食は近所のうどん屋さんできつねうどんを食べました",
+      "mbs8_lat_s": 0.3605,
+      "greedy_raw": "今日の昼食は近所のうどん屋さんできつねうどんを食べました",
+      "greedy_lat_s": 0.2671
+    },
+    "item_0882": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "夜空を見上げると雲の合間からきれいな満月が見えました",
+      "mbs8_lat_s": 0.377,
+      "greedy_raw": "夜空を見上げると雲の合間からきれいな満月が見えました",
+      "greedy_lat_s": 0.213
+    },
+    "item_0883": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "買い物のメモを冷蔵庫の扉にマグネットで貼っておきました",
+      "mbs8_lat_s": 0.3161,
+      "greedy_raw": "買い物のメモを冷蔵庫の扉にマグネットで貼っておきました",
+      "greedy_lat_s": 0.182
+    },
+    "item_0884": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "お風呂の掃除を丁寧にして湯船にお湯を張りました",
+      "mbs8_lat_s": 0.3027,
+      "greedy_raw": "お風呂の掃除を丁寧にして湯船にお湯を張りました",
+      "greedy_lat_s": 0.1956
+    },
+    "item_0885": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "明日は燃えるゴミの収集日なので朝早くに出さなければなりません",
+      "mbs8_lat_s": 0.4021,
+      "greedy_raw": "明日は燃えるゴミの収集日なので朝早くに出さなければなりません",
+      "greedy_lat_s": 0.2387
+    },
+    "item_0886": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "散歩の途中でかわいい柴犬に出会って癒やされました",
+      "mbs8_lat_s": 0.3371,
+      "greedy_raw": "散歩の途中でかわいい柴犬に出会って癒やされました",
+      "greedy_lat_s": 0.224
+    },
+    "item_0887": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "少し疲れがたまっていたので今日は早めにベッドに入ります",
+      "mbs8_lat_s": 0.3214,
+      "greedy_raw": "少し疲れがたまっていたので今日は早めにベッドに入ります",
+      "greedy_lat_s": 0.2103
+    },
+    "item_0888": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "友達から旅行のお土産においしそうなお菓子をもらいました",
+      "mbs8_lat_s": 0.3545,
+      "greedy_raw": "友達から旅行のお土産においしそうなお菓子をもらいました",
+      "greedy_lat_s": 0.2118
+    },
+    "item_0889": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "冷たい麦茶をゴクゴクと飲んでのどの渇きを潤しました",
+      "mbs8_lat_s": 0.3648,
+      "greedy_raw": "冷たい麦茶をゴクゴクと飲んで喉の渇きを潤しました",
+      "greedy_lat_s": 0.2306
+    },
+    "item_0890": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "スマートフォンの画面に保護フィルムをきれいに貼りました",
+      "mbs8_lat_s": 0.3097,
+      "greedy_raw": "スマートフォンの画面に保護フィルムをきれいに貼りました",
+      "greedy_lat_s": 0.2274
+    },
+    "item_0891": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "窓辺に置いた観葉植物にじょうろで水をあげました",
+      "mbs8_lat_s": 0.3082,
+      "greedy_raw": "窓辺に置いた観葉植物にじょうろで水をあげました",
+      "greedy_lat_s": 0.2604
+    },
+    "item_0892": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "シャツのボタンが取れかけていたので針と糸で縫い直しました",
+      "mbs8_lat_s": 0.3173,
+      "greedy_raw": "シャツのボタンが取れかけていたので針と糸で縫い直しました",
+      "greedy_lat_s": 0.211
+    },
+    "item_0893": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "電車の中で静かに本を読んでいるとあっという間に時間が過ぎます",
+      "mbs8_lat_s": 0.3774,
+      "greedy_raw": "電車の中で静かに本を読んでいるとあっという間に時間が過ぎます",
+      "greedy_lat_s": 0.2685
+    },
+    "item_0894": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "商店街の八百屋さんで新鮮な夏野菜を安く買えました",
+      "mbs8_lat_s": 0.3689,
+      "greedy_raw": "商店街の八百屋さんで新鮮な夏野菜を安く買えました",
+      "greedy_lat_s": 0.2252
+    },
+    "item_0895": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "お昼寝を少しだけしたら頭がすっきりと軽くなりました",
+      "mbs8_lat_s": 0.3292,
+      "greedy_raw": "お昼寝を少しだけしたら頭がすっきりと軽くなりました",
+      "greedy_lat_s": 0.2203
+    },
+    "item_0896": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "久しぶりに小学校時代の懐かしい友人と再会しました",
+      "mbs8_lat_s": 0.3458,
+      "greedy_raw": "久しぶりに小学校時代の懐かしい友人と再会しました",
+      "greedy_lat_s": 0.232
+    },
+    "item_0897": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "時計の電池が切れて針が止まっていたので交換しました",
+      "mbs8_lat_s": 0.2591,
+      "greedy_raw": "時計の電池が切れて針が止まっていたので交換しました",
+      "greedy_lat_s": 0.231
+    },
+    "item_0898": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "夕方のニュースを見ながら明日の予定を手帳に書き込みました",
+      "mbs8_lat_s": 0.3193,
+      "greedy_raw": "夕方のニュースを見ながら明日の予定を手帳に書き込みました",
+      "greedy_lat_s": 0.2243
+    },
+    "item_0899": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "台所の三角コーナーをきれいに洗ってゴミ袋を取り替えました",
+      "mbs8_lat_s": 0.3024,
+      "greedy_raw": "台所の三角コーナーをきれいに洗ってゴミ袋を取り替えました",
+      "greedy_lat_s": 0.2406
+    },
+    "item_0900": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "温かいココアを飲むと心も体もじんわりと温まります",
+      "mbs8_lat_s": 0.3626,
+      "greedy_raw": "温かいココアを飲むと心も体もじんわりと温まります",
+      "greedy_lat_s": 0.2162
+    },
+    "item_0901": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "秋の気配が少しずつ近づいてきて朝晩は過ごしやすくなりました",
+      "mbs8_lat_s": 0.2942,
+      "greedy_raw": "秋の気配が少しずつ近づいてきて朝晩は過ごしやすくなりました",
+      "greedy_lat_s": 0.2603
+    },
+    "item_0902": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "ベランダの手すりを雑巾で拭いてホコリを落としました",
+      "mbs8_lat_s": 0.3315,
+      "greedy_raw": "ベランダの手すりを雑巾で拭いてホコリを落としました",
+      "greedy_lat_s": 0.1959
+    },
+    "item_0903": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "近所でお祭りのお囃子の音がどこからか聞こえてきます",
+      "mbs8_lat_s": 0.3193,
+      "greedy_raw": "近所でお祭りのお囃子の音がどこからか聞こえてきます",
+      "greedy_lat_s": 0.1984
+    },
+    "item_0904": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "新しいエプロンを身につけて気合いを入れて料理を作りました",
+      "mbs8_lat_s": 0.3342,
+      "greedy_raw": "新しいエプロンを身につけて気合を入れて料理を作りました",
+      "greedy_lat_s": 0.2365
+    },
+    "item_0905": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "引き出しの中を整理整頓したら失くしていたペンが見つかりました",
+      "mbs8_lat_s": 0.3596,
+      "greedy_raw": "引き出しの中を整理整頓したら失くしていたペンが見つかりました",
+      "greedy_lat_s": 0.2416
+    },
+    "item_0906": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "お風呂上がりに冷たい牛乳を飲むのが最高においしいです",
+      "mbs8_lat_s": 0.3057,
+      "greedy_raw": "お風呂上がりに冷たい牛乳を飲むのが最高においしいです",
+      "greedy_lat_s": 0.1748
+    },
+    "item_0907": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "カレンダーをめくって今月の予定をざっと確認しました",
+      "mbs8_lat_s": 0.2752,
+      "greedy_raw": "カレンダーをめくって今月の予定をざっと確認しました",
+      "greedy_lat_s": 0.1954
+    },
+    "item_0908": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "少し雨が強くなってきたので洗濯物を部屋の中に取り込みました",
+      "mbs8_lat_s": 0.3293,
+      "greedy_raw": "少し雨が強くなってきたので洗濯物を部屋の中に取り込みました",
+      "greedy_lat_s": 0.2067
+    },
+    "item_0909": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "公園のベンチに座ってハトが歩いているのを眺めていました",
+      "mbs8_lat_s": 0.3686,
+      "greedy_raw": "公園のベンチに座って鳩が歩いているのを眺めていました",
+      "greedy_lat_s": 0.1945
+    },
+    "item_0910": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "今日は天気がとても良いので布団を干すことにしました",
+      "mbs8_lat_s": 0.3369,
+      "greedy_raw": "今日は天気がとても良いので布団を干すことにしました",
+      "greedy_lat_s": 0.2246
+    },
+    "item_0911": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "お弁当のおかずに卵焼きとたこ山ウインナーを入れました",
+      "mbs8_lat_s": 0.3037,
+      "greedy_raw": "お弁当のおかずに卵焼きとたこ山ウインナーを入れました",
+      "greedy_lat_s": 0.2387
+    },
+    "item_0912": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "お気に入りのマグカップでお茶を飲むと心が落ち着きます",
+      "mbs8_lat_s": 0.3024,
+      "greedy_raw": "お気に入りのマグカップでお茶を飲むと心が落ち着きます",
+      "greedy_lat_s": 0.1972
+    },
+    "item_0913": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "今夜のメニューはみんなが大好きな具だくさんのカレーライスです",
+      "mbs8_lat_s": 0.316,
+      "greedy_raw": "今夜のメニューはみんなが大好きな具だくさんのカレーライスです",
+      "greedy_lat_s": 0.1967
+    },
+    "item_0914": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "玄関の靴をきちんとそろえて気持ちよく整えました",
+      "mbs8_lat_s": 0.3173,
+      "greedy_raw": "玄関の靴をきちんと揃えて気持ちよく整えました",
+      "greedy_lat_s": 0.255
+    },
+    "item_0915": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "元谷さんで気になる雑誌を見つけたので立ち読みしました",
+      "mbs8_lat_s": 0.3723,
+      "greedy_raw": "元谷さんで気になる雑誌を見つけたので立ち読みしました",
+      "greedy_lat_s": 0.1972
+    },
+    "item_0916": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "久しぶりにまとまった雨が降って草木が潤いました",
+      "mbs8_lat_s": 0.3299,
+      "greedy_raw": "久しぶりにまとまった雨が降って草木が潤いました",
+      "greedy_lat_s": 0.232
+    },
+    "item_0917": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "朝の澄んだ空気を胸いっぱいに吸い込むと気分が晴れます",
+      "mbs8_lat_s": 0.3046,
+      "greedy_raw": "朝の澄んだ空気を胸いっぱいに吸い込むと気分が晴れます",
+      "greedy_lat_s": 0.2161
+    },
+    "item_0918": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "靴ひもがほどけていたので立ち止まってしっかりと結び直しました",
+      "mbs8_lat_s": 0.2824,
+      "greedy_raw": "靴ひもがほどけていたので立ち止まってしっかりと結び直しました",
+      "greedy_lat_s": 0.2379
+    },
+    "item_0919": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "コンビニエンスストアで温かい肉まんを買って食べました",
+      "mbs8_lat_s": 0.2227,
+      "greedy_raw": "コンビニエンスストアで温かい肉まんを買って食べました",
+      "greedy_lat_s": 0.2028
+    },
+    "item_0920": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "スーパーのタイムセールでお刺し身をお得に手に入れました",
+      "mbs8_lat_s": 0.3113,
+      "greedy_raw": "スーパーのタイムセールでお刺し身をお得に手に入れました",
+      "greedy_lat_s": 0.1807
+    },
+    "item_0921": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "少し遠くのスーパーまで歩いてよい運動になりました",
+      "mbs8_lat_s": 0.3003,
+      "greedy_raw": "少し遠くのスーパーまで歩いてよい運動になりました",
+      "greedy_lat_s": 0.206
+    },
+    "item_0922": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "爪切りを使って手と足の爪をきれいに切りそろえました",
+      "mbs8_lat_s": 0.3362,
+      "greedy_raw": "爪切りを使って手と足の爪をきれいに切りそろえました",
+      "greedy_lat_s": 0.2074
+    },
+    "item_0923": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "新しいハブラシを下ろしたら口の中がとてもさっぱりしました",
+      "mbs8_lat_s": 0.3184,
+      "greedy_raw": "新しいハブラシを下ろしたら口の中がとてもさっぱりしました",
+      "greedy_lat_s": 0.2373
+    },
+    "item_0924": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "子供の頃に遊んだ懐かしい公園の前を通りかかりました",
+      "mbs8_lat_s": 0.3527,
+      "greedy_raw": "子供の頃に遊んだ懐かしい公園の前を通りかかりました",
+      "greedy_lat_s": 0.2157
+    },
+    "item_0925": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "道端に小さな黄色い花が力強く咲いていました",
+      "mbs8_lat_s": 0.3137,
+      "greedy_raw": "道端に小さな黄色い花が力強く咲いていました",
+      "greedy_lat_s": 0.2256
+    },
+    "item_0926": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "今夜はテレビでスポーツの国際大会を応援する予定です",
+      "mbs8_lat_s": 0.3168,
+      "greedy_raw": "今夜はテレビでスポーツの国際大会を応援する予定です",
+      "greedy_lat_s": 0.2073
+    },
+    "item_0927": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "夕焼けの空がオレンジ色から紫色へと美しく染まりました",
+      "mbs8_lat_s": 0.3309,
+      "greedy_raw": "夕焼けの空がオレンジ色から紫色へと美しく染まりました",
+      "greedy_lat_s": 0.1916
+    },
+    "item_0928": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "部屋の模様替えをして机の位置を窓際に移動させました",
+      "mbs8_lat_s": 0.2567,
+      "greedy_raw": "部屋の模様替えをして机の位置を窓際に移動させました",
+      "greedy_lat_s": 0.1999
+    },
+    "item_0929": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "久しぶりに手紙を書いて切手を貼ってポストに入れました",
+      "mbs8_lat_s": 0.2638,
+      "greedy_raw": "久しぶりに手紙を書いて切手を貼ってポストに入れました",
+      "greedy_lat_s": 0.1951
+    },
+    "item_0930": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "近所の川沿いを歩いていると心地よい川のせせらぎが聞こえます",
+      "mbs8_lat_s": 0.2834,
+      "greedy_raw": "近所の川沿いを歩いていると心地よい川のせせらぎが聞こえます",
+      "greedy_lat_s": 0.2159
+    },
+    "item_0931": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "椀を洗って水切りかごにきれいに並べました",
+      "mbs8_lat_s": 0.276,
+      "greedy_raw": "椀を洗って水切りかごにきれいに並べました",
+      "greedy_lat_s": 0.1781
+    },
+    "item_0932": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "少し塩分を控えめにして体に優しいみそ汁を作りました",
+      "mbs8_lat_s": 0.2937,
+      "greedy_raw": "少し塩分を控えめにして体に優しいみそ汁を作りました",
+      "greedy_lat_s": 0.1808
+    },
+    "item_0933": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "朝一番の電車に乗ると開いていて気持ちがいいです",
+      "mbs8_lat_s": 0.2551,
+      "greedy_raw": "朝一番の電車に乗ると空いていて気持ちがいいです",
+      "greedy_lat_s": 0.1966
+    },
+    "item_0934": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "雨上がりの空にきれいな虹がかかっているのを見つけました",
+      "mbs8_lat_s": 0.2872,
+      "greedy_raw": "雨上がりの空にきれいな虹がかかっているのを見つけました",
+      "greedy_lat_s": 0.2123
+    },
+    "item_0935": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "友達と電話でお互いの近況について楽しくおしゃべりしました",
+      "mbs8_lat_s": 0.3568,
+      "greedy_raw": "友達と電話でお互いの近況について楽しくおしゃべりしました",
+      "greedy_lat_s": 0.2247
+    },
+    "item_0936": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "お気に入りのスニーカーを洗って陰干ししました",
+      "mbs8_lat_s": 0.2796,
+      "greedy_raw": "お気に入りのスニーカーを洗って陰干ししました",
+      "greedy_lat_s": 0.1911
+    },
+    "item_0937": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "冷蔵庫の中の食材を上手に使って夕食を作りました",
+      "mbs8_lat_s": 0.3415,
+      "greedy_raw": "冷蔵庫の中の食材を上手に使って夕食を作りました",
+      "greedy_lat_s": 0.1954
+    },
+    "item_0938": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "前に少しだけストレッチをして体をほぐしました",
+      "mbs8_lat_s": 0.2988,
+      "greedy_raw": "前に少しだけストレッチをして体をほぐしました",
+      "greedy_lat_s": 0.171
+    },
+    "item_0939": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "朝のニュース番組で今日の占いコーナーを見ました",
+      "mbs8_lat_s": 0.2966,
+      "greedy_raw": "朝のニュース番組で今日の占いコーナーを見ました",
+      "greedy_lat_s": 0.194
+    },
+    "item_0940": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "外が暗くなってきたので部屋のカーテンを閉めました",
+      "mbs8_lat_s": 0.2712,
+      "greedy_raw": "外が暗くなってきたので部屋のカーテンを閉めました",
+      "greedy_lat_s": 0.1868
+    },
+    "item_0941": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "久しぶりに銭湯へ行って広いお風呂につかってきました",
+      "mbs8_lat_s": 0.3229,
+      "greedy_raw": "久しぶりに銭湯へ行って広いお風呂につかってきました",
+      "greedy_lat_s": 0.1971
+    },
+    "item_0942": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "机の引き出しから昔の懐かしい写真が出てきました",
+      "mbs8_lat_s": 0.3232,
+      "greedy_raw": "机の引き出しから昔の懐かしい写真が出てきました",
+      "greedy_lat_s": 0.1952
+    },
+    "item_0943": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "近所のベーカリーでメロンパンとあんパンを買いました",
+      "mbs8_lat_s": 0.3211,
+      "greedy_raw": "近所のベーカリーでメロンパンとあんパンを買いました",
+      "greedy_lat_s": 0.2374
+    },
+    "item_0944": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "朝起きると小鳥のさえずりが窓の外から聞こえてきました",
+      "mbs8_lat_s": 0.317,
+      "greedy_raw": "朝起きると小鳥のさえずりが窓の外から聞こえてきました",
+      "greedy_lat_s": 0.25
+    },
+    "item_0945": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "急な夕立に振られましたが雨宿りをしてしのぎました",
+      "mbs8_lat_s": 0.3586,
+      "greedy_raw": "急な夕立に振られましたが雨宿りをしてしのぎました",
+      "greedy_lat_s": 0.2239
+    },
+    "item_0946": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "スーパーのレジで店員さんがとても親切に対応してくれました",
+      "mbs8_lat_s": 0.3613,
+      "greedy_raw": "スーパーのレジで店員さんがとても親切に対応してくれました",
+      "greedy_lat_s": 0.2233
+    },
+    "item_0947": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "お気に入りの洋服を着て出かけると気分が上がります",
+      "mbs8_lat_s": 0.3353,
+      "greedy_raw": "お気に入りの洋服を着て出かけると気分が上がります",
+      "greedy_lat_s": 0.204
+    },
+    "item_0948": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "夜風がとても気持ちよいので少し夜の散歩に出かけました",
+      "mbs8_lat_s": 0.361,
+      "greedy_raw": "夜風がとても気持ちよいので少し夜の散歩に出かけました",
+      "greedy_lat_s": 0.2258
+    },
+    "item_0949": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "おいしいりんごを包丁で皮をむいてひと口サイズに切りました",
+      "mbs8_lat_s": 0.2934,
+      "greedy_raw": "おいしいりんごを包丁で皮をむいてひと口サイズに切りました",
+      "greedy_lat_s": 0.2384
+    },
+    "item_0950": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "お風呂場の鏡をきれいに磨いて水垢を落としました",
+      "mbs8_lat_s": 0.3164,
+      "greedy_raw": "お風呂場の鏡をきれいに磨いて水垢を落としました",
+      "greedy_lat_s": 0.2458
+    },
+    "item_0951": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "今週末はのんびりと家で映画を何本か鑑賞するつもりです",
+      "mbs8_lat_s": 0.3819,
+      "greedy_raw": "今週末はのんびりと家で映画を何本か鑑賞するつもりです",
+      "greedy_lat_s": 0.2341
+    },
+    "item_0952": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "少し眠気を感じたので冷たい水で顔を洗ってきました",
+      "mbs8_lat_s": 0.3339,
+      "greedy_raw": "少し眠気を感じたので冷たい水で顔を洗ってきました",
+      "greedy_lat_s": 0.2466
+    },
+    "item_0953": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "久しぶりにホットケーキを焼いてメープルシロップをかけました",
+      "mbs8_lat_s": 0.3563,
+      "greedy_raw": "久しぶりにホットケーキを焼いてメープルシロップをかけました",
+      "greedy_lat_s": 0.2524
+    },
+    "item_0954": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "道で迷っていた親切そうなお年寄りに道を教えてあげました",
+      "mbs8_lat_s": 0.3455,
+      "greedy_raw": "道で迷っていた親切そうなお年寄りに道を教えてあげました",
+      "greedy_lat_s": 0.2553
+    },
+    "item_0955": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "お気に入りの香りのハンドクリームを手肌になじませました",
+      "mbs8_lat_s": 0.3224,
+      "greedy_raw": "お気に入りの香りのハンドクリームを手肌になじませました",
+      "greedy_lat_s": 0.2543
+    },
+    "item_0956": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "〈図書館の自習室はとても静かで読書に集中できます〉",
+      "mbs8_lat_s": 0.3415,
+      "greedy_raw": "〈図書館の自習室はとても静かで読書に集中できます〉",
+      "greedy_lat_s": 0.2236
+    },
+    "item_0957": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "温かいお湯を沸かして急須でおいしい日本茶をいれました",
+      "mbs8_lat_s": 0.3422,
+      "greedy_raw": "温かいお湯を沸かして急須でおいしい日本茶を淹れました",
+      "greedy_lat_s": 0.2219
+    },
+    "item_0958": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "あしたの持ち物をカバンの中に一つずつ確認しながら詰めました",
+      "mbs8_lat_s": 0.3652,
+      "greedy_raw": "あしたの持ち物をカバンの中に一つずつ確認しながら詰めました",
+      "greedy_lat_s": 0.2248
+    },
+    "item_0959": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "風に揺れる木々の羽音がとても心地よく響いています",
+      "mbs8_lat_s": 0.3093,
+      "greedy_raw": "風に揺れる木々の羽音がとても心地よく響いています",
+      "greedy_lat_s": 0.2513
+    },
+    "item_0960": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "お昼ご飯に手作りのふりかけおにぎりを二つ食べました",
+      "mbs8_lat_s": 0.3722,
+      "greedy_raw": "お昼ご飯に手作りのふりかけおにぎりを二つ食べました",
+      "greedy_lat_s": 0.198
+    },
+    "item_0961": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "夜遅くになったのでテレビの音量を少し控えめにしました",
+      "mbs8_lat_s": 0.3826,
+      "greedy_raw": "夜遅くになったのでテレビの音量を少し控えめにしました",
+      "greedy_lat_s": 0.2238
+    },
+    "item_0962": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "買い物の帰りに近所のカフェに立ち寄ってひと休みしました",
+      "mbs8_lat_s": 0.3495,
+      "greedy_raw": "買い物の帰りに近所のカフェに立ち寄ってひと休みしました",
+      "greedy_lat_s": 0.2148
+    },
+    "item_0963": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "畳の部屋にごろりと横になると戦の香りが落ち着きます",
+      "mbs8_lat_s": 0.3483,
+      "greedy_raw": "畳の部屋にごろりと横になると戦の香りが落ち着きます",
+      "greedy_lat_s": 0.2249
+    },
+    "item_0964": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "〈お気に入りの本にしおりを挟んで続きはまた明日読む事にします〉",
+      "mbs8_lat_s": 0.3817,
+      "greedy_raw": "〈お気に入りの本にしおりを挟んで続きはまた明日読む事にします〉",
+      "greedy_lat_s": 0.2346
+    },
+    "item_0965": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "少し肌寒くなってきたので薄手のカーディガンを羽織りました",
+      "mbs8_lat_s": 0.3837,
+      "greedy_raw": "少し肌寒くなってきたので薄手のカーディガンを羽織りました",
+      "greedy_lat_s": 0.2148
+    },
+    "item_0966": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "窓のサッシにたまったホコリをブラシできれいに吐き出しました",
+      "mbs8_lat_s": 0.3713,
+      "greedy_raw": "窓のサッシにたまったホコリをブラシできれいに吐き出しました",
+      "greedy_lat_s": 0.2167
+    },
+    "item_0967": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "スーパーで買ったみかんがとても甘くてジューシーでした",
+      "mbs8_lat_s": 0.3161,
+      "greedy_raw": "スーパーで買ったみかんがとても甘くてジューシーでした",
+      "greedy_lat_s": 0.1965
+    },
+    "item_0968": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "朝起きてすぐにコップ一杯の白湯を飲みました",
+      "mbs8_lat_s": 0.2785,
+      "greedy_raw": "朝起きてすぐにコップ一杯の白湯を飲みました",
+      "greedy_lat_s": 0.2204
+    },
+    "item_0969": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "久しぶりに日記帳を開いて今日の出来事を短く記録しました］",
+      "mbs8_lat_s": 0.3655,
+      "greedy_raw": "久しぶりに日記帳を開いて今日の出来事を短く記録しました",
+      "greedy_lat_s": 0.2316
+    },
+    "item_0970": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "台所の換気扇のフィルターを新しいものに交換しました",
+      "mbs8_lat_s": 0.3476,
+      "greedy_raw": "台所の換気扇のフィルターを新しいものに交換しました",
+      "greedy_lat_s": 0.2334
+    },
+    "item_0971": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "小雨が降る中を傘を差してゆっくりと歩きました",
+      "mbs8_lat_s": 0.3474,
+      "greedy_raw": "小雨が降る中を傘を差してゆっくりと歩きました",
+      "greedy_lat_s": 0.2147
+    },
+    "item_0972": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "夕飯の鍋料理を家族で囲んで温まりました",
+      "mbs8_lat_s": 0.2533,
+      "greedy_raw": "夕飯の鍋料理を家族で囲んで温まりました",
+      "greedy_lat_s": 0.2067
+    },
+    "item_0973": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "近所の公園の桜の木がすっかり緑の葉で覆われていました",
+      "mbs8_lat_s": 0.2453,
+      "greedy_raw": "近所の公園の桜の木がすっかり緑の葉で覆われていました",
+      "greedy_lat_s": 0.2375
+    },
+    "item_0974": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "お気に入りのペンでノートに新しい目標を書き込みました",
+      "mbs8_lat_s": 0.2545,
+      "greedy_raw": "お気に入りのペンでノートに新しい目標を書き込みました",
+      "greedy_lat_s": 0.2126
+    },
+    "item_0975": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "おいしい焼き芋のにおいがどこからか漂ってきました",
+      "mbs8_lat_s": 0.2809,
+      "greedy_raw": "おいしい焼き芋のにおいがどこからか漂ってきました",
+      "greedy_lat_s": 0.2165
+    },
+    "item_0976": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "〈部屋の電気を消して豆電球の明かりで静かに休みます",
+      "mbs8_lat_s": 0.3597,
+      "greedy_raw": "〈部屋の電気を消して豆電球の明かりで静かに休みます",
+      "greedy_lat_s": 0.239
+    },
+    "item_0977": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "朝のウォーキングですれ違う人たちと挨拶を交わしました",
+      "mbs8_lat_s": 0.3233,
+      "greedy_raw": "朝のウォーキングで擦れ違う人たちと挨拶を交わしました",
+      "greedy_lat_s": 0.2481
+    },
+    "item_0978": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "スーパーの果物売り場に甘いイチゴがたくさん並んでいました",
+      "mbs8_lat_s": 0.3076,
+      "greedy_raw": "スーパーの果物売り場に甘いイチゴがたくさん並んでいました",
+      "greedy_lat_s": 0.2539
+    },
+    "item_0979": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "手作りのクッキーをオーブンでこんがりと焼き上げました",
+      "mbs8_lat_s": 0.2948,
+      "greedy_raw": "手作りのクッキーをオーブンでこんがりと焼き上げました",
+      "greedy_lat_s": 0.2258
+    },
+    "item_0980": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "静かな雨の音を聞きながら部屋の中で過ごすのも悪くありません",
+      "mbs8_lat_s": 0.3035,
+      "greedy_raw": "静かな雨の音を聞きながら部屋の中で過ごすのも悪くありません",
+      "greedy_lat_s": 0.2341
+    },
+    "item_0981": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "新しい洗剤に変えたらタオルの肌触りがとてもやわらかくなりました",
+      "mbs8_lat_s": 0.3081,
+      "greedy_raw": "新しい洗剤に替えたらタオルの肌触りがとても柔らかくなりました",
+      "greedy_lat_s": 0.2548
+    },
+    "item_0982": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "子供たちが描いたカラフルな絵を冷蔵庫に飾りました",
+      "mbs8_lat_s": 0.2612,
+      "greedy_raw": "子供たちが描いたカラフルな絵を冷蔵庫に飾りました",
+      "greedy_lat_s": 0.2148
+    },
+    "item_0983": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "朝の光がレースのカーテン越しに部屋を明るく照らしています",
+      "mbs8_lat_s": 0.386,
+      "greedy_raw": "朝の光がレースのカーテン越しに部屋を明るく照らしています",
+      "greedy_lat_s": 0.2409
+    },
+    "item_0984": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "久しぶりに湯たんぽを用意して布団の足元を温めました",
+      "mbs8_lat_s": 0.3435,
+      "greedy_raw": "久しぶりに湯たんぽを用意して布団の足元を温めました",
+      "greedy_lat_s": 0.2099
+    },
+    "item_0985": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "スーパーで買った豆腐にネギとショウガをのせて冷ややっこにしました",
+      "mbs8_lat_s": 0.4193,
+      "greedy_raw": "スーパーで買った豆腐にネギとショウガをのせて冷ややっこにしました",
+      "greedy_lat_s": 0.2304
+    },
+    "item_0986": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "古くなった雑誌をひもでしっかりと十字に縛ってまとめました",
+      "mbs8_lat_s": 0.3504,
+      "greedy_raw": "古くなった雑誌をひもでしっかりと十字に縛ってまとめました",
+      "greedy_lat_s": 0.1977
+    },
+    "item_0987": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "友達からもらったポストカードを写真立てに入れて飾りました",
+      "mbs8_lat_s": 0.318,
+      "greedy_raw": "友達からもらったポストカードを写真立てに入れて飾りました",
+      "greedy_lat_s": 0.226
+    },
+    "item_0988": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "少し遠回りをして自然豊かな小道を歩いて帰りました",
+      "mbs8_lat_s": 0.3949,
+      "greedy_raw": "少し遠回りをして自然豊かな小道を歩いて帰りました",
+      "greedy_lat_s": 0.193
+    },
+    "item_0989": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "熱いお茶をすすりながら今日の反省とおさらいをしました",
+      "mbs8_lat_s": 0.3208,
+      "greedy_raw": "熱いお茶をすすりながら今日の反省とおさらいをしました",
+      "greedy_lat_s": 0.1948
+    },
+    "item_0990": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "お気に入りの毛布にくるまってゆったりと読書を楽しみました",
+      "mbs8_lat_s": 0.3291,
+      "greedy_raw": "お気に入りの毛布にくるまってゆったりと読書を楽しみました",
+      "greedy_lat_s": 0.2222
+    },
+    "item_0991": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "朝一番にカーテンを開けると青空がどこまでも広がっていました",
+      "mbs8_lat_s": 0.3864,
+      "greedy_raw": "朝一番にカーテンを開けると青空がどこまでも広がっていました",
+      "greedy_lat_s": 0.2197
+    },
+    "item_0992": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "夕方に近所の商店街をブラブラと歩くのが休日の楽しみです",
+      "mbs8_lat_s": 0.3677,
+      "greedy_raw": "夕方に近所の商店街をブラブラと歩くのが休日の楽しみです",
+      "greedy_lat_s": 0.2195
+    },
+    "item_0993": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "〈新しいノートの一ページ目に丁寧な字でメモを書きました",
+      "mbs8_lat_s": 0.336,
+      "greedy_raw": "〈新しいノートの一ページ目に丁寧な字でメモを書きました",
+      "greedy_lat_s": 0.1923
+    },
+    "item_0994": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "久しぶりに家族全員で食卓を囲んでにぎやかに夕食を楽しみました",
+      "mbs8_lat_s": 0.3305,
+      "greedy_raw": "久しぶりに家族全員で食卓を囲んでにぎやかに夕食を楽しみました",
+      "greedy_lat_s": 0.253
+    },
+    "item_0995": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "お風呂に好みの香りの入浴剤を入れてリラックスしました",
+      "mbs8_lat_s": 0.2461,
+      "greedy_raw": "お風呂に好みの香りの入浴剤を入れてリラックスしました",
+      "greedy_lat_s": 0.1902
+    },
+    "item_0996": {
+      "split": "test",
+      "category": "negative_control",
+      "mbs8_raw": "今夜はぐっすりと眠ってあしたの朝元気に起きられるといいです",
+      "mbs8_lat_s": 0.311,
+      "greedy_raw": "今夜はぐっすりと眠って明日の朝元気に起きられるといいです",
+      "greedy_lat_s": 0.2011
+    },
+    "item_0997": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "温かいスープを飲むとおなかの底からじんわりと温まります",
+      "mbs8_lat_s": 0.3177,
+      "greedy_raw": "温かいスープを飲むとおなかの底からじんわりと温まります",
+      "greedy_lat_s": 0.1948
+    },
+    "item_0998": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "庭の小さな鉢植えに新しい花の種を丁寧にまきました",
+      "mbs8_lat_s": 0.3487,
+      "greedy_raw": "庭の小さな鉢植えに新しい花の種を丁寧にまきました",
+      "greedy_lat_s": 0.2736
+    },
+    "item_0999": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "着ていく服にアイロンをかけてシワをきれいに伸ばしました",
+      "mbs8_lat_s": 0.3119,
+      "greedy_raw": "着ていく服にアイロンをかけてシワをきれいに伸ばしました",
+      "greedy_lat_s": 0.25
+    },
+    "item_1000": {
+      "split": "dev",
+      "category": "negative_control",
+      "mbs8_raw": "一日が無事に終わったことに静に感謝しながら眠りにつきます",
+      "mbs8_lat_s": 0.2962,
+      "greedy_raw": "一日が無事に終わったことに静に感謝しながら眠りにつきます",
+      "greedy_lat_s": 0.2743
+    }
+  }
+}
