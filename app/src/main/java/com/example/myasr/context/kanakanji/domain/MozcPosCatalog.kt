@@ -9,6 +9,8 @@ object MozcPosCatalog {
 
     // Named anchor POS IDs (Mozc id.def)
     const val POS_AUX_DESU = 172
+    const val POS_AUX_MASU = 240
+    const val POS_PARTICLE_TE = 348
     const val POS_SAHEN_SURU_MASU = 1825
     const val POS_NOUN_GENERAL = 1851
     const val POS_SUFFIX_CHUU = 2003
@@ -24,6 +26,7 @@ object MozcPosCatalog {
     private const val FLAG_SAHEN_NOUN = 1 shl 6
     private const val FLAG_NOUN_RANGE = 1 shl 7
     private const val FLAG_PREFIX = 1 shl 8
+    private const val FLAG_VERB = 1 shl 9
 
     private val posFlags = IntArray(POS_SIZE).apply {
         for (id in 0 until POS_SIZE) {
@@ -32,6 +35,7 @@ object MozcPosCatalog {
             if (isSuf) mask = mask or FLAG_SUFFIX
             if (id in 29..433) mask = mask or FLAG_FUNCTIONAL
             if (id in 29..267) mask = mask or FLAG_AUXILIARY_VERB
+            if (id in 434..1840) mask = mask or FLAG_VERB
             if (id in 434..1840 || id in 2196..2590) mask = mask or FLAG_PREDICATE
             if (id in 1917..1940) mask = mask or FLAG_PROPER_NOUN
             if (id == 1841 || id in 2035..2150) mask = mask or FLAG_SAHEN_NOUN
@@ -52,6 +56,7 @@ object MozcPosCatalog {
     fun isSuffix(id: Int): Boolean = hasFlag(id, FLAG_SUFFIX)
     fun isFunctionalWord(id: Int): Boolean = hasFlag(id, FLAG_FUNCTIONAL)
     fun isAuxiliaryVerb(id: Int): Boolean = hasFlag(id, FLAG_AUXILIARY_VERB)
+    fun isVerbPos(id: Int): Boolean = hasFlag(id, FLAG_VERB)
     fun isPredicatePos(id: Int): Boolean = hasFlag(id, FLAG_PREDICATE)
     fun isProperNoun(id: Int): Boolean = hasFlag(id, FLAG_PROPER_NOUN)
     fun isSahenNoun(id: Int): Boolean = hasFlag(id, FLAG_SAHEN_NOUN)
