@@ -5,11 +5,11 @@ a10	2.303	a10:0.8889,A10:0.1111
 a2dp	1.386	A2DP:1.0000
 a4	2.565	a4:0.5833,A4:0.4167
 a5	2.565	a5:0.7500,A5:0.2500
-aa	3.761	AA:0.9268,aa:0.0732
+aa	3.784	AA:0.9286,aa:0.0714
 aaa	3.664	AAA:1.0000
 aaaa	2.398	AAAA:0.7000,aaaa:0.3000
 aaauugh	2.198	Aaauugh:1.0000
-aac	3.497	AAC:0.7500,aac:0.2500
+aac	3.555	AAC:0.7647,aac:0.2353
 aacs	2.773	AACS:1.0000
 aag	2.197	AAG:1.0000
 aalib	2.197	aalib:0.5000,AAlib:0.5000
@@ -202,7 +202,7 @@ actionpack	1.386	ActionPack:1.0000
 actionperformed	1.386	actionPerformed:1.0000
 actionresult	1.386	ActionResult:1.0000
 actionrole	2.079	ActionRole:1.0000
-actions	6.028	actions:0.9444,Actions:0.0556
+actions	6.031	actions:0.9446,Actions:0.0554
 actionscript	1.386	ActionScript:1.0000
 actiontypes	1.386	actionTypes:0.5000,ActionTypes:0.5000
 actionview	1.386	ActionView:1.0000
@@ -346,7 +346,7 @@ adress	3.367	adress:0.8571,Adress:0.1429
 adressbar	2.198	Adressbar:0.5000,adressbar:0.5000
 adrian	2.995	Adrian:1.0000
 adriatic	3.091	Adriatic:1.0000
-adrs	1.386	ADRs:1.0000
+adrs	1.504	ADRs:1.0000
 ads	4.554	ads:0.8261,ADS:0.1304,Ads:0.0435
 adsc	1.386	ADSC:1.0000
 adsense	2.944	AdSense:0.5556,Adsense:0.4444
@@ -431,7 +431,7 @@ afl	2.565	AFL:1.0000
 afl-cio	3.045	AFL-CIO:1.0000
 afm	3.219	AFM:0.8750,afm:0.1250
 afni	2.197	AFNI:1.0000
-afp	3.178	AFP:0.9565,afp:0.0435
+afp	3.219	AFP:0.9583,afp:0.0417
 africa	6.946	Africa:0.9111,AFRICA:0.0889
 african	6.595	African:0.8030,AFRICAN:0.1970
 africans	3.258	Africans:1.0000
@@ -456,9 +456,9 @@ age	7.057	age:0.9513,Age:0.0487
 aged	4.844	aged:0.9366,Aged:0.0317,AGED:0.0317
 agency	7.344	agency:0.7200,Agency:0.2800
 agenda	2.833	agenda:0.9375,Agenda:0.0625
-agent	6.948	agent:0.8490,Agent:0.1510
+agent	6.955	agent:0.8491,Agent:0.1509
 agentkube	1.504	Agentkube:1.0000
-agents	6.342	agents:0.6743,Agents:0.3257
+agents	6.365	agents:0.6817,Agents:0.3183
 agentsmesh	1.504	AgentsMesh:1.0000
 agentx	2.303	AgentX:1.0000
 ages	5.384	ages:0.7396,Ages:0.2604
@@ -506,7 +506,7 @@ ahold	2.833	Ahold:0.5000,AHOLD:0.2500,ahold:0.2500
 ahp	1.946	AHP:1.0000
 ahuramzda	1.504	Ahuramzda:1.0000
 ahv	1.386	AHV:1.0000
-ai	5.602	AI:1.0000
+ai	5.666	AI:1.0000
 aia	3.807	AIA:1.0000
 aiaa	1.609	AIAA:1.0000
 aice	2.833	AICE:1.0000
@@ -731,7 +731,7 @@ alifix	1.504	Alifix:1.0000
 align	4.382	align:0.9114,Align:0.0886
 aligner	3.784	aligner:0.8837,Aligner:0.1163
 alignitems	1.504	alignItems:1.0000
-alignment	6.363	alignment:0.9374,Alignment:0.0626
+alignment	6.365	alignment:0.9375,Alignment:0.0625
 alisma	1.504	Alisma:1.0000
 alistair	1.386	Alistair:1.0000
 alitalia	2.833	Alitalia:1.0000
@@ -985,7 +985,7 @@ analog	4.127	analog:0.7869,Analog:0.2131
 analyse	4.431	analyse:0.9518,Analyse:0.0482
 analyser	3.714	analyser:0.7500,Analyser:0.2500
 analyses	5.147	analyses:0.9357,Analyses:0.0643
-analysis	7.816	analysis:0.9047,Analysis:0.0953
+analysis	7.816	analysis:0.9048,Analysis:0.0952
 analytical	4.304	analytical:0.5342,Analytical:0.4110,ANALYTICAL:0.0548
 analytichem	2.198	ANALYTICHEM:0.5000,Analytichem:0.5000
 analytics	4.263	analytics:0.7000,Analytics:0.2429,ANALYTICS:0.0572
@@ -1004,7 +1004,6 @@ anchorage	3.136	anchorage:0.5909,Anchorage:0.4091
 anchorite	2.198	anchorite:0.5000,Anchorite:0.5000
 anchors	3.892	anchors:0.8958,Anchors:0.1042
 ancient	5.923	ancient:0.9222,Ancient:0.0778
-andagii	1.504	Andagii:1.0000
 andean	3.258	Andean:1.0000
 anders	3.258	Anders:1.0000
 andersen	3.401	Andersen:1.0000
@@ -1059,12 +1058,12 @@ angus	2.398	Angus:1.0000
 anheuser	2.565	Anheuser:1.0000
 anhui	3.367	Anhui:1.0000
 ani	2.773	ani:0.8000,ANI:0.2000
-anicraft	1.504	AniCraft:1.0000
+anicraft	1.705	AniCraft:1.0000
 anim	2.442	anim:0.8571,Anim:0.1429
 animal	6.174	animal:0.9407,Animal:0.0593
 animals	5.889	animals:0.9194,animal's:0.0445,Animals:0.0361
 animated	4.691	animated:0.9259,Animated:0.0741
-animation	5.606	animation:0.8561,Animation:0.1439
+animation	5.609	animation:0.8566,Animation:0.1434
 animator	2.565	animator:0.9167,Animator:0.0833
 anita	3.258	Anita:0.6800,ANITA:0.3200
 anixter	2.198	ANIXTER:0.5000,Anixter:0.5000
@@ -1090,7 +1089,7 @@ annotated	4.094	annotated:0.9492,Annotated:0.0508
 annotating	3.178	annotating:0.6957,Annotating:0.3043
 annotation	5.338	annotation:0.8937,Annotation:0.1063
 annotationhub	1.386	AnnotationHub:1.0000
-annotations	5.533	annotations:0.8175,Annotations:0.1825
+annotations	5.537	annotations:0.8182,Annotations:0.1818
 annouce	2.198	annouce:0.5000,ANNOUCE:0.5000
 announce	5.610	announce:0.9412,ANNOUNCE:0.0588
 announcement	3.135	announcement:0.9091,Announcement:0.0909
@@ -1121,7 +1120,7 @@ antar	2.833	Antar:1.0000
 antarctica	2.708	Antarctica:1.0000
 antares	1.386	Antares:1.0000
 antconc	1.504	AntConc:1.0000
-antenna	3.434	antenna:0.9667,Antenna:0.0333
+antenna	3.466	antenna:0.9677,Antenna:0.0323
 anthea	2.565	Anthea:1.0000
 anthem	1.386	Anthem:1.0000
 anthology	2.890	anthology:0.7647,Anthology:0.2353
@@ -1186,7 +1185,7 @@ anylist	1.504	AnyList:1.0000
 anyones	3.045	anyone's:1.0000
 anyqt	1.386	AnyQt:1.0000
 anyremote	2.197	anyRemote:0.7500,anyremote:0.2500
-anything	6.033	anything:0.9566,Anything:0.0434
+anything	6.035	anything:0.9543,Anything:0.0457
 anythingllm	1.504	AnythingLLM:1.0000
 anytone	1.609	AnyTone:0.7500,Anytone:0.2500
 anytype	2.442	Anytype:1.0000
@@ -1207,7 +1206,7 @@ aosp	2.944	AOSP:1.0000
 aot	1.946	AOT:1.0000
 ap	4.043	AP:0.9643,ap:0.0357
 apa	2.303	APA:1.0000
-apache	6.346	Apache:1.0000
+apache	6.347	Apache:1.0000
 apache2	4.060	Apache2:0.5088,apache2:0.4912
 apaches	2.639	Apaches:1.0000
 apart	4.317	apart:0.9595,Apart:0.0405
@@ -1257,7 +1256,7 @@ apophenia	2.197	Apophenia:0.8750,apophenia:0.1250
 aporetic	1.504	Aporetic:1.0000
 apostles	2.198	Apostles:0.5000,apostles:0.5000
 apostrophe	2.996	apostrophe:0.7368,Apostrophe:0.2632
-app	6.841	app:0.8817,App:0.1183
+app	6.848	app:0.8826,App:0.1174
 appalachian	2.303	Appalachian:1.0000
 appalachians	2.198	Appalachians:1.0000
 apparel	4.897	apparel:0.8496,Apparel:0.0902,APPAREL:0.0601
@@ -1286,7 +1285,7 @@ appindicator	1.609	AppIndicator:0.7500,appindicator:0.2500
 appindicators	1.386	AppIndicators:1.0000
 appl	1.609	Appl:1.0000
 applaud	3.219	applaud:0.8333,APPLAUD:0.1667
-apple	6.052	Apple:0.7806,apple:0.2194
+apple	6.055	Apple:0.7811,apple:0.2189
 appledouble	1.386	AppleDouble:1.0000
 apples	4.585	apples:0.9175,Apples:0.0413,Apple's:0.0413
 applescript	1.792	AppleScript:1.0000
@@ -1322,11 +1321,10 @@ approves	4.949	APPROVES:0.8000,approves:0.2000
 approx	2.303	approx:0.6667,Approx:0.3333
 approximate	5.094	approximate:0.9012,Approximate:0.0988
 approximation	4.369	approximation:0.7821,Approximation:0.1154,ApproximatioN:0.1026
-apps	6.227	apps:0.9525,Apps:0.0475
+apps	6.232	apps:0.9528,Apps:0.0472
 appstream	3.738	AppStream:1.0000
 apptainer	1.792	Apptainer:0.8000,apptainer:0.2000
 apptamer	1.504	AppTamer:1.0000
-apptivate	1.504	Apptivate:1.0000
 appvolume	1.504	AppVolume:1.0000
 apr	4.532	Apr:0.7065,APR:0.1957,apr:0.0979
 april	8.993	April:1.0000
@@ -1558,7 +1556,7 @@ artists	5.696	artists:0.6808,Artists:0.1388,artist's:0.1110,artists':0.0694
 artists'	3.219	artists':0.8333,Artists':0.1667
 arts	5.734	arts:0.6667,Arts:0.3333
 arturo	4.248	Arturo:0.8261,arturo:0.1739
-artwork	4.094	artwork:0.8983,Artwork:0.1017
+artwork	4.111	artwork:0.9000,Artwork:0.1000
 aruba	2.917	Aruba:1.0000
 arundel	3.258	Arundel:1.0000
 arvid	2.833	Arvid:1.0000
@@ -1667,7 +1665,7 @@ assiniboia	2.198	Assiniboia:1.0000
 assiniboine	2.198	Assiniboine:1.0000
 assist	5.283	assist:0.9592,Assist:0.0408
 assistance	6.928	assistance:0.8794,ASSISTANCE:0.1206
-assistant	6.188	assistant:0.6646,Assistant:0.3354
+assistant	6.200	assistant:0.6687,Assistant:0.3313
 assisted	3.135	assisted:0.6818,Assisted:0.3182
 assistive	2.639	assistive:0.9231,Assistive:0.0769
 assn	2.198	Ass'n:1.0000
@@ -1722,7 +1720,8 @@ asv	1.946	ASV:0.5000,asv:0.5000
 asw	2.565	ASW:0.6667,asw:0.3333
 aswf	1.609	ASWF:1.0000
 asx	1.386	ASX:0.6667,asx:0.3333
-asymmetric	3.466	asymmetric:0.9677,Asymmetric:0.0323
+asyar	1.504	Asyar:1.0000
+asymmetric	3.497	asymmetric:0.9688,Asymmetric:0.0312
 asymptote	2.303	Asymptote:0.6667,asymptote:0.3333
 asymptotic	2.303	asymptotic:0.6667,Asymptotic:0.3333
 async	5.587	async:0.7214,Async:0.2786
@@ -1833,10 +1832,10 @@ audi	4.016	Audi:0.9266,AUDI:0.0734
 audible	3.045	audible:0.9500,Audible:0.0500
 audiences	4.330	audiences:0.9466,audience's:0.0534
 audigy	1.946	Audigy:1.0000
-audio	7.749	audio:0.8597,Audio:0.1403
+audio	7.752	audio:0.8597,Audio:0.1403
 audiocupcake	1.504	AudioCupcake:1.0000
 audioprocessing	1.609	AudioProcessing:1.0000
-audiorecorder	1.705	AudioRecorder:1.0000
+audiorecorder	1.792	AudioRecorder:1.0000
 audiorelay	1.504	AudioRelay:1.0000
 audioroute	1.504	AudioRoute:1.0000
 audioscrobbler	2.442	audioscrobbler:0.4762,Audioscrobbler:0.3333,AudioScrobbler:0.1905
@@ -1844,7 +1843,7 @@ audiovisual	2.995	audiovisual:0.7369,AUDIOVISUAL:0.2105,Audiovisual:0.0526
 audiowide	1.504	Audiowide:1.0000
 audirvana	1.705	Audirvana:1.0000
 audit	5.124	audit:0.7186,AUDIT:0.1438,Audit:0.1377
-auditing	4.007	auditing:0.9074,Auditing:0.0926
+auditing	4.025	auditing:0.9091,Auditing:0.0909
 auditorium	4.128	auditorium:0.6066,Auditorium:0.3934
 auditors	4.635	auditors:0.8824,Auditors:0.0784,AUDITORS:0.0392
 audius	1.705	Audius:1.0000
@@ -1854,7 +1853,7 @@ auf	2.198	auf:0.5000,Auf:0.5000
 aug	5.106	Aug:0.7805,AUG:0.2195
 augeas	3.466	Augeas:0.9032,augeas:0.0968
 augenthaler	2.198	Augenthaler:1.0000
-augmented	4.554	augmented:0.9468,Augmented:0.0532
+augmented	4.543	augmented:0.9462,Augmented:0.0538
 augmenting	2.303	augmenting:0.8889,Augmenting:0.1111
 augur	1.792	augur:0.6000,Augur:0.4000
 august	7.090	August:1.0000
@@ -1946,7 +1945,7 @@ automapper	1.504	AutoMapper:1.0000
 automata	3.773	automata:0.9412,Automata:0.0588
 automated	6.109	automated:0.8976,Automated:0.1024
 automatic	6.808	automatic:0.9038,Automatic:0.0962
-automation	5.746	automation:0.8734,Automation:0.1266
+automation	5.756	automation:0.8746,Automation:0.1254
 automaton	2.833	automaton:0.9375,Automaton:0.0625
 automobile	5.627	automobile:0.8701,Automobile:0.1299
 automobiles	4.779	automobiles:0.9322,Automobiles:0.0678
@@ -1985,7 +1984,7 @@ av	3.871	AV:1.0000
 av1	4.369	AV1:1.0000
 ava	2.485	ava:0.7273,AVA:0.1818,Ava:0.0909
 avahi	3.526	Avahi:0.6667,avahi:0.3333
-availability	5.421	availability:0.6933,Availability:0.3067
+availability	5.421	availability:0.6978,Availability:0.3022
 avaj	2.565	Avaj:1.0000
 avalon	3.749	Avalon:0.9012,AVALON:0.0988
 avana	3.970	Avana:0.9231,AVANA:0.0769
@@ -2125,6 +2124,7 @@ backblaze	2.485	Backblaze:1.0000
 backbone	3.970	backbone:0.8462,Backbone:0.1538
 backends	6.084	backends:0.9543,Backends:0.0457
 backgammon	2.639	backgammon:0.6923,Backgammon:0.3077
+backglow	1.504	Backglow:1.0000
 background	6.914	background:0.9672,Background:0.0328
 backgroundcolor	1.504	backgroundColor:1.0000
 backlight	3.296	backlight:0.9615,Backlight:0.0385
@@ -2134,7 +2134,7 @@ backs	5.004	backs:0.7838,BACKS:0.2162
 backspace	4.060	backspace:0.6491,Backspace:0.3158,BackSpace:0.0351
 backtrace	3.367	backtrace:0.9643,Backtrace:0.0357
 backtracking	3.664	backtracking:0.9211,Backtracking:0.0789
-backup	6.021	backup:0.9146,Backup:0.0854
+backup	6.023	backup:0.9148,Backup:0.0852
 backuploupe	1.504	BackupLoupe:1.0000
 backupninja	1.386	backupninja:0.6667,Backupninja:0.3333
 backuppc	2.485	BackupPC:0.8182,backuppc:0.1818
@@ -2180,7 +2180,7 @@ baird	4.868	Baird:0.9380,BAIRD:0.0620
 bait	2.565	bait:0.6666,Bait:0.3334
 baitfisher	1.386	BaitFisher:1.0000
 baja	1.792	baja:0.8000,Baja:0.2000
-bake	3.044	bake:0.5500,Bake:0.4500
+bake	3.091	bake:0.5715,Bake:0.4285
 bake-off	2.198	Bake-Off:0.5000,Bake-off:0.5000
 baked	4.700	baked:0.8899,Baked:0.1101
 bakelite	2.565	Bakelite:1.0000
@@ -2294,7 +2294,7 @@ baoliandeng	1.504	BaoLianDeng:1.0000
 baptism	3.401	baptism:0.7242,Baptism:0.2758
 baptist	4.248	Baptist:1.0000
 baptists	3.091	Baptists:0.8095,Baptist's:0.1905
-bar	7.985	bar:0.9037,Bar:0.0963
+bar	7.988	bar:0.9039,Bar:0.0961
 barakat	2.198	Barakat:1.0000
 barbados	2.639	Barbados:1.0000
 barbara	4.304	Barbara:0.9452,BARBARA:0.0548
@@ -2532,7 +2532,7 @@ bearish	4.860	bearish:0.9375,BEARISH:0.0625
 bears	4.860	bears:0.6875,Bears:0.2812,Bear's:0.0313
 beast	4.094	beast:0.7241,Beast:0.2759
 beasts	2.833	beasts:0.8750,Beasts:0.1250
-beat	6.021	beat:0.9684,Beat:0.0316
+beat	6.023	beat:0.9685,Beat:0.0315
 beatie	2.565	Beatie:1.0000
 beating	4.382	beating:0.9494,Beating:0.0506
 beatrice	3.258	Beatrice:1.0000
@@ -2761,6 +2761,7 @@ betterdisplay	1.504	BetterDisplay:1.0000
 bettermacwidgets	1.504	BetterMacWidgets:1.0000
 bettermouse	1.504	BetterMouse:1.0000
 bettertouchtool	2.079	BetterTouchTool:1.0000
+betterwispr	1.504	BetterWispr:1.0000
 betterzip	1.504	BetterZip:1.0000
 bettina	1.792	Bettina:1.0000
 betty	2.708	Betty:0.9285,betty:0.0715
@@ -2828,7 +2829,7 @@ bifoldable1	2.303	Bifoldable1:1.0000
 bifrost	1.872	Bifrost:0.6364,bifrost:0.3636
 bifunctors	2.303	Bifunctors:0.6667,bifunctors:0.3333
 bifurcation	1.946	bifurcation:0.6667,Bifurcation:0.3333
-big	7.829	big:0.9110,Big:0.0890
+big	7.830	big:0.9110,Big:0.0890
 big5	3.296	Big5:0.8077,BIG5:0.1538,big5:0.0385
 bigarray	1.609	bigarray:0.5000,Bigarray:0.5000
 bigarrays	1.609	bigarrays:0.5000,Bigarrays:0.5000
@@ -2844,7 +2845,7 @@ bignumber	1.792	BigNumber:0.6000,bignumber:0.4000
 bigquery	1.386	BigQuery:1.0000
 bigstrings	2.398	Bigstrings:0.6000,bigstrings:0.4000
 bigwig	2.890	bigWig:0.7647,BigWig:0.2353
-bike	3.496	bike:0.8437,BIKE:0.1250,Bike:0.0313
+bike	3.526	bike:0.8484,BIKE:0.1212,Bike:0.0303
 biker	2.198	biker:0.5000,Biker:0.5000
 biking	2.015	biking:0.6923,BiKing:0.3077
 bil	4.395	BIL:1.0000
@@ -2897,7 +2898,7 @@ biochemistry	2.485	biochemistry:0.7273,Biochemistry:0.1818,BioChemistry:0.0909
 bioconductor	4.494	Bioconductor:0.5886,BioConductor:0.4114
 biofetch	1.386	BioFetch:1.0000
 biography	2.944	biography:0.9444,Biography:0.0556
-bioinformatics	4.663	bioinformatics:0.6952,Bioinformatics:0.3048
+bioinformatics	4.673	bioinformatics:0.6981,Bioinformatics:0.3019
 biojava	2.079	BioJava:0.8571,biojava:0.1429
 biolinum	1.386	Biolinum:1.0000
 biological	5.011	biological:0.9530,Biological:0.0470
@@ -3079,7 +3080,7 @@ blockbuster	3.045	Blockbuster:1.0000
 blockchain	2.944	blockchain:0.8889,Blockchain:0.1111
 blockdiag	1.609	BlockDiag:0.5000,blockdiag:0.5000
 blocked	5.653	blocked:0.9420,Blocked:0.0580
-blocker	4.663	blocker:0.9238,Blocker:0.0762
+blocker	4.672	blocker:0.9245,Blocker:0.0755
 blocking	5.840	blocking:0.9067,Blocking:0.0933
 blockpos	1.386	BlockPos:1.0000
 blocks	6.297	blocks:0.9391,Blocks:0.0609
@@ -3114,7 +3115,7 @@ bluefish	2.303	bluefish:0.5555,BlueFish:0.4445
 blueharvest	1.504	BlueHarvest:1.0000
 bluej	1.872	BlueJ:1.0000
 bluemaestro	1.609	BlueMaestro:1.0000
-blueprint	3.258	blueprint:0.7200,Blueprint:0.2800
+blueprint	3.219	blueprint:0.7500,Blueprint:0.2500
 blueprints	2.996	blueprints:0.7895,Blueprints:0.2105
 blues	4.543	blues:0.5268,Blues:0.4732
 bluesense	1.504	BlueSense:1.0000
@@ -3122,7 +3123,7 @@ bluesky	1.504	Bluesky:0.7143,bluesky:0.2857
 bluesnooze	1.504	Bluesnooze:1.0000
 bluestacks	1.504	BlueStacks:1.0000
 bluetility	1.504	Bluetility:1.0000
-bluetooth	5.728	Bluetooth:0.8760,bluetooth:0.1240
+bluetooth	5.732	Bluetooth:0.8764,bluetooth:0.1236
 bluewallet	1.504	BlueWallet:1.0000
 bluez	3.912	bluez:0.5306,BlueZ:0.2857,Bluez:0.1837
 bluff	3.738	bluff:0.8049,Bluff:0.1951
@@ -3351,7 +3352,7 @@ bougie	2.198	Bougie:0.5000,bougie:0.5000
 boulder	4.094	boulder:0.5085,Boulder:0.4915
 boulevard	3.807	Boulevard:0.8182,boulevard:0.1818
 boun	2.565	Boun:0.6667,boun:0.3333
-bounce	4.419	bounce:0.9512,Bounce:0.0488
+bounce	4.431	bounce:0.9518,Bounce:0.0482
 bouncing	4.263	bouncing:0.9429,Bouncing:0.0571
 bouncy	2.639	Bouncy:1.0000
 bouncycastle	2.079	BouncyCastle:1.0000
@@ -3378,7 +3379,7 @@ bowling	3.871	bowling:0.9149,Bowling:0.0851
 bowman	2.944	Bowman:0.9444,BowMan:0.0556
 bowtie	2.079	Bowtie:0.7143,bowtie:0.2857
 bowtie2	1.946	bowtie2:0.6667,Bowtie2:0.3333
-box	7.171	box:0.9269,Box:0.0731
+box	7.172	box:0.9262,Box:0.0738
 boxbackup	1.386	BoxBackup:1.0000
 boxcryptor	1.504	Boxcryptor:1.0000
 boxed	3.296	boxed:0.9615,Boxed:0.0385
@@ -3618,7 +3619,7 @@ browns	4.654	Brown's:0.9231,Browns:0.0769
 brownsville	2.303	Brownsville:1.0000
 browse	5.268	browse:0.9585,Browse:0.0415
 browseable	1.792	browseable:0.8000,Browseable:0.2000
-browser	7.971	browser:0.8638,Browser:0.1362
+browser	7.973	browser:0.8641,Browser:0.1359
 browserify	3.892	browserify:0.7917,Browserify:0.2083
 browseros	1.504	BrowserOS:1.0000
 browserosaurus	1.504	Browserosaurus:1.0000
@@ -3729,7 +3730,7 @@ bugtracker	1.609	bugtracker:0.7500,Bugtracker:0.2500
 bugzilla	4.318	Bugzilla:0.6621,bugzilla:0.2703,BugZilla:0.0676
 buholaunchpad	1.504	BuhoLaunchpad:1.0000
 buick	3.091	Buick:1.0000
-build	8.445	build:0.9662,Build:0.0338
+build	8.446	build:0.9662,Build:0.0338
 buildah	1.792	buildah:0.6000,Buildah:0.4000
 buildbot	1.386	BuildBot:1.0000
 builder	5.759	builder:0.7662,Builder:0.2338
@@ -3935,7 +3936,7 @@ cached	4.477	cached:0.9655,Cached:0.0345
 cacher	1.872	Cacher:0.6364,cacher:0.3636
 caches	4.644	caches:0.9612,Caches:0.0388
 cad	4.205	CAD:1.0000
-cadcraft	1.504	CADCraft:1.0000
+cadcraft	1.705	CADCraft:1.0000
 cadet	2.890	cadet:0.5294,Cadet:0.4706
 cadf	1.609	CADF:1.0000
 cadical	1.386	CaDiCaL:0.6667,cadical:0.3333
@@ -4060,7 +4061,7 @@ camelot	4.549	Camelot:1.0000
 camera	6.157	camera:0.9533,Camera:0.0467
 camerabag	1.504	CameraBag:1.0000
 cameracontroller	1.504	CameraController:1.0000
-cameras	5.247	cameras:0.9259,camera's:0.0423,Cameras:0.0317
+cameras	5.252	cameras:0.9263,camera's:0.0421,Cameras:0.0316
 cameron	2.890	Cameron:0.7647,cameron:0.2353
 cameroun	2.198	Cameroun:1.0000
 cami	2.079	CAMI:1.0000
@@ -4118,7 +4119,7 @@ candy	3.135	candy:0.9091,Candy:0.0909
 candybar	1.504	CandyBar:1.0000
 cane	5.762	cane:0.9611,CANE:0.0389
 canfield	1.386	canfield:0.6667,Canfield:0.3333
-cangjie	2.944	Cangjie:0.6667,CangJie:0.2778,cangjie:0.0556
+cangjie	2.996	Cangjie:0.6842,CangJie:0.2632,cangjie:0.0526
 cangjie3	1.792	Cangjie3:0.8000,CangJie3:0.2000
 cangjie5	1.946	Cangjie5:0.6667,cangjie5:0.1667,CangJie5:0.1667
 canion	2.198	Canion:1.0000
@@ -4131,7 +4132,7 @@ cannot	7.876	cannot:0.8923,Cannot:0.1077
 cano	2.198	Cano:1.0000
 canoe	3.401	canoe:0.8620,Canoe:0.1380
 canon	4.025	Canon:0.6910,canon:0.3090
-canonical	4.419	canonical:0.8049,Canonical:0.1951
+canonical	4.431	canonical:0.7952,Canonical:0.2048
 canonicalization	2.303	Canonicalization:0.5556,canonicalization:0.4444
 canons	2.708	canons:0.9286,Canons:0.0714
 canopus	1.504	Canopus:1.0000
@@ -4140,7 +4141,7 @@ cant	6.668	can't:0.9484,cant:0.0516
 cantarell	1.872	Cantarell:1.0000
 canterbury	3.136	Canterbury:1.0000
 canterra	2.198	Canterra:1.0000
-canton	2.639	Canton:0.6923,CANTON:0.3077
+canton	2.708	Canton:0.6429,CANTON:0.2857,canton:0.0715
 cantonese	3.068	Cantonese:1.0000
 cantonhk	1.792	Cantonhk:0.8000,CantonHK:0.2000
 cantor	3.219	Cantor:1.0000
@@ -4191,9 +4192,11 @@ caption	3.850	caption:0.6087,Caption:0.3913
 captioning	2.398	captioning:0.9000,Captioning:0.1000
 captive	4.060	captive:0.6491,Captive:0.2807,CAPTIVE:0.0702
 capto	1.504	Capto:1.0000
-capture	6.019	capture:0.9502,Capture:0.0498
+capture	6.021	capture:0.9504,Capture:0.0496
 capturing	4.615	capturing:0.9600,CAPTURING:0.0400
 caputo	2.198	Caputo:1.0000
+capy	1.792	Capy:1.0000
+capybar	1.504	CapyBar:1.0000
 car	3.783	car:0.9523,Car:0.0477
 caracalla	1.504	Caracalla:1.0000
 caracas	4.128	Caracas:0.8688,caracas:0.0656,CARACAS:0.0656
@@ -4204,7 +4207,7 @@ caravans	2.639	caravans:0.6923,Caravan's:0.3077
 carb	2.708	carb:0.9286,Carb:0.0714
 carbide	4.691	Carbide:0.7778,carbide:0.1111,CARBIDE:0.1111
 carboloy	2.198	Carboloy:1.0000
-carbon	3.135	carbon:0.8636,Carbon:0.1364
+carbon	3.178	carbon:0.8696,Carbon:0.1304
 carbonate	2.198	Carbonate:1.0000
 carbone	2.833	Carbone:0.5000,carbone:0.5000
 carbons	2.833	carbons:0.8125,Carbons:0.1875
@@ -4321,6 +4324,7 @@ casbah	2.565	Casbah:1.0000
 cascade	4.174	CASCADE:0.6250,Cascade:0.2500,cascade:0.1250
 cascadia	1.609	Cascadia:0.5000,cascadia:0.5000
 cascading	2.996	Cascading:0.6316,cascading:0.3684
+casement	1.609	casement:0.7500,Casement:0.2500
 casey	4.304	Casey:1.0000
 caseys	2.198	Casey's:1.0000
 cash	3.258	cash:0.8800,Cash:0.1200
@@ -4360,7 +4364,7 @@ castroism	2.198	Castroism:1.0000
 castros	3.219	Castro's:0.6667,Castros:0.3333
 casuals	2.198	casuals:0.5000,Casuals:0.5000
 casualty	4.443	Casualty:0.4762,casualty:0.4762,CASUALTY:0.0476
-cat	4.190	cat:0.7692,CAT:0.1692,Cat:0.0615
+cat	4.205	cat:0.7727,CAT:0.1667,Cat:0.0606
 cataclysm	1.609	Cataclysm:1.0000
 catalan	3.850	Catalan:1.0000
 catalog	4.984	catalog:0.7517,Catalog:0.2483
@@ -4540,7 +4544,7 @@ cental	2.198	Cental:1.0000
 centaur	1.609	Centaur:1.0000
 centel	3.367	Centel:1.0000
 centennial	3.611	Centennial:0.6667,centennial:0.3333
-center	7.221	center:0.7570,Center:0.2430
+center	7.222	center:0.7565,Center:0.2435
 centerre	2.833	Centerre:0.7500,CENTERRE:0.2500
 centers	6.159	centers:0.7909,Centers:0.1482,CENTERS:0.0610
 centigrade	3.611	centigrade:0.7778,Centigrade:0.2222
@@ -4552,7 +4556,7 @@ centrale	3.611	Centrale:1.0000
 centralia	2.352	Centralia:1.0000
 centrality	3.135	Centrality:0.5908,centrality:0.4092
 centrals	2.209	Central's:1.0000
-centre	5.642	Centre:0.5159,centre:0.4841
+centre	5.646	Centre:0.5141,centre:0.4859
 centres	4.466	centres:0.8954,Centres:0.0581,centre's:0.0465
 centrifuge	2.639	centrifuge:0.9231,Centrifuge:0.0769
 centroid	2.565	centroid:0.9167,Centroid:0.0833
@@ -4669,7 +4673,7 @@ champion	5.231	Champion:0.5377,champion:0.4193,CHAMPION:0.0430
 champlain	2.890	Champlain:1.0000
 champlin	4.860	Champlin:0.6250,champlin:0.2812,CHAMPLIN:0.0938
 champs	2.565	Champs:0.6667,champs:0.3333
-chan	2.670	Ch'an:0.5948,Chan:0.4052
+chan	2.674	Ch'an:0.5926,Chan:0.4074
 chance	3.892	chance:0.8958,Chance:0.1042
 chancellor	5.787	Chancellor:0.8892,chancellor:0.1108
 chancery	3.663	Chancery:0.7632,chancery:0.2368
@@ -4748,10 +4752,11 @@ chasen	2.708	ChaSen:1.0000
 chases	2.772	Chases:0.5333,chases:0.4667
 chassagne	2.833	Chassagne:1.0000
 chassis	2.303	chassis:0.6667,Chassis:0.3333
-chat	5.656	chat:0.7649,Chat:0.2351
+chat	5.663	chat:0.7665,Chat:0.2335
 chatall	1.504	ChatALL:1.0000
 chatbot	1.609	chatbot:0.7500,Chatbot:0.2500
 chatbox	1.504	Chatbox:1.0000
+chatcut	1.504	ChatCut:1.0000
 chateau	2.565	Chateau:1.0000
 chateauneuf	2.833	Chateauneuf:0.7500,chateauneuf:0.2500
 chatglm	1.872	ChatGLM:1.0000
@@ -4761,6 +4766,7 @@ chathura	1.504	Chathura:1.0000
 chats	2.639	chats:0.9231,Chats:0.0769
 chatsworth	2.198	Chatsworth:1.0000
 chattanooga	3.157	Chattanooga:1.0000
+chatterfly	1.504	Chatterfly:1.0000
 chatterino	1.504	Chatterino:1.0000
 chatting	2.996	chatting:0.9474,Chatting:0.0526
 chatwise	1.504	ChatWise:1.0000
@@ -4775,7 +4781,7 @@ cheated	4.189	cheated:0.8769,CHEATED:0.1231
 cheatsheet	1.386	cheatsheet:0.6667,Cheatsheet:0.3333
 chebychev	1.609	Chebychev:1.0000
 chebyshev	2.639	Chebyshev:1.0000
-check	7.382	check:0.9506,Check:0.0494
+check	7.383	check:0.9507,Check:0.0493
 checkbin	1.386	CheckBin:1.0000
 checkbox	4.472	checkbox:0.8690,Checkbox:0.0953,checkBox:0.0357
 checker	5.981	checker:0.8934,Checker:0.1066
@@ -4994,7 +5000,7 @@ churchs	3.611	Church's:0.6667,church's:0.3333
 churchyard	3.526	churchyard:0.7576,Churchyard:0.2424
 chutes	2.198	CHUTES:0.5000,Chutes:0.5000
 chv	2.198	CHV:1.0000
-ci	4.344	CI:1.0000
+ci	4.357	CI:1.0000
 cia	3.584	CIA:0.6571,Cia:0.3429
 cib	1.792	CIB:1.0000
 ciba	4.234	Ciba:1.0000
@@ -5138,7 +5144,7 @@ classnames	1.504	classNames:0.7143,classnames:0.2857
 classpath	3.219	classpath:0.9167,Classpath:0.0833
 classroom	3.434	classroom:0.8000,Classroom:0.2000
 classy	2.639	classy:0.9231,Classy:0.0769
-claude	4.511	Claude:1.0000
+claude	4.522	Claude:1.0000
 claudebar	1.504	ClaudeBar:1.0000
 claudio	2.303	Claudio:1.0000
 claudoscope	1.504	Claudoscope:1.0000
@@ -5152,9 +5158,9 @@ clayton	5.881	Clayton:1.0000
 claytons	2.565	Clayton's:1.0000
 clblast	1.386	CLBlast:0.6667,clblast:0.3333
 cldr	3.135	CLDR:0.9545,cldr:0.0455
-clean	6.737	clean:0.9370,Clean:0.0630
+clean	6.738	clean:0.9371,Clean:0.0629
 cleanclip	1.504	CleanClip:1.0000
-cleaner	4.796	cleaner:0.9500,Cleaner:0.0500
+cleaner	4.804	cleaner:0.9504,Cleaner:0.0496
 cleaneronepro	1.504	CleanerOnePro:1.0000
 cleaners	3.689	cleaners:0.8974,Cleaners:0.1026
 cleaning	5.438	cleaning:0.9643,Cleaning:0.0357
@@ -5192,7 +5198,7 @@ clevite	3.714	Clevite:1.0000
 cleware	1.386	Cleware:0.6667,cleware:0.3333
 clfft	2.303	clFFT:1.0000
 clhep	1.609	CLHEP:0.7500,clhep:0.2500
-cli	6.925	CLI:0.9232,cli:0.0768
+cli	6.933	CLI:0.9239,cli:0.0761
 cliburn	2.565	Cliburn:1.0000
 click	6.822	click:0.8931,Click:0.1069
 clickable	3.638	clickable:0.8378,Clickable:0.1622
@@ -5204,7 +5210,7 @@ clicks	4.431	clicks:0.9012,Clicks:0.0988
 clicksend	1.386	ClickSend:1.0000
 clickshare	1.504	ClickShare:1.0000
 clickup	1.504	ClickUp:1.0000
-client	8.547	client:0.9185,Client:0.0815
+client	8.550	client:0.9187,Client:0.0813
 clientid	1.504	clientId:1.0000
 cliff	4.466	cliff:0.8256,Cliff:0.1744
 clifford	3.526	Clifford:1.0000
@@ -5230,11 +5236,11 @@ clipping	3.401	clipping:0.9655,Clipping:0.0345
 clippy	2.197	clippy:0.7500,Clippy:0.2500
 clips	3.689	clips:0.5897,CLiPS:0.4103
 clipy	1.504	Clipy:1.0000
-clis	3.258	CLIs:1.0000
+clis	3.296	CLIs:1.0000
 clisp	3.611	CLISP:0.9444,clisp:0.0556
 clist	1.386	CList:1.0000
 clive	3.136	Clive:0.9546,clive:0.0454
-clock	5.580	clock:0.9053,Clock:0.0947
+clock	5.583	clock:0.9057,Clock:0.0943
 clocker	1.504	Clocker:1.0000
 clockify	1.504	Clockify:1.0000
 clocks	4.025	clocks:0.9636,Clocks:0.0364
@@ -5260,12 +5266,13 @@ cloudapi	1.792	CloudApi:0.6000,CloudAPI:0.4000
 cloudash	1.504	Cloudash:1.0000
 cloudcompare	1.504	CloudCompare:1.0000
 clouded	3.989	clouded:0.9246,CLOUDED:0.0754
-cloudflare	3.199	Cloudflare:0.9149,cloudflare:0.0426,CloudFlare:0.0426
+cloudflare	3.277	Cloudflare:0.9216,cloudflare:0.0392,CloudFlare:0.0392
 cloudformation	2.674	CloudFormation:0.9259,Cloudformation:0.0741
 cloudfront	2.197	CloudFront:1.0000
 cloudkitty	2.639	CloudKitty:0.8462,Cloudkitty:0.1538
 cloudman	1.946	CloudMan:1.0000
 cloudpouch	1.504	CloudPouch:1.0000
+cloudroom	1.504	Cloudroom:1.0000
 clouds	5.493	clouds:0.8760,Clouds:0.1240
 cloudstack	2.833	CloudStack:0.8750,cloudstack:0.0625,CLoudStack:0.0625
 cloudup	1.504	Cloudup:1.0000
@@ -5291,11 +5298,12 @@ clyde	2.303	Clyde:1.0000
 clydesdale	1.504	Clydesdale:1.0000
 clymer	1.386	Clymer:1.0000
 cm	3.296	cm:0.6154,CM:0.3846
-cmake	4.840	CMake:0.8394,cmake:0.1606
+cmake	4.844	CMake:0.8400,cmake:0.1600
 cmap	2.079	cmap:0.4286,CMAP:0.2857,CMap:0.2857
 cmb	3.892	CMB:1.0000
 cmd	4.220	Cmd:0.5971,cmd:0.2985,CMD:0.1045
 cmdline	3.178	cmdline:0.7826,CmdLine:0.2174
+cmdr	1.872	Cmdr:1.0000
 cme	4.263	CME:0.7143,cme:0.2857
 cmip	1.386	CMIP:1.0000
 cmis	2.079	CMIS:1.0000
@@ -5404,7 +5412,7 @@ codexia	1.504	Codexia:1.0000
 codexmonitor	1.504	CodexMonitor:1.0000
 codice	1.609	codice:0.7500,Codice:0.2500
 codicon	1.504	Codicon:1.0000
-coding	6.054	coding:0.8776,Coding:0.1224
+coding	6.078	coding:0.8805,Coding:0.1195
 codon	3.091	codon:0.8571,Codon:0.1429
 codux	1.504	Codux:1.0000
 cody	2.443	Cody:1.0000
@@ -5565,7 +5573,7 @@ comite	3.807	Comite:1.0000
 comixcursors	1.609	ComixCursors:1.0000
 comm	2.890	comm:0.8824,Comm:0.1176
 comma	3.466	comma:0.8387,Comma:0.1613
-command	8.170	command:0.9352,Command:0.0648
+command	8.171	command:0.9352,Command:0.0648
 commander	5.094	commander:0.6481,Commander:0.3519
 commander-in-chief	2.833	commander-in-chief:0.7500,Commander-in-Chief:0.2500
 commanders	3.401	commanders:0.7241,Commanders:0.1380,commander's:0.1380
@@ -5682,7 +5690,7 @@ compounder	2.565	compounder:0.6667,COMPOUNDER:0.3333
 comprehensive	6.384	comprehensive:0.9577,Comprehensive:0.0423
 compress	4.984	compress:0.7832,Compress:0.2168
 compressed	6.054	compressed:0.9482,Compressed:0.0518
-compression	6.970	compression:0.9370,Compression:0.0630
+compression	6.969	compression:0.9379,Compression:0.0621
 compressor	4.754	compressor:0.9043,Compressor:0.0957
 compromise	5.969	compromise:0.9377,COMPROMISE:0.0623
 compson	2.833	Compson:1.0000
@@ -5692,7 +5700,7 @@ computation	6.323	computation:0.8849,Computation:0.1151
 computational	5.932	computational:0.7614,Computational:0.2386
 computations	5.572	computations:0.8779,Computations:0.1221
 compute	6.269	compute:0.7533,Compute:0.2467
-computer	7.895	computer:0.7548,Computer:0.2005,COMPUTER:0.0447
+computer	7.896	computer:0.7549,Computer:0.2004,COMPUTER:0.0447
 computerised	2.079	computerised:0.8571,Computerised:0.1429
 computerized	3.401	computerized:0.8620,Computerized:0.1380
 computerland	3.714	Computerland:0.9000,COMPUTERLAND:0.1000
@@ -5774,7 +5782,7 @@ confessions	2.198	confessions:0.5000,Confessions:0.5000
 confidata	2.565	Confidata:0.6667,CONFIDATA:0.3333
 confident	5.996	confident:0.9600,CONFIDENT:0.0400
 confidently	2.890	confidently:0.7647,CONFIDENTLY:0.2353
-config	6.315	config:0.7778,Config:0.2222
+config	6.317	config:0.7782,Config:0.2218
 configdir	1.386	ConfigDir:1.0000
 configfile	2.197	configfile:0.5000,ConfigFile:0.2500,configFile:0.2500
 configfromfile	1.946	ConfigFromFile:1.0000
@@ -5902,7 +5910,7 @@ contact	5.004	contact:0.8176,Contact:0.1824
 contacts	4.913	contacts:0.8815,Contacts:0.1185
 container	6.683	container:0.8208,Container:0.1291,CONTAINER:0.0501
 containerfile	1.386	Containerfile:1.0000
-containers	6.161	containers:0.9140,Containers:0.0860
+containers	6.165	containers:0.9143,Containers:0.0857
 containment	3.497	Containment:0.4375,containment:0.4375,CONTAINMENT:0.1250
 contel	3.892	Contel:1.0000
 contemplating	3.258	contemplating:0.8400,Contemplating:0.1600
@@ -5943,11 +5951,11 @@ contributing	3.466	contributing:0.9677,CONTRIBUTING:0.0323
 contribution	3.367	contribution:0.9643,Contribution:0.0357
 contributors	4.025	contributors:0.9636,Contributors:0.0364
 contribuyentes	1.609	Contribuyentes:1.0000
-control	8.603	control:0.9110,Control:0.0890
+control	8.604	control:0.9109,Control:0.0891
 control4	1.386	Control4:1.0000
 controllable	2.565	controllable:0.9167,Controllable:0.0833
-controller	5.707	controller:0.7100,Controller:0.2900
-controllers	4.927	controllers:0.9070,Controllers:0.0930
+controller	5.710	controller:0.7110,Controller:0.2890
+controllers	4.934	controllers:0.9077,Controllers:0.0923
 controls	7.019	controls:0.8890,Controls:0.0680,CONTROLS:0.0429
 contt	1.386	ContT:1.0000
 convenience	6.045	convenience:0.9592,Convenience:0.0408
@@ -5956,8 +5964,9 @@ conventions	4.934	conventions:0.9275,Conventions:0.0725
 converged	2.079	converged:0.8571,Converged:0.1429
 convergent	3.434	convergent:0.7332,Convergent:0.2668
 conversations	3.689	conversations:0.9487,Conversations:0.0513
-convert	6.837	convert:0.9538,Convert:0.0462
+convert	6.841	convert:0.9540,Convert:0.0460
 converter	5.861	converter:0.9229,Converter:0.0771
+converters	3.714	converters:0.9500,Converters:0.0500
 convertible	6.382	convertible:0.9573,Convertible:0.0427
 convertview	1.386	convertView:1.0000
 conveyance	2.198	Conveyance:0.5000,conveyance:0.5000
@@ -5976,7 +5985,7 @@ conyers'	2.565	Conyers':1.0000
 coo	2.485	COO:1.0000
 cooch	2.833	cooch:0.7500,Cooch:0.2500
 coodination	2.833	Coodination:1.0000
-cook	5.529	cook:0.5339,Cook:0.4661
+cook	5.533	cook:0.5357,Cook:0.4643
 cookbook	1.792	Cookbook:0.6000,cookbook:0.4000
 cooke	3.738	Cooke:0.7073,COOKE:0.2927
 cookie	5.884	cookie:0.6983,Cookie:0.3017
@@ -6244,7 +6253,7 @@ cracking	4.762	cracking:0.9655,CRACKING:0.0345
 crackle	2.639	crackle:0.9231,Crackle:0.0769
 cracklib	2.197	cracklib:0.5000,CrackLib:0.2500,Cracklib:0.2500
 cradle	3.296	cradle:0.8461,Cradle:0.1539
-craft	5.031	craft:0.6382,Craft:0.2829,CRAFT:0.0789
+craft	5.037	craft:0.6340,Craft:0.2876,CRAFT:0.0784
 crafting	3.045	crafting:0.9000,Crafting:0.1000
 crafts	3.091	crafts:0.6190,Crafts:0.1905,CRAFTS:0.1905
 craig	3.892	Craig:1.0000
@@ -6259,7 +6268,7 @@ cranston	4.111	Cranston:1.0000
 crap	2.708	crap:0.9286,CRAP:0.0714
 crapper	2.565	CRAPPER:0.6667,crapper:0.3333
 crash	7.412	crash:0.6980,Crash:0.3020
-crashes	7.152	crashes:0.9371,Crashes:0.0629
+crashes	7.151	crashes:0.9371,Crashes:0.0629
 crashing	4.489	crashing:0.8636,Crashing:0.1364
 crashmail	1.386	CrashMail:1.0000
 crashplan	1.504	CrashPlan:1.0000
@@ -6363,6 +6372,7 @@ crosby	4.454	Crosby:0.7647,CROSBY:0.2353
 crosbys	2.565	Crosby's:0.6667,Crosbys:0.3333
 cross	7.186	cross:0.8925,Cross:0.1075
 crossaxisalignment	1.386	CrossAxisAlignment:0.5000,crossAxisAlignment:0.5000
+crossdesk	1.504	CrossDesk:1.0000
 crossdock	1.386	Crossdock:1.0000
 crosse	2.198	Crosse:1.0000
 crossen	2.565	Crossen:1.0000
@@ -6464,7 +6474,7 @@ cst	2.833	CST:0.9375,cst:0.0625
 cstr	1.386	CStr:0.3333,cstr:0.3333,CSTR:0.3333
 cstring	1.504	CString:0.7143,cstring:0.2857
 csur	1.609	CSUR:1.0000
-csv	5.802	CSV:0.8212,csv:0.1788
+csv	5.805	CSV:0.8218,csv:0.1782
 csvs	1.386	CSVs:1.0000
 csw	1.386	CSW:1.0000
 csx	2.833	CSX:1.0000
@@ -6484,7 +6494,7 @@ cti	2.565	CTI:1.0000
 ctl	2.944	Ctl:0.4444,CTL:0.3334,ctl:0.2222
 ctph	1.609	CTPH:1.0000
 ctr	2.485	CTR:0.7273,ctr:0.2727
-ctrl	6.502	Ctrl:0.5541,ctrl:0.2928,CTRL:0.1531
+ctrl	6.504	Ctrl:0.5547,ctrl:0.2924,CTRL:0.1529
 cts	2.639	cts:0.9231,CTS:0.0769
 ctsim	1.946	ctsim:0.8333,CTSim:0.1667
 ctx	1.609	ctx:0.7500,CTX:0.2500
@@ -6655,9 +6665,10 @@ cycle	4.673	cycle:0.8113,Cycle:0.1887
 cyclic	3.526	cyclic:0.7879,Cyclic:0.2121
 cyclical	3.807	cyclical:0.9091,CYCLICAL:0.0909
 cycling	3.526	cycling:0.8787,Cycling:0.1213
+cycliqplus	1.504	CycliqPlus:1.0000
 cyclomatic	2.079	cyclomatic:0.7143,Cyclomatic:0.2857
 cyclone	3.136	Cyclone:0.6818,cyclone:0.3182
-cyclonedx	2.303	CycloneDX:1.0000
+cyclonedx	2.398	CycloneDX:1.0000
 cyclop	2.303	Cyclop:1.0000
 cyclops	6.489	Cyclops:0.8782,CYCLOPS:0.1218
 cygwin	2.833	cygwin:0.8125,Cygwin:0.1875
@@ -6707,7 +6718,7 @@ dada	1.386	dada:0.6667,Dada:0.3333
 daddy	4.290	Daddy:0.6667,daddy:0.3333
 daddys	2.198	Daddy's:1.0000
 dade	2.890	Dade:1.0000
-daemon	7.350	daemon:0.8900,Daemon:0.1100
+daemon	7.349	daemon:0.8899,Daemon:0.1101
 daemonize	2.303	daemonize:0.8889,Daemonize:0.1111
 daer	3.045	Daer:1.0000
 daf	2.485	DAF:1.0000
@@ -6780,7 +6791,7 @@ danish	5.106	Danish:0.9512,DANISH:0.0488
 danny	3.219	Danny:1.0000
 dans	2.833	Dan's:0.7500,dans:0.2500
 danse	1.386	DANSE:1.0000
-dante	3.296	Dante:0.9231,DANTE:0.0385,dante:0.0385
+dante	3.332	Dante:0.9259,DANTE:0.0370,dante:0.0370
 danton	1.504	Danton:1.0000
 danube	2.890	Danube:1.0000
 danville	3.258	Danville:1.0000
@@ -6802,6 +6813,7 @@ darfur	2.198	Darfur:1.0000
 daring	2.773	daring:0.9333,Daring:0.0667
 dario	1.792	Dario:1.0000
 dark	6.842	dark:0.9134,Dark:0.0866
+darkline	1.504	Darkline:1.0000
 darkling	2.198	Darkling:0.5000,darkling:0.5000
 darkmodebuddy	1.504	DarkModeBuddy:1.0000
 darkness	3.045	darkness:0.8500,Darkness:0.1500
@@ -6831,7 +6843,7 @@ dat	2.944	dat:0.7778,DAT:0.2222
 data	9.747	data:0.9295,Data:0.0705
 databar	1.609	Databar:1.0000
 database	7.969	database:0.9026,Database:0.0974
-databases	6.565	databases:0.9577,Databases:0.0423
+databases	6.567	databases:0.9577,Databases:0.0423
 datacard	3.738	DataCard:1.0000
 dataclasses	2.773	dataclasses:0.8667,Dataclasses:0.1333
 datadog	2.485	Datadog:0.7273,DataDog:0.1818,datadog:0.0909
@@ -6926,6 +6938,7 @@ dba	2.890	DBA:1.0000
 dbapi	1.792	DBAPI:0.8000,dbapi:0.2000
 dbas	1.946	DBAs:1.0000
 dbase	2.708	dBase:0.7857,dbase:0.1429,Dbase:0.0714
+dbcode	1.504	DBCode:1.0000
 dbcontext	1.386	dbContext:0.5000,DbContext:0.5000
 dbd	3.611	DBD:1.0000
 dbf	2.944	dbf:0.5000,DBF:0.5000
@@ -6985,7 +6998,7 @@ ddrace	1.609	DDRace:1.0000
 dds	3.871	DDS:1.0000
 ddskk	1.609	DDSKK:0.7500,ddskk:0.2500
 ddt	1.609	ddt:0.5000,DDT:0.5000
-de	7.482	de:0.7567,De:0.2433
+de	7.483	de:0.7568,De:0.2432
 de200	1.609	DE200:1.0000
 de431	1.386	DE431:1.0000
 deacon	3.219	Deacon:0.6667,deacon:0.3333
@@ -7045,10 +7058,10 @@ decides	5.298	decides:0.9598,DECIDES:0.0402
 decimal	4.663	decimal:0.9143,Decimal:0.0857
 decision	7.589	decision:0.9689,DECISION:0.0311
 deck	3.296	deck:0.6538,Deck:0.3077,decK:0.0385
-deckcraft	1.504	DeckCraft:1.0000
+deckcraft	1.705	DeckCraft:1.0000
 deckplan	1.609	Deckplan:1.0000
 deckset	1.504	Deckset:1.0000
-declaration	5.407	declaration:0.7207,Declaration:0.2793
+declaration	5.412	declaration:0.7220,Declaration:0.2780
 declaratory	2.833	declaratory:0.7500,DECLARATORY:0.2500
 declare	5.416	declare:0.8616,Declare:0.1027,DECLARE:0.0357
 declares	5.366	DECLARES:0.7136,declares:0.2864
@@ -7057,7 +7070,7 @@ decloner	1.504	Decloner:1.0000
 deco	2.351	Deco:0.8947,deco:0.1053
 decode	5.624	decode:0.9348,Decode:0.0652
 decodebyname	1.386	decodeByName:1.0000
-decoder	5.793	decoder:0.8807,Decoder:0.1193
+decoder	5.799	decoder:0.8815,Decoder:0.1185
 decodewith	1.386	decodeWith:1.0000
 decompiler	2.565	decompiler:0.6667,Decompiler:0.3333
 decomposition	4.736	decomposition:0.9115,Decomposition:0.0885
@@ -7153,7 +7166,7 @@ delegates	3.296	delegates:0.9231,Delegates:0.0769
 delegation	5.525	delegation:0.9514,Delegation:0.0486
 delete	5.927	delete:0.8877,Delete:0.1123
 deletes	3.526	deletes:0.9697,Deletes:0.0303
-deleting	5.187	deleting:0.9101,Deleting:0.0899
+deleting	5.193	deleting:0.9106,Deleting:0.0894
 deletion	4.701	deletion:0.9633,Deletion:0.0367
 delhi	4.991	Delhi:0.8630,DELHI:0.1370
 delight	4.941	delight:0.9425,Delight:0.0575
@@ -7174,7 +7187,7 @@ delphic	1.504	Delphic:1.0000
 delphine	3.526	Delphine:1.0000
 delphines	2.198	Delphine's:1.0000
 delta	5.106	Delta:0.8293,delta:0.1219,DELTA:0.0488
-deltanet	1.386	DeltaNet:1.0000
+deltanet	1.504	DeltaNet:1.0000
 deltas	3.367	deltas:0.9286,Deltas:0.0714
 deltawalker	1.504	DeltaWalker:1.0000
 deltec	2.565	Deltec:0.6667,DELTEC:0.3333
@@ -7277,7 +7290,7 @@ descriptors	4.060	descriptors:0.9474,Descriptors:0.0526
 deserialize	2.485	deserialize:0.7273,Deserialize:0.2727
 desert	4.654	desert:0.8365,Desert:0.1635
 desi	2.198	Desi:1.0000
-design	7.447	design:0.9301,Design:0.0699
+design	7.448	design:0.9303,Design:0.0697
 designate	3.497	designate:0.5312,Designate:0.4688
 designcraft	1.705	DesignCraft:1.0000
 designer	5.141	designer:0.8059,Designer:0.1941
@@ -7289,7 +7302,7 @@ deskpad	1.504	DeskPad:1.0000
 deskpro	2.565	DESKPRO:1.0000
 deskreen	1.504	Deskreen:1.0000
 desktime	1.504	DeskTime:1.0000
-desktop	7.824	desktop:0.8051,Desktop:0.1949
+desktop	7.826	desktop:0.8056,Desktop:0.1944
 desktops	4.357	desktops:0.8961,Desktops:0.1039
 desktoputility	1.504	DesktopUtility:1.0000
 deslonde	2.198	Deslonde:1.0000
@@ -7333,16 +7346,16 @@ devcleaner	1.504	DevCleaner:1.0000
 devdocs	1.504	DevDocs:1.0000
 devel	5.124	devel:0.6886,Devel:0.3114
 develle	3.045	Develle:1.0000
-developer	6.335	developer:0.9663,Developer:0.0337
-development	9.539	development:0.8955,Development:0.1045
+developer	6.339	developer:0.9664,Developer:0.0336
+development	9.539	development:0.8956,Development:0.1044
 developpement	2.772	Developpement:0.5333,developpement:0.4667
 develops	4.736	develops:0.9646,DEVELOPS:0.0354
 devery	2.198	Devery:1.0000
 devey	3.045	Devey:1.0000
 devhelp	2.996	Devhelp:0.6316,devhelp:0.3684
 devialet	1.386	Devialet:1.0000
-device	7.155	device:0.9062,Device:0.0938
-devices	7.770	devices:0.9656,Devices:0.0344
+device	7.156	device:0.9063,Device:0.0937
+devices	7.772	devices:0.9653,Devices:0.0347
 deviceshelf	1.504	DeviceShelf:1.0000
 devicons	1.504	Devicons:1.0000
 devil	5.130	devil:0.8303,Devil:0.1697
@@ -7401,7 +7414,7 @@ diagnostic	5.464	diagnostic:0.7404,Diagnostic:0.2256,DIAGNOSTIC:0.0340
 diagnostics	4.489	diagnostics:0.9659,Diagnostics:0.0341
 diagram	4.394	diagram:0.9500,Diagram:0.0500
 diagramming	2.197	diagramming:0.7500,Diagramming:0.2500
-diagrams	5.826	diagrams:0.9527,Diagrams:0.0473
+diagrams	5.829	diagrams:0.9528,Diagrams:0.0472
 diags	1.386	Diags:1.0000
 dial	3.689	dial:0.7436,Dial:0.2564
 dialer	1.946	dialer:0.8333,Dialer:0.1667
@@ -7440,7 +7453,7 @@ dicom	5.263	DICOM:0.9457,DiCoM:0.0543
 dicomweb	1.386	DICOMweb:1.0000
 dict	6.384	dict:0.9642,DICT:0.0358
 dictator	3.401	dictator:0.5862,Dictator:0.4138
-dictionary	7.243	dictionary:0.9578,Dictionary:0.0422
+dictionary	7.242	dictionary:0.9585,Dictionary:0.0415
 dicts	2.773	dicts:0.9333,Dicts:0.0667
 diddy	2.198	Diddy:1.0000
 didl	1.609	DIDL:1.0000
@@ -7457,7 +7470,8 @@ diethelm	2.773	Diethelm:1.0000
 dietrich	3.296	Dietrich:1.0000
 diety	2.198	Diety:0.5000,diety:0.5000
 dietz	2.303	Dietz:1.0000
-diff	5.517	diff:0.8508,Diff:0.1492
+diff	5.521	diff:0.8514,Diff:0.1486
+diffcode	1.504	DiffCode:1.0000
 differ	4.025	differ:0.9636,Differ:0.0364
 difference	5.298	difference:0.9598,Difference:0.0402
 differences	5.638	differences:0.9250,Differences:0.0750
@@ -7604,13 +7618,13 @@ dismayed	2.890	dismayed:0.7647,DISMAYED:0.2353
 dismisses	2.890	dismisses:0.7647,DISMISSES:0.2353
 disney	4.407	Disney:1.0000
 disneyland	2.443	Disneyland:1.0000
-dispatch	4.934	dispatch:0.6377,Dispatch:0.3623
+dispatch	4.942	dispatch:0.6331,Dispatch:0.3669
 dispatcher	4.575	Dispatcher:0.5521,dispatcher:0.4479
 dispatchouli	1.609	Dispatchouli:1.0000
 dispersion	3.497	dispersion:0.9062,Dispersion:0.0938
 displacement	3.178	displacement:0.9565,Displacement:0.0435
 displaperture	1.504	Displaperture:1.0000
-display	7.985	display:0.9149,Display:0.0851
+display	7.985	display:0.9150,Display:0.0850
 displaybuddy	1.504	DisplayBuddy:1.0000
 displaycal	1.504	DisplayCAL:1.0000
 displayid	2.197	DisplayID:1.0000
@@ -7728,7 +7742,7 @@ dmr	2.303	DMR:1.0000
 dmri	1.386	dMRI:1.0000
 dms	2.485	DMS:0.6364,dms:0.2727,DMs:0.0909
 dmtf	1.946	DMTF:1.0000
-dmx	2.079	DMX:1.0000
+dmx	2.197	DMX:1.0000
 dmx512	2.485	DMX512:1.0000
 dn	1.609	DN:1.0000
 dna	5.858	DNA:1.0000
@@ -7737,7 +7751,7 @@ dnclient	1.504	DNClient:1.0000
 dnf	2.565	DNF:0.6667,dnf:0.3333
 dng	2.944	DNG:0.9444,dng:0.0556
 dnp	1.609	DNP:1.0000
-dns	6.753	DNS:0.9660,dns:0.0340
+dns	6.755	DNS:0.9660,dns:0.0340
 dnsaas	2.944	DNSaaS:1.0000
 dnsbl	1.609	DNSBL:1.0000
 dnsbls	1.386	DNSBLs:1.0000
@@ -7758,7 +7772,7 @@ dock	5.361	dock:0.8173,Dock:0.1827
 dockable	3.178	dockable:0.6957,Dockable:0.3043
 dockdoor	1.504	DockDoor:1.0000
 docked	2.565	docked:0.6666,DOCKED:0.3334
-docker	5.352	Docker:0.7000,docker:0.3000
+docker	5.357	Docker:0.7014,docker:0.2986
 dockerfile	2.833	Dockerfile:0.9375,dockerfile:0.0625
 dockerfiles	1.792	Dockerfiles:1.0000
 dockers	3.664	dockers:0.6842,DOCKERS:0.3158
@@ -7769,12 +7783,12 @@ dockspace	1.504	Dockspace:1.0000
 dockx	1.504	DockX:1.0000
 dockyard	2.198	Dockyard:1.0000
 docrepair	1.609	DocRepair:1.0000
-docs	5.323	docs:0.9314,Docs:0.0686
+docs	5.328	docs:0.9317,Docs:0.0683
 doctor	6.214	doctor:0.9199,Doctor:0.0801
 doctors	5.389	doctors:0.6374,doctor's:0.3626
 doctrine	5.438	doctrine:0.6855,Doctrine:0.3145
 doctype	3.219	DOCTYPE:0.3750,doctype:0.3333,Doctype:0.2916
-document	7.375	document:0.8751,Document:0.1249
+document	7.375	document:0.8752,Document:0.1248
 documentation	8.837	documentation:0.9377,Documentation:0.0623
 documentations	2.996	documentations:0.6316,Documentations:0.3684
 docutils	2.639	Docutils:0.7692,docutils:0.2308
@@ -7792,6 +7806,7 @@ dogpile	1.609	Dogpile:0.5000,dogpile:0.5000
 dogs	5.863	dogs:0.9653,dog's:0.0347
 dogtail	1.504	dogtail:0.5714,Dogtail:0.4286
 dogtown	3.611	Dogtown:1.0000
+dogwood	1.609	dogwood:0.7500,Dogwood:0.2500
 doh	2.398	DoH:0.9000,DOH:0.1000
 doherty	2.303	Doherty:1.0000
 doi	4.533	doi:0.8370,DOI:0.1630
@@ -7816,7 +7831,7 @@ dolphin	3.466	Dolphin:0.6452,dolphin:0.3225,DOLPHIN:0.0323
 dolphins	3.401	dolphins:0.7242,Dolphins:0.2758
 dom	5.961	DOM:0.8527,Dom:0.0956,dom:0.0517
 dom2	1.386	DOM2:1.0000
-domain	6.657	domain:0.8662,Domain:0.1338
+domain	6.658	domain:0.8663,Domain:0.1337
 domaine	2.198	Domaine:0.5000,domaine:0.5000
 domainkeys	3.091	DomainKeys:1.0000
 domains	5.075	domains:0.9497,Domains:0.0503
@@ -7937,7 +7952,7 @@ downie	1.504	Downie:1.0000
 download	7.663	download:0.7321,Download:0.2679
 downloadable	2.485	downloadable:0.6364,Downloadable:0.3636
 downloaded	5.370	downloaded:0.9253,Downloaded:0.0747
-downloader	4.111	downloader:0.7334,Downloader:0.2666
+downloader	4.127	downloader:0.7377,Downloader:0.2623
 downloading	6.062	downloading:0.7920,Downloading:0.2080
 downloads	6.129	downloads:0.7271,Downloads:0.2729
 downs	3.850	downs:0.7174,Downs:0.2826
@@ -8024,9 +8039,10 @@ drills	3.091	drills:0.8095,DRILLS:0.1905
 drip	2.708	drip:0.9286,Drip:0.0714
 drive	6.803	drive:0.8758,Drive:0.1242
 drive-in	3.045	drive-in:0.8000,Drive-in:0.2000
+drivecraft	1.504	DriveCraft:1.0000
 drivedx	1.504	DriveDX:1.0000
 driven	5.298	driven:0.9095,Driven:0.0905
-driver	7.081	driver:0.8821,Driver:0.1179
+driver	7.082	driver:0.8822,Driver:0.1178
 driverless	2.079	driverless:0.8571,Driverless:0.1429
 drivers	6.180	drivers:0.9483,driver's:0.0517
 drives	4.875	drives:0.9462,Drives:0.0538
@@ -8039,7 +8055,7 @@ drone	2.833	drone:0.8750,Drone:0.1250
 dronk	2.198	Dronk:1.0000
 drop	7.822	drop:0.9619,DROP:0.0381
 dropbear	1.386	dropbear:0.6667,Dropbear:0.3333
-dropbox	3.818	Dropbox:1.0000
+dropbox	3.839	Dropbox:1.0000
 dropdmg	1.504	DropDMG:1.0000
 dropdown	5.407	dropdown:0.9459,Dropdown:0.0541
 droplr	1.504	Droplr:1.0000
@@ -8277,7 +8293,7 @@ earnings	8.326	earnings:0.9321,EARNINGS:0.0679
 earns	3.526	earns:0.8788,EARNS:0.1212
 earpods	1.386	EarPods:1.0000
 ears	2.708	ears:0.9286,EARS:0.0714
-earth	6.660	earth:0.7189,Earth:0.2811
+earth	6.661	earth:0.7180,Earth:0.2820
 earthmen	3.045	Earthmen:1.0000
 earthquake	2.996	earthquake:0.7368,Earthquake:0.2632
 earths	4.290	earth's:0.6667,Earth's:0.3333
@@ -8314,7 +8330,7 @@ ebinger	2.565	Ebinger:1.0000
 ebmac	1.504	EBMac:1.0000
 ebml	2.197	EBML:1.0000
 ebnf	2.303	EBNF:0.8889,ebnf:0.1111
-ebook	3.892	ebook:0.5625,eBook:0.2500,EBook:0.1250,Ebook:0.0625
+ebook	3.912	ebook:0.5714,eBook:0.2449,EBook:0.1224,Ebook:0.0612
 ebooks	2.918	eBooks:0.5429,ebooks:0.4571
 ebpf	3.178	eBPF:0.9565,ebpf:0.0435
 ebu	2.565	EBU:1.0000
@@ -8411,15 +8427,16 @@ edif	1.386	EDIF:0.6667,edif:0.3333
 edifact	1.386	Edifact:1.0000
 edinburgh	3.526	Edinburgh:1.0000
 edison	3.829	Edison:0.6445,EDISON:0.3555
-edit	6.460	edit:0.8825,Edit:0.1175
+edit	6.461	edit:0.8826,Edit:0.1174
 editaro	1.504	Editaro:1.0000
 edith	3.091	Edith:1.0000
-edition	5.022	edition:0.5088,Edition:0.4912
+edition	5.028	edition:0.5121,Edition:0.4879
 editions	4.317	editions:0.8108,Editions:0.1352,EDITIONS:0.0540
-editor	7.321	editor:0.9295,Editor:0.0705
+editor	7.327	editor:0.9300,Editor:0.0700
 editorconfig	2.833	EditorConfig:0.6875,editorconfig:0.2500,Editorconfig:0.0625
 editorguilayout	1.386	EditorGUILayout:1.0000
 editorial	3.135	editorial:0.9545,Editorial:0.0455
+editroom	1.504	Editroom:1.0000
 edittext	1.792	EditText:0.6000,editText:0.4000
 edk	1.946	EDK:1.0000
 edl	1.792	EDL:1.0000
@@ -8469,7 +8486,7 @@ eerie	2.708	eerie:0.9286,Eerie:0.0714
 eeschema	1.386	Eeschema:0.6667,eeschema:0.3333
 ef	2.565	EF:1.0000
 effect	5.247	effect:0.9312,Effect:0.0688
-effectcraft	1.504	EffectCraft:1.0000
+effectcraft	1.705	EffectCraft:1.0000
 effects	5.998	effects:0.9527,Effects:0.0473
 efficiency	5.394	efficiency:0.9543,Efficiency:0.0457
 efi	4.025	EFI:0.9091,efi:0.0909
@@ -8486,6 +8503,7 @@ eglstream	1.386	EGLStream:1.0000
 egnyte	1.705	Egnyte:1.0000
 ego	2.773	ego:0.9333,Ego:0.0667
 egon	2.565	Egon:1.0000
+egron	1.504	Egron:1.0000
 egtbs	1.386	EGTBs:1.0000
 egypt	5.752	Egypt:0.9109,EGYPT:0.0891
 egyptian	4.443	Egyptian:1.0000
@@ -8591,8 +8609,10 @@ elettra	1.386	Elettra:1.0000
 elevated	4.143	elevated:0.9355,Elevated:0.0645
 elevation	3.296	elevation:0.8077,Elevation:0.1923
 elevator	5.136	elevator:0.8106,Elevator:0.1421,ELEVATOR:0.0473
+elevenai	1.504	ElevenAI:1.0000
 elex	2.198	Elex:1.0000
 elf	4.949	ELF:0.8857,Elf:0.0643,elf:0.0500
+elf64	1.386	ELF64:1.0000
 elfhash	1.386	ElfHash:1.0000
 elgato	2.398	Elgato:1.0000
 elgin	3.091	Elgin:1.0000
@@ -8624,6 +8644,7 @@ ellington	2.639	Ellington:1.0000
 elliot	2.944	Elliot:1.0000
 elliott	3.912	Elliott:1.0000
 ellipsoids	2.890	ellipsoids:0.9412,Ellipsoids:0.0588
+ellipsus	1.504	Ellipsus:1.0000
 elliptic	4.836	elliptic:0.6640,Elliptic:0.3360
 elliptical	1.609	elliptical:0.7500,Elliptical:0.2500
 ellis	3.664	Ellis:1.0000
@@ -8649,6 +8670,7 @@ elusive	2.996	elusive:0.7895,Elusive:0.2105
 elvis	3.367	Elvis:0.8929,elvis:0.1071
 ely	2.303	Ely:1.0000
 elysees	2.198	Elysees:1.0000
+elyx	1.504	Elyx:1.0000
 em	5.380	em:0.8842,EM:0.1158
 emacs	6.625	Emacs:0.8788,emacs:0.1212
 emacsen	3.584	emacsen:0.6286,Emacsen:0.3714
@@ -8724,6 +8746,7 @@ empoche	1.504	Empoche:1.0000
 emporium	1.386	Emporium:1.0000
 empower	1.609	empower:0.5000,EmPower:0.5000
 empresa	3.045	Empresa:0.8000,empresa:0.2000
+empryo	1.504	Empryo:1.0000
 empty	6.800	empty:0.9197,Empty:0.0803
 empy	1.386	EmPy:0.6667,empy:0.3333
 ems	5.595	EMS:1.0000
@@ -8732,7 +8755,7 @@ emu10k1	1.946	emu10k1:0.8333,EMU10K1:0.1667
 emulate	4.727	emulate:0.9554,Emulate:0.0446
 emulated	4.317	emulated:0.6622,Emulated:0.3378
 emulation	5.624	emulation:0.9670,Emulation:0.0330
-emulator	6.120	emulator:0.9163,Emulator:0.0837
+emulator	6.122	emulator:0.9187,Emulator:0.0813
 emule	1.946	eMule:1.0000
 emx	1.386	EMX:1.0000
 en	4.663	en:0.6762,EN:0.2477,En:0.0761
@@ -8756,12 +8779,12 @@ enclose	1.386	enclose:0.6667,Enclose:0.3333
 enclosing	3.091	enclosing:0.8095,Enclosing:0.1905
 enclosures	2.485	enclosures:0.9091,Enclosures:0.0909
 encode	5.576	encode:0.8707,Encode:0.1293
-encoder	5.649	encoder:0.8834,Encoder:0.1166
+encoder	5.652	encoder:0.8838,Encoder:0.1162
 encoding	6.906	encoding:0.9287,Encoding:0.0713
 encor	4.344	Encor:0.8947,ENCOR:0.1053
 encouraging	5.697	encouraging:0.9461,ENCOURAGING:0.0539
 encrypt	4.970	encrypt:0.6084,Encrypt:0.3916
-encryption	6.380	encryption:0.8302,Encryption:0.1698
+encryption	6.382	encryption:0.8305,Encryption:0.1695
 encryptme	1.504	EncryptMe:1.0000
 encyclopedia	2.303	Encyclopedia:0.6667,encyclopedia:0.3333
 end	8.872	end:0.9536,End:0.0464
@@ -8795,10 +8818,10 @@ enforcer	1.609	Enforcer:0.5000,enforcer:0.5000
 enfusegui	1.504	EnfuseGUI:1.0000
 engagespot	1.386	Engagespot:1.0000
 engering	2.565	Engering:1.0000
-engine	7.742	engine:0.8714,Engine:0.1286
+engine	7.743	engine:0.8715,Engine:0.1285
 engineer	5.352	engineer:0.9143,Engineer:0.0857
 engineered	3.932	engineered:0.8400,Engineered:0.1600
-engineering	6.540	engineering:0.7424,Engineering:0.2113,ENGINEERING:0.0464
+engineering	6.541	engineering:0.7427,Engineering:0.2110,ENGINEERING:0.0463
 engineers	5.411	engineers:0.7300,Engineers:0.2150,engineers':0.0550
 engines	6.131	engines:0.9620,Engines:0.0380
 england	7.430	England:0.9596,ENGLAND:0.0404
@@ -8819,6 +8842,7 @@ eni	3.367	ENI:1.0000
 enigma	3.135	enigma:0.6364,Enigma:0.3636
 enigma2	2.197	Enigma2:1.0000
 enka	2.198	Enka:1.0000
+enlight	1.386	Enlight:1.0000
 enlightened	3.807	Enlightened:0.7273,enlightened:0.2727
 enlightenment	4.263	Enlightenment:0.8286,enlightenment:0.1714
 enocean	1.792	EnOcean:1.0000
@@ -8868,7 +8892,7 @@ enumerable	3.611	enumerable:0.6944,Enumerable:0.3056
 enumerate	3.989	enumerate:0.9434,Enumerate:0.0566
 enumerated	3.466	enumerated:0.8710,ENUMERATED:0.1290
 enumeratee	1.386	Enumeratee:1.0000
-enumeration	4.205	enumeration:0.6515,Enumeration:0.3485
+enumeration	4.220	enumeration:0.6567,Enumeration:0.3433
 enumerations	3.219	enumerations:0.9167,Enumerations:0.0833
 enumerator	2.079	enumerator:0.8571,Enumerator:0.1429
 enums	3.401	enums:0.8621,Enums:0.1379
@@ -8877,7 +8901,8 @@ envases	2.198	Envases:1.0000
 envelope	3.638	envelope:0.8649,Envelope:0.1351
 enver	2.833	Enver:1.0000
 envi	2.197	ENVI:1.0000
-environment	7.853	environment:0.8416,Environment:0.1584
+enviouswispr	1.504	EnviousWispr:1.0000
+environment	7.852	environment:0.8416,Environment:0.1584
 environmental	5.304	environmental:0.7150,Environmental:0.2850
 envirosystems	2.833	Envirosystems:1.0000
 envisage	2.773	envisage:0.8667,Envisage:0.1333
@@ -9116,7 +9141,7 @@ ethernet	5.242	Ethernet:0.5638,ethernet:0.4362
 ethics	4.248	ethics:0.7681,Ethics:0.2319
 ethiopia	3.738	Ethiopia:0.8049,ETHIOPIA:0.1951
 ethiopian	3.091	Ethiopian:1.0000
-ethiopic	4.477	Ethiopic:1.0000
+ethiopic	4.489	Ethiopic:1.0000
 ethon	1.609	Ethon:0.7500,ethon:0.2500
 ethos	3.367	ethos:0.5000,Ethos:0.5000
 ethtool	2.398	ethtool:0.9000,Ethtool:0.1000
@@ -9191,7 +9216,7 @@ eve	4.727	Eve:0.6330,eve:0.3670
 evelyn	3.258	Evelyn:1.0000
 evening	6.476	evening:0.9691,Evening:0.0309
 evenings	4.304	evenings:0.9452,evening's:0.0548
-event	6.717	event:0.8812,Event:0.1188
+event	6.718	event:0.8814,Event:0.1186
 eventargs	1.792	EventArgs:1.0000
 eventdance	1.386	EventDance:1.0000
 eventdata	1.504	eventdata:0.5714,eventData:0.4286
@@ -9334,7 +9359,7 @@ expiring	3.178	expiring:0.9565,Expiring:0.0435
 explain	3.989	explain:0.8462,EXPLAIN:0.1538
 explained	3.497	explained:0.9688,Explained:0.0312
 explains	4.673	explains:0.9622,EXPLAINS:0.0378
-explicit	5.288	explicit:0.9594,Explicit:0.0406
+explicit	5.283	explicit:0.9592,Explicit:0.0408
 explode	2.890	explode:0.9412,Explode:0.0588
 explodes	2.995	explodes:0.5790,EXPLODES:0.4210
 exploited	3.178	exploited:0.9565,Exploited:0.0435
@@ -9345,11 +9370,11 @@ exploratory	3.555	exploratory:0.9412,Exploratory:0.0588
 explorer	5.242	Explorer:0.6968,explorer:0.3032
 explorers	2.944	explorers:0.7778,Explorers:0.2222
 explores	3.258	explores:0.6800,EXPLORES:0.3200
-exploring	4.813	exploring:0.9016,EXPLORING:0.0984
+exploring	4.821	exploring:0.9024,EXPLORING:0.0976
 expo	2.833	Expo:0.7500,expo:0.2500
 exponential	4.304	exponential:0.9452,Exponential:0.0548
 exponentiation	2.398	exponentiation:0.7000,Exponentiation:0.3000
-export	8.424	export:0.8591,Export:0.0834,EXPORT:0.0575
+export	8.425	export:0.8592,Export:0.0833,EXPORT:0.0574
 export-import	4.043	Export-Import:1.0000
 exportation	1.609	exportation:0.5000,Exportation:0.5000
 exporter	5.220	exporter:0.6087,Exporter:0.3913
@@ -9442,8 +9467,8 @@ fabrice	1.705	Fabrice:1.0000
 fabrics	5.215	fabrics:0.6503,Fabrics:0.1967,FABRICS:0.1530
 fabulous	2.944	fabulous:0.8889,Fabulous:0.1111
 facade	3.401	facade:0.8276,Facade:0.1724
-face	4.724	face:0.9540,Face:0.0460
-facebook	4.337	Facebook:0.8926,facebook:0.1074
+face	4.733	face:0.9544,Face:0.0456
+facebook	4.311	Facebook:0.8896,facebook:0.1104
 faces	6.302	faces:0.9255,FACES:0.0745
 facescreen	1.504	FaceScreen:1.0000
 facet	3.178	facet:0.4782,Facet:0.3478,FACET:0.1739
@@ -9507,8 +9532,9 @@ fam	2.079	FAM:1.0000
 fame	4.369	fame:0.9487,Fame:0.0513
 famicom	1.792	Famicom:1.0000
 families	5.198	families:0.9667,Families:0.0333
-family	7.738	family:0.9674,Family:0.0326
+family	7.737	family:0.9674,Family:0.0326
 familys	3.367	family's:1.0000
+fanbar	1.504	FanBar:1.0000
 fancy	5.031	fancy:0.9211,Fancy:0.0789
 fandol	1.504	Fandol:1.0000
 fandom	1.609	Fandom:1.0000
@@ -9729,6 +9755,7 @@ feng	2.198	Feng:0.5000,feng:0.5000
 fenics	3.466	FEniCS:1.0000
 fenicsx	1.946	FEniCSx:0.6667,fenicsx:0.3333
 fenix	1.792	Fenix:1.0000
+fenn	1.504	Fenn:1.0000
 fennec	1.504	Fennec:1.0000
 fennel	2.773	fennel:0.8000,Fennel:0.2000
 fenway	2.303	Fenway:1.0000
@@ -9830,7 +9857,7 @@ fifty-ninth	2.198	Fifty-ninth:0.5000,fifty-ninth:0.5000
 fig	3.465	fig:0.6451,Fig:0.2258,FIG:0.1291
 figarella	2.198	Figarella:1.0000
 figaro	2.741	Figaro:1.0000
-figcraft	1.504	FigCraft:1.0000
+figcraft	1.705	FigCraft:1.0000
 fight	6.499	fight:0.9635,FIGHT:0.0365
 fightcade	1.504	Fightcade:1.0000
 fighter	2.944	fighter:0.9444,Fighter:0.0556
@@ -9843,7 +9870,7 @@ figone	2.198	Figone:1.0000
 figtree	2.079	FigTree:0.5000,Figtree:0.5000
 figueiredo	2.198	Figueiredo:1.0000
 figuerras	2.565	Figuerras:1.0000
-figure	7.533	figure:0.9221,Figure:0.0779
+figure	7.534	figure:0.9221,Figure:0.0779
 fiji	4.461	Fiji:0.8596,FIJI:0.1404
 fijian	2.303	Fijian:1.0000
 fike	2.198	Fike:1.0000
@@ -9975,7 +10002,7 @@ fireplace	3.555	fireplace:0.8824,Fireplace:0.1176
 fireqos	1.946	FireQOS:1.0000
 fires	4.796	fires:0.8666,fire's:0.0667,Fires:0.0333,FIRES:0.0333
 firestone	2.198	Firestone:0.5000,firestone:0.5000
-firewall	5.187	firewall:0.8146,Firewall:0.1348,FireWall:0.0506
+firewall	5.193	firewall:0.8156,Firewall:0.1341,FireWall:0.0503
 firewire	3.829	FireWire:0.7556,firewire:0.1333,Firewire:0.1111
 fireworks	2.773	fireworks:0.9333,Fireworks:0.0667
 firezone	1.504	Firezone:1.0000
@@ -9992,7 +10019,7 @@ first	9.544	first:0.9011,First:0.0989
 firstname	1.872	firstName:0.6364,FirstName:0.3636
 firth	1.386	Firth:1.0000
 fis	1.386	FIS:1.0000
-fiscal	3.584	fiscal:0.8000,Fiscal:0.2000
+fiscal	3.611	fiscal:0.8056,Fiscal:0.1944
 fiscale	2.079	Fiscale:0.5714,fiscale:0.4286
 fiscales	2.565	Fiscales:1.0000
 fischer	2.995	Fischer:1.0000
@@ -10083,6 +10110,7 @@ fli	1.946	FLI:1.0000
 flic	2.140	Flic:0.8667,fliC:0.1333
 flick	3.045	Flick:0.8000,flick:0.2000
 flicker	3.296	flicker:0.8461,Flicker:0.1539
+flickpopupwindow	1.386	FlickPopupWindow:1.0000
 flickr	3.541	Flickr:0.9104,flickr:0.0896
 flier	2.198	Flier:0.5000,flier:0.5000
 flight	5.794	flight:0.8962,Flight:0.1038
@@ -10150,6 +10178,7 @@ flutter	2.890	flutter:0.7647,Flutter:0.2353
 flutterflow	1.504	FlutterFlow:1.0000
 flux	3.689	flux:0.8974,Flux:0.1026
 fluxbox	2.398	Fluxbox:0.7000,fluxbox:0.3000
+fluxdown	1.504	FluxDown:1.0000
 fluxer	1.504	Fluxer:1.0000
 flv	2.398	flv:0.5000,FLV:0.5000
 flycast	1.504	Flycast:1.0000
@@ -10223,7 +10252,7 @@ fon	2.398	fon:0.8000,FON:0.2000
 foncier	2.198	Foncier:1.0000
 fondamento	1.504	Fondamento:1.0000
 fondiaria	2.565	Fondiaria:0.6667,FONDIARIA:0.3333
-font	7.722	font:0.9034,Font:0.0966
+font	7.721	font:0.9033,Font:0.0967
 fontana	2.303	Fontana:1.0000
 fontawesome	2.351	FontAwesome:0.7895,fontawesome:0.2105
 fontbase	1.504	FontBase:1.0000
@@ -10233,7 +10262,7 @@ fontfamily	1.386	fontFamily:1.0000
 fontforge	3.068	FontForge:0.5610,fontforge:0.2439,Fontforge:0.1951
 fontgoggles	1.504	FontGoggles:1.0000
 fontlab	2.015	Fontlab:0.6923,FontLab:0.3077
-fonts	7.522	fonts:0.8814,Fonts:0.1186
+fonts	7.523	fonts:0.8810,Fonts:0.1190
 fontsize	1.504	fontSize:1.0000
 fontstage	1.792	Fontstage:1.0000
 fontstand	1.504	Fontstand:1.0000
@@ -10262,6 +10291,7 @@ footnotes	3.807	footnotes:0.9091,Footnotes:0.0909
 footprints	3.219	footprints:0.6250,Footprints:0.3750
 footwear	4.248	footwear:0.9421,Footwear:0.0579
 fop	2.565	fop:0.6667,FOP:0.3333
+foqos	1.705	Foqos:1.0000
 forall	2.398	forall:0.6000,forAll:0.4000
 forbes	4.376	Forbes:0.8471,FORBES:0.1529
 forbidden	3.367	forbidden:0.8929,Forbidden:0.1071
@@ -10462,6 +10492,7 @@ free	8.266	free:0.8352,Free:0.1648
 freebase	1.609	freebase:0.7500,Freebase:0.2500
 freebox	1.609	Freebox:0.5000,freebox:0.5000
 freebsd	4.605	FreeBSD:1.0000
+freebuff	1.504	Freebuff:1.0000
 freecad	2.803	FreeCAD:0.9355,freecad:0.0645
 freecell	2.639	Freecell:0.8462,freecell:0.0769,FreeCell:0.0769
 freeciv	1.386	Freeciv:0.6667,freeciv:0.3333
@@ -10819,7 +10850,7 @@ gambas	3.738	Gambas:0.8293,gambas:0.1707
 gambit	3.091	gambit:0.5714,Gambit:0.3810,GAMBIT:0.0476
 gamble	3.664	gamble:0.7632,Gamble:0.2368
 gamco	3.219	GAMCO:0.8333,Gamco:0.1667
-game	7.600	game:0.9505,Game:0.0495
+game	7.602	game:0.9505,Game:0.0495
 gameboy	1.792	GameBoy:0.6000,Gameboy:0.4000
 gamecube	2.398	GameCube:1.0000
 gamehub	1.504	GameHub:1.0000
@@ -10830,7 +10861,7 @@ gamepad	3.332	gamepad:0.6296,Gamepad:0.3704
 games	6.820	games:0.9654,Games:0.0346
 gamess	2.079	GAMESS:1.0000
 gamestate	1.705	GameState:0.5556,gameState:0.4444
-gaming	4.344	gaming:0.8816,Gaming:0.1184
+gaming	4.357	gaming:0.8831,Gaming:0.1169
 gamm	1.386	gamm:0.6667,GAMM:0.3333
 gamma	4.407	Gamma:0.4815,gamma:0.4692,GAMMA:0.0494
 gammaray	2.079	GammaRay:0.8571,gammaray:0.1429
@@ -11028,7 +11059,7 @@ gelch	2.198	Gelch:1.0000
 gelco	4.615	Gelco:0.9200,GELCO:0.0800
 geldkarte	1.609	GeldKarte:1.0000
 gelf	1.386	GELF:1.0000
-gem	5.425	gem:0.8363,GEM:0.1239,Gem:0.0398
+gem	5.421	gem:0.8355,GEM:0.1245,Gem:0.0400
 gembird	1.386	Gembird:1.0000
 gemeinwirtschaft	2.833	Gemeinwirtschaft:1.0000
 gemina	2.198	Gemina:1.0000
@@ -11056,7 +11087,7 @@ generalization	3.332	generalization:0.9630,Generalization:0.0370
 generalized	5.609	generalized:0.8603,Generalized:0.1397
 generals	4.248	generals:0.5942,General's:0.2319,general's:0.1739
 generation	7.302	generation:0.9194,Generation:0.0806
-generator	7.109	generator:0.8944,Generator:0.1056
+generator	7.111	generator:0.8946,Generator:0.1054
 generators	5.421	generators:0.9689,Generators:0.0311
 generic	6.963	generic:0.9100,Generic:0.0900
 genericrnf	1.386	genericRnf:1.0000
@@ -11077,8 +11108,8 @@ genm	2.198	GENM:1.0000
 genny	2.015	genny:0.7692,Genny:0.2308
 genoa	2.303	Genoa:1.0000
 genoffice	1.504	GenOffice:1.0000
-genome	5.835	genome:0.9238,Genome:0.0762
-genomes	4.913	genomes:0.9481,Genomes:0.0519
+genome	5.838	genome:0.9240,Genome:0.0760
+genomes	4.920	genomes:0.9485,Genomes:0.0515
 genometools	2.485	GenomeTools:0.8182,genometools:0.1818
 genomic	5.283	genomic:0.9643,Genomic:0.0357
 genomics	3.850	genomics:0.6522,Genomics:0.3478
@@ -11382,7 +11413,7 @@ giselle	3.045	Giselle:0.8000,GISELLE:0.2000
 gist	3.091	gist:0.7619,Gist:0.1905,GiST:0.0476
 gisto	1.504	Gisto:1.0000
 gists	2.079	Gists:0.5714,gists:0.4286
-git	6.867	git:0.6321,Git:0.3679
+git	6.869	git:0.6318,Git:0.3682
 gitahead	1.504	GitAhead:1.0000
 gitblade	1.504	GitBlade:1.0000
 gitbutler	1.504	GitButler:1.0000
@@ -11395,10 +11426,11 @@ gitfinder	1.504	GitFinder:1.0000
 gitfit	1.504	GitFit:1.0000
 gitforge	1.386	GitForge:1.0000
 gitfox	1.504	Gitfox:1.0000
-github	5.559	GitHub:0.8453,Github:0.1083,github:0.0464
+githalo	1.504	GitHalo:1.0000
+github	5.563	GitHub:0.8459,Github:0.1079,github:0.0462
 gitify	1.504	Gitify:1.0000
 gitkraken	1.705	GitKraken:1.0000
-gitlab	4.369	GitLab:0.8590,gitlab:0.0769,Gitlab:0.0641
+gitlab	4.382	GitLab:0.8608,gitlab:0.0759,Gitlab:0.0633
 gitlight	1.504	GitLight:1.0000
 gitops	1.386	GitOps:1.0000
 gitter	1.872	Gitter:1.0000
@@ -11468,10 +11500,10 @@ glitz	1.386	Glitz:1.0000
 glk	1.609	Glk:0.7500,glk:0.2500
 glm	3.401	glm:0.7241,GLM:0.2759
 glob	4.111	glob:0.8500,Glob:0.1167,GLOB:0.0333
-global	6.797	global:0.8979,Global:0.1021
+global	6.796	global:0.8978,Global:0.1022
 globally	4.143	globally:0.8710,Globally:0.1290
 globalplatform	2.890	GlobalPlatform:1.0000
-globalprotect	1.792	GlobalProtect:1.0000
+globalprotect	1.946	GlobalProtect:1.0000
 globe	4.745	globe:0.6404,Globe:0.2895,GLOBE:0.0702
 globo	2.639	Globo:1.0000
 globocnik	2.198	Globocnik:1.0000
@@ -11533,7 +11565,7 @@ gmtsar	1.792	GMTSAR:0.6000,gmtsar:0.4000
 gnat	4.585	GNAT:1.0000
 gnn	2.198	GNN:1.0000
 gnocchi	2.079	Gnocchi:0.7143,gnocchi:0.2857
-gnome	7.054	GNOME:1.0000
+gnome	7.053	GNOME:1.0000
 gnomedesktop	1.386	GnomeDesktop:1.0000
 gnomev2	1.386	GNOMEv2:1.0000
 gnomevfs	1.792	GnomeVFS:1.0000
@@ -11555,7 +11587,7 @@ gnuradio	3.738	gnuradio:0.8500,GnuRadio:0.1500
 gnus	1.946	Gnus:0.8333,GNUS:0.1667
 gnustep	5.313	GNUstep:1.0000
 gnutls	3.584	GnuTLS:0.8824,gnutls:0.1176
-go	8.161	Go:0.8991,go:0.1009
+go	8.161	Go:0.8992,go:0.1008
 goa	2.639	Goa:0.6924,GOA:0.3076
 goals	6.243	goals:0.9219,Goals:0.0781
 goats	2.890	goats:0.5294,goat's:0.4706
@@ -11640,7 +11672,7 @@ goodwin	2.303	Goodwin:1.0000
 goodwood	3.219	Goodwood:0.8333,GOODWOOD:0.1667
 goody	2.198	goody:0.5000,Goody:0.5000
 goodyear	4.678	Goodyear:1.0000
-google	6.631	Google:0.8059,google:0.1941
+google	6.633	Google:0.8064,google:0.1936
 googlebar	2.833	googlebar:0.7500,Googlebar:0.2500
 googletest	1.386	googletest:0.6667,Googletest:0.3333
 goose	3.332	goose:0.6296,Goose:0.2963,GOOSE:0.0741
@@ -11730,7 +11762,7 @@ gpodder	1.386	gPodder:0.6667,gpodder:0.3333
 gpredict	1.386	Gpredict:0.6667,gpredict:0.3333
 gprof	1.386	gprof:0.6667,GProf:0.3333
 gprs	2.833	GPRS:0.8125,GPRs:0.1875
-gps	4.905	GPS:0.9618,GPs:0.0382
+gps	4.913	GPS:0.9621,GPs:0.0379
 gpsbabel	1.386	gpsbabel:0.6667,GPSBabel:0.3333
 gpsd	3.219	gpsd:0.9583,GPSD:0.0417
 gpsprune	1.386	GpsPrune:1.0000
@@ -11812,7 +11844,7 @@ grapher	2.833	Grapher:0.6250,grapher:0.3750
 graphic	5.464	graphic:0.9254,Graphic:0.0746
 graphical	7.305	graphical:0.9630,Graphical:0.0370
 graphicconverter	1.504	GraphicConverter:1.0000
-graphics	7.357	graphics:0.7729,Graphics:0.2271
+graphics	7.358	graphics:0.7732,Graphics:0.2268
 graphics2d	2.565	Graphics2D:1.0000
 graphicsio	2.398	GraphicsIO:1.0000
 graphicsmagick	3.664	GraphicsMagick:1.0000
@@ -12094,12 +12126,12 @@ guerrillas	4.407	guerrillas:0.9506,GUERRILLAS:0.0494
 guess	4.277	guess:0.9437,Guess:0.0563
 guessing	4.477	guessing:0.9540,Guessing:0.0460
 guesstimates	3.496	GUESSTIMATES:1.0000
-guest	5.673	guest:0.9333,Guest:0.0667
+guest	5.677	guest:0.9335,Guest:0.0665
 guests	5.553	guests:0.9684,guests':0.0316
 guevara	2.303	Guevara:1.0000
 guggenheim	3.091	Guggenheim:1.0000
 gugi	1.504	Gugi:1.0000
-gui	7.533	GUI:1.0000
+gui	7.534	GUI:1.0000
 guiana	2.639	Guiana:1.0000
 guiara	2.833	Guiara:1.0000
 guice	2.251	Guice:0.8824,guice:0.1176
@@ -12635,7 +12667,7 @@ heinz	4.175	Heinz:1.0000
 heir	2.890	heir:0.9412,Heir:0.0588
 heiser	3.219	Heiser:1.0000
 heiwa	2.833	Heiwa:1.0000
-held	4.196	held:0.9541,Held:0.0459
+held	4.211	held:0.9548,Held:0.0452
 heldring	2.198	Heldring:1.0000
 helen	3.989	Helen:1.0000
 helena	3.091	Helena:1.0000
@@ -12719,7 +12751,7 @@ heritage	5.159	Heritage:0.5550,heritage:0.3295,HERITAGE:0.1156
 herm	1.609	herm:0.6250,Herm:0.3750
 herman	4.248	Herman:1.0000
 hermann	2.944	Hermann:1.0000
-hermes	2.833	Hermes:0.9375,hermes:0.0625
+hermes	2.891	Hermes:0.9412,hermes:0.0588
 hermetronics	2.198	Hermetronics:0.5000,HErmetronics:0.5000
 hermit	2.833	hermit:0.8125,Hermit:0.1250,HermiT:0.0625
 hermosa	1.386	hermosa:0.5000,Hermosa:0.5000
@@ -12822,7 +12854,7 @@ highlight	4.935	highlight:0.8623,Highlight:0.1377
 highlighted	4.867	highlighted:0.9535,Highlighted:0.0465
 highlighter	3.689	highlighter:0.8718,Highlighter:0.1282
 highlighting	6.236	highlighting:0.9549,Highlighting:0.0451
-highlights	4.443	highlights:0.9036,HIGHLIGHTS:0.0964
+highlights	4.454	highlights:0.9048,HIGHLIGHTS:0.0952
 highness	2.303	Highness:1.0000
 highpoint	2.773	highpoint:0.8000,HighPoint:0.1333,Highpoint:0.0667
 highs	4.595	highs:0.9175,High's:0.0413,HIGHS:0.0413
@@ -12993,6 +13025,7 @@ holdin	2.198	holdin':0.5000,holdin:0.5000
 holding	7.426	holding:0.8463,Holding:0.1156,HOLDING:0.0381
 holdings	7.183	Holdings:0.4878,holdings:0.4024,HOLDINGS:0.1098
 hole	5.914	hole:0.9648,Hole:0.0352
+holeberry	1.504	Holeberry:1.0000
 holeymonoids	1.386	HoleyMonoids:1.0000
 holiday	5.278	holiday:0.7640,Holiday:0.2360
 holidays	3.526	holidays:0.9091,HOLiDAYS:0.0606,Holidays:0.0303
@@ -13106,7 +13139,7 @@ hose	3.664	hose:0.8919,Hose:0.1081
 hospital	6.657	hospital:0.7889,Hospital:0.2111
 hospitality	3.989	hospitality:0.5472,HOSPITALITY:0.3019,Hospitality:0.1509
 hospitals	4.745	hospitals:0.8597,Hospitals:0.0702,HOSPITALS:0.0351,hospital's:0.0351
-host	6.968	host:0.9627,Host:0.0373
+host	6.969	host:0.9627,Host:0.0373
 hostage	2.639	hostage:0.6923,Hostage:0.3077
 hosting	4.564	hosting:0.9684,Hosting:0.0316
 hostname	4.407	hostname:0.9125,Hostname:0.0875
@@ -13120,7 +13153,7 @@ hotham	2.198	Hotham:1.0000
 hothorn	1.609	Hothorn:1.0000
 hotkey	3.555	hotkey:0.8824,Hotkey:0.1176
 hotkeyclash	1.504	HotkeyClash:1.0000
-hotkeys	3.178	hotkeys:0.7826,Hotkeys:0.2174
+hotkeys	3.136	hotkeys:0.7727,Hotkeys:0.2273
 hotline	2.773	hotline:0.8667,Hotline:0.1333
 hotmail	4.128	Hotmail:0.7377,hotmail:0.2623
 hotp	3.466	HOTP:0.9677,hotp:0.0323
@@ -13508,7 +13541,7 @@ iconify	1.386	Iconify:0.6667,iconify:0.3333
 iconizer	1.504	Iconizer:1.0000
 iconjar	1.504	IconJar:1.0000
 iconloader	2.708	iconloader:0.8571,Iconloader:0.1429
-icons	6.815	icons:0.8846,Icons:0.1154
+icons	6.816	icons:0.8847,Icons:0.1153
 iconscout	1.705	Iconscout:1.0000
 iconset	1.504	Iconset:1.0000
 iconv	3.258	iconv:0.8400,Iconv:0.1600
@@ -13520,7 +13553,7 @@ ics	2.565	ICS:0.9167,ics:0.0833
 icss	1.386	ICSS:1.0000
 icu	3.611	ICU:1.0000
 icy	4.443	icy:0.8691,ICY:0.0833,Icy:0.0476
-id	6.022	I'd:0.6762,ID:0.2193,id:0.1044
+id	6.022	I'd:0.6762,ID:0.2193,id:0.1045
 id03	1.386	ID03:1.0000
 id3	3.850	ID3:0.8696,id3:0.1304
 id3v1	2.890	ID3v1:0.8824,id3v1:0.0588,ID3V1:0.0588
@@ -13532,7 +13565,7 @@ idasen	1.386	Idasen:1.0000
 idb	3.114	IDB:0.9303,IDb:0.0697
 idba	1.792	IDBA:0.8000,idba:0.2000
 idc	4.344	IDC:1.0000
-ide	5.587	IDE:1.0000
+ide	5.583	IDE:1.0000
 idea	5.842	idea:0.9241,IDEA:0.0759
 idealist	2.890	idealist:0.7647,Idealist:0.2353
 idemitsu	2.198	Idemitsu:1.0000
@@ -13541,7 +13574,7 @@ identicode	1.609	Identicode:1.0000
 identics	3.045	Identics:0.8000,IDENTICS:0.2000
 identidad	1.792	Identidad:0.6000,identidad:0.4000
 identifiable	3.045	identifiable:0.8500,Identifiable:0.1500
-identification	5.338	identification:0.8406,Identification:0.1594
+identification	5.342	identification:0.8413,Identification:0.1587
 identifications	3.091	identifications:0.9524,Identifications:0.0476
 identified	4.420	identified:0.7198,Identified:0.2802
 identifier	4.920	identifier:0.6324,Identifier:0.3676
@@ -13666,7 +13699,7 @@ im	6.289	I'm:0.9304,Im:0.0386,im:0.0311
 ima	2.398	IMA:1.0000
 ima4	1.792	IMA4:1.0000
 imac	1.705	iMac:1.0000
-image	8.322	image:0.8762,Image:0.1238
+image	8.323	image:0.8763,Image:0.1237
 imagecache	1.792	ImageCache:1.0000
 imagefield	1.609	ImageField:1.0000
 imageinput	1.792	ImageInput:1.0000
@@ -13676,7 +13709,7 @@ imagemagick	4.852	ImageMagick:0.9134,imagemagick:0.0866
 imageoptim	1.705	ImageOptim:1.0000
 imageoutput	1.792	ImageOutput:1.0000
 imager	2.565	Imager:0.6667,imager:0.3333
-images	7.902	images:0.9536,Images:0.0464
+images	7.903	images:0.9536,Images:0.0464
 imageurl	1.705	imageUrl:0.6667,imageURL:0.3333
 imageview	2.197	ImageView:0.6250,imageView:0.3750
 imagex	1.705	ImageX:1.0000
@@ -13858,7 +13891,7 @@ infantry	4.248	infantry:0.8261,Infantry:0.1739
 infants	3.258	infants:0.8400,infant's:0.1600
 infe	2.198	INFE:1.0000
 infection	2.773	infection:0.9333,Infection:0.0667
-inference	5.198	inference:0.8652,Inference:0.1348
+inference	5.215	inference:0.8674,Inference:0.1326
 inferno	2.398	inferno:0.6000,Inferno:0.4000
 infile	1.386	inFile:0.6667,INFILE:0.3333
 infini	1.504	Infini:1.0000
@@ -13938,7 +13971,7 @@ inl	2.398	INL:0.8001,inl:0.1999
 inland	4.357	Inland:0.5844,inland:0.3637,INLAND:0.0519
 inler	1.386	Inler:1.0000
 inlet	3.401	inlet:0.8621,Inlet:0.1379
-inline	5.481	inline:0.9205,Inline:0.0795
+inline	5.485	inline:0.9208,Inline:0.0792
 inlineable	1.386	INLINEABLE:1.0000
 inliner	1.609	inliner:0.7500,Inliner:0.2500
 inmates	3.091	inmates:0.8095,Inmates:0.1905
@@ -13959,7 +13992,7 @@ inoperative	2.833	inoperative:0.7500,Inoperative:0.2500
 inotes	2.198	inotes:0.5000,iNotes:0.5000
 inotify	4.205	inotify:0.9242,Inotify:0.0758
 inplace	1.792	inplace:0.6000,Inplace:0.4000
-input	8.283	input:0.8642,Input:0.1358
+input	8.283	input:0.8643,Input:0.1357
 inputfile	1.386	inputFile:0.6667,inputfile:0.3333
 inputjson	1.386	inputJSON:1.0000
 inputstream	2.918	InputStream:0.5714,inputStream:0.2000,inputstream:0.1714,Inputstream:0.0571
@@ -13983,7 +14016,7 @@ insights	3.892	insights:0.8958,Insights:0.1042
 insinuations	2.565	insinuations:0.6667,Insinuations:0.3333
 insists	4.419	insists:0.9024,INSISTS:0.0976
 insituform	2.198	Insituform:1.0000
-inspection	5.697	inspection:0.8451,Inspection:0.1144,INSPECTION:0.0404
+inspection	5.700	inspection:0.8457,Inspection:0.1141,INSPECTION:0.0403
 inspections	3.465	inspections:0.6129,INSPECTIONS:0.2580,Inspections:0.1291
 inspector	5.193	Inspector:0.6704,inspector:0.3296
 inspectors	3.784	inspectors:0.7209,inspector's:0.0930,Inspector's:0.0930,Inspectors:0.0930
@@ -14037,7 +14070,7 @@ integrative	1.946	integrative:0.6667,Integrative:0.3333
 integrity	5.416	integrity:0.9063,Integrity:0.0937
 intel	5.659	Intel:1.0000
 intellidock	1.504	IntelliDock:1.0000
-intelligence	5.772	intelligence:0.7000,Intelligence:0.3000
+intelligence	5.775	intelligence:0.6978,Intelligence:0.3022
 intelligent	5.820	intelligent:0.6890,Intelligent:0.3110
 intellij	3.091	IntelliJ:1.0000
 intellimouse	2.708	intellimouse:0.5714,IntelliMouse:0.4286
@@ -14049,7 +14082,7 @@ intensity	4.111	intensity:0.9000,Intensity:0.1000
 intent	4.522	intent:0.9231,Intent:0.0769
 inter	4.828	inter:0.6210,Inter:0.3790
 inter-american	3.219	Inter-American:0.8333,Inter-american:0.1667
-interaction	5.838	interaction:0.9238,Interaction:0.0762
+interaction	5.835	interaction:0.9235,Interaction:0.0765
 interactive	6.782	interactive:0.9296,Interactive:0.0704
 interama	2.565	Interama:1.0000
 interatomic	2.398	interatomic:0.9000,Interatomic:0.1000
@@ -14071,7 +14104,7 @@ intercon	2.565	Intercon:0.6667,INTERCON:0.3333
 interconnect	4.331	interconnect:0.9467,Interconnect:0.0533
 intercontinental	3.738	intercontinental:0.6098,Intercontinental:0.3902
 interest	4.650	interest:0.9324,Interest:0.0676
-interface	9.022	interface:0.9289,Interface:0.0711
+interface	9.023	interface:0.9289,Interface:0.0711
 interfacebuilder	1.946	InterfaceBuilder:1.0000
 interference	5.371	interference:0.9626,Interference:0.0374
 interferometric	3.219	interferometric:0.6667,Interferometric:0.3333
@@ -14133,6 +14166,7 @@ intervened	5.749	intervened:0.9361,INTERVENED:0.0639
 intervenes	4.454	INTERVENES:0.5647,intervenes:0.4353
 intervening	4.443	intervening:0.9524,INTERVENING:0.0476
 intervention	7.415	intervention:0.9386,INTERVENTION:0.0614
+interviewman	1.504	InterviewMan:1.0000
 interviews	3.135	interviews:0.6818,InterViews:0.3182
 interwest	2.833	InterWest:1.0000
 interwiki	1.386	InterWiki:0.6667,interwiki:0.3333
@@ -14208,7 +14242,7 @@ ionic	3.664	Ionic:0.5264,ionic:0.4736
 ionos	1.792	IONOS:0.8000,Ionos:0.2000
 ioquake3	1.609	ioQuake3:1.0000
 ioref	2.303	IORef:1.0000
-ios	4.635	iOS:0.9608,IOS:0.0392
+ios	4.644	iOS:0.9612,IOS:0.0388
 iosevka	2.251	Iosevka:1.0000
 iospec	1.386	IOSpec:1.0000
 iostream	2.890	iostream:0.8824,IOStream:0.1176
@@ -14238,7 +14272,7 @@ ipepresenter	1.504	IpePresenter:1.0000
 ipfire	1.946	IPFire:1.0000
 ipfix	3.258	IPFIX:1.0000
 ipfs	2.197	IPFS:1.0000
-iphone	4.143	iPhone:1.0000
+iphone	4.174	iPhone:1.0000
 iphones	1.946	iPhones:1.0000
 iphoto	1.609	iPhoto:1.0000
 ipl	3.850	IPL:1.0000
@@ -14423,7 +14457,7 @@ itau	1.504	Itau:1.0000
 itc	5.328	ITC:1.0000
 itd	2.833	it'd:0.7500,itd:0.2500
 itel	3.219	Itel:1.0000
-item	5.024	item:0.9272,Item:0.0728
+item	5.030	item:0.9276,Item:0.0724
 itemid	1.386	itemId:1.0000
 itemmodels	2.833	ItemModels:1.0000
 items	5.762	items:0.9685,Items:0.0315
@@ -14451,7 +14485,7 @@ ito	2.833	Ito:1.0000
 itoh	3.611	Itoh:0.7778,ITOH:0.2222
 itraq	1.609	iTRAQ:1.0000
 itreturns	1.609	Itreturns:1.0000
-its	8.482	its:0.8793,it's:0.1207
+its	8.483	its:0.8794,it's:0.1206
 itsco	1.386	Itsco:1.0000
 itsf	1.386	ITSF:1.0000
 itsol	1.792	itsol:0.6000,ITSOL:0.4000
@@ -14615,7 +14649,7 @@ javafx	2.708	JavaFX:1.0000
 javahelp	2.565	JavaHelp:1.0000
 javamail	1.792	JavaMail:0.8000,javamail:0.2000
 javanese	1.792	Javanese:1.0000
-javascript	8.154	JavaScript:0.7209,javascript:0.1738,Javascript:0.1053
+javascript	8.155	JavaScript:0.7210,javascript:0.1737,Javascript:0.1053
 javascriptcore	1.609	JavaScriptCore:1.0000
 javaserver	3.258	JavaServer:1.0000
 javasound	1.386	JavaSound:1.0000
@@ -14630,6 +14664,7 @@ jaxp	2.079	JAXP:1.0000
 jay	4.276	Jay:0.9296,jay:0.0704
 jaycee	1.609	Jaycee:0.5000,JayCee:0.5000
 jaycees	2.565	Jaycees:1.0000
+jayjay	1.504	JayJay:1.0000
 jazz	5.941	jazz:0.8576,Jazz:0.1424
 jazzup	1.504	JazzUp:1.0000
 jazzy	2.198	jazzy:0.5000,Jazzy:0.5000
@@ -14915,7 +14950,7 @@ jsdeferred	1.946	JSDeferred:1.0000
 jsf	1.609	JSF:1.0000
 jslint	1.386	JSLint:1.0000
 jsmath	2.565	jsMath:1.0000
-json	7.447	JSON:0.9197,json:0.0803
+json	7.446	JSON:0.9197,json:0.0803
 json5	2.303	JSON5:0.8889,json5:0.1111
 jsonarray	1.792	JSONArray:0.7000,jsonArray:0.3000
 jsonc	1.792	JSONC:1.0000
@@ -14975,7 +15010,7 @@ juice	5.613	juice:0.8682,JUICE:0.0732,Juice:0.0586
 juicy	2.833	juicy:0.8750,Juicy:0.1250
 juisee	1.504	Juisee:1.0000
 juju	2.773	juju:0.8000,Juju:0.2000
-jujutsu	1.386	Jujutsu:1.0000
+jujutsu	1.609	Jujutsu:1.0000
 jukardi	2.198	Jukardi:1.0000
 jukebox	2.944	Jukebox:0.3889,jukebox:0.3889,JukeBox:0.2222
 julee	1.504	Julee:1.0000
@@ -15306,6 +15341,7 @@ kertosastro	2.198	Kertosastro:1.0000
 keswick	3.045	Keswick:1.0000
 ketchup	3.091	ketchup:0.8095,Ketchup:0.1905
 keter	1.609	keter:0.7500,Keter:0.2500
+kettu	1.504	Kettu:1.0000
 ketza	2.565	Ketza:0.6667,KETZA:0.3333
 kev	1.504	keV:0.7143,KEV:0.2857
 kevin	3.021	Kevin:1.0000
@@ -15354,7 +15390,7 @@ keytab	2.079	keytab:0.7143,Keytab:0.2857
 keyty	1.504	Keyty:1.0000
 keyvalue	1.705	keyValue:0.5556,KeyValue:0.4444
 keyword	5.262	keyword:0.8542,Keyword:0.1458
-keywords	5.323	keywords:0.7696,Keywords:0.2304
+keywords	5.328	keywords:0.7707,Keywords:0.2293
 kf5	2.833	KF5:1.0000
 kf6	2.565	KF6:1.0000
 kf6style	1.792	KF6Style:1.0000
@@ -15372,7 +15408,7 @@ kharg	3.892	Kharg:1.0000
 khark	2.565	Khark:1.0000
 khartoum	3.258	Khartoum:1.0000
 khj	3.714	KHJ:1.0000
-khmer	5.021	Khmer:1.0000
+khmer	5.027	Khmer:1.0000
 khojki	1.609	Khojki:1.0000
 khoo	2.198	Khoo:1.0000
 khovratovich	2.197	Khovratovich:1.0000
@@ -15449,6 +15485,7 @@ kiplings	2.565	Kipling's:1.0000
 kira	1.792	Kira:1.0000
 kirby	3.638	Kirby:1.0000
 kirbys	2.565	Kirby's:1.0000
+kiri	1.792	Kiri:0.7000,kiri:0.3000
 kirigami	3.555	Kirigami:0.7941,kirigami:0.2059
 kiriko	1.609	KiRiKo:1.0000
 kirill	1.792	Kirill:1.0000
@@ -15710,8 +15747,9 @@ kuala	3.638	Kuala:1.0000
 kubecontext	1.504	KubeContext:1.0000
 kubectl	2.944	kubectl:0.9444,Kubectl:0.0556
 kubelet	1.609	kubelet:0.5000,Kubelet:0.5000
-kubernetes	5.375	Kubernetes:0.9302,kubernetes:0.0698
+kubernetes	5.380	Kubernetes:0.9306,kubernetes:0.0694
 kubernetic	1.504	Kubernetic:1.0000
+kubetail	1.705	Kubetail:0.7778,kubetail:0.2222
 kubeterm	1.504	Kubeterm:1.0000
 kubrick	1.504	Kubrick:1.0000
 kubuntu	1.504	Kubuntu:1.0000
@@ -15733,6 +15771,7 @@ kurale	1.504	Kurale:1.0000
 kuranari	3.219	Kuranari:1.0000
 kurdish	2.303	Kurdish:1.0000
 kurlack	2.198	Kurlack:1.0000
+kurlo	1.504	Kurlo:1.0000
 kurmanji	1.792	Kurmanji:1.0000
 kuroda	3.611	Kuroda:1.0000
 kurrent	1.386	Kurrent:1.0000
@@ -15909,7 +15948,7 @@ lans	1.946	LANs:1.0000
 lanschot	2.833	Lanschot:1.0000
 lanston	3.434	Lanston:1.0000
 lanza	2.198	Lanza:1.0000
-lao	5.583	Lao:1.0000
+lao	5.587	Lao:1.0000
 laodicean	2.198	Laodicean:1.0000
 laos	5.537	Laos:1.0000
 laotian	2.944	Laotian:1.0000
@@ -15962,7 +16001,7 @@ latex3	2.708	LaTeX3:1.0000
 latexdraw	1.504	LaTexDraw:1.0000
 latexit	1.504	LaTeXiT:1.0000
 latifah	2.198	Latifah:1.0000
-latin	7.175	Latin:1.0000
+latin	7.178	Latin:1.0000
 latin1	2.565	Latin1:0.6667,latin1:0.3333
 latin2	1.609	Latin2:1.0000
 latino	2.398	Latino:0.9000,latino:0.1000
@@ -15986,7 +16025,7 @@ launch	6.389	launch:0.8838,Launch:0.0758,LAUNCH:0.0404
 launchbar	1.705	LaunchBar:0.7778,launchbar:0.2222
 launchcontrol	1.504	LaunchControl:1.0000
 launchctl	1.386	launchctl:0.6667,Launchctl:0.3333
-launcher	4.779	launcher:0.9407,Launcher:0.0593
+launcher	4.820	launcher:0.9431,Launcher:0.0569
 launches	4.727	launches:0.7857,LAUNCHES:0.1786,Launches:0.0357
 launchie	1.504	Launchie:1.0000
 launching	5.545	launching:0.9412,Launching:0.0588
@@ -16085,7 +16124,7 @@ league	5.743	League:0.6689,league:0.3311
 leaguers	2.198	Leaguers:1.0000
 leagues	4.128	leagues:0.6722,League's:0.1967,league's:0.1311
 leahy	3.367	Leahy:1.0000
-leak	4.511	leak:0.9222,Leak:0.0778
+leak	4.522	leak:0.9231,Leak:0.0769
 leaks	4.357	leaks:0.8961,Leaks:0.1039
 leaksanitizer	1.792	LeakSanitizer:1.0000
 leaky	3.219	leaky:0.9583,Leaky:0.0417
@@ -16385,7 +16424,7 @@ libtommath	1.386	LibTomMath:0.6667,libtommath:0.3333
 libuev	1.609	libuEv:0.7500,libuev:0.2500
 libusb	3.784	libusb:0.9535,LibUSB:0.0465
 libusermetrics	2.565	Libusermetrics:0.6667,libusermetrics:0.3333
-libuuid	2.197	libuuid:0.8750,LibUUID:0.1250
+libuuid	2.303	libuuid:0.8889,LibUUID:0.1111
 libva	2.303	libVA:0.7778,libva:0.2222
 libvirt	4.143	libvirt:0.8710,Libvirt:0.1290
 libvisual	2.197	libvisual:0.7500,Libvisual:0.2500
@@ -16442,7 +16481,7 @@ lift	6.004	lift:0.9285,LIFT:0.0715
 lifts	4.812	LIFTS:0.7213,lifts:0.2787
 lifx	1.792	LIFX:0.8000,Lifx:0.2000
 ligero	2.565	Ligero:1.0000
-light	7.863	light:0.8159,Light:0.1841
+light	7.864	light:0.8160,Light:0.1840
 lightbox	2.140	lightbox:0.8000,Lightbox:0.2000
 lightburn	1.504	LightBurn:1.0000
 lightcraft	1.705	LightCraft:1.0000
@@ -16546,7 +16585,7 @@ lint	4.477	lint:0.7126,Lint:0.2874
 linter	4.419	linter:0.9024,Linter:0.0976
 lintian	2.565	lintian:0.5833,Lintian:0.4167
 linus	2.485	Linus:1.0000
-linux	7.978	Linux:0.9547,linux:0.0453
+linux	7.980	Linux:0.9548,linux:0.0452
 linuxbios	1.792	LinuxBIOS:1.0000
 linuxcnc	2.485	LinuxCNC:1.0000
 linuxdoc	2.565	LinuxDoc:1.0000
@@ -16621,7 +16660,7 @@ littleendian	1.946	LittleEndian:1.0000
 littlepage	3.714	Littlepage:1.0000
 litz	2.198	Litz:1.0000
 liu	2.565	Liu:1.0000
-live	6.354	live:0.6666,Live:0.3334
+live	6.356	live:0.6672,Live:0.3328
 livebook	1.504	Livebook:1.0000
 lived	3.026	lived:0.9490,Lived:0.0510
 livejournal	3.178	LiveJournal:0.6522,livejournal:0.1739,Livejournal:0.1739
@@ -16655,7 +16694,7 @@ lldb	2.398	LLDB:0.6000,lldb:0.4000
 lldp	2.485	LLDP:1.0000
 llint	2.079	LLInt:1.0000
 lll	2.197	LLL:1.0000
-llm	3.091	LLM:1.0000
+llm	3.135	LLM:1.0000
 llmreranker	1.792	LlmReranker:1.0000
 llms	2.996	LLMs:0.9474,llms:0.0526
 llnl	1.792	LLNL:1.0000
@@ -16692,7 +16731,7 @@ lobby	5.069	lobby:0.9221,LOBBY:0.0779
 lobehub	1.504	LobeHub:1.0000
 lobster	3.497	lobster:0.5313,Lobster:0.4687
 loc	3.091	LOC:0.4763,Loc:0.2857,loc:0.1428,LoC:0.0952
-local	8.209	local:0.9664,Local:0.0336
+local	8.210	local:0.9665,Local:0.0335
 localcan	1.504	LocalCan:1.0000
 localdate	1.705	LocalDate:1.0000
 localdatetime	1.504	LocalDateTime:1.0000
@@ -16713,7 +16752,7 @@ localtime	2.708	localtime:0.5714,LocalTime:0.2857,Localtime:0.1429
 localvar	1.504	localVar:1.0000
 localxpose	1.504	LocalXpose:1.0000
 locates	2.945	locates:0.5554,LOCATES:0.4446
-location	7.199	location:0.8312,Location:0.1688
+location	7.199	location:0.8313,Location:0.1687
 locationsimulator	1.504	LocationSimulator:1.0000
 locator	2.833	Locator:0.7500,locator:0.2500
 locators	2.197	locators:0.7500,Locators:0.2500
@@ -16745,7 +16784,7 @@ loewy	2.833	Loewy:1.0000
 lofar	1.609	LOFAR:1.0000
 lofi	2.015	Lofi:0.5385,LoFi:0.3077,lofi:0.1538
 lofty	2.773	lofty:0.9333,Lofty:0.0667
-log	6.961	log:0.8074,Log:0.1926
+log	6.962	log:0.8076,Log:0.1924
 log4c	1.386	Log4c:0.6667,log4c:0.3333
 log4j	3.989	log4j:0.7925,Log4j:0.2075
 log4perl	3.091	Log4perl:1.0000
@@ -16781,7 +16820,7 @@ loglite	1.386	LogLite:1.0000
 logmanager	1.504	LogManager:1.0000
 logmars	1.609	LOGMARS:1.0000
 lognormal	1.609	lognormal:0.7500,LogNormal:0.2500
-logo	4.635	logo:0.7723,Logo:0.2277
+logo	4.644	logo:0.7745,Logo:0.2255
 logon	3.367	logon:0.7500,Logon:0.2500
 logos	3.638	logos:0.9189,Logos:0.0811
 logout	2.996	logout:0.7895,Logout:0.2105
@@ -16835,9 +16874,10 @@ longuet	2.198	Longuet:1.0000
 lonny	2.198	Lonny:1.0000
 lonrho	2.565	Lonrho:0.6667,LONRHO:0.3333
 lonsdale	2.833	Lonsdale:0.7500,LONSDALE:0.2500
-look	6.479	look:0.9000,Look:0.1000
+look	6.477	look:0.9014,Look:0.0986
 lookaway	1.504	LookAway:1.0000
 loom	3.892	loom:0.7500,Loom:0.1667,LOOM:0.0833
+loomfy	1.504	Loomfy:1.0000
 looming	4.128	looming:0.9344,LOOMING:0.0656
 loomis	2.198	Loomis:1.0000
 loon	2.198	Loon:0.5000,loon:0.5000
@@ -16847,6 +16887,7 @@ loongarch	2.485	LoongArch:1.0000
 loongarch64	1.609	LoongArch64:0.5000,loongarch64:0.5000
 loop	6.071	loop:0.9142,Loop:0.0858
 loopback	3.020	loopback:0.8205,Loopback:0.1795
+loopcraft	1.504	LoopCraft:1.0000
 looped	5.063	Looped:0.9172,looped:0.0828
 loops	4.890	loops:0.8485,Loops:0.1515
 loosing	2.303	loosing:0.5555,Loosing:0.4445
@@ -16974,6 +17015,7 @@ luang	2.198	Luang:1.0000
 luanti	1.872	Luanti:1.0000
 luarocks	1.792	luarocks:0.6000,LuaRocks:0.2000,Luarocks:0.2000
 luatex	3.714	LuaTeX:1.0000
+luau	1.386	Luau:0.6667,luau:0.3333
 lubbock	3.526	Lubbock:1.0000
 lube	2.565	Lube:0.6667,lube:0.3333
 lublin	3.989	Lublin:1.0000
@@ -17068,6 +17110,7 @@ luther	3.850	Luther:1.0000
 lutheran	2.890	Lutheran:1.0000
 luthers	2.198	Luther's:1.0000
 lutok	1.609	Lutok:0.7500,lutok:0.2500
+lutris	1.792	Lutris:1.0000
 lutron	1.792	Lutron:1.0000
 luts	1.386	LUTs:1.0000
 luv	2.079	Luv:1.0000
@@ -17146,11 +17189,11 @@ ma	5.154	ma:0.5576,Ma:0.4424
 ma'am	3.045	Ma'am:0.6000,ma'am:0.4000
 maam	3.045	Ma'am:0.6000,ma'am:0.4000
 maarten	1.609	Maarten:1.0000
-maas	1.609	MAAS:0.5000,MaaS:0.5000
+maas	1.792	MAAS:0.6000,MaaS:0.4000
 maastricht	2.303	Maastricht:1.0000
 mab	1.609	mAb:0.5000,mab:0.2500,Mab:0.2500
 mab2	1.386	MAB2:1.0000
-mac	6.658	Mac:0.7070,MAC:0.1967,mac:0.0964
+mac	6.659	Mac:0.7073,MAC:0.1964,mac:0.0962
 macaddr	1.609	macaddr:0.7500,MACADDR:0.2500
 macandrews	3.219	MacAndrews:0.8333,MACANDREWS:0.1667
 macao	2.565	Macao:1.0000
@@ -17164,7 +17207,7 @@ macaulay2	1.792	Macaulay2:1.0000
 macaulays	2.198	Macaulay's:1.0000
 macbeth	3.401	Macbeth:1.0000
 macbinary	1.946	macbinary:0.5000,MacBinary:0.5000
-macbook	2.996	MacBook:0.8947,Macbook:0.1053
+macbook	3.045	MacBook:0.9000,Macbook:0.1000
 macbooks	1.609	MacBooks:0.7500,Macbooks:0.2500
 macbreakz	1.504	MacBreakZ:1.0000
 macclade	1.386	MacClade:1.0000
@@ -17186,9 +17229,9 @@ macgesture	1.504	MacGesture:1.0000
 macgregor	3.258	MacGregor:0.6800,MACGREGOR:0.3200
 mach	3.912	Mach:1.0000
 mach64	1.792	Mach64:0.6000,mach64:0.4000
-machine	7.426	machine:0.8728,Machine:0.1272
+machine	7.427	machine:0.8730,Machine:0.1270
 machinery	6.226	machinery:0.9287,Machinery:0.0713
-machines	6.914	machines:0.9221,Machines:0.0779
+machines	6.915	machines:0.9222,Machines:0.0778
 machinists	2.565	Machinists:0.6667,machinists':0.3333
 macho	1.386	MachO:1.0000
 maciasl	1.504	MaciASL:1.0000
@@ -17212,7 +17255,7 @@ macneff	2.565	Macneff:1.0000
 macomson	2.198	Macomson:1.0000
 macon	3.638	Macon:1.0000
 macondo	1.504	Macondo:1.0000
-macos	5.466	macOS:0.5922,MacOS:0.3644,MacOs:0.0434
+macos	5.470	macOS:0.5939,MacOS:0.3629,MacOs:0.0432
 macosx	3.091	MacOSX:0.6666,macosx:0.2858,MACOSX:0.0476
 macpacker	1.504	MacPacker:1.0000
 macpaint	1.609	MacPaint:0.7500,macpaint:0.2500
@@ -17351,6 +17394,7 @@ mailsteward	1.504	MailSteward:1.0000
 mailto	4.094	mailto:0.9311,MAILTO:0.0689
 mailtrackerblocker	1.504	MailTrackerBlocker:1.0000
 mailutils	3.584	mailutils:0.6286,Mailutils:0.3714
+mailx	2.140	mailx:0.5333,MailX:0.4667
 mainactivity	1.705	MainActivity:1.0000
 mainaxisalignment	1.386	MainAxisAlignment:0.5000,mainAxisAlignment:0.5000
 maine	4.407	Maine:0.9506,MAINE:0.0494
@@ -17380,7 +17424,7 @@ makefiles	3.892	Makefiles:0.5625,makefiles:0.4375
 makeindex	2.079	makeindex:0.5714,Makeindex:0.2857,MakeIndex:0.1429
 makemaker	3.045	MakeMaker:1.0000
 makemkv	1.504	MakeMKV:1.0000
-maker	6.208	maker:0.7753,Maker:0.1758,MAKER:0.0490
+maker	6.211	maker:0.7757,Maker:0.1754,MAKER:0.0489
 makeracam	1.504	MakeraCAM:1.0000
 makerbot	1.872	Makerbot:1.0000
 makers	5.793	makers:0.9267,Makers:0.0367,MAKERS:0.0367
@@ -17433,10 +17477,10 @@ mamman	3.045	Mamman:1.0000
 man	8.928	man:0.9524,Man:0.0476
 mana	3.045	Mana:0.6000,mana:0.4000
 manac	2.565	Manac:0.6667,MANAC:0.3333
-manage	7.376	manage:0.9557,Manage:0.0443
+manage	7.378	manage:0.9557,Manage:0.0443
 management	8.566	management:0.8460,Management:0.1540
 managements	3.258	managements:0.6800,management's:0.3200
-manager	8.486	manager:0.7408,Manager:0.2592
+manager	8.488	manager:0.7414,Manager:0.2586
 managers	6.275	managers:0.9585,Managers:0.0415
 managerscripts	1.609	ManagerScripts:1.0000
 managesieve	2.565	ManageSieve:0.5000,managesieve:0.1667,MANAGESIEVE:0.1667,Managesieve:0.1667
@@ -17523,7 +17567,7 @@ manx	1.609	Manx:1.0000
 manyverse	1.504	Manyverse:1.0000
 mao	3.526	Mao:1.0000
 maori	1.386	Maori:1.0000
-map	6.786	map:0.8895,Map:0.1105
+map	6.787	map:0.8896,Map:0.1104
 map8	1.792	Map8:1.0000
 mapara	2.565	Mapara:1.0000
 mapbox	1.792	Mapbox:1.0000
@@ -17535,7 +17579,7 @@ maplestory	1.386	MapleStory:1.0000
 mapmaybe	1.386	mapMaybe:1.0000
 mapnik	2.833	Mapnik:0.5000,mapnik:0.5000
 mapped	4.625	mapped:0.9505,Mapped:0.0495
-mapper	4.543	mapper:0.5652,Mapper:0.4348
+mapper	4.554	mapper:0.5699,Mapper:0.4301
 mappers	2.485	mappers:0.9091,Mappers:0.0909
 mapping	6.749	mapping:0.8481,Mapping:0.1519
 mapreduce	2.773	MapReduce:1.0000
@@ -17613,7 +17657,7 @@ maritime	4.466	Maritime:0.5814,maritime:0.4186
 marjorie	2.303	Marjorie:1.0000
 mark	7.312	mark:0.7628,Mark:0.2372
 markdent	1.386	Markdent:1.0000
-markdown	6.377	Markdown:0.7096,markdown:0.2904
+markdown	6.378	Markdown:0.7101,markdown:0.2899
 marked	4.112	marked:0.9667,Marked:0.0333
 markedit	1.504	MarkEdit:1.0000
 market	9.359	market:0.9315,MARKET:0.0685
@@ -17754,12 +17798,12 @@ mate	5.720	MATE:0.9228,mate:0.0772
 matemasie	1.504	Matemasie:1.0000
 mateo	3.157	Mateo:1.0000
 mater	2.198	Mater:0.5000,mater:0.5000
-material	4.927	material:0.7298,Material:0.2702
-materialcraft	1.504	MaterialCraft:1.0000
+material	4.934	material:0.7245,Material:0.2755
+materialcraft	1.705	MaterialCraft:1.0000
 materialism	3.401	materialism:0.8620,Materialism:0.1380
-materials	6.902	materials:0.9255,Materials:0.0745
+materials	6.903	materials:0.9255,Materials:0.0745
 mates	2.890	mates:0.8824,MaTeS:0.1176
-math	6.131	math:0.7511,Math:0.2489
+math	6.133	math:0.7516,Math:0.2484
 mathcomp	1.609	MathComp:1.0000
 mathematica	2.918	Mathematica:1.0000
 mathematical	6.472	mathematical:0.9025,Mathematical:0.0975
@@ -17989,8 +18033,9 @@ mcneil	2.890	McNeil:1.0000
 mcneill	2.639	McNeill:1.0000
 mco	2.565	MCO:1.0000
 mcollective	1.609	mcollective:0.7500,MCollective:0.2500
-mcp	3.555	MCP:1.0000
+mcp	3.829	MCP:1.0000
 mcpherson	2.303	McPherson:1.0000
+mcpsafari	1.504	MCPSafari:1.0000
 mcreator	1.504	MCreator:1.0000
 mcrypt	1.792	mcrypt:0.6000,MCrypt:0.4000
 mcs	1.609	MCS:0.5000,mcs:0.5000
@@ -18163,7 +18208,7 @@ memorial	4.654	Memorial:0.8077,memorial:0.1923
 memorials	2.639	memorials:0.6923,Memorials:0.3077
 memories	4.876	memories:0.4770,Memories:0.3692,MEMORIES:0.1538
 memorize	2.708	memorize:0.9286,Memorize:0.0714
-memory	7.852	memory:0.9323,Memory:0.0677
+memory	7.851	memory:0.9322,Memory:0.0678
 memorymeter	1.609	MemoryMeter:1.0000
 memorysanitizer	1.792	MemorySanitizer:1.0000
 memphis	4.357	Memphis:1.0000
@@ -18254,7 +18299,7 @@ messagemedia	1.386	MessageMedia:1.0000
 messagepack	3.761	MessagePack:1.0000
 messagetype	1.609	MessageType:0.6250,messageType:0.3750
 messaging	6.035	messaging:0.8225,Messaging:0.1775
-messenger	4.875	messenger:0.6384,Messenger:0.3616
+messenger	4.860	messenger:0.6484,Messenger:0.3516
 messengers	2.303	messengers:0.5555,Messengers:0.4445
 messiah	3.136	Messiah:1.0000
 messidor	2.833	Messidor:1.0000
@@ -18370,10 +18415,10 @@ miantonomi	2.198	Miantonomi:1.0000
 miao	3.989	Miao:1.0000
 miaounicode	1.504	MiaoUnicode:1.0000
 miaoyan	1.504	MiaoYan:1.0000
-mib	3.481	MIB:0.7619,MiB:0.2381
+mib	3.512	MIB:0.7385,MiB:0.2615
 mibs	2.485	MIBs:0.9091,MIBS:0.0909
 mic	2.197	mic:0.5000,Mic:0.2500,MIC:0.2500
-mice	3.951	mice:0.9600,Mice:0.0400
+mice	3.989	mice:0.9615,Mice:0.0385
 mich	3.219	Mich:1.0000
 michael	5.990	Michael:1.0000
 michaels	3.401	Michaels:0.5862,Michael's:0.4138
@@ -18431,7 +18476,7 @@ middlewares	2.773	middlewares:0.9333,Middlewares:0.0667
 middling	2.198	Middling:1.0000
 mideast	5.004	Mideast:0.8286,MIDEAST:0.1714
 midge	2.833	Midge:1.0000
-midi	5.956	MIDI:0.8805,midi:0.0623,Midi:0.0572
+midi	5.958	MIDI:0.8808,midi:0.0622,Midi:0.0570
 midikeys	1.504	MidiKeys:1.0000
 miditrail	1.504	MIDITrail:1.0000
 midland	5.366	Midland:0.8660,MIDLAND:0.1340
@@ -18532,6 +18577,7 @@ mina	2.140	Mina:0.8667,MINA:0.1333
 minas	3.045	Minas:1.0000
 minatome	2.198	Minatome:1.0000
 minc	1.609	Minc:0.7500,MINC:0.2500
+mincer	1.609	MinCER:1.0000
 mincho	3.871	Mincho:0.8085,mincho:0.1915
 mincing	2.198	mincing:0.5000,Mincing:0.5000
 mindanao	2.639	Mindanao:1.0000
@@ -18569,7 +18615,7 @@ minidisc	1.609	MiniDisc:1.0000
 miniere	2.833	Miniere:0.7500,MINIERE:0.2500
 minifier	3.526	minifier:0.6970,Minifier:0.3030
 minijinja	1.946	MiniJinja:0.8333,minijinja:0.1667
-minimal	6.310	minimal:0.9654,Minimal:0.0346
+minimal	6.312	minimal:0.9655,Minimal:0.0345
 minimap2	2.197	minimap2:0.8750,Minimap2:0.1250
 minimize	5.209	minimize:0.9561,Minimize:0.0439
 minimized	4.357	minimized:0.9481,Minimized:0.0519
@@ -18728,7 +18774,7 @@ mjpa	1.792	MJPA:1.0000
 mjpeg	2.565	mjpeg:0.6667,MJPEG:0.3333
 mk	2.303	MK:0.8889,mk:0.1111
 mkcal	1.386	mkCal:0.6667,mkcal:0.3333
-mkdocs	3.497	MkDocs:0.8438,mkdocs:0.1562
+mkdocs	3.526	MkDocs:0.8485,mkdocs:0.1515
 mki	3.045	MKI:1.0000
 mknod	1.609	mknod:0.7500,Mknod:0.2500
 mkpasswd	1.609	mkpasswd:0.7500,MkPasswd:0.2500
@@ -18782,7 +18828,7 @@ mobex	2.833	Mobex:1.0000
 mobi	1.386	MOBI:0.6667,mobi:0.3333
 mobian	1.609	Mobian:1.0000
 mobil	5.162	Mobil:1.0000
-mobile	6.864	mobile:0.7366,Mobile:0.2634
+mobile	6.863	mobile:0.7363,Mobile:0.2637
 mobiliere	2.198	Mobiliere:1.0000
 mobility	4.007	mobility:0.7963,Mobility:0.1481,MObility:0.0556
 mobilization	3.091	mobilization:0.6190,Mobilization:0.3810
@@ -18801,7 +18847,7 @@ mock	5.394	mock:0.8493,Mock:0.1507
 mockall	1.386	Mockall:0.6667,mockall:0.3333
 mockdbi	1.386	MockDBI:1.0000
 mockery	2.773	mockery:0.8667,Mockery:0.1333
-mocking	4.745	mocking:0.9561,Mocking:0.0439
+mocking	4.754	mocking:0.9565,Mocking:0.0435
 mockmodule	1.386	MockModule:1.0000
 mockoon	1.504	Mockoon:1.0000
 mockplus	1.504	Mockplus:1.0000
@@ -18809,7 +18855,7 @@ mocktime	1.792	MockTime:1.0000
 mocs	1.386	MOCs:1.0000
 mod	4.443	mod:0.6786,MOD:0.2500,Mod:0.0714
 modak	1.504	Modak:1.0000
-modal	4.263	modal:0.9143,Modal:0.0857
+modal	4.277	modal:0.9155,Modal:0.0845
 modbus	3.296	Modbus:0.6154,modbus:0.2692,ModBus:0.0769,MODBUS:0.0385
 mode	7.380	mode:0.9513,Mode:0.0487
 model	7.748	model:0.8566,Model:0.1434
@@ -18820,8 +18866,8 @@ modeling	5.762	modeling:0.8159,Modeling:0.1841
 modelio	1.504	Modelio:1.0000
 modelisation	2.303	Modelisation:1.0000
 modeller	3.045	modeller:0.9500,Modeller:0.0500
-modelling	5.347	modelling:0.8900,Modelling:0.1100
-models	6.933	models:0.9356,Models:0.0644
+modelling	5.357	modelling:0.8910,Modelling:0.1090
+models	6.936	models:0.9358,Models:0.0642
 modem	4.682	modem:0.9533,Modem:0.0467
 modemmanager	3.332	ModemManager:0.9630,modemmanager:0.0370
 modems	3.932	modems:0.9600,Modems:0.0400
@@ -18950,7 +18996,7 @@ mongotron	1.504	Mongotron:1.0000
 monica	3.481	Monica:1.0000
 monier	4.762	Monier:0.9310,MONIER:0.0690
 monit	1.946	monit:0.5000,Monit:0.5000
-monitor	6.799	monitor:0.9201,Monitor:0.0799
+monitor	6.803	monitor:0.9204,Monitor:0.0796
 monitorcontrol	1.504	MonitorControl:1.0000
 monitoring	6.688	monitoring:0.9551,Monitoring:0.0449
 monitors	5.416	monitors:0.9182,Monitors:0.0818
@@ -18960,7 +19006,7 @@ monkeysphere	1.792	Monkeysphere:0.8000,monkeysphere:0.2000
 monks	4.060	monks:0.7895,MONKS:0.2105
 monmouth	3.258	Monmouth:1.0000
 monmouths	2.198	Monmouth's:1.0000
-mono	5.737	Mono:0.8706,mono:0.1294
+mono	5.740	Mono:0.8710,mono:0.1290
 monobehaviour	1.386	MonoBehaviour:1.0000
 monobloc	2.198	MONOBLOC:0.5000,Monobloc:0.5000
 monochrome	3.258	monochrome:0.9600,Monochrome:0.0400
@@ -19126,7 +19172,7 @@ motherwell	2.303	Motherwell:1.0000
 moths	2.639	moths:0.6923,moth's:0.3077
 motif	4.344	Motif:0.6711,motif:0.3289
 motifs	3.638	motifs:0.9189,Motifs:0.0811
-motion	5.521	motion:0.9237,Motion:0.0763
+motion	5.525	motion:0.9240,Motion:0.0760
 motionik	1.504	Motionik:1.0000
 motley	3.045	motley:0.6000,Motley:0.4000
 moto	2.198	Moto:1.0000
@@ -19149,7 +19195,7 @@ mountain	5.464	mountain:0.5533,Mountain:0.3786,MOUNTAIN:0.0681
 mountains	5.352	mountains:0.7864,Mountains:0.2136
 mounter	1.386	mounter:0.6667,Mounter:0.3333
 mountmate	1.504	MountMate:1.0000
-mounts	4.407	mounts:0.9506,MOUNTS:0.0494
+mounts	4.419	mounts:0.9512,MOUNTS:0.0488
 moura	2.398	Moura:0.8001,MouRa:0.1999
 mousavi	3.611	Mousavi:1.0000
 mouse	6.901	mouse:0.8508,Mouse:0.1492
@@ -19186,7 +19232,7 @@ mp	2.398	MP:0.9000,mp:0.1000
 mp2	3.367	MP2:0.9643,mp2:0.0357
 mp3	5.717	MP3:0.7318,mp3:0.2682
 mp3s	2.639	MP3s:0.7692,mp3s:0.2308
-mp4	3.555	MP4:0.5588,mp4:0.3824,Mp4:0.0588
+mp4	3.584	MP4:0.5714,mp4:0.3714,Mp4:0.0571
 mpasm	1.386	MPASM:1.0000
 mpb	3.091	MPB:1.0000
 mpc	3.045	MPC:0.7000,mpc:0.3000
@@ -19347,7 +19393,7 @@ multipath	3.401	Multipath:0.5517,multipath:0.4483
 multiphysics	2.833	Multiphysics:0.6250,multiphysics:0.3750
 multiple	8.218	multiple:0.9692,Multiple:0.0308
 multiplex	3.178	multiplex:0.7391,MultipleX:0.2174,Multiplex:0.0435
-multiplexer	3.892	multiplexer:0.9167,Multiplexer:0.0833
+multiplexer	3.932	multiplexer:0.9200,Multiplexer:0.0800
 multiplexing	4.060	multiplexing:0.9464,Multiplexing:0.0536
 multiplication	4.615	multiplication:0.9700,Multiplication:0.0300
 multiplicative	2.708	multiplicative:0.7143,Multiplicative:0.2857
@@ -19435,7 +19481,7 @@ museums	3.989	museums:0.9246,museum's:0.0754
 museveni	2.565	Museveni:1.0000
 mush	1.386	MUSH:0.6667,mush:0.3333
 musial	2.565	Musial:1.0000
-music	7.632	music:0.9044,Music:0.0956
+music	7.633	music:0.9044,Music:0.0956
 musical	6.068	musical:0.9228,Musical:0.0772
 musicbrainz	3.932	MusicBrainz:0.8571,Musicbrainz:0.1429
 musiccast	1.609	musiccast:0.5000,MusicCast:0.5000
@@ -19485,6 +19531,7 @@ mxgraph	1.792	mxGraph:1.0000
 mxnet	1.609	MXNet:1.0000
 mxplus	1.504	MxPlus:1.0000
 my	3.826	my:0.8177,My:0.1823
+myagents	1.504	MyAgents:1.0000
 myanmar	4.934	Myanmar:1.0000
 mybatis	1.504	myBatis:0.5714,MyBatis:0.4286
 mycard	1.504	MyCard:1.0000
@@ -19522,6 +19569,7 @@ mystrom	1.386	myStrom:1.0000
 myth	2.708	myth:0.9286,Myth:0.0714
 mythic	2.833	mythic:0.8125,Mythic:0.1875
 mythtv	2.398	MythTV:1.0000
+myxterm	1.504	MyXterm:1.0000
 mz	2.303	MZ:0.5556,mz:0.4444
 mzml	1.792	mzML:1.0000
 mzxml	1.946	mzXML:1.0000
@@ -19596,7 +19644,7 @@ nano	3.450	Nano:0.7705,nano:0.1639,NaNO:0.0656
 nanobts	1.609	nanoBTS:1.0000
 nanoc	2.197	Nanoc:0.6250,nanoc:0.3750
 nanoleaf	1.386	Nanoleaf:1.0000
-nanopore	4.522	Nanopore:0.7253,nanopore:0.2747
+nanopore	4.533	Nanopore:0.7174,nanopore:0.2826
 nanosaur	1.504	Nanosaur:1.0000
 nanoscale	2.197	nanoscale:0.5000,Nanoscale:0.5000
 nanovdb	1.386	NanoVDB:1.0000
@@ -19662,7 +19710,7 @@ nations	7.871	nations:0.8111,Nations:0.1370,nation's:0.0519
 nations'	2.565	Nations':1.0000
 nationwide	4.745	nationwide:0.7456,Nationwide:0.2193,NATIONWIDE:0.0351
 nativ	1.504	Nativ:1.0000
-native	7.139	native:0.9309,Native:0.0691
+native	7.140	native:0.9310,Native:0.0690
 natned	2.565	NatNed:1.0000
 nato	4.883	NATO:1.0000
 natron	1.504	Natron:1.0000
@@ -19685,7 +19733,7 @@ naval	5.521	naval:0.7590,Naval:0.2410
 navbar	1.386	NavBar:0.6667,navbar:0.3333
 navidrome	1.386	Navidrome:0.6667,navidrome:0.3333
 navigating	4.443	navigating:0.9286,Navigating:0.0714
-navigation	6.186	navigation:0.7850,Navigation:0.2150
+navigation	6.188	navigation:0.7855,Navigation:0.2145
 navigational	1.792	navigational:0.6000,Navigational:0.4000
 navigator	4.249	navigator:0.6522,Navigator:0.3478
 navistar	3.219	Navistar:1.0000
@@ -19750,7 +19798,7 @@ nebraska	4.543	Nebraska:1.0000
 nebula	1.609	nebula:0.7500,Nebula:0.2500
 nebulae	1.792	nebulae:0.8000,Nebulae:0.2000
 nec	4.159	NEC:1.0000
-nec2	1.609	NEC2:1.0000
+nec2	1.792	NEC2:1.0000
 neck	5.976	neck:0.9695,Neck:0.0305
 necklace	3.401	necklace:0.8620,Necklace:0.1380
 neco	3.611	NECO:1.0000
@@ -19822,7 +19870,7 @@ nepali	2.303	Nepali:1.0000
 neptune	3.401	Neptune:1.0000
 neptunia	3.367	Neptunia:1.0000
 nerco	3.219	Nerco:1.0000
-nerd	4.605	Nerd:1.0000
+nerd	4.615	Nerd:1.0000
 nerdtree	1.946	NerdTree:0.6667,NERDTree:0.3333
 nerien	2.198	Nerien:1.0000
 nernst	2.198	Nernst:1.0000
@@ -19844,6 +19892,7 @@ netatmo	1.386	Netatmo:1.0000
 netbacks	3.367	netbacks:0.5714,NETBACKS:0.2857,Netbacks:0.1429
 netbeans	3.497	NetBeans:0.5624,Netbeans:0.4376
 netbios	2.565	NetBIOS:1.0000
+netbird	1.705	NetBird:0.7778,netbird:0.2222
 netboot	1.792	netboot:0.8000,NetBoot:0.2000
 netbsd	2.944	NetBSD:1.0000
 netcast	1.386	NetCast:1.0000
@@ -19877,11 +19926,11 @@ nettle	2.639	nettle:0.5385,Nettle:0.4615
 nettleton	2.833	Nettleton:0.7500,NETTLETON:0.2500
 netty	1.609	Netty:1.0000
 netviews	1.504	NetViews:1.0000
-network	8.355	network:0.8650,Network:0.1350
+network	8.356	network:0.8651,Network:0.1349
 networkauth	2.079	NetworkAuth:0.8571,networkauth:0.1429
 networking	5.849	networking:0.9220,Networking:0.0780
 networkmanager	3.664	NetworkManager:1.0000
-networks	6.392	networks:0.9332,Networks:0.0668
+networks	6.395	networks:0.9335,Networks:0.0665
 networkx	1.386	NetworkX:1.0000
 netx	1.386	NetX:0.6667,netx:0.3333
 neucha	1.504	Neucha:1.0000
@@ -20030,7 +20079,7 @@ niger	2.772	Niger:0.7334,niger:0.2666
 nigeria	5.159	Nigeria:0.9538,NIGERIA:0.0462
 nigerian	3.989	Nigerian:1.0000
 niggers	3.367	niggers:0.8571,Niggers:0.1429
-night	3.515	night:0.9080,Night:0.0920
+night	3.544	night:0.9107,Night:0.0893
 nightclubs	3.091	nightclubs:0.8095,nightclub's:0.1905
 nightingale	3.091	nightingale:0.5714,Nightingale:0.4286
 nightlies	3.970	nightlies:0.9231,Nightlies:0.0769
@@ -20087,7 +20136,7 @@ nisshi	1.386	Nisshi:1.0000
 nist	4.127	NIST:1.0000
 nitro	1.386	NiTRo:0.6667,Nitro:0.3333
 nitrogen	4.262	nitrogen:0.9429,Nitrogen:0.0571
-nitrokey	2.833	Nitrokey:0.6875,NitroKey:0.1875,nitrokey:0.1250
+nitrokey	2.890	Nitrokey:0.7059,NitroKey:0.1765,nitrokey:0.1176
 nitrox	1.386	Nitrox:0.3333,NITROX:0.3333,nitrox:0.3333
 nix	3.932	nix:0.7400,NIX:0.1800,Nix:0.0800
 nixio	1.386	NIXIO:0.6667,nixio:0.3333
@@ -20248,7 +20297,7 @@ norwegian	5.273	Norwegian:0.9574,NORWEGIAN:0.0426
 noscript	2.198	noscript:0.5000,NOSCRIPT:0.5000
 nose	2.833	nose:0.8750,Nose:0.1250
 nosifer	1.504	Nosifer:1.0000
-nosql	3.829	NoSQL:1.0000
+nosql	3.850	NoSQL:1.0000
 nostalgiapp	1.504	NostalgiApp:1.0000
 nostr	1.792	nostr:0.8000,Nostr:0.2000
 nosuch	1.504	NoSuch:1.0000
@@ -20262,12 +20311,12 @@ notational	1.386	Notational:1.0000
 notations	2.890	notations:0.9412,Notations:0.0588
 notch	3.135	notch:0.9091,Notch:0.0909
 notchi	1.504	Notchi:1.0000
-note	8.823	NOTE:0.6165,Note:0.2140,note:0.1695
+note	8.823	NOTE:0.6164,Note:0.2140,note:0.1696
 notebook	4.779	notebook:0.7288,Notebook:0.2712
 notebooks	4.143	notebooks:0.8689,Notebooks:0.1311
 notel	2.565	NOTEL:1.0000
 notepad	1.792	notepad:0.6000,Notepad:0.4000
-notes	7.072	notes:0.9082,Notes:0.0502,NOTES:0.0416
+notes	7.074	notes:0.9083,Notes:0.0501,NOTES:0.0416
 notesnook	1.504	Notesnook:1.0000
 notesollama	1.504	NotesOllama:1.0000
 notfound	1.705	NotFound:0.7778,notfound:0.2222
@@ -20365,7 +20414,6 @@ nsxultreebuilder	2.198	nsXULTreeBuilder:1.0000
 nt	4.094	NT:0.9310,nt:0.0690
 nt4	1.946	NT4:1.0000
 ntfs	4.078	NTFS:0.9655,ntfs:0.0345
-ntfstool	1.504	NTFSTool:1.0000
 ntfy	1.792	Ntfy:0.6000,ntfy:0.4000
 nth	2.995	nth:0.4211,Nth:0.3684,n'th:0.2105
 nthash	1.609	ntHash:0.5000,NTHASH:0.2500,nthash:0.2500
@@ -20410,6 +20458,7 @@ nuls	1.609	NULs:1.0000
 num	3.892	NUM:0.5209,Num:0.3750,num:0.1042
 numa	3.178	NUMA:1.0000
 numans	1.504	Numans:1.0000
+numara	1.504	Numara:1.0000
 number	7.899	number:0.9566,Number:0.0434
 numbered	3.611	numbered:0.9444,Numbered:0.0556
 numberof	1.872	numberOf:0.7273,NumberOf:0.2727
@@ -20667,7 +20716,7 @@ officers'	3.219	Officers':0.5000,officers':0.5000
 offices	6.138	offices:0.9171,Offices:0.0829
 official	8.480	official:0.9696,OFFICIAL:0.0304
 officials	8.262	officials:0.9313,Officials:0.0687
-offline	5.236	offline:0.8717,Offline:0.1283
+offline	5.247	offline:0.8730,Offline:0.1270
 offlineimap	2.197	OfflineIMAP:0.6250,offlineimap:0.3750
 offload	3.045	offload:0.9500,Offload:0.0500
 offset	4.290	offset:0.9296,Offset:0.0704
@@ -20698,6 +20747,7 @@ ohare	2.198	O'Hare:1.0000
 ohci	1.609	OHCI:1.0000
 ohio	6.102	Ohio:0.9552,OHIO:0.0448
 ohira	1.386	Ohira:1.0000
+ohmyshot	1.504	OhMyShot:1.0000
 ohmysmtp	1.386	OhMySMTP:1.0000
 ohsdi	1.386	OHSDI:1.0000
 oi	1.504	oi:0.7143,OI:0.2857
@@ -20735,7 +20785,7 @@ ola	2.197	OLA:1.0000
 olaf	2.303	Olaf:1.0000
 olap	2.485	OLAP:1.0000
 olbv	2.198	OLBV:1.0000
-old	8.353	old:0.8986,Old:0.1014
+old	8.352	old:0.8988,Old:0.1012
 oldenburg	2.603	Oldenburg:1.0000
 oldham	3.091	Oldham:0.8095,OLDHAM:0.1905
 oldsmobile	2.639	Oldsmobile:1.0000
@@ -20789,11 +20839,13 @@ omigod	2.565	Omigod:0.6667,omigod:0.3333
 omit	3.737	omit:0.8049,OMIT:0.1951
 omits	4.190	OMITS:0.5539,omits:0.4461
 ommeren	2.565	Ommeren:0.6667,OMMEREN:0.3333
+omni	1.705	Omni:0.7778,omni:0.2222
 omniauth	2.708	OmniAuth:1.0000
 omnibus	2.944	omnibus:0.6667,Omnibus:0.3333
 omnidirectional	1.792	Omnidirectional:0.8000,omnidirectional:0.2000
 omnidisksweeper	1.504	OmniDiskSweeper:1.0000
 omnifocus	1.504	OmniFocus:1.0000
+omnigent	1.504	Omnigent:1.0000
 omnigraffle	1.872	OmniGraffle:1.0000
 omnilab	2.198	Omnilab:1.0000
 omniorb	1.609	omniORB:0.5000,OmniORB:0.2500,omniorb:0.2500
@@ -20818,7 +20870,7 @@ ondestroy	1.504	onDestroy:0.5714,OnDestroy:0.4286
 oneapi	1.792	oneAPI:1.0000
 onecast	1.504	OneCast:1.0000
 onednn	1.792	oneDNN:0.8000,onednn:0.2000
-onedrive	2.708	OneDrive:0.9286,Onedrive:0.0714
+onedrive	2.773	OneDrive:0.9333,Onedrive:0.0667
 oneida	2.303	Oneida:1.0000
 oneill	2.833	O'Neill:1.0000
 onekey	1.504	OneKey:1.0000
@@ -20890,7 +20942,7 @@ openafs	1.609	OpenAFS:1.0000
 openai	2.398	OpenAI:1.0000
 openal	3.611	OpenAL:0.8889,openal:0.1111
 openamqp	1.386	OpenAMQP:1.0000
-openapi	4.615	OpenAPI:0.9700,openapi:0.0300
+openapi	4.625	OpenAPI:1.0000
 openarena	3.497	OpenArena:0.9375,openarena:0.0625
 openarialmap	2.079	OpenArialMap:1.0000
 openaudible	1.504	OpenAudible:1.0000
@@ -20899,6 +20951,7 @@ openbci	1.705	OpenBCI:1.0000
 openbgpd	1.792	OpenBGPD:1.0000
 openblas	3.555	OpenBLAS:1.0000
 openboard	1.504	OpenBoard:1.0000
+openbot	1.504	OpenBot:1.0000
 openbox	3.258	openbox:0.5200,Openbox:0.4800
 openbsc	3.178	OpenBSC:1.0000
 openbsd	3.932	OpenBSD:1.0000
@@ -20973,7 +21026,7 @@ openlogi	1.504	OpenLogi:1.0000
 openlp	1.504	OpenLP:1.0000
 openmm	1.946	OpenMM:1.0000
 openmoko	1.946	OpenMoko:0.8333,Openmoko:0.1667
-openmp	5.438	OpenMP:0.9476,openmp:0.0524
+openmp	5.440	OpenMP:0.9477,openmp:0.0523
 openmpi	3.689	OpenMPI:0.8205,openmpi:0.1795
 openmpt	2.565	OpenMPT:1.0000
 openms	2.079	OpenMS:1.0000
@@ -21053,6 +21106,7 @@ openweathermap	1.946	OpenWeatherMap:1.0000
 openwebstart	1.504	OpenWebStart:1.0000
 openwhispr	1.504	OpenWhispr:1.0000
 openwork	2.015	OpenWork:0.5385,openwork:0.4615
+openworker	1.504	OpenWorker:1.0000
 openxml	1.792	OpenXML:0.8000,Openxml:0.2000
 openxps	2.565	OpenXPS:1.0000
 openxr	2.890	OpenXR:1.0000
@@ -21125,7 +21179,7 @@ orchard	3.091	orchard:0.8095,Orchard:0.1905
 orchestra	5.510	orchestra:0.6910,Orchestra:0.3090
 orchestral	3.091	orchestral:0.8095,Orchestral:0.1905
 orchestras	3.401	orchestras:0.5862,orchestra's:0.4138
-orchestrate	2.833	orchestrate:0.8750,Orchestrate:0.1250
+orchestrate	2.890	orchestrate:0.8824,Orchestrate:0.1176
 orchestration	3.871	orchestration:0.9574,Orchestration:0.0426
 orchestrator	2.526	orchestrator:0.5217,Orchestrator:0.4783
 orcish	1.946	orcish:0.8333,Orcish:0.1667
@@ -21232,7 +21286,7 @@ osl	1.609	OSL:1.0000
 oslo	4.111	Oslo:1.0000
 osm	4.094	OSM:1.0000
 osman	2.303	Osman:1.0000
-osmanya	1.386	Osmanya:1.0000
+osmates	1.504	OSMates:1.0000
 osmium	3.178	osmium:0.5217,Osmium:0.4783
 osmo	2.197	Osmo:0.7500,osmo:0.2500
 osmocom	3.296	Osmocom:0.9615,osmocom:0.0385
@@ -21314,7 +21368,7 @@ overflow	4.248	overflow:0.9420,Overflow:0.0580
 overhead	5.187	overhead:0.9157,Overhead:0.0843
 overheard	4.443	Overheard:0.5714,overheard:0.4286
 overland	2.564	overland:0.3333,OVERLAND:0.3333,Overland:0.3333
-overlay	4.382	overlay:0.8861,Overlay:0.1139
+overlay	4.394	overlay:0.8875,Overlay:0.1125
 overlayed	1.504	Overlayed:1.0000
 overload	3.434	overload:0.9667,Overload:0.0333
 overloadedstring	1.946	OverloadedString:1.0000
@@ -21358,6 +21412,7 @@ owocr	1.504	OwOCR:1.0000
 ox	2.773	ox:0.8667,Ox:0.1333
 oxanium	1.504	Oxanium:1.0000
 oxford	5.050	Oxford:1.0000
+oxideterm	1.504	OxideTerm:1.0000
 oxidised	4.344	oxidised:0.8947,Oxidised:0.1053
 oxigraph	1.386	Oxigraph:0.6667,oxigraph:0.3333
 oxyd	2.485	Oxyd:1.0000
@@ -21396,7 +21451,7 @@ pacificorp	2.833	PacifiCorp:0.7500,Pacificorp:0.2500
 pack	5.489	pack:0.9253,Pack:0.0747
 packagekit	3.466	PackageKit:1.0000
 packagename	1.705	packageName:0.7778,packagename:0.2222
-packaging	6.188	packaging:0.8138,Packaging:0.1862
+packaging	6.186	packaging:0.8134,Packaging:0.1866
 packard	4.094	Packard:1.0000
 packed	4.277	packed:0.9577,Packed:0.0423
 packer	3.434	Packer:0.6000,packer:0.4000
@@ -21435,7 +21490,7 @@ pageinfo	1.386	PageInfo:0.5000,pageInfo:0.5000
 pagella	1.609	Pagella:1.0000
 pageload	2.198	Pageload:0.5000,pageload:0.5000
 pagemaker	2.398	PageMaker:0.8000,Pagemaker:0.2000
-pager	4.220	pager:0.7612,Pager:0.1791,PAGER:0.0597
+pager	4.234	pager:0.7647,Pager:0.1765,PAGER:0.0588
 pagerank	1.609	PageRank:1.0000
 pagerduty	1.792	PagerDuty:1.0000
 pages	7.364	pages:0.9296,Pages:0.0704
@@ -21483,7 +21538,7 @@ palermo	2.639	Palermo:1.0000
 palestine	3.526	Palestine:1.0000
 palestinians	2.639	Palestinians:1.0000
 paletro	1.504	Paletro:1.0000
-palette	4.533	palette:0.9674,Palette:0.0326
+palette	4.543	palette:0.9677,Palette:0.0323
 palettes	3.219	palettes:0.9583,Palettes:0.0417
 palfrey	4.290	Palfrey:1.0000
 palfreys	3.367	Palfrey's:1.0000
@@ -21582,7 +21637,7 @@ paragraph	4.500	paragraph:0.9550,Paragraph:0.0450
 paragraphs	4.762	paragraphs:0.9224,Paragraphs:0.0776
 paraguay	2.944	Paraguay:0.7778,PARAGUAY:0.2222
 paralax	3.219	Paralax:1.0000
-parallel	7.099	parallel:0.9407,Parallel:0.0593
+parallel	7.100	parallel:0.9408,Parallel:0.0592
 parallelizable	1.946	parallelizable:0.8333,Parallelizable:0.1667
 parallelization	3.434	parallelization:0.9333,Parallelization:0.0667
 parallels	3.045	parallels:0.7000,Parallels:0.3000
@@ -21656,7 +21711,7 @@ parsefloat	1.504	parseFloat:1.0000
 parsehub	1.504	ParseHub:1.0000
 parseint	1.609	parseInt:1.0000
 parseok	1.609	ParseOk:1.0000
-parser	7.653	parser:0.8913,Parser:0.1087
+parser	7.653	parser:0.8917,Parser:0.1083
 parsexlsx	1.609	ParseXLSX:1.0000
 parsify	1.504	Parsify:1.0000
 parsimonious	2.079	parsimonious:0.5714,Parsimonious:0.4286
@@ -21792,7 +21847,7 @@ pay	8.365	pay:0.5855,Pay:0.4145
 payable	7.197	payable:0.8374,Payable:0.1626
 paye	2.198	Paye:0.5000,PAYE:0.5000
 payflow	1.386	Payflow:1.0000
-payload	3.932	payload:0.9200,Payload:0.0800
+payload	3.951	payload:0.9216,Payload:0.0784
 payment	4.234	payment:0.9265,Payment:0.0735
 paymentech	1.386	Paymentech:0.6667,PaymenTech:0.3333
 payments	7.500	payments:0.9668,PAYMENTS:0.0332
@@ -21858,7 +21913,7 @@ pdfextractor	1.504	PDFExtractor:1.0000
 pdfify	1.504	PDFify:1.0000
 pdflatex	3.611	pdfLaTeX:0.7429,pdflatex:0.2000,PdfLaTeX:0.0571
 pdflib	1.386	PDFlib:1.0000
-pdfs	4.263	PDFs:0.8714,pdfs:0.1286
+pdfs	4.277	PDFs:0.8732,pdfs:0.1268
 pdfsam	1.386	PDFsam:1.0000
 pdftex	3.497	pdfTeX:0.6875,pdftex:0.1875,PDFTeX:0.0625,pdfTex:0.0625
 pdftk	1.792	pdftk:0.8000,PDFtk:0.2000
@@ -21968,7 +22023,7 @@ pentland	2.565	Pentland:1.0000
 peony	3.258	Peony:1.0000
 peoples	5.545	peoples:0.6015,people's:0.2391,Peoples:0.0957,People's:0.0637
 peoria	2.639	Peoria:1.0000
-pep	4.787	PEP:0.8992,pep:0.1008
+pep	4.796	PEP:0.9000,pep:0.1000
 pep517	1.792	PEP517:0.8000,pep517:0.2000
 pepin	1.504	Pepin:1.0000
 peps	1.609	PEPs:1.0000
@@ -21997,7 +22052,7 @@ perfect	5.075	perfect:0.9686,Perfect:0.0314
 perfectly	5.411	perfectly:0.9552,Perfectly:0.0448
 perfmark	1.609	PerfMark:1.0000
 perforce	2.708	perforce:0.8571,Perforce:0.1429
-performance	7.385	performance:0.9137,Performance:0.0863
+performance	7.386	performance:0.9138,Performance:0.0862
 perfume	2.890	perfume:0.8824,Perfume:0.1176
 pergamon	2.565	Pergamon:1.0000
 perier	2.565	Perier:1.0000
@@ -22045,9 +22100,9 @@ persian	4.779	Persian:1.0000
 persians	3.912	Persians:1.0000
 persist	4.745	persist:0.8947,PERSIST:0.0702,Persist:0.0351
 persistence	4.828	persistence:0.7823,Persistence:0.2177
-persistent	5.872	persistent:0.9661,Persistent:0.0339
+persistent	5.881	persistent:0.9664,Persistent:0.0336
 persona	2.773	persona:0.8667,Persona:0.1333
-personal	7.381	personal:0.8882,Personal:0.1118
+personal	7.381	personal:0.8883,Personal:0.1117
 persons	6.344	persons:0.9644,person's:0.0356
 perspecitve	2.197	Perspecitve:1.0000
 persuasion	2.708	persuasion:0.9286,Persuasion:0.0714
@@ -22205,7 +22260,7 @@ phonetic	4.357	phonetic:0.7403,Phonetic:0.2597
 phong	1.386	Phong:0.6667,phong:0.3333
 phonon	3.466	Phonon:0.8710,phonon:0.1290
 phosh	2.639	Phosh:0.7692,phosh:0.2308
-phosphene	1.504	Phosphene:1.0000
+phosphene	2.079	Phosphene:1.0000
 photo	5.296	photo:0.7833,Photo:0.1562,PHOTO:0.0605
 photocd	1.946	PhotoCD:1.0000
 photocraft	1.705	PhotoCraft:1.0000
@@ -22406,6 +22461,7 @@ pixelization	3.466	Pixelization:0.5161,pixelization:0.4839
 pixelorama	1.504	Pixelorama:1.0000
 pixelsnap	1.504	PixelSnap:1.0000
 pixieditor	1.504	PixiEditor:1.0000
+pixivbiu	1.705	PixivBiu:0.7778,pixivbiu:0.2222
 pixmap	3.367	pixmap:0.7857,PixMap:0.1429,Pixmap:0.0714
 pixmaps	2.833	pixmaps:0.9375,Pixmaps:0.0625
 pixpin	1.504	PixPin:1.0000
@@ -22469,7 +22525,7 @@ plate	5.237	plate:0.8581,Plate:0.1419
 plateau	3.526	plateau:0.8788,Plateau:0.1212
 plates	4.836	plates:0.9680,Plates:0.0320
 platex	2.197	pLaTeX:0.8750,platex:0.1250
-platform	7.682	platform:0.7676,Platform:0.2324
+platform	7.683	platform:0.7677,Platform:0.2323
 platinum	5.268	platinum:0.7098,Platinum:0.1865,PLATINUM:0.1037
 plato	4.248	Plato:1.0000
 platonic	2.198	Platonic:1.0000
@@ -22485,7 +22541,7 @@ playa	2.198	Playa:0.5000,playa:0.5000
 playball	1.504	Playball:1.0000
 playboy	2.303	Playboy:1.0000
 playcover	2.079	PlayCover:1.0000
-player	7.033	player:0.8005,Player:0.1995
+player	7.035	player:0.8008,Player:0.1992
 players	6.007	players:0.8814,player's:0.0404,Player's:0.0404,Players:0.0377
 playfair	1.705	Playfair:1.0000
 playground	3.044	playground:0.8000,Playground:0.2000
@@ -22541,9 +22597,9 @@ pls	3.135	pls:0.5909,PLS:0.4091
 plug	5.846	plug:0.8551,Plug:0.1449
 plugdata	2.079	PlugData:1.0000
 pluggable	5.220	pluggable:0.7717,Pluggable:0.2283
-plugin	8.344	plugin:0.8910,Plugin:0.1090
+plugin	8.344	plugin:0.8907,Plugin:0.1093
 pluginbundle	1.792	PluginBundle:0.8000,pluginbundle:0.2000
-plugins	7.473	plugins:0.9449,Plugins:0.0551
+plugins	7.474	plugins:0.9449,Plugins:0.0551
 plugs	3.296	plugs:0.9231,Plugs:0.0769
 plugwise	1.386	Plugwise:1.0000
 plum	3.091	plum:0.6190,Plum:0.3810
@@ -22767,7 +22823,7 @@ popsql	1.504	PopSQL:1.0000
 poptart	1.386	poptart:0.6667,Poptart:0.3333
 populaires	2.198	Populaires:1.0000
 popularity	3.401	popularity:0.9310,Popularity:0.0690
-population	4.528	population:0.9345,Population:0.0655
+population	4.539	population:0.9352,Population:0.0648
 popup	6.438	popup:0.7709,Popup:0.2291
 popups	4.920	popups:0.8235,Popups:0.1765
 porex	3.367	Porex:0.8571,porex:0.1429
@@ -22782,7 +22838,7 @@ porson	2.079	Porson:1.0000
 port	7.601	port:0.8425,Port:0.1050,PORT:0.0525
 porta	2.197	porta:0.8125,Porta:0.1875
 portability	4.812	portability:0.9508,Portability:0.0492
-portable	7.430	portable:0.8854,Portable:0.1146
+portable	7.430	portable:0.8855,Portable:0.1145
 portago	3.045	Portago:1.0000
 portal	4.605	portal:0.8687,Portal:0.1313
 portalbox	1.504	PortalBox:1.0000
@@ -22965,7 +23021,7 @@ precedence	3.367	precedence:0.9643,Precedence:0.0357
 precinct	3.526	precinct:0.7576,Precinct:0.2424
 precious	5.298	precious:0.8593,Precious:0.1407
 precis	1.386	PRECIS:1.0000
-precision	6.351	precision:0.9089,Precision:0.0911
+precision	6.349	precision:0.9088,Precision:0.0912
 precize	1.504	Precize:1.0000
 precompression	1.609	Precompression:1.0000
 preconditioners	3.714	preconditioners:0.8500,Preconditioners:0.1500
@@ -23020,7 +23076,7 @@ prerogative	2.198	prerogative:0.5000,Prerogative:0.5000
 presbyterian	4.007	Presbyterian:1.0000
 prescott	3.418	Prescott:1.0000
 presentation	5.308	presentation:0.8657,Presentation:0.1343
-presentations	4.673	presentations:0.9528,Presentations:0.0472
+presentations	4.682	presentations:0.9533,Presentations:0.0467
 presentify	1.504	Presentify:1.0000
 preservation	3.258	preservation:0.9600,Preservation:0.0400
 preset	3.401	preset:0.9655,Preset:0.0345
@@ -23080,7 +23136,6 @@ primero	1.872	primero:0.7273,Primero:0.2727
 primesense	2.398	PrimeSense:1.0000
 primitive	4.927	primitive:0.9197,Primitive:0.0803
 primitives	5.720	primitives:0.8322,Primitives:0.1678
-primo	1.946	primo:0.7500,Primo:0.2500
 primus	1.609	Primus:0.5000,primus:0.5000
 prince	5.303	Prince:0.8349,prince:0.1651
 princes	3.611	Prince's:0.5000,princes:0.2500,Princes:0.1250,Princes':0.1250
@@ -23127,7 +23182,7 @@ prize	4.804	prize:0.6695,Prize:0.3305
 prizmo	1.504	Prizmo:1.0000
 prng	3.584	PRNG:1.0000
 prngs	2.485	PRNGs:1.0000
-pro	5.656	pro:0.5740,Pro:0.4260
+pro	5.659	pro:0.5719,Pro:0.4281
 pro-communist	3.045	pro-Communist:1.0000
 pro-western	3.892	pro-Western:1.0000
 probabel	1.609	ProbABEL:0.7500,probabel:0.2500
@@ -23142,7 +23197,7 @@ proc	3.434	proc:0.7000,Proc:0.3000
 procedure	4.868	procedure:0.8837,Procedure:0.1163
 proceeding	5.057	proceeding:0.8974,PROCEEDING:0.1026
 proceedings	3.258	proceedings:0.8800,Proceedings:0.1200
-process	8.104	process:0.9671,Process:0.0329
+process	8.105	process:0.9671,Process:0.0329
 processing	7.679	processing:0.9306,Processing:0.0694
 processmonitor	1.504	ProcessMonitor:1.0000
 processor	6.280	processor:0.9212,Processor:0.0788
@@ -23284,6 +23339,7 @@ protocol	8.127	protocol:0.7708,Protocol:0.2292
 protogeometric	2.565	Protogeometric:1.0000
 proton	4.331	Proton:0.8267,proton:0.1733
 protonmail	1.609	ProtonMail:1.0000
+protonplus	1.504	ProtonPlus:1.0000
 protonvpn	2.015	ProtonVPN:1.0000
 protopie	1.504	ProtoPie:1.0000
 prototype	4.564	prototype:0.8737,Prototype:0.1263
@@ -23331,6 +23387,7 @@ prudence	3.738	prudence:0.6098,Prudence:0.3902
 prudential	4.762	Prudential:0.9655,prudential:0.0345
 prudhoe	3.611	Prudhoe:1.0000
 prune	2.485	prune:0.6363,Prune:0.3637
+pruneo	1.504	Pruneo:1.0000
 prusaslicer	1.504	PrusaSlicer:1.0000
 prussia	2.639	Prussia:1.0000
 prussian	2.398	Prussian:1.0000
@@ -23463,6 +23520,7 @@ punc	1.386	PUNC:0.6667,punc:0.3333
 punch	4.511	punch:0.8667,Punch:0.1333
 punjabi	2.833	Punjabi:1.0000
 punk	2.833	punk:0.9375,Punk:0.0625
+punkto	1.504	Punkto:1.0000
 punta	4.043	Punta:1.0000
 puntos	1.609	PUNTOS:1.0000
 punycode	2.833	Punycode:0.6875,punycode:0.3125
@@ -23547,7 +23605,7 @@ pycairo	1.792	Pycairo:0.4000,pycairo:0.4000,PyCairo:0.2000
 pycaml	1.609	pycaml:0.5000,Pycaml:0.5000
 pycharm	2.015	PyCharm:1.0000
 pychecker	1.386	PyChecker:0.6667,pychecker:0.3333
-pydantic	3.584	Pydantic:0.6857,pydantic:0.3143
+pydantic	3.611	Pydantic:0.6944,pydantic:0.3056
 pydap	1.386	PyDAP:1.0000
 pye	3.045	Pye:1.0000
 pyenchant	1.386	PyEnchant:0.6667,pyenchant:0.3333
@@ -24122,7 +24180,7 @@ rasmussen	2.639	Rasmussen:1.0000
 raspberry	4.963	Raspberry:0.5423,raspberry:0.4577
 rasqal	1.792	Rasqal:0.8000,rasqal:0.2000
 rast	1.504	rast:0.5714,Rast:0.4286
-raster	5.030	raster:0.9079,Raster:0.0921
+raster	5.037	raster:0.9085,Raster:0.0915
 rasterbar	1.792	Rasterbar:1.0000
 ratatui	1.792	ratatui:0.8000,Ratatui:0.2000
 ratchet	3.135	ratchet:0.5909,Ratchet:0.4091
@@ -24226,11 +24284,11 @@ reactjs	2.197	ReactJS:1.0000
 reactor	3.526	reactor:0.9091,Reactor:0.0909
 reactotron	1.504	Reactotron:1.0000
 reactstudio	1.504	ReactStudio:1.0000
-readable	5.886	readable:0.9610,Readable:0.0390
+readable	5.889	readable:0.9611,Readable:0.0389
 readablestream	1.386	ReadableStream:1.0000
 readargs	1.386	readArgs:1.0000
 reade	2.833	Reade:1.0000
-reader	6.415	reader:0.8279,Reader:0.1721
+reader	6.418	reader:0.8284,Reader:0.1716
 readers	5.617	readers:0.9547,reader's:0.0453
 readest	1.504	Readest:1.0000
 readfile	1.946	readFile:1.0000
@@ -24256,7 +24314,7 @@ real	8.161	real:0.9617,Real:0.0383
 realaudio	2.639	realaudio:0.9231,RealAudio:0.0769
 realised	2.890	realised:0.7647,Realised:0.2353
 realism	4.736	realism:0.9646,Realism:0.0354
-reality	4.682	reality:0.9159,Reality:0.0841
+reality	4.673	reality:0.9151,Reality:0.0849
 realization	4.990	realization:0.9153,Realization:0.0847
 reallocated	3.611	reallocated:0.8889,REALLOCATED:0.1111
 realm	3.689	realm:0.9231,Realm:0.0769
@@ -24312,7 +24370,8 @@ recital	3.401	recital:0.7242,Recital:0.2758
 reclamation	3.401	reclamation:0.8621,Reclamation:0.1379
 reclassify	2.833	reclassify:0.7500,RECLASSIFY:0.2500
 recognised	4.343	recognised:0.8948,Recognised:0.1052
-recognition	5.999	Recognition:0.5075,recognition:0.4925
+recognition	6.001	Recognition:0.5062,recognition:0.4938
+recognizeme	1.504	RecognizeMe:1.0000
 recognizer	1.609	Recognizer:0.5000,recognizer:0.5000
 recombination	3.526	recombination:0.9697,Recombination:0.0303
 recommendation	5.886	recommendation:0.9026,Recommendation:0.0641,RECOMMENDATION:0.0334
@@ -24326,11 +24385,11 @@ reconstruction	4.956	reconstruction:0.8227,Reconstruction:0.1773
 reconvene	3.219	reconvene:0.8333,RECONVENE:0.1667
 record	8.686	record:0.6639,Record:0.3361
 recordedbooks	1.609	RecordedBooks:1.0000
-recorder	4.727	recorder:0.6875,Recorder:0.3125
-recording	6.054	recording:0.9671,Recording:0.0329
+recorder	4.745	recorder:0.6930,Recorder:0.3070
+recording	6.056	recording:0.9671,Recording:0.0329
 recordings	4.263	recordings:0.9286,Recordings:0.0714
 recordly	1.504	Recordly:1.0000
-records	5.807	records:0.9578,Records:0.0422
+records	5.810	records:0.9579,Records:0.0421
 recordset	1.386	Recordset:1.0000
 recovers	3.367	recovers:0.8571,RECOVERS:0.1429
 recovery	6.730	recovery:0.9404,RECOVERY:0.0596
@@ -24401,7 +24460,7 @@ ref	3.871	ref:0.5745,Ref:0.3830,REF:0.0426
 refactor	1.386	refactor:0.6667,Refactor:0.3333
 refactoring	3.714	refactoring:0.8500,Refactoring:0.1500
 refcount	1.386	Refcount:0.6667,REFCOUNT:0.3333
-reference	7.019	reference:0.8934,Reference:0.1066
+reference	7.018	reference:0.8933,Reference:0.1067
 referencing	3.135	referencing:0.9545,Referencing:0.0455
 referer	3.045	referer:0.7000,Referer:0.3000
 referrer	3.332	referrer:0.8518,REFERRER:0.1482
@@ -24546,12 +24605,13 @@ reminds	2.996	reminds:0.9474,Reminds:0.0526
 remington	3.258	Remington:1.0000
 remmina	2.890	Remmina:1.0000
 remnote	1.504	RemNote:1.0000
-remote	7.424	remote:0.9032,Remote:0.0968
+remote	7.425	remote:0.9033,Remote:0.0967
 remotedesktop	2.303	RemoteDesktop:1.0000
 remotehamradio	1.705	RemoteHamRadio:1.0000
 remotes	3.296	remotes:0.8846,Remotes:0.1154
 remotetrx	1.609	RemoteTrx:0.7500,remotetrx:0.2500
 remove	6.958	remove:0.8773,Remove:0.1227
+removemacai	1.504	RemoveMacAI:1.0000
 removing	5.663	removing:0.9268,Removing:0.0732
 ren'py	1.946	Ren'Py:1.0000
 renaissance	4.533	Renaissance:0.7391,renaissance:0.2609
@@ -24561,8 +24621,8 @@ renamer	2.862	renamer:0.7273,Renamer:0.2727
 renaming	4.466	renaming:0.9302,Renaming:0.0698
 renato	2.198	Renato:1.0000
 renault	5.223	Renault:1.0000
-render	5.663	render:0.9397,Render:0.0603
-renderer	5.153	renderer:0.8198,Renderer:0.1802
+render	5.670	render:0.9401,Render:0.0599
+renderer	5.159	renderer:0.8208,Renderer:0.1792
 renderers	3.296	renderers:0.8462,Renderers:0.1538
 rendering	6.958	rendering:0.9334,Rendering:0.0666
 renderman	2.079	Renderman:1.0000
@@ -24624,7 +24684,7 @@ repl	3.989	REPL:0.8679,repl:0.1321
 replace	6.570	replace:0.9648,Replace:0.0352
 replaces	5.323	replaces:0.9409,REPLACES:0.0591
 replacicon	1.504	Replacicon:1.0000
-replay	4.331	replay:0.9467,Replay:0.0533
+replay	4.344	replay:0.9474,Replay:0.0526
 replaygain	2.565	ReplayGain:0.8333,replaygain:0.1667
 replays	1.386	replays:0.6667,Replays:0.3333
 replica	2.773	replica:0.8667,Replica:0.1333
@@ -24638,7 +24698,7 @@ reportedly	4.317	reportedly:0.8919,REPORTEDLY:0.1081
 reporter	4.796	reporter:0.8750,Reporter:0.1250
 reporting	5.673	reporting:0.8655,Reporting:0.1345
 reportlab	3.045	ReportLab:1.0000
-reports	7.333	reports:0.8714,REPORTS:0.1286
+reports	7.332	reports:0.8713,REPORTS:0.1287
 repos	4.174	repos:0.8125,REPOS:0.1250,Repos:0.0625
 repository	6.335	repository:0.9449,Repository:0.0551
 reposurgeon	1.386	reposurgeon:0.6667,Reposurgeon:0.3333
@@ -24682,14 +24742,14 @@ requirement	6.344	requirement:0.9565,Requirement:0.0435
 requisition	1.386	Requisition:0.6667,requisition:0.3333
 res	3.258	res:0.6800,Res:0.2800,REs:0.0400
 resales	2.198	RESALES:0.5000,resales:0.5000
-resampler	2.197	resampler:0.6250,Resampler:0.3750
+resampler	2.303	resampler:0.6667,Resampler:0.3333
 rescheduling	4.455	rescheduling:0.9529,RESCHEDULING:0.0471
 rescript	1.386	ReScript:0.6667,rescript:0.3333
 rescue	5.237	rescue:0.9618,Rescue:0.0382
 rescued	3.970	rescued:0.9231,RESCUED:0.0769
 rescuetime	1.504	RescueTime:1.0000
 resdel	3.219	Resdel:1.0000
-research	7.590	research:0.6916,Research:0.2578,RESEARCH:0.0506
+research	7.590	research:0.6921,Research:0.2573,RESEARCH:0.0506
 resende	2.198	Resende:1.0000
 resequencing	1.386	resequencing:0.6667,Resequencing:0.3333
 reser	3.045	Reser:1.0000
@@ -24767,7 +24827,7 @@ restructuredtext	4.174	reStructuredText:1.0000
 restructures	2.198	RESTRUCTURES:1.0000
 result	6.318	result:0.9693,Result:0.0307
 resultcode	1.386	resultCode:1.0000
-results	8.170	results:0.9520,RESULTS:0.0480
+results	8.171	results:0.9520,RESULTS:0.0480
 resultset	2.803	ResultSet:0.4516,resultset:0.3226,resultSet:0.2258
 resumable	2.485	resumable:0.9091,Resumable:0.0909
 resume	5.966	resume:0.9171,RESUME:0.0829
@@ -24824,16 +24884,16 @@ revenue	6.693	revenue:0.8482,Revenue:0.1518
 reverb	3.584	Reverb:0.6000,reverb:0.4000
 revere	2.565	Revere:1.0000
 reverend	4.128	Reverend:1.0000
-reverse	6.271	reverse:0.9297,REVERSE:0.0703
+reverse	6.273	reverse:0.9298,REVERSE:0.0702
 reversed	4.883	reversed:0.9695,REVERSED:0.0305
 reverses	2.773	reverses:0.9333,Reverses:0.0667
 reversi	1.946	Reversi:0.6667,reversi:0.3333
 reversible	3.332	reversible:0.9259,Reversible:0.0741
 reverso	1.504	Reverso:1.0000
-review	7.036	review:0.9184,Review:0.0816
+review	7.037	review:0.9185,Review:0.0815
 reviewed	3.332	reviewed:0.9259,Reviewed:0.0741
 reviewer	2.708	reviewer:0.9286,Reviewer:0.0714
-reviewing	2.996	reviewing:0.9474,Reviewing:0.0526
+reviewing	3.045	reviewing:0.9500,Reviewing:0.0500
 reviglio	2.565	Reviglio:1.0000
 revise	4.654	revise:0.8846,REVISE:0.1154
 revised	7.314	revised:0.9327,REVISED:0.0673
@@ -25369,7 +25429,7 @@ rs232	2.079	RS232:1.0000
 rsa	4.796	RSA:1.0000
 rsb	2.773	RSB:1.0000
 rsc	1.386	RSC:1.0000
-rscode	1.386	RSCODE:1.0000
+rscode	2.015	RSCode:0.5385,RSCODE:0.4615
 rscript	1.946	Rscript:1.0000
 rsem	1.609	RSEM:1.0000
 rserpool	2.890	RSerPool:1.0000
@@ -25478,7 +25538,7 @@ rundeck	1.792	Rundeck:1.0000
 rundoc	1.386	rundoc:0.6667,Rundoc:0.3333
 runelite	1.504	RuneLite:1.0000
 runes	3.367	runes:0.8571,Runes:0.1429
-runescape	2.079	RuneScape:0.7857,Runescape:0.2143
+runescape	1.946	RuneScape:0.7500,Runescape:0.2500
 runic	2.079	Runic:0.8571,runic:0.1429
 runit	3.296	runit:0.9231,Runit:0.0769
 runjs	1.504	RunJS:1.0000
@@ -25597,7 +25657,7 @@ saddle	4.664	saddle:0.8857,Saddle:0.1143
 sadie	2.917	Sadie:1.0000
 saega	1.504	Saega:1.0000
 saf	2.772	SAF:1.0000
-safari	4.554	Safari:0.5426,safari:0.4574
+safari	4.564	Safari:0.5474,safari:0.4526
 safco	3.045	SAFCO:1.0000
 safe	6.671	safe:0.9394,Safe:0.0606
 safeguard	4.025	safeguard:0.7091,Safeguard:0.2909
@@ -25801,7 +25861,7 @@ satan	3.912	Satan:1.0000
 satchel	3.367	Satchel:0.5714,satchel:0.4286
 satdump	1.872	SatDump:0.6364,satdump:0.3636
 satellaview	1.946	Satellaview:1.0000
-satellite	5.333	satellite:0.7767,Satellite:0.1651,SATELLITE:0.0583
+satellite	5.338	satellite:0.7777,Satellite:0.1643,SATELLITE:0.0580
 satija	1.946	Satija:1.0000
 satires	2.198	Satires:1.0000
 satis	2.198	Satis:1.0000
@@ -25837,7 +25897,7 @@ save	7.255	save:0.8258,Save:0.1742
 saveas	1.386	saveAs:0.6667,SaveAs:0.3333
 saved	6.557	saved:0.9255,Saved:0.0745
 savedinstancestate	1.504	savedInstanceState:1.0000
-saver	4.159	saver:0.7461,Saver:0.2539
+saver	4.143	saver:0.7420,Saver:0.2580
 saving	6.071	saving:0.9506,Saving:0.0494
 savings	7.476	Savings:0.4890,savings:0.3229,SAVINGS:0.1881
 savior	3.526	savior:0.5152,Savior:0.4848
@@ -25871,7 +25931,7 @@ sbc	2.833	SBC:0.9375,sbc:0.0625
 sbcl	2.708	SBCL:0.9286,sbcl:0.0714
 sbml	2.565	SBML:1.0000
 sbom	2.197	SBOM:1.0000
-sboms	2.303	SBOMs:1.0000
+sboms	2.398	SBOMs:1.0000
 sbs	1.946	SBS:1.0000
 sc	3.045	SC:0.8500,sc:0.1500
 scada	2.442	SCADA:0.6667,Scada:0.3333
@@ -25893,10 +25953,11 @@ scandinavians	2.198	Scandinavians:1.0000
 scanf	2.398	scanf:0.9000,Scanf:0.1000
 scanimage	1.609	scanimage:0.7500,ScanImage:0.2500
 scanlines	1.609	scanlines:0.7500,Scanlines:0.2500
-scanner	5.429	scanner:0.8722,Scanner:0.1278
+scanner	5.438	scanner:0.8734,Scanner:0.1266
 scanners	4.060	scanners:0.9649,Scanners:0.0351
 scanning	5.389	scanning:0.9541,Scanning:0.0459
 scap	3.497	SCAP:1.0000
+scape	1.946	Scape:0.5833,scape:0.4167
 scapin	2.833	Scapin:1.0000
 scapple	1.504	Scapple:1.0000
 scarborough	2.303	Scarborough:1.0000
@@ -25966,7 +26027,7 @@ scholar	4.304	scholar:0.7808,Scholar:0.2192
 scholars	4.701	scholars:0.9633,Scholars:0.0367
 scholl	2.565	Scholl:0.6667,SCHOLL:0.3333
 schonberg	2.198	Schonberg:1.0000
-school	7.782	school:0.8680,School:0.1320
+school	7.782	school:0.8683,School:0.1317
 schoolbell	1.504	Schoolbell:1.0000
 schoolbook	2.079	Schoolbook:1.0000
 schools	6.696	schools:0.9697,Schools:0.0303
@@ -25996,7 +26057,7 @@ sci	3.045	SCI:0.6000,Sci:0.4000
 scidavis	1.504	SciDAVis:1.0000
 science	6.718	science:0.6981,Science:0.3019
 sciences	5.602	sciences:0.5374,Sciences:0.3119,SCIENCES:0.1507
-scientific	7.088	scientific:0.8563,Scientific:0.1437
+scientific	7.087	scientific:0.8562,Scientific:0.1438
 scientifica	1.504	Scientifica:1.0000
 scientist	2.944	scientist:0.9444,Scientist:0.0556
 scilab	2.603	Scilab:0.7600,scilab:0.2400
@@ -26049,7 +26110,7 @@ scratch	4.997	scratch:0.9524,Scratch:0.0476
 scratching	4.007	scratching:0.9259,Scratching:0.0741
 scrawl	1.609	Scrawl:0.7500,scrawl:0.2500
 scream	2.890	scream:0.8235,Scream:0.1765
-screen	7.201	screen:0.9209,Screen:0.0791
+screen	7.202	screen:0.9209,Screen:0.0791
 screencast	2.303	screencast:0.8889,Screencast:0.1111
 screendrop	1.504	Screendrop:1.0000
 screenflick	1.705	Screenflick:1.0000
@@ -26065,10 +26126,10 @@ screw	4.585	screw:0.9587,Screw:0.0413
 scribus	2.708	Scribus:0.8571,scribus:0.1429
 scrip	2.995	scrip:0.6315,SCRIP:0.3685
 scripps	3.136	Scripps:0.8182,SCRIPPS:0.1818
-script	7.415	script:0.9629,Script:0.0371
+script	7.416	script:0.9629,Script:0.0371
 scriptable	3.611	scriptable:0.8611,Scriptable:0.1389
 scripted	3.219	scripted:0.8333,Scripted:0.1667
-scripting	6.295	scripting:0.9427,Scripting:0.0573
+scripting	6.299	scripting:0.9429,Scripting:0.0571
 scriptural	2.198	Scriptural:0.5000,scriptural:0.5000
 scripture	3.136	Scripture:0.7727,scripture:0.2273
 scriptures	3.850	Scriptures:0.7174,scriptures:0.2826
@@ -26141,7 +26202,7 @@ seamless	4.890	seamless:0.9318,Seamless:0.0379,SEAMLESS:0.0303
 seamonkey	4.135	Seamonkey:0.7317,seamonkey:0.1951,SeaMonkey:0.0732
 sean	3.258	Sean:1.0000
 seaquarium	2.198	Seaquarium:1.0000
-search	7.872	search:0.8833,Search:0.1167
+search	7.874	search:0.8834,Search:0.1166
 searchable	3.332	searchable:0.9259,Searchable:0.0741
 searchbar	2.741	searchbar:0.8966,searchBar:0.1034
 searcher	2.303	Searcher:0.6667,searcher:0.3333
@@ -26173,13 +26234,13 @@ secretariat	3.989	Secretariat:0.5472,secretariat:0.4528
 secretaries	3.912	secretaries:0.5919,Secretaries:0.3265,secretaries':0.0816
 secretary	7.714	Secretary:0.8371,secretary:0.1629
 secretarys	3.611	Secretary's:0.5556,secretary's:0.4444
-secrets	4.317	secrets:0.9189,Secrets:0.0811
+secrets	4.331	secrets:0.9200,Secrets:0.0800
 section	7.031	section:0.7877,Section:0.2123
 sectors	6.028	sectors:0.9610,SECTORS:0.0390
 secure	6.937	secure:0.8668,Secure:0.1332
 secured	3.434	secured:0.9667,Secured:0.0333
 secureid	1.386	SecureID:1.0000
-securely	4.920	securely:0.9559,Securely:0.0441
+securely	4.927	securely:0.9562,Securely:0.0438
 securesafe	1.504	SecureSafe:1.0000
 securid	2.197	SecurID:1.0000
 securities	8.119	Securities:0.5173,securities:0.4827
@@ -26342,7 +26403,7 @@ sequel	3.296	sequel:0.6923,Sequel:0.3077
 sequence	7.069	sequence:0.9445,Sequence:0.0555
 sequencer	4.787	sequencer:0.7395,Sequencer:0.2605
 sequencers	2.565	sequencers:0.9167,Sequencers:0.0833
-sequencing	5.911	sequencing:0.9348,Sequencing:0.0652
+sequencing	5.914	sequencing:0.9350,Sequencing:0.0650
 sequential	4.762	sequential:0.9138,Sequential:0.0862
 sequoia	3.583	Sequoia:1.0000
 ser	2.890	ser:0.7059,SER:0.2941
@@ -26362,7 +26423,7 @@ serial	6.230	serial:0.9365,Serial:0.0635
 serialdv	1.386	SerialDV:1.0000
 serialiser	1.386	serialiser:0.6667,Serialiser:0.3333
 serializable	3.367	serializable:0.9286,Serializable:0.0714
-serialization	5.943	serialization:0.9684,Serialization:0.0316
+serialization	5.945	serialization:0.9685,Serialization:0.0315
 serialize	4.533	serialize:0.8913,Serialize:0.1087
 serializer	4.344	serializer:0.7237,Serializer:0.2763
 serializers	2.996	serializers:0.8947,Serializers:0.1053
@@ -26370,22 +26431,22 @@ serialport	1.792	SerialPort:0.8000,serialport:0.2000
 serialversionuid	1.504	serialVersionUID:1.0000
 seriation	2.197	seriation:0.7500,Seriation:0.2500
 series	7.313	series:0.9050,Series:0.0950
-serif	7.451	serif:0.6938,Serif:0.3062
+serif	7.455	serif:0.6948,Serif:0.3052
 sermon	3.912	sermon:0.8367,Sermon:0.1633
 serpent	3.045	serpent:0.7500,Serpent:0.2500
 serra	2.303	Serra:1.0000
 serre	2.198	Serre:1.0000
 servant	4.644	servant:0.9611,Servant:0.0389
-server	8.621	server:0.8826,Server:0.1174
+server	8.623	server:0.8829,Server:0.1171
 serverbox	1.504	ServerBox:1.0000
 serverbuddy	1.504	ServerBuddy:1.0000
-serverless	2.398	serverless:0.9000,Serverless:0.1000
+serverless	2.197	serverless:0.8750,Serverless:0.1250
 serverview	1.609	ServerView:1.0000
 service	8.476	service:0.7349,Service:0.2651
 servicemaster	2.565	ServiceMaster:1.0000
 servicename	1.386	serviceName:1.0000
 serviceprovider	1.386	ServiceProvider:0.5000,serviceProvider:0.5000
-services	8.302	services:0.8127,Services:0.1873
+services	8.302	services:0.8128,Services:0.1872
 servicing	4.804	servicing:0.9670,Servicing:0.0330
 serviio	1.504	Serviio:1.0000
 serving	4.640	serving:0.9610,Serving:0.0390
@@ -26420,7 +26481,7 @@ setname	1.504	setName:1.0000
 setobject	1.609	SetObject:0.5000,setObject:0.5000
 seton	3.526	Seton:1.0000
 setonce	1.386	SetOnce:1.0000
-sets	7.922	SETS:0.5833,sets:0.4167
+sets	7.922	SETS:0.5831,sets:0.4169
 setselected	1.386	setSelected:1.0000
 setshot	1.504	SetShot:1.0000
 setshow	1.386	setShow:1.0000
@@ -26558,7 +26619,7 @@ sharemouse	1.504	ShareMouse:1.0000
 shareowner	2.198	Shareowner:1.0000
 sharepod	1.504	Sharepod:1.0000
 sharepoint	2.197	SharePoint:1.0000
-sharing	5.817	sharing:0.9343,Sharing:0.0657
+sharing	5.820	sharing:0.9345,Sharing:0.0655
 shark	2.944	shark:0.8333,Shark:0.1667
 sharks	2.890	sharks:0.7647,shark's:0.2353
 sharon	3.091	Sharon:1.0000
@@ -26676,6 +26737,7 @@ shirts	2.708	shirts:0.9286,Shirts:0.0714
 shishi	3.219	Shishi:0.9583,shishi:0.0417
 shitty	3.714	shitty:0.8000,Shitty:0.2000
 shiviyacu	2.198	Shiviyacu:1.0000
+shiyin	1.504	Shiyin:1.0000
 shizuru	1.504	Shizuru:1.0000
 shm	2.773	SHM:0.6667,shm:0.3333
 sho	2.639	sho:0.9231,Sho:0.0769
@@ -26776,7 +26838,7 @@ sics	1.386	SICS:1.0000
 sid	3.829	SID:0.7272,Sid:0.2728
 siddeley	3.611	Siddeley:0.6667,SIDDELEY:0.3333
 siddo	3.367	Siddo:1.0000
-side	7.838	side:0.9517,Side:0.0483
+side	7.839	side:0.9518,Side:0.0482
 sidebar	6.427	sidebar:0.7601,Sidebar:0.2399
 sidebars	3.850	sidebars:0.5653,Sidebars:0.4347
 sidekick	1.705	SideKick:0.7778,sidekick:0.2222
@@ -26841,7 +26903,7 @@ signer	2.197	signer:0.6250,Signer:0.3750
 significance	3.892	significance:0.9167,Significance:0.0833
 signika	1.504	Signika:1.0000
 signin	1.609	signIn:0.5000,SignIn:0.5000
-signing	5.677	signing:0.8729,Signing:0.1271
+signing	5.680	signing:0.8733,Signing:0.1267
 signon	2.996	signon:0.6842,SignOn:0.2105,Signon:0.1053
 signond	1.792	SignOnD:0.6000,signond:0.4000
 signor	2.198	Signor:1.0000
@@ -26862,7 +26924,7 @@ silent	5.553	silent:0.9688,Silent:0.0312
 silentknight	1.504	SilentKnight:1.0000
 silesia	2.639	Silesia:1.0000
 silhouette	3.045	silhouette:0.7000,Silhouette:0.3000
-silicon	4.477	Silicon:0.6782,silicon:0.2758,SILICON:0.0460
+silicon	4.489	Silicon:0.6705,silicon:0.2841,SILICON:0.0454
 silicone	2.890	silicone:0.7647,Silicone:0.2353
 siliconmotion	1.386	SiliconMotion:1.0000
 siliconscope	1.504	SiliconScope:1.0000
@@ -26977,10 +27039,11 @@ sisk	2.198	Sisk:1.0000
 sismik	3.045	Sismik:1.0000
 sissonville	2.833	Sissonville:0.7500,SISSONVILLE:0.2500
 sisters	4.625	sisters:0.6436,Sisters:0.1584,sister's:0.1188,sisters':0.0792
+sistype	1.504	Sistype:1.0000
 sisu	2.773	SiSU:0.6000,sisu:0.2667,Sisu:0.1333
 sitala	1.504	Sitala:1.0000
 sitara	1.504	Sitara:1.0000
-site	7.266	site:0.9279,Site:0.0721
+site	7.266	site:0.9280,Site:0.0720
 siteswap	1.386	SiteSwap:0.6667,siteswap:0.3333
 sitter	4.654	sitter:0.9231,Sitter:0.0769
 sitters	2.836	sitters:0.5016,sitter's:0.4984
@@ -27038,6 +27101,7 @@ skrooge	1.609	Skrooge:0.7500,skrooge:0.2500
 sky	5.778	sky:0.9379,Sky:0.0621
 skychart	1.504	SkyChart:1.0000
 skye	2.303	Skye:1.0000
+skyfall	1.504	Skyfall:1.0000
 skyfonts	1.504	SkyFonts:1.0000
 skylight	2.198	skylight:0.5000,SKYLIGHT:0.5000
 skyline	3.332	Skyline:0.7407,skyline:0.2593
@@ -27161,7 +27225,7 @@ smarturi	1.386	SmartURI:1.0000
 smarty	2.398	Smarty:0.9000,smarty:0.1000
 smartypants	1.792	SmartyPants:0.6000,Smartypants:0.4000
 smashing	2.833	smashing:0.9375,Smashing:0.0625
-smb	3.784	smb:0.5000,SMB:0.5000
+smb	3.807	SMB:0.5116,smb:0.4884
 smbclient	1.946	smbclient:0.8333,SmbClient:0.1667
 smbd	3.258	SmBd:1.0000
 smbios	2.079	SMBIOS:1.0000
@@ -27273,7 +27337,8 @@ snort	3.045	snort:0.6500,Snort:0.3500
 snow	5.999	snow:0.9043,Snow:0.0957
 snowball	2.708	Snowball:0.9286,snowball:0.0714
 snowdrops	1.792	snowdrops:0.6000,SnowDrops:0.4000
-snowflake	1.946	Snowflake:0.6667,snowflake:0.3333
+snowflake	2.079	Snowflake:0.7143,snowflake:0.2857
+snowhush	1.504	Snowhush:1.0000
 snows	4.128	snows:0.7377,Snow's:0.1967,SNOWS:0.0656
 snowsql	1.504	SnowSQL:1.0000
 snoyman	2.303	Snoyman:1.0000
@@ -27331,7 +27396,7 @@ softer	4.060	softer:0.9299,Softer:0.0701
 softlayer	1.386	SoftLayer:1.0000
 softly	4.876	softly:0.9693,Softly:0.0307
 softraid	1.504	SoftRAID:1.0000
-software	8.520	software:0.9055,Software:0.0945
+software	8.521	software:0.9053,Software:0.0947
 softwaves	1.609	softWaves:1.0000
 sogdian	1.386	Sogdian:1.0000
 sogenal	2.565	SOGENAL:1.0000
@@ -27466,7 +27531,7 @@ soulver	1.705	Soulver:1.0000
 sound	6.790	sound:0.9009,Sound:0.0991
 soundanchor	1.504	SoundAnchor:1.0000
 soundcloud	3.384	SoundCloud:0.8947,soundcloud:0.0702,Soundcloud:0.0351
-soundcraft	1.705	SoundCraft:0.7778,Soundcraft:0.2222
+soundcraft	1.872	SoundCraft:0.8182,Soundcraft:0.1818
 sounder	3.136	sounder:0.8182,Sounder:0.1818
 soundex	2.639	soundex:0.5385,Soundex:0.4615
 soundfont	4.159	soundfont:0.5645,SoundFont:0.4355
@@ -27519,11 +27584,13 @@ soybeans	6.477	soybeans:0.8151,SOYBEANS:0.1109,Soybeans:0.0740
 soymeal	4.860	soymeal:0.9062,SOYMEAL:0.0938
 soyoil	3.714	soyoil:0.9000,SOYOIL:0.1000
 soyproduct	2.833	soyproduct:0.7500,SOYPRODUCT:0.2500
+sozoro	1.504	Sozoro:1.0000
 sp	3.637	SP:0.6217,Sp:0.2162,sp:0.1621
 spa	5.338	SpA:0.4251,Spa:0.2706,SPA:0.2174,spa:0.0870
 space	7.467	space:0.9398,Space:0.0602
 spaced	3.664	spaced:0.9474,Spaced:0.0526
 spacedrive	1.504	Spacedrive:1.0000
+spaceeye	1.504	SpaceEye:1.0000
 spaceid	1.504	SpaceId:1.0000
 spacejump	1.504	SpaceJump:1.0000
 spacelauncher	1.504	SpaceLauncher:1.0000
@@ -27596,7 +27663,7 @@ specification	6.921	specification:0.8053,Specification:0.1947
 specifications	5.768	specifications:0.8997,Specifications:0.1003
 specimen	3.135	specimen:0.9545,Specimen:0.0455
 specio	1.609	Specio:1.0000
-specs	4.290	specs:0.8611,Specs:0.1389
+specs	4.304	specs:0.8630,Specs:0.1370
 specter	2.708	specter:0.8571,Specter:0.1429
 spectra	5.159	spectra:0.7456,Spectra:0.2544
 spectradyne	2.198	SPECTRADYNE:0.5000,Spectradyne:0.5000
@@ -27608,7 +27675,7 @@ spectroscopy	3.714	spectroscopy:0.9000,Spectroscopy:0.1000
 spectrum	5.425	spectrum:0.7522,Spectrum:0.2478
 speculation	6.269	speculation:0.9384,SPECULATION:0.0616
 spedding	2.565	Spedding:1.0000
-speech	6.026	speech:0.8136,Speech:0.1864
+speech	6.028	speech:0.8140,Speech:0.1860
 speedbar	1.609	Speedbar:0.7500,speedbar:0.2500
 speedcrunch	1.504	SpeedCrunch:1.0000
 speedify	1.504	Speedify:1.0000
@@ -27739,7 +27806,7 @@ spy	4.111	spy:0.9334,SPY:0.0666
 spybuster	1.504	SpyBuster:1.0000
 spyder	2.741	Spyder:0.8621,spyder:0.1379
 spyon	1.386	spyOn:1.0000
-sql	6.798	SQL:1.0000
+sql	6.800	SQL:1.0000
 sqlalchemy	3.829	SQLAlchemy:1.0000
 sqlcipher	1.946	SQLCipher:0.8333,sqlcipher:0.1667
 sqlclient	1.609	SQLClient:1.0000
@@ -27768,7 +27835,7 @@ squashing	1.386	squashing:0.6667,Squashing:0.3333
 squatting	3.136	squatting:0.8182,Squatting:0.1818
 squeeze	3.045	squeeze:0.8000,Squeeze:0.2000
 squeezebox	1.946	Squeezebox:1.0000
-squeezing	2.996	squeezing:0.9474,Squeezing:0.0526
+squeezing	3.045	squeezing:0.9500,Squeezing:0.0500
 squibb	3.807	Squibb:1.0000
 squid	4.043	squid:0.5179,Squid:0.4107,SQUID:0.0714
 squidman	1.504	SquidMan:1.0000
@@ -27808,7 +27875,7 @@ sse	3.611	SSE:1.0000
 sse2	3.219	SSE2:0.9167,sse2:0.0833
 sse3	1.609	SSE3:1.0000
 ssg	1.386	SSG:1.0000
-ssh	6.261	SSH:0.6967,ssh:0.3033
+ssh	6.265	SSH:0.6979,ssh:0.3021
 ssh1	1.792	SSH1:0.6000,ssh1:0.4000
 ssh2	3.584	SSH2:0.8286,ssh2:0.1714
 sshfs	1.946	sshfs:0.6667,SSHFS:0.3333
@@ -28131,7 +28198,7 @@ stopwatch	2.944	stopwatch:0.8333,Stopwatch:0.1667
 stopwords	1.946	stopwords:0.8333,StopWords:0.1667
 stora	3.045	Stora:1.0000
 storable	3.689	Storable:0.9487,storable:0.0513
-storage	7.583	storage:0.9024,Storage:0.0976
+storage	7.584	storage:0.9024,Storage:0.0976
 store	7.411	store:0.9251,Store:0.0749
 storefront	1.946	Storefront:0.5000,storefront:0.3333,StoreFront:0.1667
 storehouse	3.496	Storehouse:0.6250,storehouse:0.3750
@@ -28240,7 +28307,7 @@ strptime	2.708	strptime:0.8571,Strptime:0.1429
 strsql	1.386	strSql:0.5000,strSQL:0.5000
 struct	4.963	struct:0.8310,Struct:0.1690
 structural	6.169	structural:0.8679,Structural:0.1321
-structured	6.267	structured:0.9087,Structured:0.0913
+structured	6.269	structured:0.9089,Structured:0.0911
 strut	3.178	strut:0.8261,Strut:0.1739
 struts	1.609	Struts:1.0000
 sts	2.079	STS:0.8571,STs:0.1429
@@ -28260,7 +28327,7 @@ studebaker	2.198	Studebaker:1.0000
 student	6.482	student:0.9019,Student:0.0981
 students'	2.565	students':0.6667,Students':0.3333
 studies	6.364	studies:0.9050,Studies:0.0950
-studio	5.605	Studio:0.5060,studio:0.4940
+studio	5.609	Studio:0.5041,studio:0.4959
 studios	3.689	studios:0.6411,Studios:0.2564,studio's:0.1026
 study	7.569	study:0.9644,STUDY:0.0356
 studying	6.017	studying:0.9413,STUDYING:0.0587
@@ -28400,7 +28467,7 @@ suil	2.303	Suil:0.8889,suil:0.1111
 suisse	4.234	Suisse:1.0000
 suit	6.759	suit:0.9474,SUIT:0.0526
 suitcase	3.178	suitcase:0.6522,Suitcase:0.3478
-suite	7.332	suite:0.9253,Suite:0.0747
+suite	7.333	suite:0.9254,Suite:0.0746
 suites	4.605	suites:0.9592,suite's:0.0408
 suitesparse	1.946	SuiteSparse:1.0000
 suitor	4.248	suitor:0.9421,SUITOR:0.0579
@@ -28422,7 +28489,7 @@ sumatra	3.689	Sumatra:0.9487,sumatra:0.0513
 sumatran	2.198	Sumatran:1.0000
 sumita	5.263	Sumita:0.9583,SUMITA:0.0417
 sumitomo	4.890	Sumitomo:1.0000
-summaries	3.091	summaries:0.9524,Summaries:0.0476
+summaries	3.135	summaries:0.9545,Summaries:0.0455
 summarization	2.197	summarization:0.7500,Summarization:0.2500
 summarizer	1.609	Summarizer:0.7500,summarizer:0.2500
 summarizes	2.639	summarizes:0.9231,Summarizes:0.0769
@@ -28577,6 +28644,7 @@ suvorov	2.833	Suvorov:1.0000
 suwannaphum	1.504	Suwannaphum:1.0000
 suzanne	2.639	Suzanne:1.0000
 suzuki	2.303	Suzuki:1.0000
+suzuri	1.504	Suzuri:1.0000
 sv	3.219	SV:0.7500,sv:0.2500
 sva	1.946	sva:0.6667,SVA:0.3333
 svcd	1.792	SVCD:1.0000
@@ -28765,7 +28833,7 @@ sysinfo	1.386	Sysinfo:0.3333,SysInfo:0.3333,sysinfo:0.3333
 syslinux	2.639	SYSLINUX:0.6923,syslinux:0.3077
 syslog	5.198	syslog:0.8722,Syslog:0.1278
 syslogd	2.398	syslogd:0.8000,Syslogd:0.2000
-system	9.436	system:0.8790,System:0.1210
+system	9.437	system:0.8791,System:0.1209
 systematic	3.466	systematic:0.9355,Systematic:0.0645
 systemc	2.079	SystemC:0.8571,systemc:0.1429
 systemic	2.198	systemic:0.5000,Systemic:0.5000
@@ -28812,13 +28880,13 @@ tables	6.805	tables:0.9123,Tables:0.0877
 tablesorter	1.609	TableSorter:0.5000,Tablesorter:0.5000
 tablet	4.304	tablet:0.9452,Tablet:0.0548
 tabletist	1.504	Tabletist:1.0000
-tablets	4.143	tablets:0.9677,Tablets:0.0323
+tablets	4.159	tablets:0.9683,Tablets:0.0317
 tableview	2.079	tableView:0.5000,tableview:0.2857,TableView:0.2143
 tablo	1.386	tablo:0.5000,Tablo:0.5000
 tabs	7.140	tabs:0.8527,Tabs:0.1473
 tabtab	1.504	TabTab:1.0000
 tabtopus	1.504	TabTopus:1.0000
-tabular	4.804	tabular:0.8264,Tabular:0.1736
+tabular	4.812	tabular:0.8279,Tabular:0.1721
 tabularis	1.504	Tabularis:1.0000
 tabulated	2.944	tabulated:0.9444,Tabulated:0.0556
 tabulation	2.833	tabulation:0.9375,Tabulation:0.0625
@@ -28898,6 +28966,7 @@ talks	7.959	talks:0.8274,TALKS:0.1726
 tall	5.823	tall:0.9576,Tall:0.0424
 tallahassee	2.303	Tallahassee:1.0000
 tallow	4.488	tallow:0.9091,TALLOW:0.0909
+tallyarbiter	1.504	TallyArbiter:1.0000
 talmud	3.091	Talmud:1.0000
 talos	1.386	Talos:0.6667,talos:0.3333
 talyzin	2.833	Talyzin:1.0000
@@ -28969,7 +29038,7 @@ tartuffe	2.198	Tartuffe:1.0000
 tarxien	2.198	Tarxien:1.0000
 tarzan	3.450	Tarzan:1.0000
 tascam	1.609	Tascam:1.0000
-task	6.900	task:0.9057,Task:0.0943
+task	6.901	task:0.9058,Task:0.0942
 taskade	1.504	Taskade:1.0000
 taskbar	3.970	taskbar:0.8269,Taskbar:0.1731
 taskexplorer	1.504	TaskExplorer:1.0000
@@ -28988,12 +29057,14 @@ tasty	4.205	tasty:0.6818,Tasty:0.3182
 tatar	1.386	Tatar:1.0000
 tate	4.060	Tate:0.9299,TATE:0.0701
 tatsu	1.792	Tatsu:1.0000
+tauon	1.504	Tauon:1.0000
 taupo	2.833	Taupo:1.0000
 tauri	1.872	Tauri:1.0000
 tauritavern	1.504	TauriTavern:1.0000
 taurus	2.772	Taurus:0.9333,taurus:0.0667
 taussig	2.198	Taussig:1.0000
 taviraj	1.504	Taviraj:1.0000
+tavotto	1.504	Tavotto:1.0000
 tawes	2.198	Tawes:1.0000
 tax	8.674	tax:0.8857,Tax:0.0630,TAX:0.0513
 taxable	4.128	taxable:0.8688,Taxable:0.0656,TAXABLE:0.0656
@@ -29043,7 +29114,7 @@ te	2.398	te:0.8000,Te:0.2000
 tea	6.087	tea:0.9005,TEA:0.0995
 teachers	5.780	teachers:0.9246,Teachers:0.0377,teacher's:0.0377
 teacode	1.504	TeaCode:1.0000
-team	5.349	team:0.9236,Team:0.0764
+team	5.353	team:0.9239,Team:0.0761
 teambition	1.504	Teambition:1.0000
 teammates	3.258	teammates:0.6801,teammate's:0.1600,teammates':0.1600
 teams	5.240	teams:0.8735,team's:0.0679,Teams:0.0586
@@ -29130,7 +29201,7 @@ temp	3.219	temp:0.8333,Temp:0.1667
 tempbox	1.504	Tempbox:1.0000
 tempdir	1.946	TempDir:1.0000
 temper	4.407	temper:0.8642,Temper:0.0988,TEMPer:0.0370
-temperature	5.226	temperature:0.9514,Temperature:0.0486
+temperature	5.231	temperature:0.9516,Temperature:0.0484
 tempered	2.708	tempered:0.7143,TEMPERED:0.2857
 temperley	2.197	Temperley:1.0000
 tempers	3.045	tempers:0.8000,Tempers:0.2000
@@ -29188,8 +29259,8 @@ teresa	2.639	Teresa:1.0000
 term	7.405	term:0.9553,Term:0.0447
 termes	1.609	Termes:1.0000
 termii	1.386	Termii:1.0000
-terminal	7.398	terminal:0.9346,Terminal:0.0654
-terminals	5.561	terminals:0.9537,Terminals:0.0463
+terminal	7.401	terminal:0.9348,Terminal:0.0652
+terminals	5.565	terminals:0.9539,Terminals:0.0461
 terminated	5.561	terminated:0.9228,TERMINATED:0.0772
 terminates	3.785	terminates:0.5348,TERMINATES:0.4652
 terminating	3.296	terminating:0.8846,Terminating:0.1154
@@ -29240,7 +29311,7 @@ testengine	1.609	TestEngine:1.0000
 tester	3.555	tester:0.7059,Tester:0.2941
 testers	3.091	testers:0.6667,Testers:0.3333
 testfully	1.504	Testfully:1.0000
-testing	7.447	testing:0.9697,Testing:0.0303
+testing	7.448	testing:0.9697,Testing:0.0303
 testng	1.386	TestNG:1.0000
 testsuite	3.332	testsuite:0.8148,Testsuite:0.1111,TestSuite:0.0741
 testutils	1.386	TestUtils:1.0000
@@ -29267,7 +29338,7 @@ texshop	2.015	TeXShop:1.0000
 texstudio	1.504	TeXstudio:1.0000
 texstyrene	2.833	Texstyrene:0.7500,TEXSTYRENE:0.2500
 texsun	2.198	Texsun:1.0000
-text	8.639	text:0.9229,Text:0.0771
+text	8.639	text:0.9230,Text:0.0770
 textadept	1.504	Textadept:1.0000
 textalign	1.792	textAlign:0.6000,TextAlign:0.4000
 textarea	4.500	textarea:0.7528,TextArea:0.1124,Textarea:0.0899,TEXTAREA:0.0449
@@ -29288,9 +29359,9 @@ textstyle	1.792	TextStyle:0.7000,textStyle:0.3000
 texttools	2.303	Texttools:1.0000
 texttospeech	1.386	TextToSpeech:1.0000
 texture	4.127	texture:0.8033,Texture:0.1967
-texturecraft	1.504	TextureCraft:1.0000
+texturecraft	1.705	TextureCraft:1.0000
 texturepacker	1.872	TexturePacker:1.0000
-textures	4.159	textures:0.9524,Textures:0.0476
+textures	4.174	textures:0.9531,Textures:0.0469
 texturesystem	1.792	TextureSystem:1.0000
 texturina	1.504	Texturina:1.0000
 textus	1.705	Textus:1.0000
@@ -29310,7 +29381,7 @@ thabit	1.504	Thabit:1.0000
 thackeray	2.198	Thackeray:1.0000
 thad	2.565	Thad:1.0000
 thaddeus	2.198	Thaddeus:1.0000
-thai	6.403	Thai:0.9666,THAI:0.0334
+thai	6.405	Thai:0.9666,THAI:0.0334
 thailand	5.953	Thailand:0.9479,THAILAND:0.0521
 thaisarco	2.565	Thaisarco:1.0000
 tham	1.792	Tham:1.0000
@@ -29341,7 +29412,7 @@ theirs	4.718	theirs:0.9640,their's:0.0360
 thelma	3.219	Thelma:1.0000
 theme	7.345	theme:0.8889,Theme:0.1111
 themed	3.497	themed:0.9375,Themed:0.0625
-themes	6.565	themes:0.8491,Themes:0.1509
+themes	6.564	themes:0.8489,Themes:0.1511
 theming	3.332	theming:0.9630,Theming:0.0370
 theo	1.504	theo:0.7143,Theo:0.2857
 theodor	2.303	Theodor:1.0000
@@ -29545,7 +29616,7 @@ timecamp	1.705	TimeCamp:1.0000
 timecode	2.303	timecode:0.5556,Timecode:0.4444
 timelane	1.504	Timelane:1.0000
 timelapze	1.504	TimeLapze:1.0000
-timeline	3.497	timeline:0.7500,Timeline:0.2500
+timeline	3.526	timeline:0.7576,Timeline:0.2424
 timelines	1.946	timelines:0.8333,Timelines:0.1667
 timelocale	1.386	TimeLocale:1.0000
 timemachineeditor	1.504	TimeMachineEditor:1.0000
@@ -29732,21 +29803,20 @@ tonights	2.198	tonight's:1.0000
 tony	4.605	Tony:1.0000
 toobin	2.198	Toobin:1.0000
 toodle	2.198	Toodle:1.0000
-tool	8.721	tool:0.9484,Tool:0.0516
+tool	8.724	tool:0.9487,Tool:0.0513
 toolame	1.609	tooLAME:0.7500,toolame:0.2500
 toolbar	7.634	toolbar:0.7104,Toolbar:0.2896
 toolbars	5.529	toolbars:0.5976,Toolbars:0.4024
-toolbox	5.118	toolbox:0.6687,Toolbox:0.3313
+toolbox	5.124	toolbox:0.6707,Toolbox:0.3293
 toolchain	4.585	toolchain:0.9588,Toolchain:0.0412
 toolhive	1.504	ToolHive:1.0000
-tooling	4.595	tooling:0.9694,Tooling:0.0306
-toolkit	7.613	toolkit:0.5201,Toolkit:0.4799
+toolkit	7.613	toolkit:0.5206,Toolkit:0.4794
 toolox	1.386	Toolox:1.0000
 toolreleases	1.504	ToolReleases:1.0000
 tools	8.648	tools:0.9116,Tools:0.0884
 toolset	4.407	toolset:0.9630,Toolset:0.0370
 toolstrip	1.386	toolStrip:0.5000,ToolStrip:0.5000
-tooltip	4.828	tooltip:0.8468,Tooltip:0.1532
+tooltip	4.820	tooltip:0.8456,Tooltip:0.1544
 tooltips	4.317	tooltips:0.6757,Tooltips:0.3243
 toon	1.609	TooN:0.5000,toon:0.2500,Toon:0.2500
 tooth	4.554	tooth:0.9574,Tooth:0.0426
@@ -29769,7 +29839,7 @@ toppss	1.386	TOPPSS:1.0000
 topptools	1.609	TOPPtools:1.0000
 toprecision	1.386	toPrecision:1.0000
 tops	4.500	tops:0.9214,TOPS:0.0786
-tor	4.682	Tor:0.9524,tor:0.0476
+tor	4.691	Tor:0.9528,tor:0.0472
 torah	2.639	Torah:1.0000
 torcs	1.386	TORCS:1.0000
 torguard	1.504	TorGuard:1.0000
@@ -29866,7 +29936,7 @@ tracexy	1.504	Tracexy:1.0000
 tracing	5.384	tracing:0.9171,Tracing:0.0829
 track	6.551	track:0.9582,Track:0.0418
 trackback	1.609	trackback:0.5000,TrackBack:0.5000
-tracker	5.056	tracker:0.6346,Tracker:0.3654
+tracker	5.063	tracker:0.6369,Tracker:0.3631
 trackerzapper	1.504	TrackerZapper:1.0000
 tracking	6.188	tracking:0.9484,Tracking:0.0516
 trackpad	2.565	trackpad:0.6667,Trackpad:0.3333
@@ -29932,7 +30002,7 @@ transcontinental	2.565	Transcontinental:1.0000
 transcribe	2.303	transcribe:0.8889,Transcribe:0.1111
 transcribex	1.504	TranscribeX:1.0000
 transcript	4.127	transcript:0.9672,Transcript:0.0328
-transcription	4.174	transcription:0.9375,Transcription:0.0625
+transcription	4.220	transcription:0.9403,Transcription:0.0597
 transcripts	3.871	transcripts:0.9574,Transcripts:0.0426
 transducer	3.714	transducer:0.7750,Transducer:0.2250
 transfer	6.792	transfer:0.8515,Transfer:0.1485
@@ -30036,7 +30106,7 @@ tresorit	1.705	Tresorit:1.0000
 tresult	1.386	TResult:1.0000
 trevelyan	3.892	Trevelyan:1.0000
 trevelyans	3.611	Trevelyan's:1.0000
-trevor	1.609	Trevor:1.0000
+trevor	1.792	Trevor:1.0000
 trex	1.705	TRex:0.7778,trex:0.2222
 trezor	2.398	TREZOR:0.7000,Trezor:0.3000
 tri	3.367	Tri:0.5714,tri:0.4286
@@ -30132,7 +30202,7 @@ tropy	1.792	Tropy:1.0000
 trotsky	2.303	Trotsky:1.0000
 trotter	2.198	trotter:0.5000,Trotter:0.5000
 troubles	4.779	troubles:0.9661,Troubles:0.0339
-troubleshooting	3.332	troubleshooting:0.8519,Troubleshooting:0.1481
+troubleshooting	3.367	troubleshooting:0.8571,Troubleshooting:0.1429
 troup	2.198	Troup:0.5000,troup:0.5000
 trousers	2.890	trousers:0.7647,TrouSerS:0.2353
 trout	3.045	Trout:0.8000,trout:0.2000
@@ -30196,7 +30266,7 @@ tss	3.638	TSS:1.0000
 tsukamoto	2.303	Tsukamoto:1.0000
 tsukihara	2.565	Tsukihara:1.0000
 tsunekawa	1.386	Tsunekawa:1.0000
-tsv	3.296	TSV:0.8077,tsv:0.1923
+tsv	3.332	TSV:0.8148,tsv:0.1852
 tsvetmetpromexport	2.198	Tsvetmetpromexport:1.0000
 tt	3.219	TT:0.7500,tt:0.2500
 tt2	1.386	TT2:0.6667,tt2:0.3333
@@ -30360,7 +30430,7 @@ typenats	1.386	TypeNats:1.0000
 typepad	1.386	TypePad:1.0000
 typer	2.565	typer:0.7500,Typer:0.2500
 typesafe	2.773	typesafe:0.4667,Typesafe:0.4000,TypeSafe:0.1333
-typescript	4.505	TypeScript:0.7542,typescript:0.1788,Typescript:0.0670
+typescript	4.516	TypeScript:0.7569,typescript:0.1768,Typescript:0.0663
 typeset	5.323	Typeset:0.7941,typeset:0.2059
 typesets	2.197	typesets:0.5000,Typesets:0.5000
 typesetting	5.638	typesetting:0.8393,Typesetting:0.1607
@@ -30629,7 +30699,7 @@ unions	5.924	unions:0.9307,Unions:0.0360,union's:0.0333
 unip	2.198	UNIP:1.0000
 uniplate	1.946	Uniplate:1.0000
 uniprot	1.386	UniProt:0.6667,Uniprot:0.3333
-unique	6.193	unique:0.8833,Unique:0.1167
+unique	6.195	unique:0.8835,Unique:0.1165
 uniqueness	3.332	uniqueness:0.8518,Uniqueness:0.1482
 uniroyal	2.198	Uniroyal:1.0000
 unison	2.833	unison:0.8750,UNiSON:0.1250
@@ -30724,7 +30794,7 @@ uoqmunthenkhung	1.504	UoqMunThenKhung:1.0000
 upbeat	3.091	upbeat:0.8095,UPBEAT:0.1905
 upcoming	4.745	upcoming:0.9649,Upcoming:0.0351
 updatable	2.398	updatable:0.7000,Updatable:0.3000
-update	6.755	update:0.8674,Update:0.1326
+update	6.756	update:0.8676,Update:0.1324
 updatedat	1.386	updatedAt:1.0000
 updater	3.296	updater:0.8846,Updater:0.1154
 updatest	1.504	Updatest:1.0000
@@ -30807,7 +30877,7 @@ useless	4.836	useless:0.9360,Useless:0.0640
 usemod	1.386	UseMod:1.0000
 usenapp	1.504	Usenapp:1.0000
 usenet	3.584	Usenet:0.7647,USENET:0.1176,usenet:0.1176
-user	8.502	user:0.9541,User:0.0459
+user	8.503	user:0.9541,User:0.0459
 useragent	4.135	UserAgent:0.5668,useragent:0.4332
 userchrome	2.398	userChrome:1.0000
 userdao	1.609	userDao:0.5000,UserDao:0.5000
@@ -30860,7 +30930,7 @@ utf8	4.159	UTF8:0.6190,utf8:0.3810
 util	4.836	Util:0.8160,util:0.1840
 utilicorp	3.970	Utilicorp:0.8462,UtiliCorp:0.1538
 utilisation	3.135	utilisation:0.8182,Utilisation:0.1818
-utilities	7.757	utilities:0.9235,Utilities:0.0765
+utilities	7.757	utilities:0.9236,Utilities:0.0764
 utility	7.892	utility:0.9644,Utility:0.0356
 utilization	5.525	utilization:0.9394,Utilization:0.0606
 utils	4.771	utils:0.6667,Utils:0.3333
@@ -31028,7 +31098,7 @@ ve	3.091	ve:0.8571,VE:0.1429
 veba	3.892	VEBA:0.7500,Veba:0.1667,veba:0.0833
 vec	2.303	vec:0.6667,Vec:0.3333
 vecchio	3.219	Vecchio:1.0000
-vector	6.650	vector:0.7992,Vector:0.2008
+vector	6.652	vector:0.7995,Vector:0.2005
 vectorcraft	1.705	VectorCraft:1.0000
 vectorgraphics	1.609	VectorGraphics:0.5000,vectorgraphics:0.5000
 vectorial	1.946	vectorial:0.6667,Vectorial:0.3333
@@ -31200,7 +31270,7 @@ vida	2.303	Vida:1.0000
 vidal	2.303	Vidal:1.0000
 vidaloka	1.504	Vidaloka:1.0000
 vidcutter	1.504	VidCutter:1.0000
-video	7.513	video:0.7417,Video:0.2146,VIDEO:0.0437
+video	7.514	video:0.7419,Video:0.2145,VIDEO:0.0437
 video4linux	3.526	video4linux:0.6364,Video4Linux:0.2727,Video4linux:0.0909
 video4linux2	2.485	Video4Linux2:0.8182,video4linux2:0.1818
 videocard	1.386	Videocard:0.6667,videocard:0.3333
@@ -31228,7 +31298,7 @@ view	7.881	view:0.8744,View:0.1256
 viewbag	1.386	ViewBag:1.0000
 viewbox	1.872	viewBox:1.0000
 viewcontroller	1.609	ViewController:0.5000,viewController:0.5000
-viewer	6.538	viewer:0.8986,Viewer:0.1014
+viewer	6.541	viewer:0.8988,Viewer:0.1012
 viewers	4.060	viewers:0.8948,viewer's:0.0701,Viewers:0.0351
 viewgroup	1.504	ViewGroup:1.0000
 viewholder	1.946	ViewHolder:0.5000,viewHolder:0.5000
@@ -31293,7 +31363,7 @@ virginias	2.833	Virginia's:1.0000
 virkus	1.609	Virkus:1.0000
 virt	1.386	virt:0.6667,Virt:0.3333
 virtio	2.303	virtio:0.8889,Virtio:0.1111
-virtual	7.432	virtual:0.8395,Virtual:0.1605
+virtual	7.433	virtual:0.8396,Virtual:0.1604
 virtualbox	2.708	VirtualBox:0.9286,Virtualbox:0.0714
 virtualbuddy	2.079	VirtualBuddy:1.0000
 virtualdj	1.504	VirtualDJ:1.0000
@@ -31333,7 +31403,7 @@ visual	6.723	visual:0.6719,Visual:0.3281
 visualage	1.946	VisualAge:1.0000
 visualdiffer	1.504	VisualDiffer:1.0000
 visualisation	3.912	visualisation:0.9388,Visualisation:0.0612
-visualise	3.045	visualise:0.9500,Visualise:0.0500
+visualise	2.996	visualise:0.9474,Visualise:0.0526
 visualiser	2.639	visualiser:0.6923,Visualiser:0.3077
 visualises	1.386	visualises:0.6667,Visualises:0.3333
 visualization	6.335	visualization:0.8934,Visualization:0.1066
@@ -31367,14 +31437,15 @@ vlc	4.007	VLC:0.9259,vlc:0.0741
 vlccs	2.198	VLCCs:1.0000
 vlq	1.386	VLQ:1.0000
 vlsi	1.386	VLSI:1.0000
-vm	4.796	VM:0.9500,vm:0.0500
+vm	4.804	VM:0.9504,vm:0.0496
 vmdk	2.303	VMDK:1.0000
 vmfs	1.609	VMFS:1.0000
 vmha	3.555	VMHA:1.0000
 vmime	1.386	VMime:1.0000
 vml	1.386	VML:1.0000
 vmod	1.946	VMOD:0.8333,vmod:0.1667
-vms	4.732	VMs:0.6534,VMS:0.3466
+vmpal	1.504	VMPal:1.0000
+vms	4.740	VMs:0.6565,VMS:0.3435
 vmware	4.369	VMware:0.9103,VMWare:0.0513,vmware:0.0385
 vmx	1.386	VMX:0.6667,vmx:0.3333
 vnc	4.304	VNC:0.9178,vnc:0.0822
@@ -31471,7 +31542,7 @@ vp9	2.398	VP9:1.0000
 vpc	1.792	VPC:1.0000
 vpcd	1.946	vpcd:0.8333,VPCD:0.1667
 vpl	2.708	VPL:1.0000
-vpn	5.333	VPN:1.0000
+vpn	5.338	VPN:1.0000
 vpnaas	2.197	VPNaaS:1.0000
 vpnc	1.792	VPNC:0.8000,vpnc:0.2000
 vpnkit	1.386	VPNKit:0.6667,vpnkit:0.3333
@@ -31604,7 +31675,7 @@ wallet	4.585	wallet:0.8454,Wallet:0.1546
 wallin	2.198	Wallin:1.0000
 wallingford	2.565	Wallingford:0.6667,WALLINGFORD:0.3333
 wallis	3.569	Wallis:1.0000
-wallpaper	4.595	wallpaper:0.8265,Wallpaper:0.1735
+wallpaper	4.605	wallpaper:0.8283,Wallpaper:0.1717
 wallpapermachine	1.504	WallpaperMachine:1.0000
 wallpapers	3.611	wallpapers:0.9444,Wallpapers:0.0556
 wallpoet	1.504	Wallpoet:1.0000
@@ -31760,13 +31831,13 @@ wearhouse	2.565	WEARHOUSE:0.6667,Wearhouse:0.3333
 wearin	2.565	wearin:0.6667,wearin':0.3333
 weasel	2.833	Weasel:0.7499,weasel:0.2501
 weasis	1.504	Weasis:1.0000
-weather	7.187	weather:0.8463,Weather:0.1052,WEATHER:0.0485
+weather	7.188	weather:0.8464,Weather:0.1051,WEATHER:0.0484
 weathered	2.639	weathered:0.6923,WEATHERED:0.3077
 weatherford	2.565	Weatherford:1.0000
 weaver	3.638	Weaver:0.9460,weaver:0.0540
 weaving	2.944	weaving:0.8889,Weaving:0.1111
-web	8.432	web:0.7796,Web:0.2204
-webassembly	4.407	WebAssembly:1.0000
+web	8.432	web:0.7797,Web:0.2203
+webassembly	4.419	WebAssembly:1.0000
 webauthn	1.609	WebAuthn:1.0000
 webb	3.738	Webb:0.6098,WEBB:0.3902
 webber	3.258	Webber:0.8400,WEBBER:0.1600
@@ -31776,7 +31847,7 @@ webcatalog	1.504	WebCatalog:1.0000
 webchannel	3.497	WebChannel:1.0000
 webconnect	1.386	WebConnect:1.0000
 webcor	2.198	Webcor:1.0000
-webdav	4.431	WebDAV:0.8313,webdav:0.1084,WebDav:0.0602
+webdav	4.443	WebDAV:0.8333,webdav:0.1071,WebDav:0.0595
 webdings	1.504	Webdings:1.0000
 webdriver	2.970	WebDriver:0.8919,webdriver:0.1081
 webengine	4.025	WebEngine:0.8889,webengine:0.1111
@@ -31810,6 +31881,7 @@ website	6.048	website:0.9502,Website:0.0498
 websocket	5.196	WebSocket:0.7159,websocket:0.2396,Websocket:0.0446
 websockets	4.489	WebSockets:0.6322,websockets:0.3678
 websockify	2.197	websockify:0.7500,Websockify:0.2500
+webspace	1.504	Webspace:1.0000
 websphere	1.609	WebSphere:1.0000
 webstart	1.609	Webstart:1.0000
 webster	3.638	Webster:0.8919,WEBSTER:0.1081
@@ -32025,7 +32097,7 @@ widelands	1.705	Widelands:0.7778,widelands:0.2222
 widen	4.357	widen:0.8961,WIDEN:0.1039
 widens	3.807	WIDENS:0.9091,widens:0.0909
 widestring	1.504	WideString:0.7143,widestring:0.2857
-widget	6.623	widget:0.9188,Widget:0.0812
+widget	6.624	widget:0.9189,Widget:0.0811
 widgets	7.202	widgets:0.9500,Widgets:0.0500
 widgettoggler	1.504	WidgetToggler:1.0000
 widow	4.625	widow:0.9208,Widow:0.0792
@@ -32118,6 +32190,7 @@ win64	3.091	Win64:0.9524,win64:0.0476
 winamp	3.689	Winamp:0.6315,winamp:0.2632,WinAMP:0.1053
 winapi	1.946	winapi:0.8333,WinAPI:0.1667
 winbox	1.705	WinBox:0.7778,Winbox:0.2222
+winc	1.504	Winc:1.0000
 wince	2.079	WinCE:0.5714,wince:0.2857,winCE:0.1429
 winchell	2.198	Winchell:1.0000
 winchester	4.248	Winchester:1.0000
@@ -32290,12 +32363,12 @@ wordperfect	3.807	WordPerfect:1.0000
 wordpress	3.434	WordPress:0.8667,wordpress:0.1333
 wordstar	1.609	WordStar:1.0000
 wordsworth	2.198	Wordsworth:1.0000
-workbench	3.850	workbench:0.7174,Workbench:0.2826
+workbench	3.871	workbench:0.7234,Workbench:0.2766
 workbook	1.609	Workbook:0.5000,workbook:0.5000
 workbooks	1.386	workbooks:0.6667,Workbooks:0.3333
 workbuddy	1.504	WorkBuddy:1.0000
 worker	4.868	worker:0.8760,Worker:0.1240
-workers	7.218	workers:0.8669,Workers:0.1000,WORKERS:0.0331
+workers	7.218	workers:0.8662,Workers:0.1006,WORKERS:0.0331
 workerscript	1.386	WorkerScript:0.6667,Workerscript:0.3333
 workflow	5.352	workflow:0.8143,Workflow:0.1857
 workflows	4.431	workflows:0.9639,Workflows:0.0361
@@ -32309,7 +32382,7 @@ works	7.620	works:0.9493,Works:0.0507
 worksheet	3.497	worksheet:0.9375,Worksheet:0.0625
 worksheetcrafter	1.504	WorksheetCrafter:1.0000
 workshop	4.654	workshop:0.7596,Workshop:0.2404
-workspace	5.063	workspace:0.6731,Workspace:0.3269
+workspace	5.088	workspace:0.6750,Workspace:0.3250
 workspaces	4.167	workspaces:0.9134,Workspaces:0.0866
 workstation	4.043	workstation:0.8750,Workstation:0.1250
 world	9.006	world:0.7982,World:0.2018
@@ -32551,7 +32624,7 @@ xishuangbanna	1.386	Xishuangbanna:1.0000
 xj	2.565	XJ:1.0000
 xjc	1.609	xjc:0.7500,XJC:0.2500
 xkb	3.526	XKB:0.7273,xkb:0.2424,Xkb:0.0303
-xkcd	2.485	xkcd:0.8182,XKCD:0.1818
+xkcd	2.398	xkcd:0.8000,XKCD:0.2000
 xkey	1.705	XKey:0.7778,xkey:0.2222
 xkeyboard	1.946	XKEYBOARD:1.0000
 xl	2.833	XL:1.0000
@@ -32829,6 +32902,7 @@ yorks	3.496	York's:1.0000
 yorkshire	2.639	Yorkshire:1.0000
 yorktown	2.303	Yorktown:1.0000
 yoruba	1.386	Yoruba:1.0000
+yosei	1.504	Yosei:1.0000
 yosemite	2.639	Yosemite:1.0000
 yoshimichi	1.386	Yoshimichi:1.0000
 yosys	3.091	yosys:0.8571,Yosys:0.1429
@@ -32929,7 +33003,7 @@ zeal	2.773	zeal:0.8667,Zeal:0.1333
 zealand	6.384	Zealand:0.9052,ZEALAND:0.0948
 zealander	2.565	Zealander:1.0000
 zebra	2.565	Zebra:0.5833,zebra:0.4167
-zed	1.946	Zed:0.8333,zed:0.1667
+zed	2.079	Zed:0.8571,zed:0.1429
 zedis	1.504	Zedis:1.0000
 zeebregts	3.045	Zeebregts:1.0000
 zeebrugge	3.367	Zeebrugge:1.0000
@@ -33058,7 +33132,7 @@ zpt	1.609	ZPT:1.0000
 zrtp	1.386	ZRTP:1.0000
 zsav	1.386	ZSAV:0.6667,zsav:0.3333
 zseries	2.303	zSeries:1.0000
-zsh	4.543	zsh:0.6989,Zsh:0.2043,ZSH:0.0968
+zsh	4.554	zsh:0.6915,Zsh:0.2128,ZSH:0.0957
 zstandard	3.219	Zstandard:1.0000
 zstd	3.555	zstd:0.8529,ZSTD:0.0882,Zstd:0.0588
 zubkovskaya	2.198	Zubkovskaya:1.0000
